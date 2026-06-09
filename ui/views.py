@@ -1412,16 +1412,8 @@ def public_dashboard(request):
             messages.error(request, "Debes ingresar usuario y contrasena.")
             return render(request, "ui/public_dashboard.html", context)
 
-        # Intentar autenticar con username
+        # Autenticar solo con usuario (no por email)
         user = authenticate(request, username=username_or_email, password=password)
-
-        # Si falla, buscar por email e intentar con ese username
-        if user is None and "@" in username_or_email:
-            try:
-                user_by_email = User.objects.get(email__iexact=username_or_email)
-                user = authenticate(request, username=user_by_email.username, password=password)
-            except User.DoesNotExist:
-                pass
 
         if user is None:
             # Distinguir "contrasena mala" de "cuenta bloqueada" (no autorizada)
