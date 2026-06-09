@@ -118,6 +118,11 @@ if DB_ENGINE == "sqlite3":
         }
     }
 else:
+    # Opciones de conexion Postgres. Con el pooler de Neon hay que desactivar
+    # las prepared statements (POSTGRES_DISABLE_PREPARED=true) para evitar errores.
+    _pg_options = {"sslmode": os.getenv("POSTGRES_SSLMODE", "prefer")}
+    if os.getenv("POSTGRES_DISABLE_PREPARED", "false").lower() == "true":
+        _pg_options["prepare_threshold"] = None
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.postgresql",
@@ -127,7 +132,7 @@ else:
             "HOST": os.getenv("POSTGRES_HOST", "127.0.0.1"),
             "PORT": os.getenv("POSTGRES_PORT", "5432"),
             # Neon/Render exigen SSL -> POSTGRES_SSLMODE=require. Local: "prefer" (no rompe).
-            "OPTIONS": {"sslmode": os.getenv("POSTGRES_SSLMODE", "prefer")},
+            "OPTIONS": _pg_options,
         }
     }
 
