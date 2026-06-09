@@ -14075,7 +14075,7 @@ def admin_profile_update(request):
 @require_http_methods(["POST"])
 def admin_profile_photo(request):
     """Upload admin profile photo."""
-    from staff.models import MedicalStaff
+    from staff.models import MedicalStaff, StaffType
     from audit.models import ActivityLog
 
     if 'photo' not in request.FILES:
@@ -14084,7 +14084,7 @@ def admin_profile_photo(request):
     photo = request.FILES['photo']
     user = request.user
 
-    # Obtener o crear perfil de empleado
+    # Obtener o crear perfil de empleado (tipo ADMIN, NO doctor)
     staff_profile, created = MedicalStaff.objects.get_or_create(
         user=user,
         defaults={
@@ -14092,6 +14092,7 @@ def admin_profile_photo(request):
             'last_name': user.last_name or 'User',
             'institutional_email': user.email or f'{user.username}@hospital.local',
             'is_admin_profile': True,
+            'staff_type': StaffType.ADMIN,
         }
     )
 

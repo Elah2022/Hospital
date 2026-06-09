@@ -5,6 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>{% block title %}Portal Medico{% endblock %} - {% if hospital_settings %}{{ hospital_settings.hospital_name }}{% else %}MediCore EMR{% endif %}</title>
+{% if hospital_settings.hospital_logo %}<link rel="icon" type="image/png" href="{{ hospital_settings.hospital_logo.url }}">{% endif %}
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root {
