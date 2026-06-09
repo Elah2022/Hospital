@@ -1,0 +1,1107 @@
+{% extends "admin/base_ui.html" %}
+{% load i18n static %}
+
+{% block title %}Farmacia{% endblock %}
+{% block active_nav %}pharmacy{% endblock %}
+
+{% block extra_style %}
+  .content { padding-top: 18px; gap: 16px; }
+
+  /* Toast notifications */
+  .toast-container {
+    position: fixed; top: 20px; right: 20px; z-index: 9999;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .toast {
+    padding: 14px 20px; border-radius: 8px; font-size: 14px; font-weight: 500;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15); animation: slideIn 0.3s ease;
+    display: flex; align-items: center; gap: 10px; max-width: 400px;
+  }
+  .toast.error { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+  .toast.success { background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; }
+  .toast.warning { background: #fffbeb; color: #d97706; border: 1px solid #fde68a; }
+  .toast svg { width: 20px; height: 20px; flex-shrink: 0; }
+  .toast-close { margin-left: auto; cursor: pointer; opacity: 0.7; }
+  .toast-close:hover { opacity: 1; }
+  @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+  /* Page header */
+  .pg-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .pg-head-left { display: flex; align-items: center; gap: 8px; }
+  .pg-title { font-size: 21px; font-weight: 700; color: #1e293b; }
+
+  .pg-actions { display: flex; align-items: center; gap: 6px; }
+  .pa-btn {
+    width: 34px; height: 34px; background: #fff; border: 1px solid #e2e8f0; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all .12s;
+  }
+  .pa-btn:hover { background: #f0f4f8; }
+  .pa-btn svg { width: 16px; height: 16px; color: #64748b; }
+  .pa-new {
+    display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; height: 34px;
+    background: #2563eb; color: white; border: none; border-radius: 6px;
+    font-size: 13.5px; font-weight: 600; cursor: pointer; font-family: inherit;
+  }
+  .pa-new:hover { background: #1d4ed8; }
+  .pa-new svg { width: 14px; height: 14px; }
+
+  /* Stats row */
+  .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 16px; }
+  .stat-card { background: white; border-radius: 12px; border: 1px solid #e2e8f0; padding: 20px; }
+  .stat-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .stat-header h3 { font-size: 13px; color: #64748b; font-weight: 500; margin: 0; }
+  .stat-header .icon { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+  .stat-header .icon svg { width: 18px; height: 18px; }
+  .stat-header .icon.blue { background: #dbeafe; color: #2563eb; }
+  .stat-header .icon.orange { background: #fef3c7; color: #d97706; }
+  .stat-header .icon.red { background: #fee2e2; color: #dc2626; }
+  .stat-header .icon.purple { background: #f3e8ff; color: #7c3aed; }
+  .stat-card .value { font-size: 28px; font-weight: 700; color: #1e293b; }
+  .stat-card .sub { font-size: 12px; color: #64748b; margin-top: 4px; }
+  .stat-card .value.warning { color: #d97706; }
+  .stat-card .value.danger { color: #dc2626; }
+
+  /* Filter dropdowns in table header */
+  .filter-dropdown {
+    padding: 6px 10px; background: white; border: 1px solid #e2e8f0;
+    border-radius: 12px; font-size: 13px; color: #1e293b; cursor: pointer;
+    font-family: inherit; appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 8px center; padding-right: 28px;
+  }
+  .filter-dropdown:focus { outline: none; border-color: #2563eb; }
+
+  /* Table card */
+  .tcard { background: #fff; border-radius: 10px; border: 1px solid #e2e8f0; overflow: hidden; }
+  .tcard-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 14px 20px; border-bottom: 1px solid #e2e8f0; background: #DAE1F3;
+  }
+  .tcard-left { display: flex; align-items: center; gap: 12px; }
+  .tcard-left > span { font-weight: 600; font-size: 14px; color: #1e293b; }
+  .tcard-right { display: flex; align-items: center; gap: 12px; }
+
+  .table-search {
+    display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+    background: white; border: 1px solid #e2e8f0; border-radius: 6px; min-width: 200px;
+  }
+  .table-search svg { width: 16px; height: 16px; color: #64748b; flex-shrink: 0; }
+  .table-search input {
+    border: none; outline: none; font-size: 13px; color: #1e293b;
+    background: transparent; width: 100%; font-family: inherit;
+  }
+  .table-search input::placeholder { color: #94a3b8; }
+
+  /* Table */
+  .table-wrapper { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; min-width: 900px; }
+  thead tr { background: #f8fafc; }
+  thead th {
+    padding: 12px 14px; text-align: left; font-size: 12px; font-weight: 600;
+    color: #64748b; border-bottom: 1px solid #e2e8f0; text-transform: uppercase;
+  }
+  thead th .sort-icon { display: inline-flex; flex-direction: column; margin-left: 4px; vertical-align: middle; }
+  thead th .sort-icon svg { width: 10px; height: 10px; color: #94a3b8; }
+  tbody tr { border-bottom: 1px solid #e2e8f0; transition: background .1s; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: #f8fafc; }
+  tbody td { padding: 14px; font-size: 13.5px; vertical-align: middle; color: #1e293b; }
+
+  .t-code { color: #64748b; font-weight: 500; font-size: 12px; }
+  .t-name { font-weight: 600; }
+  .t-subtitle { font-size: 12px; color: #64748b; margin-top: 2px; }
+  .t-muted { color: #64748b; }
+
+  .category-badge { padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; display: inline-block; }
+
+  .stock-value { font-weight: 600; }
+  .stock-ok { color: #059669; }
+  .stock-low { color: #d97706; }
+  .stock-out { color: #dc2626; }
+
+  .status-badge { padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; display: inline-block; }
+  .status-badge.in-stock { background: #d1fae5; color: #059669; }
+  .status-badge.low-stock { background: #fef3c7; color: #d97706; }
+  .status-badge.out-stock { background: #f1f5f9; color: #1e293b; font-weight: 700; }
+  .status-badge.expired { background: #fef2f2; color: #ef4444; }
+
+  /* Bulk delete button - icon only, hidden by default */
+  .bulk-delete-btn {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    background: transparent;
+    color: #ef4444;
+    border: none;
+    cursor: pointer;
+  }
+  .bulk-delete-btn:hover { color: #dc2626; }
+  .bulk-delete-btn svg { width: 18px; height: 18px; }
+  .bulk-delete-btn.show { display: flex; }
+
+  /* Actions - Employee style */
+  .t-actions { display: flex; align-items: center; justify-content: center; gap: 6px; }
+  .action-btn {
+    width: 30px; height: 30px; border: none; border-radius: 6px;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+  }
+  .action-btn svg { width: 15px; height: 15px; }
+  .action-edit { background: #eff6ff; color: #2563eb; }
+  .action-edit:hover { background: #2563eb; color: white; }
+  .action-delete { background: #fef2f2; color: #ef4444; }
+  .action-delete:hover { background: #ef4444; color: white; }
+
+  /* Pagination footer */
+  .tcard-foot {
+    display: flex; align-items: center; justify-content: flex-end; gap: 20px;
+    padding: 12px 20px; border-top: 1px solid #e2e8f0;
+  }
+  .foot-per-page { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #64748b; }
+  .per-page-select select {
+    padding: 6px 10px; border: 1px solid #e2e8f0; border-radius: 4px;
+    font-size: 13px; background: white; cursor: pointer;
+  }
+  .foot-info { font-size: 13px; color: #64748b; }
+  .pg-nav { display: flex; align-items: center; gap: 8px; }
+  .pg-arrow {
+    background: none; border: none; padding: 4px 8px;
+    cursor: pointer; color: #94a3b8; font-size: 18px; transition: color 0.15s;
+  }
+  .pg-arrow:hover:not(:disabled) { color: #1e293b; }
+  .pg-arrow:disabled { color: #e2e8f0; cursor: not-allowed; }
+
+  .empty-row { text-align: center; color: #64748b; font-size: 13px; padding: 40px; }
+
+  /* Modal styles */
+  .modal-overlay {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.5); display: none; align-items: center;
+    justify-content: center; z-index: 1000; padding: 20px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: white; border-radius: 16px; width: 100%; max-width: 500px;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.2); max-height: 90vh; display: flex; flex-direction: column;
+  }
+  .modal-header { padding: 16px 20px; border-bottom: 1px solid #e2e8f0; flex-shrink: 0; }
+  .modal-header h2 { font-size: 17px; font-weight: 600; color: #1e293b; margin: 0 0 2px 0; }
+  .modal-header p { font-size: 12px; color: #64748b; margin: 0; }
+  .modal-body { padding: 16px 20px; overflow-y: auto; flex: 1; }
+  .modal-footer {
+    padding: 12px 20px; border-top: 1px solid #e2e8f0;
+    display: flex; justify-content: flex-end; gap: 10px; flex-shrink: 0;
+  }
+  .form-group { margin-bottom: 12px; }
+  .form-group:last-child { margin-bottom: 0; }
+  .form-label { display: block; font-size: 12px; font-weight: 500; color: #1e293b; margin-bottom: 4px; }
+  .form-label .required { color: #dc2626; }
+  .form-control {
+    width: 100%; padding: 10px 14px; background: #f8fafc; border: 1px solid #e2e8f0;
+    border-radius: 10px; font-size: 13px; color: #1e293b; font-family: inherit;
+    box-sizing: border-box;
+  }
+  .form-control:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1); }
+  .form-control[readonly] { background: #e2e8f0; color: #64748b; cursor: not-allowed; }
+  select.form-control {
+    appearance: none; cursor: pointer; border-radius: 10px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px;
+  }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn { padding: 10px 18px; border-radius: 10px; font-size: 13px; font-weight: 500; cursor: pointer; font-family: inherit; border: none; }
+  .btn-cancel { background: #f8fafc; color: #1e293b; border: 1px solid #e2e8f0; }
+  .btn-cancel:hover { background: #e2e8f0; }
+  .btn-save { background: #2563eb; color: white; }
+  .btn-save:hover { background: #1d4ed8; }
+  .btn-danger { background: #dc2626; color: white; }
+  .btn-danger:hover { background: #b91c1c; }
+
+  @media (max-width: 1024px) {
+    .stats-row { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 768px) {
+    .stats-row { grid-template-columns: 1fr; }
+    .form-row { grid-template-columns: 1fr; }
+    .filter-bar { flex-wrap: wrap; }
+  }
+{% endblock %}
+
+{% block content %}
+<!-- Toast container -->
+<div class="toast-container" id="toast-container"></div>
+
+<!-- Page header -->
+<div class="pg-head">
+  <div class="pg-head-left">
+    <a href="{% url 'admin:index' %}" title="Inicio" style="color:#64748b;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    </a>
+    <div class="pg-title">Farmacia</div>
+  </div>
+  <div class="pg-actions">
+    <button class="pa-btn" type="button" title="Actualizar" onclick="location.reload()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+    </button>
+    <button class="pa-btn" type="button" title="Descargar PDF" onclick="downloadPDF()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+    </button>
+    <button class="pa-new" onclick="openNewModal()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+      Nuevo Medicamento
+    </button>
+  </div>
+</div>
+
+<!-- Statistics -->
+<div class="stats-row">
+  <div class="stat-card">
+    <div class="stat-header">
+      <h3>Total Medicamentos</h3>
+      <img src="{% static 'icons/medicamentos.svg' %}" alt="Medicamentos" style="width: 28px; height: 28px;">
+    </div>
+    <div class="value" style="color: #1e293b; font-weight: 700;">{{ total_products }}</div>
+    <div class="sub">+{{ new_this_month|default:0 }} agregados este mes</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-header">
+      <h3>Stock Bajo</h3>
+      <img src="{% static 'icons/exclamacion_naranja.svg' %}" alt="Stock Bajo" style="width: 28px; height: 28px;">
+    </div>
+    <div class="value" style="color: #1e293b; font-weight: 700;">{{ low_stock_count }}</div>
+    <div class="sub">Necesitan reabastecimiento</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-header">
+      <h3>Por Expirar</h3>
+      <img src="{% static 'icons/exclamacion_roja.svg' %}" alt="Por Expirar" style="width: 28px; height: 28px;">
+    </div>
+    <div class="value" style="color: #1e293b; font-weight: 700;">{{ expiring_soon|default:0 }}</div>
+    <div class="sub">En los próximos 30 días</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-header">
+      <h3>Agotado</h3>
+      <img src="{% static 'icons/caja.svg' %}" alt="Agotado" style="width: 28px; height: 28px;">
+    </div>
+    <div class="value" style="color: #1e293b; font-weight: 700;">{{ out_of_stock_count|default:0 }}</div>
+    <div class="sub">Medicamentos sin stock</div>
+  </div>
+</div>
+
+<!-- Table card -->
+<div class="tcard">
+  <div class="tcard-top">
+    <div class="tcard-left">
+      <span>Medicamentos</span>
+      <div class="table-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input type="text" id="search-input" placeholder="Buscar...">
+      </div>
+    </div>
+    <div class="tcard-right">
+      <button type="button" class="bulk-delete-btn" id="bulk-delete-btn" title="Eliminar seleccionados">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+      </button>
+      <select class="filter-dropdown" id="category-filter">
+        <option value="">Todas las Categorías</option>
+        {% for cat in medication_categories %}
+        <option value="{{ cat.0 }}">{{ cat.1 }}</option>
+        {% endfor %}
+      </select>
+      <select class="filter-dropdown" id="status-filter">
+        <option value="">Todos los Estados</option>
+        <option value="ok">En Stock</option>
+        <option value="low">Stock Bajo</option>
+        <option value="out">Agotado</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:40px;"><input type="checkbox" id="select-all" style="width:16px;height:16px;cursor:pointer;"></th>
+          <th>ID</th>
+          <th>Nombre del Medicamento <span class="sort-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 15l5 5 5-5"/><path d="M7 9l5-5 5 5"/></svg></span></th>
+          <th>Categoría</th>
+          <th>Stock</th>
+          <th>Fecha Expiración</th>
+          <th>Estado</th>
+          <th style="text-align:center;">Acciones</th>
+        </tr>
+      </thead>
+      <tbody id="products-tbody">
+        {% for product in products %}
+        <tr data-id="{{ product.id }}" data-category="{{ product.category }}" data-status="{% if product.stock == 0 %}out{% elif product.is_low_stock %}low{% else %}ok{% endif %}">
+          <td><input type="checkbox" class="row-checkbox" value="{{ product.id }}" style="width:16px;height:16px;cursor:pointer;"></td>
+          <td><span style="color: #1e293b; font-size: 12px;">{{ product.code }}</span></td>
+          <td>
+            <a href="{% url 'admin-farmacia-detail' product.id %}" style="text-decoration:none;color:inherit;">
+              <div class="t-name" style="color:#1e293b; font-weight: 700;">{{ product.name }}</div>
+              <div class="t-subtitle">{{ product.generic_name|default:product.description|default:"-" }}</div>
+            </a>
+          </td>
+          <td><span style="color: #1e293b;">{{ product.get_category_display }}</span></td>
+          <td><span style="color: #1e293b;">{{ product.stock }}</span></td>
+          <td class="t-muted">{% if product.expiry_date %}{{ product.expiry_date|date:"Y-m-d" }}{% else %}-{% endif %}</td>
+          <td>
+            {% if product.stock == 0 %}
+            <span class="status-badge out-stock">Agotado</span>
+            {% elif product.is_expiring_soon %}
+            <span class="status-badge expired">Por Expirar</span>
+            {% elif product.is_low_stock %}
+            <span class="status-badge low-stock">Stock Bajo</span>
+            {% else %}
+            <span class="status-badge in-stock">En Stock</span>
+            {% endif %}
+          </td>
+          <td>
+            <div class="t-actions">
+              <button type="button" class="action-btn action-edit" title="Editar"
+                onclick="openEditModal({{ product.id }})">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+              </button>
+              <button type="button" class="action-btn action-delete" title="Eliminar"
+                onclick="openDeleteModal({{ product.id }}, '{{ product.name|escapejs }}')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+              </button>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="7" class="empty-row">No hay medicamentos en el sistema</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="tcard-foot">
+    <div class="foot-per-page">
+      Items por página:
+      <div class="per-page-select">
+        <select id="per-page-select">
+          <option value="10">10</option>
+          <option value="20">20</option>
+          <option value="50">50</option>
+        </select>
+      </div>
+    </div>
+    <div class="foot-info" id="pagination-info">1 - {{ products|length }} de {{ products|length }}</div>
+    <div class="pg-nav">
+      <button class="pg-arrow" type="button" id="pg-prev" disabled>&lt;</button>
+      <button class="pg-arrow" type="button" id="pg-next" disabled>&gt;</button>
+    </div>
+  </div>
+</div>
+
+<!-- New/Edit Modal -->
+<div class="modal-overlay" id="product-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="modal-title">Nuevo Medicamento</h2>
+      <p id="modal-subtitle">Ingresa los datos del medicamento</p>
+    </div>
+    <form id="product-form" style="display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden;">
+      <input type="hidden" id="product-id" name="id" value="">
+      <div class="modal-body" style="overflow-y: auto; flex: 1; min-height: 0;">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Código <span style="color:#64748b;font-weight:400;">(automático)</span></label>
+            <input type="text" class="form-control" id="product-code" name="code" placeholder="FM001">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Categoría <span class="required">*</span></label>
+            <select class="form-control" id="product-category" name="category" required>
+              <option value="">Seleccionar categoría</option>
+              {% for cat in medication_categories %}
+              <option value="{{ cat.0 }}">{{ cat.1 }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Nombre <span class="required">*</span></label>
+            <input type="text" class="form-control" id="product-name" name="name" required placeholder="Ej: Amoxicillin 500mg">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Nombre Genérico <span class="required">*</span></label>
+            <input type="text" class="form-control" id="product-generic" name="generic_name" required placeholder="Ej: Amoxicillin">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Descripción</label>
+          <textarea class="form-control" id="product-description" name="description" placeholder="Descripción del medicamento" style="min-height:60px;resize:vertical;"></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Instrucciones de Almacenamiento</label>
+          <textarea class="form-control" id="product-storage" name="storage_instructions" placeholder="Ej: Mantener refrigerado entre 2-8°C" style="min-height:60px;resize:vertical;"></textarea>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Precio <span class="required">*</span></label>
+            <input type="number" class="form-control" id="product-price" name="price" required step="0.01" min="0" placeholder="0.00">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Unidad <span class="required">*</span></label>
+            <div style="display: flex; gap: 8px;">
+              <select class="form-control" id="product-unit" name="unit" required style="flex: 1;">
+                <option value="">Seleccionar unidad</option>
+                {% for unit in units %}
+                <option value="{{ unit.name }}">{{ unit.name }}</option>
+                {% endfor %}
+              </select>
+              <button type="button" class="btn btn-save" onclick="openNewUnitModal()" title="Nueva Unidad" style="padding: 0 12px;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:16px;height:16px;"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              </button>
+              <button type="button" class="btn btn-danger" onclick="deleteSelectedUnit()" title="Eliminar Unidad" style="padding: 0 12px;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Stock Actual <span class="required">*</span></label>
+            <input type="number" class="form-control" id="product-stock" name="stock" required min="0" placeholder="0">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Stock Mínimo <span class="required">*</span></label>
+            <input type="number" class="form-control" id="product-min-stock" name="min_stock" required min="0" placeholder="10">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Stock Máximo <span class="required">*</span></label>
+            <input type="number" class="form-control" id="product-max-stock" name="max_stock" required min="1" placeholder="100">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Ubicación</label>
+            <input type="text" class="form-control" id="product-location" name="location" placeholder="Ej: Estante A, Nivel 2">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Fecha de Expiración <span class="required">*</span></label>
+          <input type="date" class="form-control" id="product-expiry" name="expiry_date" required>
+        </div>
+        <div class="form-group">
+          <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
+            <input type="checkbox" id="product-requires-prescription" name="requires_prescription" style="width: 18px; height: 18px;">
+            <span class="form-label" style="margin: 0;">Requiere Receta Médica</span>
+          </label>
+          <small style="color: #64748b; font-size: 11px;">Marcar si este medicamento no puede venderse sin receta</small>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-cancel" onclick="closeModal()">Cancelar</button>
+        <button type="submit" class="btn btn-save">Guardar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal-overlay" id="delete-modal">
+  <div class="modal" style="max-width: 400px;">
+    <div class="modal-header">
+      <h2>Confirmar Eliminación</h2>
+      <p>Esta acción no se puede deshacer</p>
+    </div>
+    <div class="modal-body">
+      <p style="margin: 0;">¿Estás seguro que deseas eliminar <strong id="delete-product-name"></strong>?</p>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-cancel" onclick="closeDeleteModal()">Cancelar</button>
+      <button type="button" class="btn btn-danger" id="confirm-delete-btn">Eliminar</button>
+    </div>
+  </div>
+</div>
+
+<!-- New Unit Modal -->
+<div class="modal-overlay" id="unit-modal">
+  <div class="modal" style="max-width: 400px;">
+    <div class="modal-header">
+      <h2>Nueva Unidad</h2>
+      <p>Crear una nueva unidad de medida</p>
+    </div>
+    <form id="unit-form">
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Nombre <span class="required">*</span></label>
+          <input type="text" class="form-control" id="unit-name" name="name" required placeholder="Ej: caja, tableta, ml" oninput="this.value = this.value.replace(/[0-9]/g, '')">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-cancel" onclick="closeUnitModal()">Cancelar</button>
+        <button type="submit" class="btn btn-save">Crear</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Delete Unit Confirmation Modal -->
+<div class="modal-overlay" id="delete-unit-modal">
+  <div class="modal" style="max-width: 400px;">
+    <div class="modal-header">
+      <h2>Confirmar Eliminación</h2>
+      <p>Esta acción no se puede deshacer</p>
+    </div>
+    <div class="modal-body">
+      <p style="margin: 0;">¿Estás seguro que deseas eliminar la unidad <strong id="delete-unit-name"></strong>?</p>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-cancel" onclick="closeDeleteUnitModal()">Cancelar</button>
+      <button type="button" class="btn btn-danger" id="confirm-delete-unit-btn">Eliminar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  var allRows = Array.from(document.querySelectorAll('#products-tbody tr[data-id]'));
+  var currentPage = 1;
+  var perPage = 10;
+  var currentCategory = '';
+  var currentStatus = '';
+  var searchQuery = '';
+
+  // Search filter
+  var searchInput = document.getElementById('search-input');
+  if (searchInput) {
+    searchInput.addEventListener('input', function() {
+      searchQuery = this.value.toLowerCase();
+      currentPage = 1;
+      applyFilters();
+    });
+  }
+
+  // Category filter
+  var categoryFilter = document.getElementById('category-filter');
+  if (categoryFilter) {
+    categoryFilter.addEventListener('change', function() {
+      currentCategory = this.value;
+      currentPage = 1;
+      applyFilters();
+    });
+  }
+
+  // Status filter
+  var statusFilter = document.getElementById('status-filter');
+  if (statusFilter) {
+    statusFilter.addEventListener('change', function() {
+      currentStatus = this.value;
+      currentPage = 1;
+      applyFilters();
+    });
+  }
+
+  // Per page
+  var perPageSelect = document.getElementById('per-page-select');
+  if (perPageSelect) {
+    perPageSelect.addEventListener('change', function() {
+      perPage = parseInt(this.value);
+      currentPage = 1;
+      applyFilters();
+    });
+  }
+
+  // Pagination
+  document.getElementById('pg-prev').addEventListener('click', function() {
+    if (currentPage > 1) { currentPage--; applyFilters(); }
+  });
+  document.getElementById('pg-next').addEventListener('click', function() {
+    currentPage++;
+    applyFilters();
+  });
+
+  function applyFilters() {
+    var filteredRows = allRows.filter(function(row) {
+      var matchesCategory = !currentCategory || row.dataset.category === currentCategory;
+      var matchesStatus = !currentStatus || row.dataset.status === currentStatus;
+      var matchesSearch = !searchQuery || row.textContent.toLowerCase().includes(searchQuery);
+      return matchesCategory && matchesStatus && matchesSearch;
+    });
+
+    allRows.forEach(function(row) { row.style.display = 'none'; });
+
+    var totalItems = filteredRows.length;
+    var totalPages = Math.ceil(totalItems / perPage);
+    if (currentPage > totalPages && totalPages > 0) currentPage = totalPages;
+
+    var startIdx = (currentPage - 1) * perPage;
+    var endIdx = Math.min(startIdx + perPage, totalItems);
+
+    for (var i = startIdx; i < endIdx; i++) {
+      filteredRows[i].style.display = '';
+    }
+
+    var info = document.getElementById('pagination-info');
+    if (info) {
+      if (totalItems === 0) {
+        info.textContent = '0 de 0';
+      } else {
+        info.textContent = (startIdx + 1) + ' - ' + endIdx + ' de ' + totalItems;
+      }
+    }
+
+    var prevBtn = document.getElementById('pg-prev');
+    var nextBtn = document.getElementById('pg-next');
+    if (prevBtn) prevBtn.disabled = currentPage <= 1;
+    if (nextBtn) nextBtn.disabled = currentPage >= totalPages;
+  }
+
+  applyFilters();
+
+  // Toast notification function
+  function showToast(message, type) {
+    var container = document.getElementById('toast-container');
+    var toast = document.createElement('div');
+    toast.className = 'toast ' + type;
+
+    var icon = '';
+    if (type === 'error') {
+      icon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>';
+    } else if (type === 'success') {
+      icon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>';
+    } else if (type === 'warning') {
+      icon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+    }
+
+    toast.innerHTML = icon + '<span>' + message + '</span><span class="toast-close" onclick="this.parentElement.remove()">&#10005;</span>';
+    container.appendChild(toast);
+
+    setTimeout(function() {
+      if (toast.parentElement) toast.remove();
+    }, 5000);
+  }
+
+  // Select all checkbox and bulk delete
+  var selectAll = document.getElementById('select-all');
+  var bulkDeleteBtn = document.getElementById('bulk-delete-btn');
+
+  function updateBulkDelete() {
+    var checked = document.querySelectorAll('.row-checkbox:checked');
+    if (bulkDeleteBtn) {
+      if (checked.length > 0) {
+        bulkDeleteBtn.classList.add('show');
+      } else {
+        bulkDeleteBtn.classList.remove('show');
+      }
+    }
+  }
+
+  if (selectAll) {
+    selectAll.addEventListener('change', function() {
+      var checkboxes = document.querySelectorAll('.row-checkbox');
+      checkboxes.forEach(function(cb) { cb.checked = selectAll.checked; });
+      updateBulkDelete();
+    });
+  }
+
+  document.querySelectorAll('.row-checkbox').forEach(function(cb) {
+    cb.addEventListener('change', updateBulkDelete);
+  });
+
+  // Bulk delete handler - uses modal
+  if (bulkDeleteBtn) {
+    bulkDeleteBtn.addEventListener('click', function() {
+      var checked = document.querySelectorAll('.row-checkbox:checked');
+      if (checked.length === 0) return;
+      var ids = Array.from(checked).map(function(cb) { return cb.value; });
+      openBulkDeleteModal(ids);
+    });
+  }
+
+  // Modal functions
+  window.openNewModal = function() {
+    document.getElementById('modal-title').textContent = 'Nuevo Medicamento';
+    document.getElementById('modal-subtitle').textContent = 'Ingresa los datos del medicamento';
+    document.getElementById('product-form').reset();
+    document.getElementById('product-id').value = '';
+    document.getElementById('product-code').readOnly = true;
+    document.getElementById('product-code').value = 'Generando...';
+    document.getElementById('product-requires-prescription').checked = false;
+    document.getElementById('product-modal').classList.add('open');
+
+    // Fetch next available code
+    fetch('/api/pharmacy/?next_code=1')
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        document.getElementById('product-code').value = data.next_code;
+      })
+      .catch(function() {
+        document.getElementById('product-code').value = '';
+        document.getElementById('product-code').readOnly = false;
+      });
+  };
+
+  window.closeModal = function() {
+    document.getElementById('product-modal').classList.remove('open');
+    document.getElementById('product-code').readOnly = false;
+  };
+
+  document.getElementById('product-modal').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+  });
+
+  // Edit modal - fetch data from API to ensure all fields are loaded
+  window.openEditModal = function(id) {
+    document.getElementById('modal-title').textContent = 'Editar Medicamento';
+    document.getElementById('modal-subtitle').textContent = 'Cargando datos...';
+
+    // Clear all fields first to avoid showing previous data
+    document.getElementById('product-id').value = '';
+    document.getElementById('product-code').value = '';
+    document.getElementById('product-name').value = '';
+    document.getElementById('product-generic').value = '';
+    document.getElementById('product-category').value = '';
+    document.getElementById('product-price').value = '';
+    document.getElementById('product-stock').value = '';
+    document.getElementById('product-min-stock').value = '';
+    document.getElementById('product-max-stock').value = '';
+    document.getElementById('product-unit').value = '';
+    document.getElementById('product-description').value = '';
+    document.getElementById('product-storage').value = '';
+    document.getElementById('product-location').value = '';
+    document.getElementById('product-expiry').value = '';
+    document.getElementById('product-requires-prescription').checked = false;
+
+    document.getElementById('product-modal').classList.add('open');
+
+    fetch('/api/pharmacy/' + id + '/')
+      .then(function(r) { return r.json(); })
+      .then(function(product) {
+        document.getElementById('modal-subtitle').textContent = 'Modifica los datos del medicamento';
+        document.getElementById('product-id').value = product.id;
+        document.getElementById('product-code').readOnly = false;
+        document.getElementById('product-code').value = product.code;
+        document.getElementById('product-name').value = product.name;
+        document.getElementById('product-generic').value = product.generic_name || '';
+        document.getElementById('product-category').value = product.category;
+        document.getElementById('product-price').value = product.price;
+        document.getElementById('product-stock').value = product.stock;
+        document.getElementById('product-min-stock').value = product.min_stock;
+        document.getElementById('product-max-stock').value = product.max_stock || 100;
+        document.getElementById('product-unit').value = product.unit;
+        document.getElementById('product-description').value = product.description || '';
+        document.getElementById('product-storage').value = product.storage_instructions || '';
+        document.getElementById('product-location').value = product.location || '';
+        document.getElementById('product-expiry').value = product.expiry_date || '';
+        document.getElementById('product-requires-prescription').checked = product.requires_prescription || false;
+      })
+      .catch(function(err) {
+        console.error('Error loading product:', err);
+        showToast('Error al cargar datos del producto', 'error');
+        closeModal();
+      });
+  };
+
+  // Delete modal - supports both individual and bulk delete
+  var deleteId = null;
+  var bulkDeleteIds = [];
+
+  window.openDeleteModal = function(id, name) {
+    bulkDeleteIds = [];  // Clear bulk
+    deleteId = id;
+    document.getElementById('delete-product-name').textContent = name;
+    document.getElementById('delete-modal').classList.add('open');
+  };
+
+  window.openBulkDeleteModal = function(ids) {
+    deleteId = null;  // Clear individual
+    bulkDeleteIds = ids;
+    document.getElementById('delete-product-name').textContent = ids.length + ' medicamento(s) seleccionado(s)';
+    document.getElementById('delete-modal').classList.add('open');
+  };
+
+  window.closeDeleteModal = function() {
+    document.getElementById('delete-modal').classList.remove('open');
+    deleteId = null;
+    bulkDeleteIds = [];
+  };
+
+  document.getElementById('delete-modal').addEventListener('click', function(e) {
+    if (e.target === this) closeDeleteModal();
+  });
+
+  // Delete confirm - handles both individual and bulk
+  document.getElementById('confirm-delete-btn').addEventListener('click', function() {
+    if (bulkDeleteIds.length > 0) {
+      // Bulk delete
+      var deletePromises = bulkDeleteIds.map(function(id) {
+        return fetch('/api/pharmacy/' + id + '/', {
+          method: 'DELETE',
+          headers: { 'X-CSRFToken': '{{ csrf_token }}' }
+        });
+      });
+      Promise.all(deletePromises)
+        .then(function() {
+          showToast(bulkDeleteIds.length + ' medicamento(s) eliminado(s) correctamente', 'success');
+          setTimeout(function() { window.location.reload(); }, 1000);
+        })
+        .catch(function() {
+          showToast('Error al eliminar algunos medicamentos', 'error');
+        });
+    } else if (deleteId) {
+      // Individual delete
+      fetch('/api/pharmacy/' + deleteId + '/', {
+        method: 'DELETE',
+        headers: { 'X-CSRFToken': '{{ csrf_token }}' }
+      })
+      .then(function(r) {
+        if (r.ok) {
+          showToast('Medicamento eliminado correctamente', 'success');
+          setTimeout(function() { window.location.reload(); }, 1000);
+        } else {
+          r.json().then(function(err) { showToast(err.error || 'Error al eliminar', 'error'); });
+        }
+      })
+      .catch(function() { showToast('Error al eliminar producto', 'error'); });
+    }
+  });
+
+  // Unit modal functions
+  window.openNewUnitModal = function() {
+    document.getElementById('unit-form').reset();
+    document.getElementById('unit-modal').classList.add('open');
+  };
+
+  window.closeUnitModal = function() {
+    document.getElementById('unit-modal').classList.remove('open');
+  };
+
+  var deleteUnitName = null;
+
+  window.deleteSelectedUnit = function() {
+    var select = document.getElementById('product-unit');
+    var unitName = select.value;
+    if (!unitName) {
+      showToast('Por favor selecciona una unidad para eliminar', 'warning');
+      return;
+    }
+    deleteUnitName = unitName;
+    document.getElementById('delete-unit-name').textContent = '"' + unitName + '"';
+    document.getElementById('delete-unit-modal').classList.add('open');
+  };
+
+  window.closeDeleteUnitModal = function() {
+    document.getElementById('delete-unit-modal').classList.remove('open');
+    deleteUnitName = null;
+  };
+
+  document.getElementById('delete-unit-modal').addEventListener('click', function(e) {
+    if (e.target === this) closeDeleteUnitModal();
+  });
+
+  document.getElementById('confirm-delete-unit-btn').addEventListener('click', function() {
+    if (!deleteUnitName) return;
+    var select = document.getElementById('product-unit');
+
+    fetch('/api/units/?name=' + encodeURIComponent(deleteUnitName), {
+      method: 'DELETE',
+      headers: { 'X-CSRFToken': '{{ csrf_token }}' }
+    })
+    .then(function(r) {
+      if (r.ok) {
+        // Remove from select
+        for (var i = 0; i < select.options.length; i++) {
+          if (select.options[i].value === deleteUnitName) {
+            select.remove(i);
+            break;
+          }
+        }
+        select.value = '';
+        closeDeleteUnitModal();
+        showToast('Unidad eliminada correctamente', 'success');
+      } else {
+        r.json().then(function(data) {
+          showToast(data.error || 'Error al eliminar unidad', 'error');
+        });
+      }
+    })
+    .catch(function() { showToast('Error al eliminar unidad', 'error'); });
+  });
+
+  document.getElementById('unit-modal').addEventListener('click', function(e) {
+    if (e.target === this) closeUnitModal();
+  });
+
+  document.getElementById('unit-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    var name = document.getElementById('unit-name').value.trim();
+    if (!name) { showToast('Nombre es requerido', 'warning'); return; }
+
+    fetch('/api/units/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' },
+      body: JSON.stringify({ name: name })
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      if (data.error) { showToast(data.error, 'error'); return; }
+      var unitSelect = document.getElementById('product-unit');
+      var opt = document.createElement('option');
+      opt.value = data.name;
+      opt.textContent = data.name;
+      unitSelect.appendChild(opt);
+      unitSelect.value = data.name;
+      closeUnitModal();
+      showToast('Unidad creada correctamente', 'success');
+    })
+    .catch(function() { showToast('Error creando unidad', 'error'); });
+  });
+
+  // Form submit with double-click protection
+  var isSubmitting = false;
+  document.getElementById('product-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+
+    // Prevent double submission
+    if (isSubmitting) return;
+    isSubmitting = true;
+
+    var submitBtn = this.querySelector('button[type="submit"]');
+    var originalText = submitBtn.textContent;
+    submitBtn.textContent = 'Guardando...';
+    submitBtn.disabled = true;
+
+    var id = document.getElementById('product-id').value;
+    var expiryDate = document.getElementById('product-expiry').value;
+    var data = {
+      code: document.getElementById('product-code').value,
+      name: document.getElementById('product-name').value,
+      generic_name: document.getElementById('product-generic').value,
+      category: document.getElementById('product-category').value,
+      price: parseFloat(document.getElementById('product-price').value) || 0,
+      stock: parseInt(document.getElementById('product-stock').value) || 0,
+      min_stock: parseInt(document.getElementById('product-min-stock').value) || 10,
+      max_stock: parseInt(document.getElementById('product-max-stock').value) || 100,
+      unit: document.getElementById('product-unit').value,
+      description: document.getElementById('product-description').value,
+      storage_instructions: document.getElementById('product-storage').value,
+      location: document.getElementById('product-location').value || '',
+      expiry_date: expiryDate || null,
+      requires_prescription: document.getElementById('product-requires-prescription').checked
+    };
+
+    var url = id ? '/api/pharmacy/' + id + '/' : '/api/pharmacy/';
+    var method = id ? 'PUT' : 'POST';
+
+    fetch(url, {
+      method: method,
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' },
+      body: JSON.stringify(data)
+    })
+    .then(function(r) {
+      if (r.ok) {
+        showToast(id ? 'Medicamento actualizado correctamente' : 'Medicamento creado correctamente', 'success');
+        setTimeout(function() { window.location.reload(); }, 1000);
+      } else {
+        return r.json().then(function(err) { throw err; });
+      }
+    })
+    .catch(function(err) {
+      var msg = 'Error al guardar';
+      if (typeof err === 'object' && err.error) {
+        msg = err.error;
+        if (msg.includes('duplicate key') || msg.includes('already exists')) {
+          msg = 'El codigo ya existe. Por favor usa un codigo diferente.';
+        }
+      }
+      showToast(msg, 'error');
+      // Re-enable button on error
+      isSubmitting = false;
+      submitBtn.textContent = originalText;
+      submitBtn.disabled = false;
+    });
+  });
+
+  // PDF Download - generates PDF with stat cards and table
+  window.downloadPDF = function() {
+    var today = new Date().toLocaleDateString('es-ES');
+    var rows = '';
+
+    allRows.forEach(function(row) {
+      if (row.style.display !== 'none') {
+        var cells = row.querySelectorAll('td');
+        // Cell indices: 0=checkbox, 1=code, 2=name, 3=category, 4=stock, 5=expiry, 6=status, 7=actions
+        var code = cells[1] ? cells[1].textContent.trim() : '';
+        var nameEl = cells[2] ? cells[2].querySelector('.t-name') : null;
+        var name = nameEl ? nameEl.textContent.trim() : '';
+        var category = cells[3] ? cells[3].textContent.trim() : '';
+        var stock = cells[4] ? cells[4].textContent.trim() : '';
+        var expiry = cells[5] ? cells[5].textContent.trim() : '';
+        var statusEl = cells[6] ? cells[6].querySelector('.status-badge') : null;
+        var status = statusEl ? statusEl.textContent.trim() : '';
+
+        rows += '<tr><td>' + code + '</td><td>' + name + '</td><td>' + category + '</td><td>' + stock + '</td><td>' + expiry + '</td><td>' + status + '</td></tr>';
+      }
+    });
+
+    var html = '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Inventario Farmacia</title>';
+    html += '<style>';
+    html += '@media print { @page { size: A4 landscape; margin: 15mm; } }';
+    html += 'body{font-family:Arial,sans-serif;padding:20px;max-width:1200px;margin:0 auto}';
+    html += 'h1{color:#1e293b;font-size:24px;margin-bottom:5px}';
+    html += '.date{color:#64748b;font-size:14px;margin-bottom:20px}';
+    html += '.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px}';
+    html += '.stat-card{background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:16px}';
+    html += '.stat-card h3{font-size:12px;color:#64748b;margin:0 0 8px 0;text-transform:uppercase}';
+    html += '.stat-card .value{font-size:28px;font-weight:700;color:#1e293b}';
+    html += '.stat-card .sub{font-size:11px;color:#64748b;margin-top:4px}';
+    html += 'table{width:100%;border-collapse:collapse;margin-top:20px}';
+    html += 'th{background:#2563eb;color:white;padding:10px;text-align:left;font-size:12px}';
+    html += 'td{padding:8px 10px;border-bottom:1px solid #e2e8f0;font-size:12px}';
+    html += 'tr:nth-child(even){background:#f8fafc}';
+    html += '</style></head><body>';
+    html += '<h1>Inventario de Farmacia</h1>';
+    html += '<div class="date">Fecha: ' + today + '</div>';
+    // Stat cards
+    html += '<div class="stats-row">';
+    html += '<div class="stat-card"><h3>Total Medicamentos</h3><div class="value">{{ total_products }}</div><div class="sub">+{{ new_this_month|default:0 }} agregados este mes</div></div>';
+    html += '<div class="stat-card"><h3>Stock Bajo</h3><div class="value">{{ low_stock_count }}</div><div class="sub">Necesitan reabastecimiento</div></div>';
+    html += '<div class="stat-card"><h3>Por Expirar</h3><div class="value">{{ expiring_soon|default:0 }}</div><div class="sub">En los proximos 30 dias</div></div>';
+    html += '<div class="stat-card"><h3>Agotado</h3><div class="value">{{ out_of_stock_count|default:0 }}</div><div class="sub">Medicamentos sin stock</div></div>';
+    html += '</div>';
+    html += '<table><thead><tr><th>Codigo</th><th>Nombre</th><th>Categoria</th><th>Stock</th><th>Expiracion</th><th>Estado</th></tr></thead><tbody>' + rows + '</tbody></table>';
+    html += '</body></html>';
+
+    // Imprimir vía iframe oculto: funciona en movil y escritorio (window.open
+    // suele bloquearse en moviles y su onload no dispara con document.write).
+    var iframe = document.createElement('iframe');
+    iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
+    document.body.appendChild(iframe);
+    var idoc = iframe.contentWindow.document;
+    idoc.open();
+    idoc.write(html);
+    idoc.close();
+    function doPrint() {
+      try { iframe.contentWindow.focus(); iframe.contentWindow.print(); } catch (e) {}
+      setTimeout(function() { if (iframe.parentNode) iframe.parentNode.removeChild(iframe); }, 1500);
+    }
+    if (idoc.readyState === 'complete') {
+      setTimeout(doPrint, 300);
+    } else {
+      iframe.onload = function() { setTimeout(doPrint, 300); };
+    }
+  };
+
+  // Check for edit parameter in URL and auto-open edit modal
+  var urlParams = new URLSearchParams(window.location.search);
+  var editId = urlParams.get('edit');
+  if (editId) {
+    // Remove the query parameter from URL without reloading
+    window.history.replaceState({}, document.title, window.location.pathname);
+    // Open edit modal with product ID
+    openEditModal(parseInt(editId));
+  }
+
+})();
+</script>
+{% endblock %}

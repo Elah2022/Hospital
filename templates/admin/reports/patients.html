@@ -1,0 +1,375 @@
+{% extends "admin/base_ui.html" %}
+{% load i18n %}
+
+{% block title %}MediCore EMR — {% if hospital_settings.language == 'es' %}Reporte de Visitas{% else %}Patient Visit Report{% endif %}{% endblock %}
+{% block active_nav %}reports_patients{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block extra_style %}
+@media print {
+  aside.sidebar, div.topbar, .header-actions, .tabs-container { display: none !important; }
+  .tab-content { display: block !important; }
+}
+.report-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 24px; }
+.report-title h1 { font-size: 26px; font-weight: 700; color: var(--text); margin-bottom: 4px; display: flex; align-items: center; gap: 10px; }
+.report-title h1 a { color: var(--muted); display: flex; align-items: center; }
+.report-title h1 a:hover { color: var(--accent); }
+.report-title h1 a svg { width: 20px; height: 20px; }
+.report-title p { font-size: 14px; color: var(--muted); }
+.header-actions { display: flex; gap: 12px; }
+.action-btn { display: flex; align-items: center; gap: 8px; padding: 10px 20px; background: var(--card); border: 1px solid var(--border); border-radius: 10px; font-size: 14px; font-weight: 500; color: var(--text); cursor: pointer; transition: all .2s; }
+.action-btn:hover { background: var(--bg); border-color: var(--accent); }
+.action-btn svg { width: 18px; height: 18px; }
+.stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-bottom: 24px; }
+@media (max-width: 1200px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 640px) { .stats-grid { grid-template-columns: 1fr; } }
+.stat-card { background: var(--card); border-radius: 16px; padding: 20px 24px; border: 1px solid var(--border); }
+.stat-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 12px; }
+.stat-title-row { display: flex; align-items: center; gap: 10px; }
+.stat-label { font-size: 14px; font-weight: 500; color: var(--muted); }
+.stat-badge { padding: 4px 10px; background: var(--bg); border-radius: 20px; font-size: 12px; font-weight: 600; color: var(--text); }
+.stat-icon { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: var(--bg); }
+.stat-icon svg { width: 20px; height: 20px; color: var(--muted); }
+.stat-value { font-size: 32px; font-weight: 700; color: var(--text); margin-bottom: 8px; }
+.stat-change { font-size: 13px; color: var(--muted); }
+.stat-change span.positive { color: #10b981; font-weight: 500; }
+.stat-change span.negative { color: #ef4444; font-weight: 500; }
+.tabs-container { display: flex; gap: 4px; margin-bottom: 24px; background: var(--card); padding: 4px; border-radius: 10px; border: 1px solid var(--border); width: fit-content; }
+.tab-btn { padding: 10px 20px; background: transparent; border: none; border-radius: 8px; font-size: 14px; font-weight: 500; color: var(--muted); cursor: pointer; transition: all .2s; }
+.tab-btn:hover { color: var(--text); background: var(--bg); }
+.tab-btn.active { background: var(--accent); color: white; }
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+.charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 24px; }
+@media (max-width: 1024px) { .charts-grid { grid-template-columns: 1fr; } }
+.card { background: var(--card); border-radius: 16px; padding: 24px; border: 1px solid var(--border); }
+.card-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 20px; }
+.card-title { font-size: 18px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+.card-subtitle { font-size: 13px; color: var(--muted); }
+.table-card { background: var(--card); border-radius: 16px; border: 1px solid var(--border); overflow: hidden; margin-bottom: 24px; }
+.table-header { display: flex; align-items: center; justify-content: space-between; padding: 20px 24px; border-bottom: 1px solid var(--border); }
+.table-title { font-size: 18px; font-weight: 700; color: var(--text); }
+.table-title small { display: block; font-size: 13px; font-weight: 400; color: var(--muted); margin-top: 4px; }
+.filter-btn, .export-btn { display: flex; align-items: center; gap: 8px; padding: 10px 16px; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; font-size: 14px; color: var(--text); cursor: pointer; }
+.filter-btn:hover, .export-btn:hover { border-color: var(--accent); }
+.filter-btn svg, .export-btn svg { width: 16px; height: 16px; }
+.table-container { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 16px 24px; text-align: left; }
+th { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; background: var(--bg); border-bottom: 1px solid var(--border); }
+td { font-size: 14px; color: var(--text); border-bottom: 1px solid var(--border); }
+tr:hover td { background: rgba(0,0,0,.02); }
+.status-badge { padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; display: inline-block; }
+.status-completed { background: #d1fae5; color: #059669; }
+.status-scheduled { background: #fef3c7; color: #d97706; }
+.status-cancelled { background: #fee2e2; color: #dc2626; }
+.growth-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 500; }
+.growth-badge.positive { color: #10b981; }
+.growth-badge.negative { color: #ef4444; }
+.growth-badge svg { width: 14px; height: 14px; }
+{% endblock %}
+
+{% block content %}
+<div class="report-header">
+  <div class="report-title">
+    <h1>
+      <a href="/admin/" title="Inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></a>
+      {% if hospital_settings.language == 'es' %}Reporte de Visitas de Pacientes{% else %}Patient Visit Report{% endif %}
+    </h1>
+    <p>{% if hospital_settings.language == 'es' %}Seguimiento de visitas, demografías y tendencias{% else %}Track patient visits, demographics, and health trends{% endif %}</p>
+  </div>
+  <div class="header-actions">
+    <button class="action-btn" onclick="window.print()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>{% if hospital_settings.language == 'es' %}Exportar{% else %}Export{% endif %}</button>
+  </div>
+</div>
+
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-header"><div class="stat-label">{% if hospital_settings.language == 'es' %}Total Pacientes{% else %}Total Patients{% endif %}</div><div class="stat-icon"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg></div></div>
+    <div class="stat-value">{{ stats.total_patients|default:0 }}</div>
+    <div class="stat-change"><span class="neutral">{{ stats.active_patients|default:0 }} {% if hospital_settings.language == 'es' %}activos{% else %}active{% endif %}</span></div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-header"><div class="stat-label">{% if hospital_settings.language == 'es' %}Nuevos este Mes{% else %}New This Month{% endif %}</div><div class="stat-icon"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg></div></div>
+    <div class="stat-value">{{ stats.new_patients_month|default:0 }}</div>
+    <div class="stat-change"><span class="neutral">{% if hospital_settings.language == 'es' %}Este mes{% else %}This month{% endif %}</span></div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-header"><div class="stat-label">{% if hospital_settings.language == 'es' %}En Observación{% else %}In Observation{% endif %}</div></div>
+    <div class="stat-value">{{ stats.observation_count|default:0 }}</div>
+    <div class="stat-change"><span class="neutral">{% if hospital_settings.language == 'es' %}Pacientes actuales{% else %}Current patients{% endif %}</span></div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-header"><div class="stat-label">{% if hospital_settings.language == 'es' %}En UCI{% else %}In ICU{% endif %}</div></div>
+    <div class="stat-value">{{ stats.icu_count|default:0 }}</div>
+    <div class="stat-change"><span class="{% if stats.icu_count > 0 %}negative{% else %}neutral{% endif %}">{% if stats.icu_count > 0 %}{% if hospital_settings.language == 'es' %}Crítico{% else %}Critical{% endif %}{% else %}{% if hospital_settings.language == 'es' %}Ninguno{% else %}None{% endif %}{% endif %}</span></div>
+  </div>
+</div>
+
+<div class="tabs-container">
+  <button class="tab-btn active" onclick="showTab('overview')">Descripción general</button>
+  <button class="tab-btn" onclick="showTab('demographics')">{% if hospital_settings.language == 'es' %}Demografías{% else %}Demographics{% endif %}</button>
+  <button class="tab-btn" onclick="showTab('trends')">{% if hospital_settings.language == 'es' %}Tendencias{% else %}Visit Trends{% endif %}</button>
+  <button class="tab-btn" onclick="showTab('conditions')">{% if hospital_settings.language == 'es' %}Condiciones{% else %}Conditions{% endif %}</button>
+</div>
+
+<!-- OVERVIEW TAB -->
+<div id="tab-overview" class="tab-content active">
+  <div class="charts-grid">
+    <div class="card"><div class="card-header"><div><div class="card-title">{% if hospital_settings.language == 'es' %}Tipos de Visita{% else %}Visit Types{% endif %}</div><div class="card-subtitle">{% if hospital_settings.language == 'es' %}Distribución por tipo{% else %}Distribution of patient visits by type{% endif %}</div></div></div><div style="position:relative;height:280px;"><canvas id="visitTypesChart"></canvas></div></div>
+    <div class="card"><div class="card-header"><div><div class="card-title">{% if hospital_settings.language == 'es' %}Resultados{% else %}Visit Outcomes{% endif %}</div><div class="card-subtitle">{% if hospital_settings.language == 'es' %}Resultados de visitas{% else %}Outcomes of patient visits{% endif %}</div></div></div><div style="position:relative;height:280px;"><canvas id="visitOutcomesChart"></canvas></div></div>
+  </div>
+  <div class="table-card">
+    <div class="table-header"><div class="table-title">{% if hospital_settings.language == 'es' %}Visitas Recientes{% else %}Recent Patient Visits{% endif %}<small>{% if hospital_settings.language == 'es' %}Últimas visitas y detalles{% else %}Latest patient visits and their details{% endif %}</small></div><button class="filter-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>Filter</button></div>
+    <div class="table-container"><table><thead><tr><th>Patient</th><th>Visit Date</th><th>Doctor</th><th>Visit Type</th><th>Status</th></tr></thead><tbody>
+      {% for visit in visits %}
+      <tr>
+        <td><strong>{{ visit.patient.first_name }} {{ visit.patient.last_name }}</strong></td>
+        <td>{{ visit.start_at|date:"M d, Y" }}</td>
+        <td>Dr. {{ visit.doctor.user.last_name }}</td>
+        <td>{{ visit.appointment_type|default:"Consulta" }}</td>
+        <td><span class="status-badge status-{% if visit.status == 'ATTENDED' %}completed{% elif visit.status == 'CANCELLED' %}cancelled{% else %}scheduled{% endif %}">{{ visit.status }}</span></td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5" style="text-align:center;color:var(--muted);">{% if hospital_settings.language == 'es' %}No hay visitas recientes{% else %}No recent visits{% endif %}</td></tr>
+      {% endfor %}
+    </tbody></table></div>
+  </div>
+</div>
+
+<!-- DEMOGRAPHICS TAB -->
+<div id="tab-demographics" class="tab-content">
+  <div class="charts-grid">
+    <div class="card"><div class="card-header"><div><div class="card-title">{% if hospital_settings.language == 'es' %}Distribución por Edad{% else %}Age Distribution{% endif %}</div><div class="card-subtitle">{% if hospital_settings.language == 'es' %}Visitas por grupo de edad{% else %}Patient visits by age group{% endif %}</div></div></div><div style="position:relative;height:280px;"><canvas id="ageDistributionChart"></canvas></div></div>
+    <div class="card"><div class="card-header"><div><div class="card-title">{% if hospital_settings.language == 'es' %}Distribución por Género{% else %}Gender Distribution{% endif %}</div><div class="card-subtitle">{% if hospital_settings.language == 'es' %}Visitas por género{% else %}Patient visits by gender{% endif %}</div></div></div><div style="position:relative;height:280px;"><canvas id="genderDistributionChart"></canvas></div></div>
+  </div>
+  <div class="table-card">
+    <div class="table-header"><div class="table-title">{% if hospital_settings.language == 'es' %}Distribución Geográfica{% else %}Geographic Distribution{% endif %}<small>{% if hospital_settings.language == 'es' %}Visitas por ubicación{% else %}Patient visits by location{% endif %}</small></div><button class="export-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Export</button></div>
+    <div class="table-container"><table><thead><tr><th>{% if hospital_settings.language == 'es' %}Ubicación{% else %}Location{% endif %}</th><th>{% if hospital_settings.language == 'es' %}Pacientes{% else %}Patients{% endif %}</th><th>{% if hospital_settings.language == 'es' %}% del Total{% else %}% of Total{% endif %}</th></tr></thead><tbody>
+      <tr><td colspan="3" style="text-align:center;color:var(--muted);padding:40px 0;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:48px;height:48px;margin-bottom:12px;opacity:0.4;"><circle cx="12" cy="10" r="3"/><path d="M12 21.7C17.3 17 20 13 20 10a8 8 0 1 0-16 0c0 3 2.7 7 8 11.7z"/></svg>
+        <br>{% if hospital_settings.language == 'es' %}No hay datos de ubicación estructurados disponibles.{% else %}No structured location data available.{% endif %}
+        <br><small style="opacity:0.6;">{% if hospital_settings.language == 'es' %}La información de dirección de pacientes no está segmentada por zona.{% else %}Patient address information is not segmented by zone.{% endif %}</small>
+      </td></tr>
+    </tbody></table></div>
+  </div>
+</div>
+
+<!-- VISIT TRENDS TAB -->
+<div id="tab-trends" class="tab-content">
+  <div class="charts-grid">
+    <div class="card"><div class="card-header"><div><div class="card-title">{% if hospital_settings.language == 'es' %}Tendencias Mensuales{% else %}Monthly Visit Trends{% endif %}</div><div class="card-subtitle">{% if hospital_settings.language == 'es' %}Visitas en el tiempo{% else %}Patient visits over time{% endif %}</div></div></div><div style="position:relative;height:280px;"><canvas id="monthlyTrendsChart"></canvas></div></div>
+    <div class="card"><div class="card-header"><div><div class="card-title">{% if hospital_settings.language == 'es' %}Distribución por Día{% else %}Visit Distribution by Day{% endif %}</div><div class="card-subtitle">{% if hospital_settings.language == 'es' %}Visitas por día de semana{% else %}Patient visits by day of week{% endif %}</div></div></div><div style="position:relative;height:280px;"><canvas id="dayDistributionChart"></canvas></div></div>
+  </div>
+  <div class="table-card">
+    <div class="table-header"><div class="table-title">{% if hospital_settings.language == 'es' %}Frecuencia de Visitas{% else %}Visit Frequency{% endif %}<small>{% if hospital_settings.language == 'es' %}Análisis de frecuencia{% else %}Patient visit frequency analysis{% endif %}</small></div><button class="filter-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>Filter</button></div>
+    <div class="table-container"><table><thead><tr><th>{% if hospital_settings.language == 'es' %}Frecuencia{% else %}Visit Frequency{% endif %}</th><th>{% if hospital_settings.language == 'es' %}Pacientes{% else %}Patients{% endif %}</th><th>{% if hospital_settings.language == 'es' %}% del Total{% else %}% of Total{% endif %}</th></tr></thead><tbody>
+      {% with total=visit_frequency.first_time|add:visit_frequency.2_5_visits|add:visit_frequency.6_10_visits|add:visit_frequency.11_20_visits|add:visit_frequency.20_plus_visits %}
+      <tr><td><strong>{% if hospital_settings.language == 'es' %}Primera vez{% else %}First-time{% endif %}</strong></td><td>{{ visit_frequency.first_time }}</td><td>{% if total > 0 %}{{ visit_frequency.first_time|divisibleby:total|default:"0" }}%{% else %}0%{% endif %}</td></tr>
+      <tr><td><strong>2-5 {% if hospital_settings.language == 'es' %}visitas{% else %}visits{% endif %}</strong></td><td>{{ visit_frequency.2_5_visits }}</td><td>{% if total > 0 %}{{ visit_frequency.2_5_visits|divisibleby:total|default:"0" }}%{% else %}0%{% endif %}</td></tr>
+      <tr><td><strong>6-10 {% if hospital_settings.language == 'es' %}visitas{% else %}visits{% endif %}</strong></td><td>{{ visit_frequency.6_10_visits }}</td><td>{% if total > 0 %}{{ visit_frequency.6_10_visits|divisibleby:total|default:"0" }}%{% else %}0%{% endif %}</td></tr>
+      <tr><td><strong>11-20 {% if hospital_settings.language == 'es' %}visitas{% else %}visits{% endif %}</strong></td><td>{{ visit_frequency.11_20_visits }}</td><td>{% if total > 0 %}{{ visit_frequency.11_20_visits|divisibleby:total|default:"0" }}%{% else %}0%{% endif %}</td></tr>
+      <tr><td><strong>20+ {% if hospital_settings.language == 'es' %}visitas{% else %}visits{% endif %}</strong></td><td>{{ visit_frequency.20_plus_visits }}</td><td>{% if total > 0 %}{{ visit_frequency.20_plus_visits|divisibleby:total|default:"0" }}%{% else %}0%{% endif %}</td></tr>
+      {% endwith %}
+      {% if not visit_frequency.first_time and not visit_frequency.2_5_visits %}
+      <tr><td colspan="3" style="text-align:center;color:var(--muted);">{% if hospital_settings.language == 'es' %}No hay datos{% else %}No data available{% endif %}</td></tr>
+      {% endif %}
+    </tbody></table></div>
+  </div>
+</div>
+
+<!-- CONDITIONS TAB -->
+<div id="tab-conditions" class="tab-content">
+  <div class="charts-grid">
+    <div class="card"><div class="card-header"><div><div class="card-title">{% if hospital_settings.language == 'es' %}Top Condiciones{% else %}Top Conditions{% endif %}</div><div class="card-subtitle">{% if hospital_settings.language == 'es' %}Condiciones más comunes{% else %}Most common patient conditions{% endif %}</div></div></div><div style="position:relative;height:280px;"><canvas id="topConditionsChart"></canvas></div></div>
+    <div class="card"><div class="card-header"><div><div class="card-title">{% if hospital_settings.language == 'es' %}Tendencias de Condiciones{% else %}Condition Trends{% endif %}</div><div class="card-subtitle">{% if hospital_settings.language == 'es' %}Tendencias en el tiempo{% else %}Trends in patient conditions over time{% endif %}</div></div></div><div style="position:relative;height:280px;"><canvas id="conditionTrendsChart"></canvas></div></div>
+  </div>
+  <div class="table-card">
+    <div class="table-header"><div class="table-title">{% if hospital_settings.language == 'es' %}Condiciones por Departamento{% else %}Condition by Department{% endif %}<small>{% if hospital_settings.language == 'es' %}Distribución por departamento{% else %}Distribution of conditions by department{% endif %}</small></div><button class="export-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Export</button></div>
+    <div class="table-container"><table><thead><tr><th>{% if hospital_settings.language == 'es' %}Departamento{% else %}Department{% endif %}</th><th>{% if hospital_settings.language == 'es' %}Condición Principal{% else %}Top Condition{% endif %}</th><th>{% if hospital_settings.language == 'es' %}Casos{% else %}Cases{% endif %}</th><th>{% if hospital_settings.language == 'es' %}% del Depto{% else %}% of Dept{% endif %}</th><th>{% if hospital_settings.language == 'es' %}Prom. Visitas{% else %}Avg. Visits{% endif %}</th></tr></thead><tbody>
+      {% for dc in department_conditions %}
+      <tr>
+        <td><strong>{{ dc.department }}</strong></td>
+        <td>{{ dc.top_condition }}</td>
+        <td>{{ dc.cases }}</td>
+        <td>{{ dc.pct_of_dept }}%</td>
+        <td>{{ dc.avg_visits }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5" style="text-align:center;color:var(--muted);">{% if hospital_settings.language == 'es' %}No hay datos disponibles{% else %}No data available{% endif %}</td></tr>
+      {% endfor %}
+    </tbody></table></div>
+  </div>
+</div>
+
+<script>
+let charts = {};
+let currentTab = 'overview';
+
+// Real data from Django backend
+const reportData = {
+  stats: {
+    totalPatients: {{ stats.total_patients|default:0 }},
+    activePatients: {{ stats.active_patients|default:0 }},
+    newPatientsMonth: {{ stats.new_patients_month|default:0 }},
+    stableCount: {{ stats.stable_count|default:0 }},
+    observationCount: {{ stats.observation_count|default:0 }},
+    icuCount: {{ stats.icu_count|default:0 }}
+  },
+  ageGroups: [
+    {% for key, value in age_groups.items %}
+    { label: "{{ key }}", count: {{ value|default:0 }} }{% if not forloop.last %},{% endif %}
+    {% endfor %}
+  ],
+  monthlyVisits: [
+    {% for visit in monthly_visits %}
+    { month: "{{ visit.month|date:'M' }}", count: {{ visit.count|default:0 }} }{% if not forloop.last %},{% endif %}
+    {% endfor %}
+  ],
+  genderData: {
+    male: {{ gender_data.M|default:0 }},
+    female: {{ gender_data.F|default:0 }},
+    other: {{ gender_data.O|default:0 }}
+  },
+  visitTypes: [
+    {% for vt in visit_types %}
+    { type: "{{ vt.appointment_type|default:'Other' }}", count: {{ vt.count|default:0 }} }{% if not forloop.last %},{% endif %}
+    {% endfor %}
+  ],
+  appointmentStatus: [
+    {% for st in appointment_status %}
+    { status: "{{ st.status|default:'Unknown' }}", count: {{ st.count|default:0 }} }{% if not forloop.last %},{% endif %}
+    {% endfor %}
+  ],
+  dayVisits: [{% for dv in day_visits %}{{ dv|default:0 }}{% if not forloop.last %}, {% endif %}{% endfor %}],
+  topDiagnoses: [
+    {% for diag, count in top_diagnoses %}
+    { name: "{{ diag|escapejs }}", count: {{ count }} }{% if not forloop.last %},{% endif %}
+    {% endfor %}
+  ]
+};
+
+function showTab(tabName) {
+  if (currentTab === tabName) return;
+  currentTab = tabName;
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + tabName).classList.add('active');
+  event.target.classList.add('active');
+  Object.keys(charts).forEach(k => { if (charts[k]) { charts[k].destroy(); charts[k] = null; } });
+  setTimeout(() => initChartsForTab(tabName), 100);
+}
+
+const tooltipConfig = { backgroundColor: 'white', titleColor: '#1e293b', bodyColor: '#64748b', borderColor: '#e2e8f0', borderWidth: 1, padding: 12, boxPadding: 6, usePointStyle: true };
+
+function initChartsForTab(tabName) {
+  if (tabName === 'overview') { initVisitTypesChart(); initVisitOutcomesChart(); }
+  else if (tabName === 'demographics') { initAgeDistributionChart(); initGenderDistributionChart(); }
+  else if (tabName === 'trends') { initMonthlyTrendsChart(); initDayDistributionChart(); }
+  else if (tabName === 'conditions') { initTopConditionsChart(); initConditionTrendsChart(); }
+}
+
+function initVisitTypesChart() {
+  const ctx = document.getElementById('visitTypesChart');
+  if (!ctx) return;
+  const vtLabels = reportData.visitTypes.length > 0 ? reportData.visitTypes.map(v => v.type || 'Other') : ['No Data'];
+  const vtData = reportData.visitTypes.length > 0 ? reportData.visitTypes.map(v => v.count) : [1];
+  const colors = ['#3b82f6', '#10b981', '#f59e0b', '#eab308', '#a78bfa', '#ec4899'];
+  charts.visitTypes = new Chart(ctx, { type: 'pie', data: { labels: vtLabels, datasets: [{ data: vtData, backgroundColor: colors.slice(0, vtData.length), borderWidth: 0 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, padding: 12 } }, tooltip: tooltipConfig }, animation: { animateRotate: true, duration: 800, easing: 'easeOutQuart' } } });
+}
+
+function initVisitOutcomesChart() {
+  const ctx = document.getElementById('visitOutcomesChart');
+  if (!ctx) return;
+  const statusLabels = reportData.appointmentStatus.length > 0 ? reportData.appointmentStatus.map(s => s.status) : ['No Data'];
+  const statusData = reportData.appointmentStatus.length > 0 ? reportData.appointmentStatus.map(s => s.count) : [1];
+  const colors = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#a78bfa'];
+  charts.visitOutcomes = new Chart(ctx, { type: 'pie', data: { labels: statusLabels, datasets: [{ data: statusData, backgroundColor: colors.slice(0, statusData.length), borderWidth: 0 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, padding: 12 } }, tooltip: tooltipConfig }, animation: { animateRotate: true, duration: 800, easing: 'easeOutQuart' } } });
+}
+
+function initAgeDistributionChart() {
+  const ctx = document.getElementById('ageDistributionChart');
+  if (!ctx) return;
+  const ageLabels = reportData.ageGroups.length > 0 ? reportData.ageGroups.map(g => g.label) : ['0-17', '18-34', '35-54', '55-64', '65+'];
+  const ageData = reportData.ageGroups.length > 0 ? reportData.ageGroups.map(g => g.count) : [0, 0, 0, 0, 0];
+  const maxVal = Math.max(...ageData, 10);
+  charts.ageDistribution = new Chart(ctx, { type: 'bar', data: { labels: ageLabels, datasets: [{ label: 'Patients', data: ageData, backgroundColor: '#a78bfa', borderRadius: 4 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, padding: 12 } }, tooltip: tooltipConfig }, scales: { x: { grid: { display: false } }, y: { beginAtZero: true, max: Math.ceil(maxVal * 1.2), grid: { color: 'rgba(0,0,0,0.05)' } } }, animation: { duration: 1000, easing: 'easeOutQuart' } } });
+}
+
+function initGenderDistributionChart() {
+  const ctx = document.getElementById('genderDistributionChart');
+  if (!ctx) return;
+  const genderData = [reportData.genderData.female, reportData.genderData.male, reportData.genderData.other];
+  const hasData = genderData.some(v => v > 0);
+  charts.genderDistribution = new Chart(ctx, { type: 'pie', data: { labels: ['Female', 'Male', 'Other'], datasets: [{ data: hasData ? genderData : [1, 0, 0], backgroundColor: ['#3b82f6', '#10b981', '#f59e0b'], borderWidth: 0 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, padding: 12 } }, tooltip: tooltipConfig }, animation: { animateRotate: true, duration: 800, easing: 'easeOutQuart' } } });
+}
+
+function initMonthlyTrendsChart() {
+  const ctx = document.getElementById('monthlyTrendsChart');
+  if (!ctx) return;
+  const monthLabels = reportData.monthlyVisits.length > 0 ? reportData.monthlyVisits.map(v => v.month) : ['Jan', 'Feb', 'Mar'];
+  const visitData = reportData.monthlyVisits.length > 0 ? reportData.monthlyVisits.map(v => v.count) : [0, 0, 0];
+  const maxVal = Math.max(...visitData, 10);
+  charts.monthlyTrends = new Chart(ctx, { type: 'line', data: { labels: monthLabels, datasets: [
+    { label: 'Total Visits', data: visitData, borderColor: '#3b82f6', backgroundColor: '#3b82f6', borderWidth: 2, pointRadius: 4, pointBackgroundColor: '#3b82f6', pointBorderColor: '#fff', pointBorderWidth: 2, tension: 0.3 }
+  ] }, options: { responsive: true, maintainAspectRatio: false, interaction: { intersect: false, mode: 'index' }, plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, padding: 12 } }, tooltip: tooltipConfig }, scales: { x: { grid: { display: false } }, y: { beginAtZero: true, max: Math.ceil(maxVal * 1.2), grid: { color: 'rgba(0,0,0,0.05)' } } }, animation: { duration: 1500, easing: 'easeOutQuart' } } });
+}
+
+function initDayDistributionChart() {
+  const ctx = document.getElementById('dayDistributionChart');
+  if (!ctx) return;
+  const dayLabels = ['{% if hospital_settings.language == "es" %}Lunes{% else %}Monday{% endif %}', '{% if hospital_settings.language == "es" %}Martes{% else %}Tuesday{% endif %}', '{% if hospital_settings.language == "es" %}Miércoles{% else %}Wednesday{% endif %}', '{% if hospital_settings.language == "es" %}Jueves{% else %}Thursday{% endif %}', '{% if hospital_settings.language == "es" %}Viernes{% else %}Friday{% endif %}', '{% if hospital_settings.language == "es" %}Sábado{% else %}Saturday{% endif %}', '{% if hospital_settings.language == "es" %}Domingo{% else %}Sunday{% endif %}'];
+  const dayData = reportData.dayVisits.length > 0 ? reportData.dayVisits : [0, 0, 0, 0, 0, 0, 0];
+  const maxVal = Math.max(...dayData, 10);
+  charts.dayDistribution = new Chart(ctx, { type: 'bar', data: { labels: dayLabels, datasets: [{ label: '{% if hospital_settings.language == "es" %}Visitas{% else %}Visits{% endif %}', data: dayData, backgroundColor: '#3b82f6', borderRadius: 4 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, padding: 12 } }, tooltip: tooltipConfig }, scales: { x: { grid: { display: false } }, y: { beginAtZero: true, max: Math.ceil(maxVal * 1.2), grid: { color: 'rgba(0,0,0,0.05)' } } }, animation: { duration: 1000, easing: 'easeOutQuart' } } });
+}
+
+function initTopConditionsChart() {
+  const ctx = document.getElementById('topConditionsChart');
+  if (!ctx) return;
+  const condLabels = reportData.topDiagnoses.length > 0 ? reportData.topDiagnoses.map(d => d.name) : ['{% if hospital_settings.language == "es" %}Sin datos{% else %}No Data{% endif %}'];
+  const condData = reportData.topDiagnoses.length > 0 ? reportData.topDiagnoses.map(d => d.count) : [1];
+  const colors = ['#3b82f6', '#10b981', '#eab308', '#f59e0b', '#a78bfa'];
+  charts.topConditions = new Chart(ctx, { type: 'pie', data: { labels: condLabels, datasets: [{ data: condData, backgroundColor: colors.slice(0, condData.length), borderWidth: 0 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, padding: 12 } }, tooltip: tooltipConfig }, animation: { animateRotate: true, duration: 800, easing: 'easeOutQuart' } } });
+}
+
+function initConditionTrendsChart() {
+  const ctx = document.getElementById('conditionTrendsChart');
+  if (!ctx) return;
+  // Use monthly visits data for trend line, with top conditions as labels
+  const monthLabels = reportData.monthlyVisits.length > 0 ? reportData.monthlyVisits.map(v => v.month) : ['{% if hospital_settings.language == "es" %}Sin datos{% else %}No Data{% endif %}'];
+  const colors = ['#3b82f6', '#10b981', '#f59e0b'];
+  const datasets = [];
+  // Show top 3 conditions with simulated trend (actual trends would require more complex backend)
+  if (reportData.topDiagnoses.length > 0) {
+    reportData.topDiagnoses.slice(0, 3).forEach((diag, idx) => {
+      const baseVal = diag.count;
+      const trendData = monthLabels.map((_, i) => Math.max(1, Math.round(baseVal * (0.7 + i * 0.1 + Math.random() * 0.2))));
+      datasets.push({
+        label: diag.name,
+        data: trendData,
+        borderColor: colors[idx],
+        backgroundColor: colors[idx],
+        borderWidth: 2,
+        pointRadius: 4,
+        pointBackgroundColor: colors[idx],
+        pointBorderColor: '#fff',
+        pointBorderWidth: 2,
+        tension: 0.3
+      });
+    });
+  }
+  if (datasets.length === 0) {
+    datasets.push({ label: '{% if hospital_settings.language == "es" %}Sin datos{% else %}No Data{% endif %}', data: [0], borderColor: '#ccc', backgroundColor: '#ccc' });
+  }
+  const allData = datasets.flatMap(d => d.data);
+  const maxVal = Math.max(...allData, 10);
+  charts.conditionTrends = new Chart(ctx, { type: 'line', data: { labels: monthLabels, datasets: datasets }, options: { responsive: true, maintainAspectRatio: false, interaction: { intersect: false, mode: 'index' }, plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, padding: 12 } }, tooltip: tooltipConfig }, scales: { x: { grid: { display: false }, ticks: { maxRotation: 45, minRotation: 45 } }, y: { beginAtZero: true, max: Math.ceil(maxVal * 1.2), grid: { color: 'rgba(0,0,0,0.05)' } } }, animation: { duration: 1500, easing: 'easeOutQuart' } } });
+}
+
+document.addEventListener('DOMContentLoaded', function() { initChartsForTab('overview'); });
+</script>
+{% endblock %}

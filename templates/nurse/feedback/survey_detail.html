@@ -1,0 +1,706 @@
+{% extends "nurse/base.html" %}
+{% load i18n %}
+
+{% block title %}Detalles de Encuesta{% endblock %}
+{% block page_title %}{% endblock %}
+{% block page_subtitle %}{% endblock %}
+
+{% block extra_style %}
+/* SURVEY DETAIL STYLES - LIGHT THEME */
+.survey-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+.survey-header-left {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+.back-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  color: #1e293b;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.back-btn:hover {
+  background: #f1f5f9;
+}
+.back-btn svg {
+  width: 20px;
+  height: 20px;
+}
+.survey-header-left h1 {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #1e293b;
+  margin: 0 0 4px 0;
+}
+.survey-header-left p {
+  color: #64748b;
+  margin: 0;
+  font-size: 0.95rem;
+}
+.survey-header-actions {
+  display: flex;
+  gap: 12px;
+}
+.btn-action {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  color: #1e293b;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-decoration: none;
+}
+.btn-action:hover {
+  background: #f1f5f9;
+}
+.btn-action svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Main Layout */
+.detail-layout {
+  display: grid;
+  grid-template-columns: 1fr 360px;
+  gap: 24px;
+}
+
+/* Cards */
+.detail-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 24px;
+  margin-bottom: 24px;
+}
+.detail-card h2 {
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: #1e293b;
+  margin: 0 0 4px 0;
+}
+.detail-card-subtitle {
+  color: #64748b;
+  font-size: 0.9rem;
+  margin-bottom: 24px;
+}
+
+/* Overview Stats */
+.overview-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+  margin-bottom: 24px;
+}
+.overview-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.overview-stat-label {
+  color: #64748b;
+  font-size: 0.9rem;
+}
+.overview-stat-value {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #1e293b;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.overview-stat-value .star {
+  width: 18px;
+  height: 18px;
+  color: #eab308;
+  fill: #eab308;
+}
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+.status-active {
+  background: rgba(16, 185, 129, 0.15);
+  color: #10b981;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+.status-draft {
+  background: rgba(234, 179, 8, 0.15);
+  color: #eab308;
+  border: 1px solid rgba(234, 179, 8, 0.3);
+}
+.status-inactive {
+  background: rgba(100, 116, 139, 0.15);
+  color: #64748b;
+  border: 1px solid rgba(100, 116, 139, 0.3);
+}
+
+/* Completion Bar */
+.completion-section {
+  margin-bottom: 8px;
+}
+.completion-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.completion-label {
+  color: #64748b;
+  font-size: 0.9rem;
+}
+.completion-value {
+  color: #1e293b;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.completion-bar {
+  height: 8px;
+  background: #e2e8f0;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.completion-fill {
+  height: 100%;
+  background: #2563eb;
+  border-radius: 4px;
+  transition: width 0.5s ease;
+}
+
+/* Questions List */
+.questions-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.question-item {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-left: 3px solid #2563eb;
+  border-radius: 0 8px 8px 0;
+  padding: 16px;
+}
+.question-item h4 {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #1e293b;
+  margin: 0 0 8px 0;
+}
+.question-type {
+  color: #64748b;
+  font-size: 0.85rem;
+  margin-bottom: 8px;
+}
+.question-type span {
+  color: #2563eb;
+}
+.question-options {
+  padding-left: 16px;
+  margin: 0;
+}
+.question-options li {
+  color: #64748b;
+  font-size: 0.85rem;
+  margin-bottom: 4px;
+}
+
+/* Settings Card */
+.settings-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 24px;
+  margin-bottom: 24px;
+}
+.settings-card h2 {
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: #1e293b;
+  margin: 0 0 4px 0;
+}
+.settings-card-subtitle {
+  color: #64748b;
+  font-size: 0.9rem;
+  margin-bottom: 24px;
+}
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 0;
+  border-bottom: 1px solid #e2e8f0;
+}
+.setting-row:last-child {
+  border-bottom: none;
+}
+.setting-info h4 {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: #1e293b;
+  margin: 0 0 4px 0;
+}
+.setting-info p {
+  color: #64748b;
+  font-size: 0.8rem;
+  margin: 0;
+}
+.toggle-switch {
+  width: 44px;
+  height: 24px;
+  background: #e2e8f0;
+  border-radius: 12px;
+  position: relative;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.toggle-switch.active {
+  background: #2563eb;
+}
+.toggle-switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  background: #fff;
+  border-radius: 50%;
+  transition: all 0.2s;
+}
+.toggle-switch.active::after {
+  left: 22px;
+}
+
+/* Distribution Methods */
+.distribution-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 24px;
+  margin-bottom: 24px;
+}
+.distribution-card h2 {
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: #1e293b;
+  margin: 0 0 4px 0;
+}
+.distribution-card-subtitle {
+  color: #64748b;
+  font-size: 0.9rem;
+  margin-bottom: 20px;
+}
+.distribution-methods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+.distribution-method {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  color: #1e293b;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+.survey-link-section h4 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: #1e293b;
+  margin: 0 0 8px 0;
+}
+.survey-link-section h4 svg {
+  width: 16px;
+  height: 16px;
+  color: #64748b;
+}
+.survey-link-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 10px 14px;
+}
+.survey-link-box input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: #64748b;
+  font-size: 0.9rem;
+}
+.copy-btn {
+  background: transparent;
+  border: none;
+  color: #64748b;
+  cursor: pointer;
+  padding: 4px;
+}
+.copy-btn:hover {
+  color: #1e293b;
+}
+.copy-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Danger Zone */
+.danger-card {
+  background: #fff;
+  border: 1px solid #fecaca;
+  border-radius: 12px;
+  padding: 24px;
+}
+.danger-card h2 {
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: #dc2626;
+  margin: 0 0 4px 0;
+}
+.danger-card-subtitle {
+  color: #64748b;
+  font-size: 0.9rem;
+  margin-bottom: 16px;
+}
+.btn-danger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  background: rgba(220, 38, 38, 0.1);
+  border: 1px solid #dc2626;
+  border-radius: 8px;
+  color: #dc2626;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-danger:hover {
+  background: #dc2626;
+  color: #fff;
+}
+.btn-danger svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Recent Responses */
+.recent-responses-section {
+  margin-top: 0;
+}
+.recent-responses-section h2 {
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: #1e293b;
+  margin: 0 0 4px 0;
+}
+.recent-responses-subtitle {
+  color: #64748b;
+  font-size: 0.9rem;
+  margin-bottom: 20px;
+}
+.response-item {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-left: 3px solid #2563eb;
+  border-radius: 0 8px 8px 0;
+  padding: 16px;
+  margin-bottom: 12px;
+}
+.response-item:last-child {
+  margin-bottom: 0;
+}
+.response-item-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.response-item-header h4 {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #1e293b;
+  margin: 0;
+}
+.response-item-meta {
+  color: #64748b;
+  font-size: 0.8rem;
+  margin-bottom: 8px;
+}
+.response-item-text {
+  color: #334155;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  margin: 0;
+}
+.rating-stars {
+  display: flex;
+  gap: 2px;
+}
+.rating-stars svg {
+  width: 14px;
+  height: 14px;
+}
+.rating-stars svg.filled {
+  color: #eab308;
+  fill: #eab308;
+}
+.rating-stars svg.empty {
+  color: #e2e8f0;
+  fill: #e2e8f0;
+}
+.btn-view-all {
+  display: block;
+  width: 100%;
+  padding: 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  color: #1e293b;
+  font-size: 0.9rem;
+  font-weight: 500;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  margin-top: 16px;
+  text-decoration: none;
+}
+.btn-view-all:hover {
+  background: #f1f5f9;
+}
+{% endblock %}
+
+{% block content %}
+<!-- Header -->
+<div class="survey-header">
+  <div class="survey-header-left">
+    <a href="{% url 'nurse-surveys' %}" class="back-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+    </a>
+    <div>
+      <h1>Encuesta de Satisfaccion del Paciente</h1>
+      <p>Encuesta general de satisfaccion para todos los pacientes despues de su visita</p>
+    </div>
+  </div>
+  <div class="survey-header-actions">
+    <a href="{% url 'nurse-survey-responses' survey_id %}" class="btn-action">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      Ver Respuestas
+    </a>
+  </div>
+</div>
+
+<div class="detail-layout">
+  <!-- Left Column -->
+  <div class="detail-left">
+    <!-- Survey Overview -->
+    <div class="detail-card">
+      <h2>Resumen de Encuesta</h2>
+      <p class="detail-card-subtitle">Detalles de la encuesta relacionada con tu departamento</p>
+
+      <div class="overview-stats">
+        <div class="overview-stat">
+          <span class="overview-stat-label">Estado</span>
+          <span class="overview-stat-value"><span class="status-badge status-active">Activo</span></span>
+        </div>
+        <div class="overview-stat">
+          <span class="overview-stat-label">Respuestas</span>
+          <span class="overview-stat-value">128</span>
+        </div>
+        <div class="overview-stat">
+          <span class="overview-stat-label">Calificacion Promedio</span>
+          <span class="overview-stat-value">4.2 <svg class="star" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>
+        </div>
+      </div>
+
+      <div class="completion-section">
+        <div class="completion-header">
+          <span class="completion-label">Tasa de Finalizacion</span>
+          <span class="completion-value">78%</span>
+        </div>
+        <div class="completion-bar">
+          <div class="completion-fill" style="width: 78%;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Survey Questions -->
+    <div class="detail-card">
+      <h2>Preguntas de la Encuesta</h2>
+      <p class="detail-card-subtitle">Preguntas incluidas en esta encuesta</p>
+
+      <div class="questions-list">
+        <div class="question-item">
+          <h4>1. Como calificaria su experiencia general?</h4>
+          <p class="question-type">Tipo: <span>Calificacion</span> - Requerido</p>
+          <ul class="question-options">
+            <li>1</li>
+            <li>2</li>
+            <li>3</li>
+            <li>4</li>
+            <li>5</li>
+          </ul>
+        </div>
+
+        <div class="question-item">
+          <h4>2. Cuanto tiempo espero antes de ser atendido?</h4>
+          <p class="question-type">Tipo: <span>Opcion multiple</span> - Requerido</p>
+          <ul class="question-options">
+            <li>Menos de 15 minutos</li>
+            <li>15-30 minutos</li>
+            <li>30-60 minutos</li>
+            <li>Mas de 60 minutos</li>
+          </ul>
+        </div>
+
+        <div class="question-item">
+          <h4>3. Que fue lo que mas le gusto de su visita?</h4>
+          <p class="question-type">Tipo: <span>Texto</span></p>
+        </div>
+
+        <div class="question-item">
+          <h4>4. Que podriamos mejorar?</h4>
+          <p class="question-type">Tipo: <span>Texto</span></p>
+        </div>
+
+        <div class="question-item">
+          <h4>5. Recomendaria nuestra clinica a familiares y amigos?</h4>
+          <p class="question-type">Tipo: <span>Opcion multiple</span> - Requerido</p>
+          <ul class="question-options">
+            <li>Definitivamente</li>
+            <li>Probablemente</li>
+            <li>No estoy seguro</li>
+            <li>Probablemente no</li>
+            <li>Definitivamente no</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recent Responses -->
+    <div class="detail-card recent-responses-section">
+      <h2>Respuestas Recientes</h2>
+      <p class="recent-responses-subtitle">Ultimas respuestas de pacientes</p>
+
+      <div class="response-item">
+        <div class="response-item-header">
+          <h4>John Smith</h4>
+          <div class="rating-stars">
+            <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          </div>
+        </div>
+        <p class="response-item-meta">15/4/2023, 2:30:00 PM - Medicina General</p>
+        <p class="response-item-text">El personal fue muy profesional y atento. Me senti bien cuidado durante mi visita.</p>
+      </div>
+
+      <div class="response-item">
+        <div class="response-item-header">
+          <h4>Maria Garcia</h4>
+          <div class="rating-stars">
+            <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            <svg viewBox="0 0 24 24" class="empty"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          </div>
+        </div>
+        <p class="response-item-meta">14/4/2023, 9:15:00 AM - Emergencias</p>
+        <p class="response-item-text">El tiempo de espera fue demasiado largo, pero la atencion medica fue buena una vez que me atendieron.</p>
+      </div>
+
+      <div class="response-item">
+        <div class="response-item-header">
+          <h4>Robert Johnson</h4>
+          <div class="rating-stars">
+            <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          </div>
+        </div>
+        <p class="response-item-meta">13/4/2023, 4:45:00 PM - Cardiologia</p>
+        <p class="response-item-text">La calidad del video podria ser mejor, pero el doctor fue muy minucioso y servicial.</p>
+      </div>
+
+      <a href="{% url 'nurse-survey-responses' survey_id %}" class="btn-view-all">
+        Ver Todas las Respuestas
+      </a>
+    </div>
+  </div>
+
+  <!-- Right Column -->
+  <div class="detail-right">
+    <!-- Distribution Methods -->
+    <div class="distribution-card">
+      <h2>Metodos de Distribucion</h2>
+      <p class="distribution-card-subtitle">Como los pacientes pueden acceder a la encuesta</p>
+
+      <div class="distribution-methods">
+        <span class="distribution-method">Email</span>
+        <span class="distribution-method">SMS</span>
+        <span class="distribution-method">Codigo QR</span>
+        <span class="distribution-method">Enlace Directo</span>
+      </div>
+
+      <div class="survey-link-section">
+        <h4>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+          Enlace de Encuesta
+        </h4>
+        <div class="survey-link-box">
+          <input type="text" value="https://clinic-dashboard.com/s/1" readonly>
+          <button class="copy-btn" onclick="copyLink()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+function copyLink() {
+  const input = document.querySelector('.survey-link-box input');
+  input.select();
+  document.execCommand('copy');
+  alert('Enlace copiado al portapapeles!');
+}
+</script>
+{% endblock %}

@@ -1,0 +1,681 @@
+{% extends "technician/base.html" %}
+{% load i18n static %}
+
+{% block title %}Cola de Farmacia{% endblock %}
+
+{% block extra_style %}
+/* Queue card */
+.queue-card {
+  background: white; border-radius: 12px; border: 1px solid #e2e8f0;
+  overflow: hidden; width: 100%;
+}
+.queue-header {
+  padding: 16px 20px; border-bottom: 1px solid #e2e8f0;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.queue-title {
+  font-size: 16px; font-weight: 700; color: #1e293b;
+  display: flex; align-items: center; gap: 8px;
+}
+.queue-title svg { width: 20px; height: 20px; color: #2563eb; }
+.queue-stats { display: flex; gap: 16px; }
+.queue-stat {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 13px; color: #64748b;
+}
+.queue-stat-num { font-weight: 700; color: #1e293b; }
+
+/* Queue list */
+.queue-list { max-height: calc(100vh - 280px); overflow-y: auto; }
+.queue-item {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 20px; border-bottom: 1px solid #f1f5f9;
+  transition: background 0.1s;
+}
+.queue-item:last-child { border-bottom: none; }
+.queue-item:hover { background: #f8fafc; }
+
+.queue-item-left { display: flex; align-items: center; gap: 14px; }
+.queue-ticket {
+  font-size: 20px; font-weight: 700; color: #2563eb;
+  min-width: 70px;
+}
+.queue-patient { flex: 1; min-width: 0; }
+.queue-patient-name {
+  font-weight: 600; font-size: 14px; color: #1e293b;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.queue-patient-cedula { font-size: 12px; color: #64748b; }
+.queue-prescription { font-size: 12px; color: #64748b; margin-top: 2px; }
+
+.queue-item-right { display: flex; align-items: center; gap: 12px; }
+.queue-time { font-size: 12px; color: #94a3b8; }
+
+.status-badge {
+  display: inline-block; padding: 3px 10px; border-radius: 20px;
+  font-size: 11px; font-weight: 600;
+}
+.status-badge.waiting { background: #fef3c7; color: #d97706; border: 1px solid #fcd34d; }
+.status-badge.calling { background: #dbeafe; color: #2563eb; border: 1px solid #93c5fd; }
+.status-badge.attending { background: #dbeafe; color: #2563eb; border: 1px solid #93c5fd; }
+.status-badge.dispensed { background: #f1f5f9; color: #64748b; border: 1px solid #e2e8f0; }
+
+.action-btn {
+  width: 32px; height: 32px; border-radius: 6px; border: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  cursor: pointer; transition: all 0.2s; margin-left: 4px;
+}
+.action-btn svg { width: 16px; height: 16px; }
+.action-btn.call { background: #fef3c7; color: #d97706; }
+.action-btn.call:hover { background: #d97706; color: white; }
+.action-btn.attend { background: #dbeafe; color: #2563eb; }
+.action-btn.attend:hover { background: #2563eb; color: white; }
+.action-btn.dispense { background: #dcfce7; color: #16a34a; }
+.action-btn.dispense:hover { background: #16a34a; color: white; }
+
+.empty-queue {
+  padding: 40px 20px; text-align: center; color: #94a3b8;
+}
+.empty-queue svg { width: 48px; height: 48px; margin-bottom: 12px; }
+
+/* Pagination footer */
+.queue-footer {
+  display: flex; align-items: center; justify-content: flex-end; gap: 20px;
+  padding: 12px 20px; border-top: 1px solid #e2e8f0;
+}
+.foot-per-page { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #64748b; }
+.per-page-select { position: relative; display: inline-block; }
+.per-page-btn {
+  display: flex; align-items: center; gap: 8px; padding: 6px 10px;
+  background: white; border: 1px solid #e2e8f0; border-radius: 4px;
+  font-size: 13px; color: #1e293b; cursor: pointer; font-family: inherit;
+}
+.per-page-btn:hover { border-color: #2563eb; }
+.per-page-btn svg { width: 16px; height: 16px; color: #2563eb; }
+.per-page-menu {
+  position: absolute; bottom: calc(100% + 4px); left: 0; background: white;
+  border: 1px solid #e2e8f0; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  min-width: 60px; z-index: 100; display: none;
+}
+.per-page-menu.open { display: block; }
+.per-page-menu a {
+  display: block; padding: 8px 14px; font-size: 13px; color: #1e293b;
+  text-decoration: none; text-align: center;
+}
+.per-page-menu a:hover { background: #f0f4f8; }
+.per-page-menu a.active { background: #eff6ff; color: #2563eb; }
+.foot-info { font-size: 13px; color: #64748b; }
+.pg-nav { display: flex; align-items: center; gap: 8px; }
+.pg-arrow {
+  background: none; border: none; padding: 4px 8px;
+  cursor: pointer; color: #94a3b8; font-size: 18px; transition: color 0.15s;
+}
+.pg-arrow:hover:not(:disabled) { color: #1e293b; }
+.pg-arrow:disabled { color: #e2e8f0; cursor: not-allowed; }
+
+/* Area assignment card */
+.area-card {
+  background: white;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  padding: 16px 20px;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.area-card.warning {
+  background: #dbeafe;
+  border-color: #3b82f6;
+}
+.area-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.area-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  background: #dbeafe;
+  color: #2563eb;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.area-icon.warning {
+  background: #bfdbfe;
+  color: #2563eb;
+}
+.area-icon svg {
+  width: 20px;
+  height: 20px;
+}
+.area-text h4 {
+  font-size: 14px;
+  font-weight: 600;
+  color: #1e293b;
+  margin: 0;
+}
+.area-text p {
+  font-size: 12px;
+  color: #64748b;
+  margin: 4px 0 0 0;
+}
+.area-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.area-select {
+  padding: 8px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #1e293b;
+  background: white;
+  min-width: 180px;
+}
+.area-select:focus {
+  outline: none;
+  border-color: #2563eb;
+}
+.area-btn {
+  padding: 8px 16px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.area-btn.primary {
+  background: #2563eb;
+  color: white;
+}
+.area-btn.primary:hover {
+  background: #1d4ed8;
+}
+.area-btn.secondary {
+  background: #f1f5f9;
+  color: #64748b;
+}
+.area-btn.secondary:hover {
+  background: #e2e8f0;
+}
+.area-btn.danger {
+  background: #fee2e2;
+  color: #dc2626;
+}
+.area-btn.danger:hover {
+  background: #fecaca;
+}
+
+/* Area Modal */
+.area-modal-overlay {
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.4); z-index: 1000;
+  display: none; align-items: center; justify-content: center;
+}
+.area-modal-overlay.open { display: flex; }
+.area-modal {
+  background: white; border-radius: 12px; width: 100%; max-width: 400px;
+  box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+}
+.area-modal-header {
+  padding: 16px 20px; border-bottom: 1px solid #e2e8f0;
+  display: flex; align-items: center; gap: 12px;
+}
+.area-modal-icon {
+  width: 40px; height: 40px; border-radius: 10px;
+  background: #dbeafe; color: #2563eb;
+  display: flex; align-items: center; justify-content: center;
+}
+.area-modal-icon svg { width: 20px; height: 20px; }
+.area-modal-title { font-size: 16px; font-weight: 600; color: #1e293b; }
+.area-modal-body { padding: 20px; }
+.area-modal-text { font-size: 14px; color: #64748b; margin-bottom: 16px; }
+.area-modal-select {
+  width: 100%; padding: 10px 12px; border: 1px solid #e2e8f0;
+  border-radius: 8px; font-size: 14px; margin-bottom: 8px;
+}
+.area-modal-select:focus { outline: none; border-color: #2563eb; }
+.area-modal-footer {
+  padding: 16px 20px; border-top: 1px solid #e2e8f0;
+  display: flex; gap: 8px; justify-content: flex-end;
+}
+.area-modal-btn {
+  padding: 10px 20px; border-radius: 8px; font-size: 14px;
+  font-weight: 500; border: none; cursor: pointer;
+}
+.area-modal-btn.cancel { background: #f1f5f9; color: #64748b; }
+.area-modal-btn.cancel:hover { background: #e2e8f0; }
+.area-modal-btn.primary { background: #2563eb; color: white; }
+.area-modal-btn.primary:hover { background: #1d4ed8; }
+.area-modal-btn.danger { background: #fee2e2; color: #dc2626; }
+.area-modal-btn.danger:hover { background: #fecaca; }
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 768px) {
+  .queue-header { flex-direction: column; align-items: flex-start; gap: 12px; }
+  .queue-stats { flex-wrap: wrap; }
+  .queue-item { flex-wrap: wrap; gap: 12px; }
+  .queue-item-left { min-width: 0; flex: 1 1 100%; }
+  .queue-actions, .queue-item-right { flex-wrap: wrap; }
+  /* Tarjeta de asignar area: apilar y que el boton/select no se salgan */
+  .area-card { flex-direction: column; align-items: stretch; }
+  .area-actions { flex-wrap: wrap; }
+  .area-select { min-width: 0; flex: 1 1 160px; }
+  .area-btn { flex: 1 1 auto; }
+}
+{% endblock %}
+
+{% block content %}
+
+<!-- Area Change Modal -->
+<div class="area-modal-overlay" id="areaModal">
+  <div class="area-modal">
+    <div class="area-modal-header">
+      <div class="area-modal-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+          <polyline points="9 22 9 12 15 12 15 22"/>
+        </svg>
+      </div>
+      <div class="area-modal-title">Cambiar Area de Atencion</div>
+    </div>
+    <div class="area-modal-body">
+      <p class="area-modal-text">Seleccione la nueva area de atencion:</p>
+      <select id="modal-area-select" class="area-modal-select">
+        <option value="">Seleccionar area...</option>
+        {% for room in available_rooms %}
+        <option value="{{ room.id }}">{{ room.name }}{% if room.room_number %} ({{ room.room_number }}){% endif %}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="area-modal-footer">
+      <button type="button" class="area-modal-btn cancel" onclick="closeAreaModal()">Cancelar</button>
+      <button type="button" class="area-modal-btn primary" onclick="changeArea()">Cambiar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Unassign Confirmation Modal -->
+<div class="area-modal-overlay" id="unassignModal">
+  <div class="area-modal">
+    <div class="area-modal-header">
+      <div class="area-modal-icon" style="background:#dbeafe;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"/>
+          <line x1="15" y1="9" x2="9" y2="15"/>
+          <line x1="9" y1="9" x2="15" y2="15"/>
+        </svg>
+      </div>
+      <div class="area-modal-title">Desasignar Area</div>
+    </div>
+    <div class="area-modal-body">
+      <p class="area-modal-text">¿Esta seguro de desasignarse de esta area de atencion? No podra llamar pacientes hasta seleccionar otra area.</p>
+    </div>
+    <div class="area-modal-footer">
+      <button type="button" class="area-modal-btn cancel" onclick="closeUnassignModal()">Cancelar</button>
+      <button type="button" class="area-modal-btn primary" onclick="unassignArea()">Desasignar</button>
+    </div>
+  </div>
+</div>
+
+<div class="pg-head" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+  <div style="display:flex;align-items:center;gap:8px;">
+    <a href="{% url 'tech-dashboard' %}" title="Inicio" style="color:#64748b;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    </a>
+    <span style="font-size:21px;font-weight:700;color:#1e293b;">Cola de Farmacia</span>
+  </div>
+  <div style="display:flex;align-items:center;gap:8px;">
+    <a href="{% url 'tech-pharmacy' %}" style="display:inline-flex;align-items:center;gap:6px;padding:8px 16px;background:#2563eb;color:white;border-radius:6px;text-decoration:none;font-size:13px;font-weight:500;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+      Punto de Venta
+    </a>
+    <button onclick="location.reload()" title="Actualizar" style="width:34px;height:34px;background:#fff;border:1px solid #e2e8f0;border-radius:6px;display:flex;align-items:center;justify-content:center;cursor:pointer;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;color:#64748b;"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+    </button>
+  </div>
+</div>
+
+<!-- Area Assignment Card -->
+<div class="area-card {% if not current_assignment %}warning{% endif %}" id="area-card">
+  <div class="area-info">
+    <div class="area-icon {% if not current_assignment %}warning{% endif %}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+        <polyline points="9 22 9 12 15 12 15 22"/>
+      </svg>
+    </div>
+    <div class="area-text">
+      {% if current_assignment %}
+      <h4>Area de Atencion: {{ current_assignment.room.name }}</h4>
+      <p>Asignado desde {{ current_assignment.start_time|time:"H:i" }}</p>
+      {% else %}
+      <h4>Sin area de atencion asignada</h4>
+      <p>Debe seleccionar un area para poder llamar pacientes</p>
+      {% endif %}
+    </div>
+  </div>
+  <div class="area-actions">
+    {% if current_assignment %}
+    <button type="button" class="area-btn secondary" onclick="openAreaModal()">Cambiar Area</button>
+    <button type="button" class="area-btn danger" onclick="confirmUnassign()">Desasignar</button>
+    {% else %}
+    <select id="area-select" class="area-select">
+      <option value="">Seleccionar area...</option>
+      {% for room in available_rooms %}
+      <option value="{{ room.id }}">{{ room.name }}{% if room.room_number %} ({{ room.room_number }}){% endif %}</option>
+      {% endfor %}
+    </select>
+    <button type="button" class="area-btn primary" onclick="assignArea()">Asignar</button>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Queue List -->
+<div class="queue-card">
+  <div class="queue-header">
+    <div class="queue-title">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      Pacientes de Hoy
+    </div>
+    <div class="queue-stats">
+      <div class="queue-stat">
+        <span class="queue-stat-num">{{ waiting_count }}</span> En Espera
+      </div>
+      <div class="queue-stat">
+        <span class="queue-stat-num">{{ attending_count }}</span> Atendiendo
+      </div>
+      <div class="queue-stat">
+        <span class="queue-stat-num">{{ dispensed_count }}</span> Despachados
+      </div>
+    </div>
+  </div>
+
+  <div class="queue-list">
+    {% for ticket in queue %}
+    <div class="queue-item" data-id="{{ ticket.id }}">
+      <div class="queue-item-left">
+        <div class="queue-ticket">F-{{ ticket.ticket_number }}</div>
+        <div class="queue-patient">
+          <div class="queue-patient-name">{{ ticket.patient.first_name }} {{ ticket.patient.last_name }}</div>
+          <div class="queue-patient-cedula">{{ ticket.patient.identity_document }}</div>
+          <div class="queue-prescription">Receta: {{ ticket.prescription.prescription_number }}</div>
+        </div>
+      </div>
+      <div class="queue-item-right">
+        <div class="queue-time">{{ ticket.checked_in_at|time:"H:i" }}</div>
+        {% if ticket.status == 'WAITING' %}
+        <span class="status-badge waiting">En Espera</span>
+        <button class="action-btn call" title="Llamar" onclick="callTicket({{ ticket.id }})">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+        </button>
+        {% elif ticket.status == 'CALLING' %}
+        <span class="status-badge calling">Llamando</span>
+        <button class="action-btn call" title="Volver a llamar" onclick="callTicket({{ ticket.id }})">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+        </button>
+        <button class="action-btn attend" title="Atender" onclick="attendTicket({{ ticket.id }})">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><polyline points="17 11 19 13 23 9"/></svg>
+        </button>
+        {% elif ticket.status == 'ATTENDING' %}
+        <span class="status-badge attending">Atendiendo</span>
+        <button class="action-btn dispense" title="Ir a despachar" onclick="dispenseTicket({{ ticket.id }})">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+        </button>
+        {% elif ticket.status == 'DISPENSED' %}
+        <span class="status-badge dispensed">Despachado</span>
+        {% endif %}
+      </div>
+    </div>
+    {% empty %}
+    <div class="empty-queue">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      <div>No hay pacientes en la cola</div>
+      <div style="font-size:12px;margin-top:8px;">
+        <a href="{% url 'tech-pharmacy' %}" style="color:#2563eb;text-decoration:underline;">Ir al Punto de Venta</a> para atender pacientes con receta
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="queue-footer">
+    <div class="foot-per-page">
+      Elementos por pagina:
+      <div class="per-page-select">
+        <button class="per-page-btn" type="button" id="per-page-toggle">
+          10
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="per-page-menu" id="per-page-menu">
+          <a href="#" data-value="10" class="active">10</a>
+          <a href="#" data-value="20">20</a>
+          <a href="#" data-value="50">50</a>
+        </div>
+      </div>
+    </div>
+    <div class="foot-info" id="pagination-info">0 - 0 de 0</div>
+    <div class="pg-nav">
+      <button class="pg-arrow" type="button" id="pg-prev" title="Anterior">&lt;</button>
+      <button class="pg-arrow" type="button" id="pg-next" title="Siguiente">&gt;</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// Pagination
+var allItems = Array.from(document.querySelectorAll('.queue-item'));
+var currentPerPage = 10;
+var currentPage = 0;
+
+function updatePagination() {
+  var totalItems = allItems.length;
+  var totalPages = Math.ceil(totalItems / currentPerPage) || 1;
+  var startIdx = currentPage * currentPerPage;
+  var endIdx = startIdx + currentPerPage;
+
+  allItems.forEach(function(item, idx) {
+    item.style.display = (idx >= startIdx && idx < endIdx) ? '' : 'none';
+  });
+
+  var displayStart = totalItems > 0 ? startIdx + 1 : 0;
+  var displayEnd = Math.min(endIdx, totalItems);
+  document.getElementById('pagination-info').textContent = displayStart + ' - ' + displayEnd + ' de ' + totalItems;
+
+  document.getElementById('pg-prev').disabled = currentPage <= 0;
+  document.getElementById('pg-next').disabled = currentPage >= totalPages - 1;
+}
+
+var perPageToggle = document.getElementById('per-page-toggle');
+var perPageMenu = document.getElementById('per-page-menu');
+if (perPageToggle && perPageMenu) {
+  perPageToggle.onclick = function(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    perPageMenu.classList.toggle('open');
+  };
+  perPageMenu.querySelectorAll('a').forEach(function(a) {
+    a.onclick = function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      perPageMenu.querySelectorAll('a').forEach(function(l) { l.classList.remove('active'); });
+      a.classList.add('active');
+      currentPerPage = parseInt(a.dataset.value);
+      currentPage = 0;
+      perPageToggle.firstChild.textContent = currentPerPage + ' ';
+      perPageMenu.classList.remove('open');
+      updatePagination();
+    };
+  });
+}
+
+document.getElementById('pg-prev').onclick = function() {
+  if (currentPage > 0) { currentPage--; updatePagination(); }
+};
+document.getElementById('pg-next').onclick = function() {
+  var totalPages = Math.ceil(allItems.length / currentPerPage);
+  if (currentPage < totalPages - 1) { currentPage++; updatePagination(); }
+};
+
+document.addEventListener('click', function(e) {
+  if (perPageMenu && perPageToggle && !perPageToggle.contains(e.target) && !perPageMenu.contains(e.target)) {
+    perPageMenu.classList.remove('open');
+  }
+});
+
+updatePagination();
+
+function assignArea() {
+  var roomId = document.getElementById('area-select').value;
+  if (!roomId) {
+    alert('Seleccione un area de atencion');
+    return;
+  }
+  fetch('/tecnologo/asignar-area/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' },
+    body: JSON.stringify({ room_id: roomId, area_type: '{{ area_type }}' })
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.success) location.reload();
+    else alert(data.error || 'Error al asignar area');
+  });
+}
+
+function openAreaModal() {
+  document.getElementById('areaModal').classList.add('open');
+}
+
+function closeAreaModal() {
+  document.getElementById('areaModal').classList.remove('open');
+}
+
+function changeArea() {
+  var roomId = document.getElementById('modal-area-select').value;
+  if (!roomId) {
+    alert('Seleccione un area de atencion');
+    return;
+  }
+  // First unassign, then assign the new area
+  fetch('/tecnologo/desasignar-area/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' },
+    body: JSON.stringify({ area_type: '{{ area_type }}' })
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.success) {
+      // Now assign the new area
+      return fetch('/tecnologo/asignar-area/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' },
+        body: JSON.stringify({ room_id: roomId, area_type: '{{ area_type }}' })
+      });
+    } else {
+      throw new Error(data.error || 'Error al desasignar area');
+    }
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.success) location.reload();
+    else alert(data.error || 'Error al asignar nueva area');
+  })
+  .catch(err => alert(err.message));
+}
+
+function confirmUnassign() {
+  document.getElementById('unassignModal').classList.add('open');
+}
+
+function closeUnassignModal() {
+  document.getElementById('unassignModal').classList.remove('open');
+}
+
+function unassignArea() {
+  fetch('/tecnologo/desasignar-area/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' },
+    body: JSON.stringify({ area_type: '{{ area_type }}' })
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.success) location.reload();
+    else alert(data.error || 'Error al desasignar area');
+  });
+}
+
+function callTicket(id) {
+  {% if not current_assignment %}
+  alert('Debe seleccionar un area de atencion antes de llamar pacientes');
+  return;
+  {% endif %}
+  fetch("{% url 'tech-pharmacy-ticket-call' pk=0 %}".replace('/0/', '/' + id + '/'), {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRFToken': '{{ csrf_token }}'
+    }
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.success) {
+      location.reload();
+    } else {
+      alert(data.error || 'Error al llamar');
+    }
+  });
+}
+
+function attendTicket(id) {
+  fetch("{% url 'tech-pharmacy-ticket-attend' pk=0 %}".replace('/0/', '/' + id + '/'), {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRFToken': '{{ csrf_token }}'
+    }
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.success) {
+      location.reload();
+    } else {
+      alert(data.error || 'Error al atender');
+    }
+  });
+}
+
+function dispenseTicket(id) {
+  // Redirect to pharmacy POS with ticket
+  window.location.href = "{% url 'tech-pharmacy' %}?ticket=" + id;
+}
+
+// Auto-refresh every 30 seconds
+setInterval(function() { location.reload(); }, 30000);
+
+// Close modals on escape key
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') {
+    closeAreaModal();
+    closeUnassignModal();
+  }
+});
+
+// Close modals on overlay click
+document.querySelectorAll('.area-modal-overlay').forEach(function(overlay) {
+  overlay.addEventListener('click', function(e) {
+    if (e.target === overlay) {
+      closeAreaModal();
+      closeUnassignModal();
+    }
+  });
+});
+</script>
+{% endblock %}

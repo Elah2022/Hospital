@@ -1,0 +1,38 @@
+{
+  "expo": {
+    "name": "Hospital Pacientes",
+    "slug": "hospital-pacientes",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "splash": {
+      "resizeMode": "contain",
+      "backgroundColor": "#ffffff"
+    },
+    "backgroundColor": "#ffffff",
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.hospital.pacientes"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#2563eb"
+      },
+      "package": "com.hospital.pacientes",
+      "softwareKeyboardLayoutMode": "resize"
+    },
+    "web": {},
+    "plugins": [
+      "expo-asset",
+      "expo-font",
+      "expo-secure-store",
+      "expo-image-picker",
+      "expo-media-library",
+      "expo-web-browser"
+    ]
+  }
+}

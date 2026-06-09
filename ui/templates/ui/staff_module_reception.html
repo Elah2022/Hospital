@@ -1,0 +1,927 @@
+{% extends "ui/staff_base.html" %}
+
+{% block title %}Recepcion{% endblock %}
+{% block header_title %}Recepcion{% endblock %}
+
+{% block content %}
+<div class="grid">
+  <div class="card">
+    <div class="section-title">Funciones principales</div>
+    <div class="list">
+      <div class="module-card">
+        <strong>1. Registro de pacientes</strong>
+        <span class="muted">Crear paciente, editar datos, validar documento, EPS, contacto.</span>
+      </div>
+      <div class="module-card">
+        <strong>2. Admision hospitalaria</strong>
+        <span class="muted">Ingresos a emergencias, hospitalizacion o consulta externa.</span>
+      </div>
+      <div class="module-card">
+        <strong>3. Gestion de citas</strong>
+        <span class="muted">Crear, reprogramar, cancelar y confirmar.</span>
+      </div>
+      <div class="module-card">
+        <strong>4. Asignacion inicial</strong>
+        <span class="muted">Asignar medico o derivar a triage.</span>
+      </div>
+      <div class="module-card">
+        <strong>5. Facturacion basica</strong>
+        <span class="muted">Orden de cobro, copagos y autorizacion de EPS.</span>
+      </div>
+      <div class="module-card">
+        <strong>6. Gestion de turnos</strong>
+        <span class="muted">Agenda de medicos, disponibilidad y sala de espera.</span>
+      </div>
+      <div class="module-card">
+        <strong>7. Control de ingreso fisico</strong>
+        <span class="muted">Acompanantes, credenciales y control de visitas.</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-title">Flujo en recepcion</div>
+    <div class="list">
+      <div class="module-card">
+        <strong>1. Llamar turno</strong>
+        <span class="muted">Se atiende primero a la persona llamada en caja.</span>
+      </div>
+      <div class="module-card">
+        <strong>2. Identificar paciente</strong>
+        <span class="muted">Buscar si existe o crear si no existe.</span>
+      </div>
+      <div class="module-card">
+        <strong>3. Registrar evento</strong>
+        <span class="muted">Crear ingreso, cita o episodio sin duplicar pacientes.</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="grid" style="margin-top: 18px;">
+  <div class="card">
+    <div class="section-title">Identificar paciente del turno llamado</div>
+    <label>Turno llamado</label>
+    <select id="ticket-select"></select>
+    <div id="ticket-info" class="muted" style="margin-top: 8px;">Selecciona un turno para ver el documento.</div>
+    <div id="eps-alert" class="muted" style="margin-top: 6px;"></div>
+    <input id="patient-search" placeholder="Documento, HC, telefono, nombre" />
+    <button class="btn" id="patient-search-btn" style="margin-top: 10px;">Buscar</button>
+    <ul id="patient-results" class="list" style="margin-top: 12px;"></ul>
+    <div id="patient-update-panel" style="display: none; margin-top: 12px;">
+      <div class="section-title">Actualizar datos del paciente</div>
+      <div class="row">
+        <div>
+          <label>Telefono</label>
+          <input id="upd-phone" />
+        </div>
+        <div>
+          <label>Correo</label>
+          <input id="upd-email" />
+        </div>
+      </div>
+      <label>Direccion</label>
+      <input id="upd-address" />
+      <label>Contacto emergencia</label>
+      <input id="upd-emergency" />
+      <div class="row">
+        <div>
+          <label>EPS</label>
+          <input id="upd-eps" />
+        </div>
+        <div>
+          <label>Numero afiliado</label>
+          <input id="upd-eps-id" />
+        </div>
+        <div>
+          <label>Vigente hasta</label>
+          <input id="upd-eps-until" type="date" />
+        </div>
+      </div>
+      <button class="btn" id="patient-update-btn">Actualizar</button>
+      <div id="patient-update-msg" class="message muted"></div>
+    </div>
+  </div>
+
+  <div class="card" id="create-patient-panel" style="display: none;">
+    <div class="section-title">Crear paciente (si no existe)</div>
+    <div class="muted">Se crea y se asigna al turno llamado.</div>
+    <div class="row" style="margin-top: 12px;">
+      <div>
+        <label>Nombres</label>
+        <input id="p-first-name" />
+      </div>
+      <div>
+        <label>Apellidos</label>
+        <input id="p-last-name" />
+      </div>
+      <div>
+        <label>Documento</label>
+        <input id="p-doc" />
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label>Fecha nacimiento</label>
+        <input id="p-dob" type="date" />
+      </div>
+      <div>
+        <label>Telefono</label>
+        <input id="p-phone" />
+      </div>
+      <div>
+        <label>Correo</label>
+        <input id="p-email" />
+      </div>
+    </div>
+    <label>Direccion</label>
+    <input id="p-address" />
+    <label>Contacto emergencia</label>
+    <input id="p-emergency" />
+
+    <div class="section-title" style="margin-top: 14px;">EPS / Seguro</div>
+    <div class="row">
+      <div>
+        <label>EPS</label>
+        <input id="p-eps" />
+      </div>
+      <div>
+        <label>Numero afiliado</label>
+        <input id="p-eps-id" />
+      </div>
+      <div>
+        <label>Vigente hasta</label>
+        <input id="p-eps-until" type="date" />
+      </div>
+    </div>
+    <label>Adjuntar soporte</label>
+    <input id="p-eps-doc" type="file" />
+
+    <label style="margin-top: 10px;">
+      <input id="p-confirm" type="checkbox" style="margin-right: 6px;" />
+      Confirmo que busque y no existe el paciente
+    </label>
+
+    <button class="btn" id="patient-create-btn">Crear y asignar</button>
+    <div id="patient-create-msg" class="message muted"></div>
+  </div>
+</div>
+
+<div class="grid" style="margin-top: 18px;">
+  <div class="card">
+    <div class="section-title">Episodios del paciente</div>
+    <ul id="episodes-list" class="list"></ul>
+    <button class="btn" id="invoice-episode-btn">Facturar ultimo episodio</button>
+    <div id="invoice-episode-msg" class="message muted"></div>
+  </div>
+  <div class="card">
+    <div class="section-title">Crear episodio</div>
+    <div class="muted">Usa esto cuando no es una cita programada.</div>
+    <label>Tipo de episodio</label>
+    <select id="episode-type">
+      <option value="EMERGENCY">Urgencias</option>
+      <option value="OUTPATIENT">Ambulatorio</option>
+      <option value="HOSPITALIZATION">Hospitalario</option>
+      <option value="TRANSFER">Traslado interno</option>
+      <option value="READMISSION">Reingreso</option>
+    </select>
+    <label>Motivo</label>
+    <input id="episode-reason" />
+    <div id="episode-transfer" style="display: none;">
+      <label>Departamento destino</label>
+      <select id="episode-transfer-to"></select>
+    </div>
+    <div id="episode-readmit" style="display: none;">
+      <label>Episodio anterior</label>
+      <select id="episode-previous"></select>
+    </div>
+    <button class="btn" id="episode-create-btn">Crear episodio</button>
+    <div id="episode-create-msg" class="message muted"></div>
+  </div>
+</div>
+
+<div class="grid" style="margin-top: 18px;">
+  <div class="card">
+    <div class="section-title">Indicadores del turno</div>
+    <div class="list">
+      <div>
+        <strong>Tiempo promedio de espera</strong>
+        <div id="avg-wait" class="muted">Cargando...</div>
+      </div>
+      <div>
+        <strong>Llegadas del dia</strong>
+        <div id="arrivals-today" class="muted">Cargando...</div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="section-title">Indicadores de citas</div>
+    <div class="list">
+      <div>
+        <strong>Citas confirmadas</strong>
+        <div id="confirmed-appts" class="muted">Cargando...</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="grid" style="margin-top: 18px;">
+  <div class="card">
+    <div class="section-title">Gestion de turnos</div>
+    <div class="muted">Los turnos se toman en el kiosko. Luego llamas el siguiente turno.</div>
+    <div class="muted" style="margin-top: 6px;">
+      Departamento activo: {{ department.name|default:"Sin departamento asignado" }}
+    </div>
+    <div class="muted" style="margin-top: 6px;">
+      Maquina de turnos: <a href="/maquina-turnos/" target="_blank">Abrir maquina de turnos</a>
+    </div>
+    <div class="row">
+      <div>
+        <label>Mi caja</label>
+        <select id="desk-select"></select>
+      </div>
+      <div>
+        <label>Tipo de admision</label>
+        <select id="admission-type">
+          <option value="EMERGENCY">Emergencias</option>
+          <option value="HOSPITALIZATION">Hospitalizacion</option>
+          <option value="OUTPATIENT">Consulta externa</option>
+        </select>
+      </div>
+    </div>
+    <div id="active-desk-label" class="muted" style="margin-top: 8px;">Sin caja asignada.</div>
+    <div id="desk-status" class="muted" style="margin-top: 4px;">Estado de caja: Libre</div>
+    <div class="row" style="margin-top: 10px;">
+      <button class="btn" id="assign-desk-btn">Tomar caja</button>
+      <button class="btn" id="call-next-btn">Llamar siguiente</button>
+    </div>
+    <div id="call-next-msg" class="message muted"></div>
+  </div>
+
+  <div class="card">
+    <div class="section-title">Sala de espera</div>
+    <ul id="queue-waiting" class="list"></ul>
+  </div>
+</div>
+
+<div class="card" style="margin-top: 18px;">
+  <div class="section-title">Turnos llamados / en servicio</div>
+  <ul id="queue-called" class="list"></ul>
+  <div class="muted" style="margin-top: 8px;">
+    Pantalla TV: <a href="/staff/tv/" target="_blank">Abrir pantalla de turnos</a>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  function getCookie(name) {
+    const value = `; ${document.cookie}`;
+    const parts = value.split(`; ${name}=`);
+    if (parts.length === 2) return parts.pop().split(";").shift();
+  }
+
+  const staffId = "{{ staff.id|default:'' }}";
+  let activeDeskId = "";
+  let calledTicketMap = {};
+  let selectedPatientId = "";
+  let episodesCache = [];
+
+  function extractItems(data) {
+    if (Array.isArray(data)) return data;
+    return data?.results || [];
+  }
+
+  function getSelectedTicketId() {
+    const select = document.getElementById("ticket-select");
+    return select ? select.value : "";
+  }
+
+  async function searchPatients() {
+    const query = document.getElementById("patient-search").value.trim();
+    const list = document.getElementById("patient-results");
+    if (!query) {
+      list.innerHTML = "<li>Escribe un termino de busqueda.</li>";
+      showCreatePanel(false);
+      return;
+    }
+    try {
+      const res = await fetch(`/api/patients/?search=${encodeURIComponent(query)}`);
+      const data = await res.json();
+      const items = extractItems(data);
+      if (!items.length) {
+        list.innerHTML = "<li>No se encontraron pacientes.</li>";
+        showCreatePanel(true);
+        return;
+      }
+      showCreatePanel(false);
+      list.innerHTML = items.map((item) => (
+        `<li>
+          ${item.full_name || (item.first_name + " " + item.last_name)} - Doc ${item.identity_document} - HC ${item.medical_record_number || "N/A"}
+          <button class="btn" data-patient="${item.id}" style="margin-left: 8px;">Asignar a turno</button>
+          <button class="btn" data-update="${item.id}" style="margin-left: 6px;">Editar</button>
+        </li>`
+      )).join("");
+      list.querySelectorAll("button[data-patient]").forEach((btn) => {
+        btn.addEventListener("click", () => assignPatientToTicket(btn.dataset.patient));
+      });
+      list.querySelectorAll("button[data-update]").forEach((btn) => {
+        const id = btn.dataset.update;
+        const item = items.find((p) => String(p.id) === String(id));
+        btn.addEventListener("click", () => openUpdatePanel(item));
+      });
+    } catch (error) {
+      list.innerHTML = "<li>Error buscando pacientes.</li>";
+    }
+  }
+
+  async function assignPatientToTicket(patientId) {
+    const ticketId = getSelectedTicketId();
+    const msg = document.getElementById("patient-create-msg");
+    msg.textContent = "";
+    if (!ticketId) {
+      msg.textContent = "Selecciona un turno llamado.";
+      return;
+    }
+    try {
+      const res = await fetch(`/api/reception/tickets/${ticketId}/assign-patient/`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRFToken": getCookie("csrftoken")
+        },
+        body: JSON.stringify({ patient_id: patientId })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        msg.textContent = data.detail || "No se pudo asignar el paciente.";
+        return;
+      }
+      msg.textContent = `Paciente asignado a ${data.ticket_label}.`;
+      selectedPatientId = patientId;
+      loadEpisodes(patientId);
+      loadQueue();
+      loadCalledTickets();
+    } catch (error) {
+      msg.textContent = "Error asignando paciente.";
+    }
+  }
+
+  async function createPatient() {
+    const msg = document.getElementById("patient-create-msg");
+    msg.textContent = "";
+    if (!document.getElementById("p-confirm").checked) {
+      msg.textContent = "Debes confirmar la busqueda previa.";
+      return;
+    }
+    const payload = new FormData();
+    payload.append("first_name", document.getElementById("p-first-name").value.trim());
+    payload.append("last_name", document.getElementById("p-last-name").value.trim());
+    payload.append("identity_document", document.getElementById("p-doc").value.trim());
+    payload.append("date_of_birth", document.getElementById("p-dob").value);
+    payload.append("phone", document.getElementById("p-phone").value.trim());
+    payload.append("email", document.getElementById("p-email").value.trim());
+    payload.append("address", document.getElementById("p-address").value.trim());
+    payload.append("emergency_contact", document.getElementById("p-emergency").value.trim());
+    payload.append("eps_provider", document.getElementById("p-eps").value.trim());
+    payload.append("eps_member_id", document.getElementById("p-eps-id").value.trim());
+    payload.append("eps_valid_until", document.getElementById("p-eps-until").value);
+    const file = document.getElementById("p-eps-doc").files[0];
+    if (file) payload.append("eps_document", file);
+
+    try {
+      const res = await fetch("/api/patients/", {
+        method: "POST",
+        headers: { "X-CSRFToken": getCookie("csrftoken") },
+        body: payload
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        msg.textContent = JSON.stringify(data);
+        return;
+      }
+      msg.textContent = `Paciente creado. HC ${data.medical_record_number || "pendiente"}`;
+      if (data.id) {
+        await assignPatientToTicket(data.id);
+      }
+    } catch (error) {
+      msg.textContent = "Error creando paciente.";
+    }
+  }
+
+  document.getElementById("patient-search-btn").addEventListener("click", searchPatients);
+  document.getElementById("patient-create-btn").addEventListener("click", createPatient);
+  document.getElementById("patient-update-btn").addEventListener("click", updatePatient);
+  document.getElementById("episode-create-btn").addEventListener("click", createEpisode);
+  document.getElementById("episode-type").addEventListener("change", updateEpisodeForm);
+  document.getElementById("invoice-episode-btn").addEventListener("click", invoiceLatestEpisode);
+
+  async function loadDesks() {
+    const select = document.getElementById("desk-select");
+    const departmentId = "{{ department.id|default:'' }}";
+    if (!departmentId) {
+      select.innerHTML = "<option value=''>Sin departamento asignado</option>";
+      select.disabled = true;
+      return;
+    }
+    const res = await fetch(`/api/reception/desks/?department=${departmentId}&is_active=true`);
+    const data = await res.json();
+    const items = extractItems(data);
+    if (!items.length) {
+      select.innerHTML = "<option value=''>No hay cajas activas</option>";
+      select.disabled = true;
+      return;
+    }
+    select.disabled = false;
+    select.innerHTML = items.map((desk) => (
+      `<option value="${desk.id}">${desk.code} - ${desk.name}</option>`
+    )).join("");
+    await loadActiveDesk();
+  }
+
+  async function loadActiveDesk() {
+    const label = document.getElementById("active-desk-label");
+    const statusLabel = document.getElementById("desk-status");
+    if (!staffId) return;
+    const res = await fetch(`/api/reception/desk-assignments/?staff=${staffId}&is_active=true`);
+    const data = await res.json();
+    const items = extractItems(data);
+    if (!items.length) {
+      label.textContent = "Sin caja asignada.";
+      statusLabel.textContent = "Estado de caja: Libre";
+      activeDeskId = "";
+      setAssignButtonState();
+      return;
+    }
+    const active = items[0];
+    label.textContent = `Caja activa: ${active.desk_code || active.desk}`;
+    statusLabel.textContent = "Estado de caja: Ocupada";
+    activeDeskId = String(active.desk || "");
+    const select = document.getElementById("desk-select");
+    if (active.desk) {
+      select.value = active.desk;
+    }
+    setAssignButtonState();
+    await loadCalledTickets();
+  }
+
+  async function loadCalledTickets() {
+    const departmentId = "{{ department.id|default:'' }}";
+    const select = document.getElementById("ticket-select");
+    const info = document.getElementById("ticket-info");
+    const activeDesk = document.getElementById("desk-select").value;
+    if (!departmentId || !activeDesk) {
+      select.innerHTML = "<option value=''>Sin caja activa</option>";
+      select.disabled = true;
+      info.textContent = "Selecciona una caja activa.";
+      return;
+    }
+    const res = await fetch(`/api/reception/tickets/?department=${departmentId}&status=CALLED&desk=${activeDesk}`);
+    const items = extractItems(await res.json());
+    if (!items.length) {
+      select.innerHTML = "<option value=''>No hay turnos llamados</option>";
+      select.disabled = true;
+      info.textContent = "No hay turnos llamados.";
+      return;
+    }
+    select.disabled = false;
+    calledTicketMap = {};
+    items.forEach((item) => {
+      calledTicketMap[item.id] = item;
+    });
+    select.innerHTML = items.map((item) => (
+      `<option value="${item.id}">${item.ticket_label}</option>`
+    )).join("");
+    updateTicketInfo();
+  }
+
+  async function takeDesk() {
+    const deskId = document.getElementById("desk-select").value;
+    const msg = document.getElementById("call-next-msg");
+    msg.textContent = "";
+    if (!deskId) {
+      msg.textContent = "Selecciona una caja.";
+      return;
+    }
+    try {
+      const res = await fetch("/api/reception/desk-assignments/assign-self/", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRFToken": getCookie("csrftoken")
+        },
+        body: JSON.stringify({ desk_id: deskId })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        msg.textContent = data.detail || "No se pudo asignar la caja.";
+        return;
+      }
+      msg.textContent = `Caja ${data.desk_code || deskId} asignada.`;
+      loadActiveDesk();
+    } catch (error) {
+      msg.textContent = "Error asignando caja.";
+    }
+  }
+
+  async function loadQueue() {
+    const departmentId = "{{ department.id|default:'' }}";
+    const waitingList = document.getElementById("queue-waiting");
+    const calledList = document.getElementById("queue-called");
+    if (!departmentId) {
+      waitingList.innerHTML = "<li>Sin departamento asignado.</li>";
+      calledList.innerHTML = "<li>Sin departamento asignado.</li>";
+      return;
+    }
+    const waitingRes = await fetch(`/api/reception/tickets/?department=${departmentId}&status=WAITING`);
+    const waitingData = extractItems(await waitingRes.json());
+    waitingList.innerHTML = waitingData.length
+      ? waitingData.map((item) => {
+          const label = item.patient_name
+            ? ` - ${item.patient_name}`
+            : item.document_input
+              ? ` - Doc ${item.document_input}`
+              : " - sin paciente";
+          const meta = `${item.admission_type_label || item.admission_type} - ${item.department_name || ""}`.trim();
+          const time = item.created_at ? ` ${formatTime(item.created_at)}` : "";
+          return `<li>${item.ticket_label}${label} <span class="muted">(${meta}${time})</span></li>`;
+        }).join("")
+      : "<li>No hay turnos en espera.</li>";
+
+    const calledRes = await fetch(`/api/reception/tickets/?department=${departmentId}&status=CALLED`);
+    const calledData = extractItems(await calledRes.json());
+    const inServiceRes = await fetch(`/api/reception/tickets/?department=${departmentId}&status=IN_SERVICE`);
+    const inServiceData = extractItems(await inServiceRes.json());
+    const all = calledData.concat(inServiceData);
+    calledList.innerHTML = all.length
+      ? all.map((item) => {
+          const label = item.patient_name
+            ? ` - ${item.patient_name}`
+            : item.document_input
+              ? ` - Doc ${item.document_input}`
+              : " - sin paciente";
+          const meta = `${item.admission_type_label || item.admission_type} - ${item.department_name || ""}`.trim();
+          const time = item.called_at ? ` ${formatTime(item.called_at)}` : "";
+          return `<li>${item.ticket_label}${label} <span class="muted">(${meta}${time})</span> ${item.desk_code ? "(Caja " + item.desk_code + ")" : ""}</li>`;
+        }).join("")
+      : "<li>No hay turnos llamados.</li>";
+    loadCalledTickets();
+    loadIndicators();
+    loadAppointmentIndicators();
+  }
+
+  async function callNext() {
+    const departmentId = "{{ department.id|default:'' }}";
+    const deskId = document.getElementById("desk-select").value;
+    const admissionType = document.getElementById("admission-type").value;
+    const msg = document.getElementById("call-next-msg");
+    msg.textContent = "";
+    if (!departmentId) {
+      msg.textContent = "No tienes departamento asignado.";
+      return;
+    }
+    try {
+      const payload = { department_id: departmentId, admission_type: admissionType };
+      if (deskId) {
+        payload.desk_id = deskId;
+      }
+      const res = await fetch("/api/reception/tickets/call-next/", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRFToken": getCookie("csrftoken")
+        },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        msg.textContent = data.detail || "No se pudo llamar turno.";
+        return;
+      }
+      msg.textContent = `Turno ${data.ticket_label} llamado en caja ${data.desk_code || deskId}.`;
+      loadQueue();
+      loadCalledTickets();
+    } catch (error) {
+      msg.textContent = "Error al llamar turno.";
+    }
+  }
+
+  document.getElementById("assign-desk-btn").addEventListener("click", takeDesk);
+  document.getElementById("call-next-btn").addEventListener("click", callNext);
+  document.getElementById("desk-select").addEventListener("change", setAssignButtonState);
+  document.getElementById("ticket-select").addEventListener("change", updateTicketInfo);
+
+  loadDesks();
+  loadQueue();
+  loadIndicators();
+  loadAppointmentIndicators();
+  loadDepartmentsForTransfer();
+  updateEpisodeForm();
+  setInterval(loadQueue, 10000);
+
+  function formatTime(value) {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "";
+    return date.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+  }
+
+  async function loadIndicators() {
+    const departmentId = "{{ department.id|default:'' }}";
+    const today = new Date().toISOString().slice(0, 10);
+    const avgWaitBox = document.getElementById("avg-wait");
+    const arrivalsBox = document.getElementById("arrivals-today");
+    if (!departmentId) {
+      avgWaitBox.textContent = "Sin departamento";
+      arrivalsBox.textContent = "Sin departamento";
+      return;
+    }
+    try {
+      const res = await fetch(`/api/reception/tickets/?department=${departmentId}&ticket_date=${today}`);
+      const data = extractItems(await res.json());
+      arrivalsBox.textContent = `${data.length}`;
+      const waits = data
+        .filter((item) => item.called_at && item.created_at)
+        .map((item) => (new Date(item.called_at) - new Date(item.created_at)) / 60000)
+        .filter((minutes) => minutes >= 0);
+      if (waits.length) {
+        const avg = waits.reduce((sum, val) => sum + val, 0) / waits.length;
+        avgWaitBox.textContent = `${avg.toFixed(1)} min`;
+      } else {
+        avgWaitBox.textContent = "N/A";
+      }
+    } catch (err) {
+      avgWaitBox.textContent = "Error";
+      arrivalsBox.textContent = "Error";
+    }
+  }
+
+  async function loadAppointmentIndicators() {
+    const confirmedBox = document.getElementById("confirmed-appts");
+    try {
+      const res = await fetch("/api/appointments/?status=CONFIRMED");
+      const data = await res.json();
+      const count = data.count ?? extractItems(data).length;
+      confirmedBox.textContent = `${count}`;
+    } catch (err) {
+      confirmedBox.textContent = "Error";
+    }
+  }
+  function showCreatePanel(forceShow) {
+    const panel = document.getElementById("create-patient-panel");
+    if (forceShow === true) {
+      panel.style.display = "block";
+      return;
+    }
+    panel.style.display = "none";
+  }
+
+  function openUpdatePanel(item) {
+    if (!item) return;
+    selectedPatientId = item.id;
+    document.getElementById("patient-update-panel").style.display = "block";
+    document.getElementById("upd-phone").value = item.phone || "";
+    document.getElementById("upd-email").value = item.email || "";
+    document.getElementById("upd-address").value = item.address || "";
+    document.getElementById("upd-emergency").value = item.emergency_contact || "";
+    document.getElementById("upd-eps").value = item.eps_provider || "";
+    document.getElementById("upd-eps-id").value = item.eps_member_id || "";
+    document.getElementById("upd-eps-until").value = item.eps_valid_until || "";
+    document.getElementById("patient-update-msg").textContent = "";
+    loadEpisodes(item.id);
+  }
+
+  async function loadEpisodes(patientId) {
+    const list = document.getElementById("episodes-list");
+    if (!patientId) {
+      list.innerHTML = "<li>Selecciona un paciente.</li>";
+      return;
+    }
+    try {
+      const res = await fetch(`/api/episodes/episodes/?patient=${patientId}&ordering=-started_at`);
+      const items = extractItems(await res.json());
+      episodesCache = items;
+      if (!items.length) {
+        list.innerHTML = "<li>No hay episodios.</li>";
+        return;
+      }
+      list.innerHTML = items.slice(0, 6).map((item) => (
+        `<li>${item.episode_type_label || item.episode_type} - ${item.status_label || item.status} (${item.department_name || ""})</li>`
+      )).join("");
+      const previousSelect = document.getElementById("episode-previous");
+      previousSelect.innerHTML = items.map((item) => (
+        `<option value="${item.id}">${item.episode_type_label || item.episode_type} - ${item.status_label || item.status}</option>`
+      )).join("");
+    } catch (err) {
+      list.innerHTML = "<li>Error cargando episodios.</li>";
+    }
+  }
+
+  async function loadDepartmentsForTransfer() {
+    const select = document.getElementById("episode-transfer-to");
+    try {
+      const res = await fetch("/api/departments/?is_active=true");
+      const items = extractItems(await res.json());
+      select.innerHTML = items.map((item) => (
+        `<option value="${item.id}">${item.name}</option>`
+      )).join("");
+    } catch (err) {
+      select.innerHTML = "<option value=''>Error cargando</option>";
+    }
+  }
+
+  function updateEpisodeForm() {
+    const type = document.getElementById("episode-type").value;
+    document.getElementById("episode-transfer").style.display = type === "TRANSFER" ? "block" : "none";
+    document.getElementById("episode-readmit").style.display = type === "READMISSION" ? "block" : "none";
+  }
+
+  async function createEpisode() {
+    const msg = document.getElementById("episode-create-msg");
+    msg.textContent = "";
+    if (!selectedPatientId) {
+      msg.textContent = "Selecciona un paciente.";
+      return;
+    }
+    const departmentId = "{{ department.id|default:'' }}";
+    if (!departmentId) {
+      msg.textContent = "No tienes departamento asignado.";
+      return;
+    }
+    const payload = {
+      patient: selectedPatientId,
+      department: departmentId,
+      episode_type: document.getElementById("episode-type").value,
+      reason: document.getElementById("episode-reason").value.trim()
+    };
+    if (payload.episode_type === "TRANSFER") {
+      payload.transfer_to_department = document.getElementById("episode-transfer-to").value;
+    }
+    if (payload.episode_type === "READMISSION") {
+      payload.previous_episode = document.getElementById("episode-previous").value;
+    }
+    const ticketId = getSelectedTicketId();
+    if (ticketId) {
+      payload.source_ticket = ticketId;
+    }
+    try {
+      const res = await fetch("/api/episodes/episodes/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-CSRFToken": getCookie("csrftoken") },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        msg.textContent = JSON.stringify(data);
+        return;
+      }
+      msg.textContent = "Episodio creado.";
+      loadEpisodes(selectedPatientId);
+    } catch (err) {
+      msg.textContent = "Error creando episodio.";
+    }
+  }
+
+  async function invoiceLatestEpisode() {
+    const msg = document.getElementById("invoice-episode-msg");
+    msg.textContent = "";
+    if (!episodesCache.length) {
+      msg.textContent = "No hay episodios para facturar.";
+      return;
+    }
+    const latest = episodesCache[0];
+    const amount = prompt("Monto total (COP):");
+    if (!amount) return;
+    const copay = prompt("Copago (COP):", "0");
+    const insuranceAuthorized = confirm("EPS autorizada?");
+    try {
+      const res = await fetch("/api/billing/invoices/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-CSRFToken": getCookie("csrftoken") },
+        body: JSON.stringify({
+          patient: latest.patient,
+          episode: latest.id,
+          amount: amount,
+          copay: copay || 0,
+          insurance_authorized: insuranceAuthorized
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        msg.textContent = JSON.stringify(data);
+        return;
+      }
+      msg.textContent = `Factura creada: ${data.invoice_number}`;
+    } catch (err) {
+      msg.textContent = "Error facturando.";
+    }
+  }
+
+  async function updatePatient() {
+    const msg = document.getElementById("patient-update-msg");
+    msg.textContent = "";
+    if (!selectedPatientId) {
+      msg.textContent = "Selecciona un paciente.";
+      return;
+    }
+    const payload = {
+      phone: document.getElementById("upd-phone").value.trim(),
+      email: document.getElementById("upd-email").value.trim(),
+      address: document.getElementById("upd-address").value.trim(),
+      emergency_contact: document.getElementById("upd-emergency").value.trim(),
+      eps_provider: document.getElementById("upd-eps").value.trim(),
+      eps_member_id: document.getElementById("upd-eps-id").value.trim(),
+      eps_valid_until: document.getElementById("upd-eps-until").value || null
+    };
+    try {
+      const res = await fetch(`/api/patients/${selectedPatientId}/`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRFToken": getCookie("csrftoken")
+        },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        msg.textContent = JSON.stringify(data);
+        return;
+      }
+      msg.textContent = "Datos actualizados.";
+    } catch (err) {
+      msg.textContent = "Error actualizando.";
+    }
+  }
+
+  function setAssignButtonState() {
+    const btn = document.getElementById("assign-desk-btn");
+    const current = document.getElementById("desk-select").value;
+    if (!current) {
+      btn.disabled = true;
+      btn.textContent = "Tomar caja";
+      return;
+    }
+    if (activeDeskId && String(current) === String(activeDeskId)) {
+      btn.disabled = true;
+      btn.textContent = "Caja activa";
+      return;
+    }
+    btn.disabled = false;
+    btn.textContent = activeDeskId ? "Cambiar caja" : "Tomar caja";
+  }
+
+  function updateTicketInfo() {
+    const info = document.getElementById("ticket-info");
+    const epsAlert = document.getElementById("eps-alert");
+    const id = getSelectedTicketId();
+    if (!id || !calledTicketMap[id]) {
+      info.textContent = "Selecciona un turno para ver el documento.";
+      epsAlert.textContent = "";
+      return;
+    }
+    const item = calledTicketMap[id];
+    const meta = `${item.admission_type_label || item.admission_type} - ${item.department_name || ""}`.trim();
+    if (item.patient_name) {
+      info.textContent = `Paciente: ${item.patient_name}. ${meta}`;
+      loadEpsAlert(item.patient);
+      return;
+    }
+    if (item.document_input) {
+      info.textContent = `Documento: ${item.document_input}. ${meta}`;
+      epsAlert.textContent = "EPS: pendiente de validar.";
+      return;
+    }
+    info.textContent = `Sin documento registrado. ${meta}`;
+    epsAlert.textContent = "";
+  }
+
+  async function loadEpsAlert(patientId) {
+    const epsAlert = document.getElementById("eps-alert");
+    if (!patientId) {
+      epsAlert.textContent = "";
+      return;
+    }
+    try {
+      const res = await fetch(`/api/patients/${patientId}/`);
+      const data = await res.json();
+      if (!res.ok) {
+        epsAlert.textContent = "";
+        return;
+      }
+      if (!data.eps_provider) {
+        epsAlert.textContent = "Alerta EPS: paciente sin EPS registrada.";
+        return;
+      }
+      if (data.eps_valid_until) {
+        const today = new Date().toISOString().slice(0, 10);
+        if (data.eps_valid_until < today) {
+          epsAlert.textContent = "Alerta EPS: EPS vencida o inactiva.";
+          return;
+        }
+      }
+      epsAlert.textContent = "EPS: vigente.";
+    } catch (err) {
+      epsAlert.textContent = "";
+    }
+  }
+</script>
+{% endblock %}

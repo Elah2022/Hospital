@@ -1,0 +1,554 @@
+{% extends "admin/base_ui.html" %}
+{% load i18n static %}
+
+{% block title %}{% if hospital_settings.language == 'es' %}Editar Paciente{% else %}Edit Patient{% endif %}{% endblock %}
+{% block active_nav %}patients{% endblock %}
+
+{% block extra_style %}
+  .toast-container { position: fixed; top: 20px; right: 20px; z-index: 9999; }
+  .toast {
+    padding: 14px 20px; border-radius: 8px; font-size: 14px; font-weight: 500;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15); display: flex; align-items: center; gap: 10px;
+  }
+  .toast.error { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+  .toast.success { background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; }
+
+  .pg-head { display: flex; align-items: center; gap: 16px; margin-bottom: 24px; }
+  .back-btn {
+    width: 36px; height: 36px; display: flex; align-items: center; justify-content: center;
+    background: #fff; border: 1px solid var(--border); border-radius: 8px;
+    color: var(--muted); cursor: pointer; text-decoration: none;
+  }
+  .back-btn:hover { background: var(--bg); color: var(--text); }
+  .back-btn svg { width: 20px; height: 20px; }
+  .pg-title { font-size: 22px; font-weight: 600; color: var(--text); }
+
+  .edit-layout { display: grid; grid-template-columns: 280px 1fr; gap: 24px; }
+
+  /* Left Sidebar */
+  .profile-sidebar {
+    background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 24px;
+  }
+  .sidebar-title { font-size: 16px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .sidebar-subtitle { font-size: 13px; color: var(--muted); margin-bottom: 24px; }
+
+  .photo-section { text-align: center; margin-bottom: 24px; }
+  .photo-avatar {
+    width: 120px; height: 120px; border-radius: 50%; margin: 0 auto 16px;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 40px; font-weight: 600; color: #fff; overflow: hidden;
+    flex-shrink: 0;
+  }
+  .photo-avatar img {
+    width: 120px; height: 120px; min-width: 120px; min-height: 120px;
+    object-fit: cover; display: block;
+  }
+  .change-photo-btn {
+    width: 100%; padding: 10px 16px; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 8px; color: var(--text); font-size: 14px; font-weight: 500; cursor: pointer;
+  }
+  .change-photo-btn:hover { background: var(--border); }
+
+  .status-section { padding-top: 20px; border-top: 1px solid var(--border); }
+  .status-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .status-label { font-size: 14px; font-weight: 500; color: var(--text); }
+  .toggle-switch {
+    width: 44px; height: 24px; background: #cbd5e1; border-radius: 12px;
+    position: relative; cursor: pointer; transition: background 0.2s;
+  }
+  .toggle-switch.active { background: var(--accent); }
+  .toggle-switch::after {
+    content: ''; position: absolute; top: 2px; left: 2px;
+    width: 20px; height: 20px; background: #fff; border-radius: 50%;
+    transition: left 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+  }
+  .toggle-switch.active::after { left: 22px; }
+  .status-desc { font-size: 12px; color: var(--muted); line-height: 1.4; }
+
+  /* Right Content */
+  .edit-content { display: flex; flex-direction: column; }
+
+  .tabs-bar {
+    display: flex; gap: 0; margin-bottom: 24px;
+    background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 4px;
+  }
+  .tab-btn {
+    padding: 10px 20px; font-size: 14px; font-weight: 500;
+    color: var(--muted); cursor: pointer; border: none; background: transparent; border-radius: 6px;
+  }
+  .tab-btn:hover { color: var(--text); }
+  .tab-btn.active { background: var(--accent); color: #fff; }
+
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  .content-card {
+    background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 24px;
+  }
+  .card-title { font-size: 18px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .card-subtitle { font-size: 13px; color: var(--muted); margin-bottom: 24px; }
+
+  .form-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-bottom: 16px; }
+  .form-row.three-col { grid-template-columns: repeat(3, 1fr); }
+  .form-row.full { grid-template-columns: 1fr; }
+
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group label { font-size: 13px; font-weight: 500; color: var(--muted); }
+  .form-group input, .form-group select, .form-group textarea {
+    padding: 12px 14px; border: 1px solid var(--border); border-radius: 8px;
+    font-size: 14px; color: var(--text); background: #fff; font-family: inherit;
+  }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+    outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+  }
+  .form-group input::placeholder, .form-group textarea::placeholder { color: #94a3b8; }
+  .form-group textarea { resize: vertical; min-height: 80px; }
+  .form-group select { cursor: pointer; }
+  .form-group select option { background: #fff; color: var(--text); }
+
+  .radio-group { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
+  .radio-item { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--text); cursor: pointer; }
+  .radio-item input[type="radio"] {
+    width: 18px; height: 18px; accent-color: var(--accent);
+  }
+
+  .form-footer {
+    display: flex; justify-content: flex-end; gap: 12px;
+    padding-top: 20px; border-top: 1px solid var(--border); margin-top: 24px;
+  }
+  .btn { padding: 10px 20px; border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+  .btn-secondary { background: #fff; border: 1px solid var(--border); color: var(--text); }
+  .btn-secondary:hover { background: var(--bg); }
+  .btn-primary { background: var(--accent); border: 1px solid var(--accent); color: #fff; }
+  .btn-primary:hover { background: #1d4ed8; }
+  .btn-primary svg { width: 16px; height: 16px; }
+{% endblock %}
+
+{% block content %}
+<div class="pg-head">
+  <a href="{% url 'admin-pacientes-detalle' patient.id %}" class="back-btn">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+  </a>
+  <h1 class="pg-title">{% if hospital_settings.language == 'es' %}Editar Paciente{% else %}Edit Patient{% endif %}</h1>
+</div>
+
+<form id="edit-patient-form">
+{% csrf_token %}
+
+<div class="edit-layout">
+  <!-- Left Sidebar -->
+  <div class="profile-sidebar">
+    <h2 class="sidebar-title">{% if hospital_settings.language == 'es' %}Perfil del Paciente{% else %}Patient Profile{% endif %}</h2>
+    <p class="sidebar-subtitle">{% if hospital_settings.language == 'es' %}Actualiza la foto y estado del paciente{% else %}Update the patient's profile picture and status{% endif %}</p>
+
+    <div class="photo-section">
+      <div class="photo-avatar">{% if patient.photo %}<img src="{{ patient.photo.url }}" alt="{{ patient.first_name }}">{% else %}{{ patient.first_name|slice:":1" }}{{ patient.last_name|slice:":1" }}{% endif %}</div>
+      <button type="button" class="change-photo-btn" onclick="document.getElementById('photo-input').click()">
+        {% if hospital_settings.language == 'es' %}Cambiar Foto{% else %}Change Photo{% endif %}
+      </button>
+      <input type="file" id="photo-input" name="photo" accept="image/*" style="display:none">
+    </div>
+
+    <div class="status-section">
+      <div class="status-row">
+        <span class="status-label">{% if hospital_settings.language == 'es' %}Estado del Paciente{% else %}Patient Status{% endif %}</span>
+        <div class="toggle-switch {% if patient.is_active %}active{% endif %}" id="status-toggle"></div>
+      </div>
+      <p class="status-desc">{% if hospital_settings.language == 'es' %}Los pacientes activos pueden agendar citas y recibir atención.{% else %}Active patients can book appointments and receive care.{% endif %}</p>
+      <input type="hidden" name="is_active" id="is-active-input" value="{% if patient.is_active %}true{% else %}false{% endif %}">
+    </div>
+  </div>
+
+  <!-- Right Content -->
+  <div class="edit-content">
+    <div class="tabs-bar">
+      <button type="button" class="tab-btn active" data-tab="personal">{% if hospital_settings.language == 'es' %}Información Personal{% else %}Personal Information{% endif %}</button>
+      <button type="button" class="tab-btn" data-tab="medical">{% if hospital_settings.language == 'es' %}Información Médica{% else %}Medical Information{% endif %}</button>
+      <button type="button" class="tab-btn" data-tab="insurance">{% if hospital_settings.language == 'es' %}Seguro y Facturación{% else %}Insurance & Billing{% endif %}</button>
+    </div>
+
+    <!-- Personal Information Tab -->
+    <div class="tab-content active" id="tab-personal">
+      <div class="content-card">
+        <h3 class="card-title">{% if hospital_settings.language == 'es' %}Datos Personales{% else %}Personal Details{% endif %}</h3>
+        <p class="card-subtitle">{% if hospital_settings.language == 'es' %}Actualiza la información personal del paciente{% else %}Update the patient's personal information{% endif %}</p>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>{% if hospital_settings.language == 'es' %}Nombre{% else %}First Name{% endif %}</label>
+            <input type="text" name="first_name" value="{{ patient.first_name }}" required>
+          </div>
+          <div class="form-group">
+            <label>{% if hospital_settings.language == 'es' %}Apellido{% else %}Last Name{% endif %}</label>
+            <input type="text" name="last_name" value="{{ patient.last_name }}" required>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>{% if hospital_settings.language == 'es' %}Fecha de Nacimiento{% else %}Date of Birth{% endif %}</label>
+            <input type="date" name="date_of_birth" value="{{ patient.date_of_birth|date:'Y-m-d' }}" required>
+          </div>
+          <div class="form-group">
+            <label>{% if hospital_settings.language == 'es' %}Género{% else %}Gender{% endif %}</label>
+            <select name="gender">
+              <option value="" {% if not patient.gender %}selected{% endif %}>-</option>
+              <option value="M" {% if patient.gender == 'M' %}selected{% endif %}>{% if hospital_settings.language == 'es' %}Masculino{% else %}Male{% endif %}</option>
+              <option value="F" {% if patient.gender == 'F' %}selected{% endif %}>{% if hospital_settings.language == 'es' %}Femenino{% else %}Female{% endif %}</option>
+              <option value="O" {% if patient.gender == 'O' %}selected{% endif %}>{% if hospital_settings.language == 'es' %}Otro{% else %}Other{% endif %}</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Email</label>
+            <input type="email" name="email" value="{{ patient.email }}" placeholder="email@example.com">
+          </div>
+          <div class="form-group">
+            <label>{% if hospital_settings.language == 'es' %}Teléfono{% else %}Phone Number{% endif %}</label>
+            <input type="tel" name="phone" value="{{ patient.phone }}" placeholder="+1 (555) 123-4567">
+          </div>
+        </div>
+
+        <div class="form-row full">
+          <div class="form-group">
+            <label>{% if hospital_settings.language == 'es' %}Dirección{% else %}Address{% endif %}</label>
+            <textarea name="address" rows="2" placeholder="{% if hospital_settings.language == 'es' %}Ingresa la dirección{% else %}Enter address{% endif %}">{{ patient.address }}</textarea>
+          </div>
+        </div>
+
+        <div class="form-row full">
+          <div class="form-group">
+            <label>{% if hospital_settings.language == 'es' %}Contacto de Emergencia{% else %}Emergency Contact{% endif %}</label>
+            <input type="text" name="emergency_contact_full" value="{% if patient.emergency_contact_name %}{{ patient.emergency_contact_name }}{% if patient.emergency_contact_relationship %} ({{ patient.emergency_contact_relationship }}){% endif %}{% if patient.emergency_contact_phone %} - {{ patient.emergency_contact_phone }}{% endif %}{% endif %}" placeholder="{% if hospital_settings.language == 'es' %}Nombre (Relación) - Teléfono{% else %}Name (Relationship) - Phone{% endif %}">
+          </div>
+        </div>
+
+        <div class="form-footer">
+          <button type="button" class="btn btn-secondary" onclick="window.location.href='{% url 'admin-pacientes-detalle' patient.id %}'">{% if hospital_settings.language == 'es' %}Cancelar{% else %}Cancel{% endif %}</button>
+          <button type="submit" class="btn btn-primary">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+            {% if hospital_settings.language == 'es' %}Guardar Cambios{% else %}Save Changes{% endif %}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Medical Information Tab -->
+    <div class="tab-content" id="tab-medical">
+      <div class="content-card">
+        <h3 class="card-title">{% if hospital_settings.language == 'es' %}Información Médica{% else %}Medical Information{% endif %}</h3>
+        <p class="card-subtitle">{% if hospital_settings.language == 'es' %}Actualiza los detalles médicos del paciente{% else %}Update the patient's medical details{% endif %}</p>
+
+        <div class="form-row full">
+          <div class="form-group">
+            <label>{% if hospital_settings.language == 'es' %}Tipo de Sangre{% else %}Blood Type{% endif %}</label>
+            <select name="blood_type">
+              <option value="" {% if not patient.blood_type %}selected{% endif %}>-</option>
+              <option value="A+" {% if patient.blood_type == 'A+' %}selected{% endif %}>A+</option>
+              <option value="A-" {% if patient.blood_type == 'A-' %}selected{% endif %}>A-</option>
+              <option value="B+" {% if patient.blood_type == 'B+' %}selected{% endif %}>B+</option>
+              <option value="B-" {% if patient.blood_type == 'B-' %}selected{% endif %}>B-</option>
+              <option value="AB+" {% if patient.blood_type == 'AB+' %}selected{% endif %}>AB+</option>
+              <option value="AB-" {% if patient.blood_type == 'AB-' %}selected{% endif %}>AB-</option>
+              <option value="O+" {% if patient.blood_type == 'O+' %}selected{% endif %}>O+</option>
+              <option value="O-" {% if patient.blood_type == 'O-' %}selected{% endif %}>O-</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row full">
+          <div class="form-group">
+            <label>{% if hospital_settings.language == 'es' %}Alergias{% else %}Allergies{% endif %}</label>
+            <textarea name="allergy_notes" rows="2" placeholder="{% if hospital_settings.language == 'es' %}Lista de alergias{% else %}List of allergies{% endif %}">{{ patient.allergy_notes }}</textarea>
+          </div>
+        </div>
+
+        <div class="form-row full">
+          <div class="form-group">
+            <label>{% if hospital_settings.language == 'es' %}Condiciones Crónicas{% else %}Chronic Conditions{% endif %}</label>
+            <textarea name="medical_history" rows="2" placeholder="{% if hospital_settings.language == 'es' %}Condiciones médicas{% else %}Medical conditions{% endif %}">{{ patient.medical_history }}</textarea>
+          </div>
+        </div>
+
+        <div class="form-row full">
+          <div class="form-group">
+            <label>{% if hospital_settings.language == 'es' %}Doctor Principal{% else %}Primary Doctor{% endif %}</label>
+            <input type="text" name="primary_doctor" value="{{ patient.primary_doctor }}" placeholder="{% if hospital_settings.language == 'es' %}Nombre del doctor{% else %}Doctor's name{% endif %}">
+          </div>
+        </div>
+
+        <div class="form-footer">
+          <button type="button" class="btn btn-secondary" onclick="window.location.href='{% url 'admin-pacientes-detalle' patient.id %}'">{% if hospital_settings.language == 'es' %}Cancelar{% else %}Cancel{% endif %}</button>
+          <button type="submit" class="btn btn-primary">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+            {% if hospital_settings.language == 'es' %}Guardar Cambios{% else %}Save Changes{% endif %}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Insurance & Billing Tab -->
+    <div class="tab-content" id="tab-insurance">
+      <div class="content-card">
+        <h3 class="card-title">{% if hospital_settings.language == 'es' %}Información del Seguro{% else %}Insurance Information{% endif %}</h3>
+        <p class="card-subtitle">{% if hospital_settings.language == 'es' %}Actualiza los detalles del seguro del paciente{% else %}Update the patient's insurance details{% endif %}</p>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Aseguradora</label>
+            <select name="insurer_id" id="insurerSelect" onchange="onInsurerChange(this)">
+              <option value="">— Sin seguro —</option>
+              {% for ins in insurers %}
+              <option value="{{ ins.id }}"
+                data-coverage="{{ ins.coverage_percentage }}"
+                data-copay="{{ ins.patient_copay_percentage }}"
+                {% if patient.insurer_id == ins.id %}selected{% endif %}>
+                {{ ins.name }} ({{ ins.code }})
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Número de Póliza</label>
+            <input type="text" name="eps_member_id" value="{{ patient.eps_member_id }}" placeholder="Número de póliza">
+          </div>
+        </div>
+
+        <div id="insurerInfo" style="display:{% if patient.insurer %}flex{% else %}none{% endif %};align-items:center;gap:14px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:12px 16px;margin-bottom:16px;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" style="width:20px;height:20px;flex-shrink:0;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <div>
+            <div style="font-size:13px;font-weight:600;color:#1d4ed8;" id="insurerInfoName">{% if patient.insurer %}{{ patient.insurer.name }}{% endif %}</div>
+            <div style="font-size:12px;color:#3b82f6;margin-top:2px;" id="insurerInfoCoverage">{% if patient.insurer %}Cobertura: {{ patient.insurer.coverage_percentage }}% &nbsp;·&nbsp; Copago paciente: {{ patient.insurer.patient_copay_percentage }}%{% endif %}</div>
+          </div>
+        </div>
+
+        <div class="form-row full">
+          <div class="form-group">
+            <label>Vigencia del Seguro</label>
+            <input type="date" name="eps_valid_until" id="epsValidUntil" value="{{ patient.eps_valid_until|date:'Y-m-d' }}" onchange="checkInsurerExpiry(this)">
+            {% if patient.insurer and patient.eps_valid_until %}
+              {% now "Y-m-d" as today_str %}
+              {% if patient.eps_valid_until|date:"Y-m-d" < today_str %}
+              <div style="display:flex;align-items:center;gap:8px;margin-top:6px;padding:8px 12px;background:#fef2f2;border:1px solid #fecaca;border-radius:6px;font-size:12px;color:#dc2626;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;flex-shrink:0;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                Seguro vencido el {{ patient.eps_valid_until|date:"d/m/Y" }} — no se aplicará descuento en facturación.
+              </div>
+              {% endif %}
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="form-footer">
+          <button type="button" class="btn btn-secondary" onclick="window.location.href='{% url 'admin-pacientes-detalle' patient.id %}'">{% if hospital_settings.language == 'es' %}Cancelar{% else %}Cancel{% endif %}</button>
+          <button type="submit" class="btn btn-primary">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+            {% if hospital_settings.language == 'es' %}Guardar Cambios{% else %}Save Changes{% endif %}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</form>
+
+<div class="toast-container" id="toast-container"></div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function() {
+  function showToast(message, type) {
+    var container = document.getElementById('toast-container');
+    var toast = document.createElement('div');
+    toast.className = 'toast ' + (type || 'success');
+    var icons = {
+      success: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px"><polyline points="20 6 9 17 4 12"/></svg>',
+      error: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>'
+    };
+    toast.innerHTML = (icons[type] || icons.success) + '<span>' + message + '</span>';
+    container.appendChild(toast);
+    setTimeout(function() { toast.remove(); }, 4000);
+  }
+
+  // Tab switching
+  document.querySelectorAll('.tab-btn').forEach(function(tab) {
+    tab.addEventListener('click', function(e) {
+      e.preventDefault();
+      var targetTab = this.getAttribute('data-tab');
+      document.querySelectorAll('.tab-btn').forEach(function(t) { t.classList.remove('active'); });
+      document.querySelectorAll('.tab-content').forEach(function(c) { c.classList.remove('active'); });
+      this.classList.add('active');
+      var content = document.getElementById('tab-' + targetTab);
+      if (content) content.classList.add('active');
+    });
+  });
+
+  // Status toggle
+  var statusToggle = document.getElementById('status-toggle');
+  var isActiveInput = document.getElementById('is-active-input');
+  if (statusToggle) {
+    statusToggle.addEventListener('click', function() {
+      this.classList.toggle('active');
+      isActiveInput.value = this.classList.contains('active') ? 'true' : 'false';
+    });
+  }
+
+  // Photo upload preview
+  document.getElementById('photo-input').addEventListener('change', function(e) {
+    var file = e.target.files[0];
+    if (file) {
+      var reader = new FileReader();
+      reader.onload = function(e) {
+        var avatar = document.querySelector('.photo-avatar');
+        avatar.innerHTML = '<img src="' + e.target.result + '">';
+      };
+      reader.readAsDataURL(file);
+    }
+  });
+
+  // Parse emergency contact field
+  function parseEmergencyContact(fullValue) {
+    var result = { name: '', relationship: '', phone: '' };
+    if (!fullValue) return result;
+
+    // Format: "Name (Relationship) - Phone" or "Name - Phone"
+    var parts = fullValue.split(' - ');
+    if (parts.length >= 2) {
+      result.phone = parts[parts.length - 1].trim();
+      var namePart = parts.slice(0, -1).join(' - ').trim();
+      var relMatch = namePart.match(/^(.+?)\s*\((.+?)\)\s*$/);
+      if (relMatch) {
+        result.name = relMatch[1].trim();
+        result.relationship = relMatch[2].trim();
+      } else {
+        result.name = namePart;
+      }
+    } else {
+      result.name = fullValue;
+    }
+    return result;
+  }
+
+  // Form submission
+  document.getElementById('edit-patient-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+
+    var form = this;
+    var rawFormData = new FormData(form);
+    var data = {};
+    rawFormData.forEach(function(value, key) {
+      data[key] = value;
+    });
+
+    // Parse emergency contact
+    var emergencyFull = data.emergency_contact_full || '';
+    var emergency = parseEmergencyContact(emergencyFull);
+
+    // Check if there's a photo file selected
+    var photoInput = document.getElementById('photo-input');
+    var hasPhoto = photoInput.files && photoInput.files.length > 0;
+
+    // Build FormData for file upload
+    var formData = new FormData();
+    formData.append('first_name', data.first_name);
+    formData.append('last_name', data.last_name);
+    formData.append('date_of_birth', data.date_of_birth);
+    formData.append('gender', data.gender || '');
+    formData.append('email', data.email || '');
+    formData.append('phone', data.phone || '');
+    formData.append('address', data.address || '');
+    formData.append('blood_type', data.blood_type || '');
+    formData.append('allergy_notes', data.allergy_notes || '');
+    formData.append('medical_history', data.medical_history || '');
+    formData.append('primary_doctor', data.primary_doctor || '');
+    formData.append('eps_provider', data.eps_provider || '');
+    formData.append('eps_member_id', data.eps_member_id || '');
+    var insurerSelect = document.getElementById('insurerSelect');
+    if (insurerSelect && insurerSelect.value) {
+      formData.append('insurer', insurerSelect.value);
+    }
+    if (data.eps_valid_until) {
+      formData.append('eps_valid_until', data.eps_valid_until);
+    }
+    formData.append('emergency_contact_name', emergency.name);
+    formData.append('emergency_contact_relationship', emergency.relationship);
+    formData.append('emergency_contact_phone', emergency.phone);
+    formData.append('is_active', data.is_active === 'true' ? 'true' : 'false');
+
+    // Add photo if selected
+    if (hasPhoto) {
+      formData.append('photo', photoInput.files[0]);
+    }
+
+    fetch('/api/patients/{{ patient.id }}/', {
+      method: 'PATCH',
+      headers: {
+        'X-CSRFToken': '{{ csrf_token }}'
+      },
+      body: formData
+    })
+    .then(function(response) {
+      if (response.ok) {
+        return response.json();
+      }
+      return response.json().then(function(err) { throw err; });
+    })
+    .then(function(result) {
+      showToast('{% if hospital_settings.language == "es" %}Paciente actualizado correctamente{% else %}Patient updated successfully{% endif %}', 'success');
+      setTimeout(function() {
+        window.location.href = '{% url "admin-pacientes-detalle" patient.id %}';
+      }, 1500);
+    })
+    .catch(function(error) {
+      console.error('Error:', error);
+      var msg = error.detail || error.message || '{% if hospital_settings.language == "es" %}Error al actualizar paciente{% else %}Error updating patient{% endif %}';
+      if (typeof error === 'object') {
+        var msgs = [];
+        for (var key in error) {
+          if (Array.isArray(error[key])) {
+            msgs.push(key + ': ' + error[key].join(', '));
+          }
+        }
+        if (msgs.length) msg = msgs.join('; ');
+      }
+      showToast(msg, 'error');
+    });
+  });
+})();
+
+function checkInsurerExpiry(input) {
+  var existing = input.parentElement.querySelector('.expiry-warn');
+  if (existing) existing.remove();
+  if (!input.value) return;
+  var today = new Date(); today.setHours(0,0,0,0);
+  var val = new Date(input.value);
+  if (val < today) {
+    var warn = document.createElement('div');
+    warn.className = 'expiry-warn';
+    warn.style.cssText = 'display:flex;align-items:center;gap:8px;margin-top:6px;padding:8px 12px;background:#fef2f2;border:1px solid #fecaca;border-radius:6px;font-size:12px;color:#dc2626;';
+    warn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;flex-shrink:0;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg> Seguro vencido — no se aplicará descuento en facturación.';
+    input.parentElement.appendChild(warn);
+  }
+}
+
+function onInsurerChange(sel) {
+  var info = document.getElementById('insurerInfo');
+  var nameEl = document.getElementById('insurerInfoName');
+  var covEl = document.getElementById('insurerInfoCoverage');
+  var opt = sel.options[sel.selectedIndex];
+  if (sel.value) {
+    var cov = opt.getAttribute('data-coverage');
+    var copay = opt.getAttribute('data-copay');
+    nameEl.textContent = opt.text;
+    covEl.textContent = 'Cobertura: ' + cov + '%  ·  Copago paciente: ' + copay + '%';
+    info.style.display = 'flex';
+  } else {
+    info.style.display = 'none';
+  }
+}
+</script>
+{% endblock %}

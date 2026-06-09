@@ -1,0 +1,537 @@
+{% extends "admin/base_ui.html" %}
+{% load i18n static %}
+
+{% block title %}{{ object.first_name }} {{ object.last_name }} - Detalle{% endblock %}
+{% block active_nav %}doctors{% endblock %}
+
+{% block extra_style %}
+  .detail-page { padding: 0 24px 24px 12px; }
+  .detail-page-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .detail-page-title {
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+  .detail-breadcrumb {
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .detail-breadcrumb a {
+    color: var(--muted);
+    text-decoration: none;
+  }
+  .detail-breadcrumb a:hover {
+    color: var(--accent);
+  }
+  .back-link {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    color: var(--accent);
+    text-decoration: none;
+    font-weight: 500;
+  }
+  .back-link:hover {
+    text-decoration: underline;
+  }
+
+  .detail-grid {
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    gap: 24px;
+    align-items: flex-start;
+  }
+  @media (max-width: 900px) {
+    .detail-grid { grid-template-columns: 1fr; }
+  }
+
+  /* Left Card */
+  .profile-card {
+    background: white;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    padding: 24px;
+  }
+  .profile-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 20px;
+  }
+  .profile-photo {
+    width: 70px;
+    height: 70px;
+    border-radius: 10px;
+    object-fit: cover;
+    flex-shrink: 0;
+  }
+  .profile-photo-placeholder {
+    width: 70px;
+    height: 70px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #2563eb 0%, #60a5fa 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    font-weight: 600;
+    color: white;
+    flex-shrink: 0;
+  }
+  .profile-info { flex: 1; }
+  .profile-id {
+    display: inline-block;
+    padding: 3px 8px;
+    background: #dbeafe;
+    color: #2563eb;
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: 4px;
+    margin-bottom: 6px;
+  }
+  .profile-name {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 2px;
+  }
+  .profile-role {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .info-section-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 16px;
+  }
+  .info-table {
+    width: 100%;
+  }
+  .info-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .info-row:last-child {
+    border-bottom: none;
+  }
+  .info-label {
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .info-value {
+    font-size: 14px;
+    color: var(--text);
+    font-weight: 500;
+    text-align: right;
+  }
+  .info-value.accent {
+    color: var(--accent);
+  }
+
+  /* Right Side - Accordions */
+  .accordions {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .accordion {
+    background: white;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+  .accordion-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 20px;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.2s;
+  }
+  .accordion-header:hover {
+    background: #f8fafc;
+  }
+  .accordion-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .accordion-icon {
+    color: var(--muted);
+    transition: transform 0.3s;
+  }
+  .accordion.open .accordion-icon {
+    transform: rotate(180deg);
+  }
+  .accordion-content {
+    display: none;
+    padding: 0 20px 20px;
+    font-size: 14px;
+    color: var(--text);
+    line-height: 1.7;
+  }
+  .accordion.open .accordion-content {
+    display: block;
+  }
+  .accordion-content p {
+    margin: 0;
+  }
+  .accordion-empty {
+    color: var(--muted);
+    font-style: italic;
+  }
+
+  .cert-list, .exp-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .cert-item, .exp-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .cert-icon, .exp-icon {
+    width: 32px;
+    height: 32px;
+    background: #fef3c7;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #f59e0b;
+    flex-shrink: 0;
+  }
+  .exp-icon {
+    background: #dbeafe;
+    color: #2563eb;
+  }
+{% endblock %}
+
+{% block content %}
+<div class="detail-page">
+  <!-- Header -->
+  <div class="detail-page-header">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <a href="{% url 'admin:index' %}" title="Inicio" style="color:#64748b;display:flex;align-items:center;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      </a>
+      <h1 class="detail-page-title" style="margin:0;">Detalle del Doctor</h1>
+    </div>
+  </div>
+
+  <div class="detail-grid">
+    <!-- Left - Profile Card -->
+    <div class="profile-card">
+      <div class="profile-header">
+        {% if object.photo %}
+          <img src="{{ object.photo.url }}" alt="{{ object.first_name }}" class="profile-photo">
+        {% else %}
+          <div class="profile-photo-placeholder">
+            {{ object.first_name|slice:":1"|upper }}{{ object.last_name|slice:":1"|upper }}
+          </div>
+        {% endif %}
+        <div class="profile-info">
+          <span class="profile-id">#DOC{{ object.pk|stringformat:"04d" }}</span>
+          <div class="profile-name">{{ object.first_name }} {{ object.last_name }}</div>
+          <div class="profile-role">{% if object.specialty %}{{ object.specialty }}{% else %}{{ object.get_staff_type_display }}{% endif %}{% if object.degree %}, {{ object.degree }}{% endif %}</div>
+        </div>
+      </div>
+
+      <div class="info-section-title">Informacion Basica</div>
+      <div class="info-table">
+        <div class="info-row">
+          <span class="info-label">Especialidad</span>
+          <span class="info-value">{{ object.specialty|default:"No especificado" }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Miembro Desde</span>
+          <span class="info-value accent">{% if object.hire_date %}{{ object.hire_date|date:"d M Y" }}{% else %}No especificado{% endif %}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Fecha de Nacimiento</span>
+          <span class="info-value accent">{% if object.birth_date %}{{ object.birth_date|date:"d M Y" }}{% else %}No especificado{% endif %}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Genero</span>
+          <span class="info-value">{{ object.get_gender_display|default:"No especificado" }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Experiencia</span>
+          <span class="info-value accent">{% if object.years_experience %}+{{ object.years_experience }} anos{% else %}No especificado{% endif %}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Telefono</span>
+          <span class="info-value">{{ object.phone|default:"No especificado" }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Email</span>
+          <span class="info-value">{{ object.institutional_email|default:"No especificado" }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Numero de Licencia</span>
+          <span class="info-value">{{ object.license_number|default:"No especificado" }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Honorarios (USD)</span>
+          <span class="info-value accent">${{ object.fees_usd|floatformat:2|default:"0.00" }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Total de Citas</span>
+          <span class="info-value accent">{{ object.appointments_total|default:0 }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Calificacion</span>
+          <span class="info-value accent">{{ object.rating|floatformat:1|default:"0.0" }} / 5.0</span>
+        </div>
+      </div>
+
+      <div class="info-section-title" style="margin-top: 20px;">Informacion de la Direccion</div>
+      <div class="info-table">
+        <div class="info-row">
+          <span class="info-label">Direccion</span>
+          <span class="info-value">{{ object.address|default:"No especificado" }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Ciudad</span>
+          <span class="info-value">{{ object.get_city_display|default:"No especificado" }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Estado/Departamento</span>
+          <span class="info-value">{{ object.get_state_display|default:"No especificado" }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Pais</span>
+          <span class="info-value">{{ object.get_country_display|default:"No especificado" }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Codigo Postal</span>
+          <span class="info-value">{{ object.pin_code|default:"No especificado" }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right - Accordions -->
+    <div class="accordions">
+      <!-- About -->
+      <div class="accordion{% if object.about %} open{% endif %}">
+        <div class="accordion-header" onclick="this.parentElement.classList.toggle('open')">
+          <span class="accordion-title">Acerca de</span>
+          <svg class="accordion-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="6 9 12 15 18 9"/>
+          </svg>
+        </div>
+        <div class="accordion-content">
+          {% if object.about %}
+            <p>{{ object.about }}</p>
+          {% else %}
+            <p class="accordion-empty">No hay informacion disponible.</p>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Education -->
+      <div class="accordion">
+        <div class="accordion-header" onclick="this.parentElement.classList.toggle('open')">
+          <span class="accordion-title">Educacion</span>
+          <svg class="accordion-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="6 9 12 15 18 9"/>
+          </svg>
+        </div>
+        <div class="accordion-content">
+          {% if object.degree %}
+            <div class="exp-list">
+              <div class="exp-item">
+                <div class="exp-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+                    <path d="M6 12v5c0 2 2 3 6 3s6-1 6-3v-5"/>
+                  </svg>
+                </div>
+                <div>
+                  <div style="font-weight: 500;">{{ object.degree }}</div>
+                </div>
+              </div>
+            </div>
+          {% else %}
+            <p class="accordion-empty">No hay informacion de educacion disponible.</p>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Experience -->
+      <div class="accordion">
+        <div class="accordion-header" onclick="this.parentElement.classList.toggle('open')">
+          <span class="accordion-title">Experiencia</span>
+          <svg class="accordion-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="6 9 12 15 18 9"/>
+          </svg>
+        </div>
+        <div class="accordion-content">
+          {% if object.years_experience or object.job_title %}
+            <div class="exp-list">
+              {% if object.job_title %}
+              <div class="exp-item">
+                <div class="exp-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="2" y="7" width="20" height="14" rx="2" ry="2"/>
+                    <path d="M16 21V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v16"/>
+                  </svg>
+                </div>
+                <div>
+                  <div style="font-weight: 500;">{{ object.job_title }}</div>
+                  <div style="font-size: 13px; color: var(--muted);">
+                    {% if object.job_position and object.job_position.department %}{{ object.job_position.department.name }}{% endif %}
+                    {% if object.years_experience %} &bull; {{ object.years_experience }} anos de experiencia{% endif %}
+                  </div>
+                </div>
+              </div>
+              {% endif %}
+            </div>
+          {% else %}
+            <p class="accordion-empty">No hay informacion de experiencia disponible.</p>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Contract -->
+      <div class="accordion">
+        <div class="accordion-header" onclick="this.parentElement.classList.toggle('open')">
+          <span class="accordion-title">Contrato</span>
+          <svg class="accordion-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="6 9 12 15 18 9"/>
+          </svg>
+        </div>
+        <div class="accordion-content">
+          <div class="info-table">
+            <div class="info-row">
+              <span class="info-label">Tipo de Contrato</span>
+              <span class="info-value">{{ object.get_contract_type_display }}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Estado Laboral</span>
+              <span class="info-value">{{ object.get_employment_status_display }}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Turno de Trabajo</span>
+              <span class="info-value">{{ object.get_work_shift_type_display|default:"No especificado" }}</span>
+            </div>
+            {% if object.salary_cop %}
+            <div class="info-row">
+              <span class="info-label">Salario (COP)</span>
+              <span class="info-value" style="color: #059669;">${{ object.salary_cop|floatformat:0 }}</span>
+            </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Certifications -->
+      <div class="accordion">
+        <div class="accordion-header" onclick="this.parentElement.classList.toggle('open')">
+          <span class="accordion-title">Certificaciones</span>
+          <svg class="accordion-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="6 9 12 15 18 9"/>
+          </svg>
+        </div>
+        <div class="accordion-content">
+          {% if object.certifications %}
+            <div class="cert-list">
+              {% for cert in object.certifications.splitlines %}
+                {% if cert.strip %}
+                <div class="cert-item">
+                  <div class="cert-icon">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <circle cx="12" cy="8" r="7"/>
+                      <polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/>
+                    </svg>
+                  </div>
+                  <span>{{ cert }}</span>
+                </div>
+                {% endif %}
+              {% empty %}
+                <div class="cert-item">
+                  <div class="cert-icon">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <circle cx="12" cy="8" r="7"/>
+                      <polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/>
+                    </svg>
+                  </div>
+                  <span>{{ object.certifications }}</span>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p class="accordion-empty">No hay certificaciones registradas.</p>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Languages -->
+      <div class="accordion">
+        <div class="accordion-header" onclick="this.parentElement.classList.toggle('open')">
+          <span class="accordion-title">Idiomas</span>
+          <svg class="accordion-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="6 9 12 15 18 9"/>
+          </svg>
+        </div>
+        <div class="accordion-content">
+          {% if object.known_languages %}
+            <p>{{ object.get_known_languages_display }}</p>
+          {% else %}
+            <p class="accordion-empty">No se han especificado idiomas.</p>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Skills -->
+      <div class="accordion">
+        <div class="accordion-header" onclick="this.parentElement.classList.toggle('open')">
+          <span class="accordion-title">Habilidades</span>
+          <svg class="accordion-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="6 9 12 15 18 9"/>
+          </svg>
+        </div>
+        <div class="accordion-content">
+          {% if object.skills %}
+            <p>{{ object.skills }}</p>
+          {% else %}
+            <p class="accordion-empty">No se han especificado habilidades.</p>
+          {% endif %}
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  // Fullscreen toggle
+  var fullscreenBtn = document.getElementById('fullscreen-btn');
+  if (fullscreenBtn) {
+    fullscreenBtn.addEventListener('click', function () {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen();
+      } else {
+        document.exitFullscreen();
+      }
+    });
+  }
+</script>
+{% endblock %}

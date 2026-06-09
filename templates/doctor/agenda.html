@@ -1,0 +1,507 @@
+{% extends "doctor/base.html" %}
+
+{% block title %}Mi Agenda - Portal Médico{% endblock %}
+{% block page_title %}Mi Agenda{% endblock %}
+{% block page_subtitle %}Gestiona tus citas y horarios{% endblock %}
+
+{% block extra_style %}
+<style>
+  .agenda-layout {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 24px;
+  }
+  .calendar-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  /* Mini Calendar */
+  .mini-calendar {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 20px;
+  }
+  .calendar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .calendar-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .calendar-nav {
+    display: flex;
+    gap: 4px;
+  }
+  .calendar-nav button {
+    width: 32px;
+    height: 32px;
+    border: none;
+    background: var(--bg);
+    border-radius: 8px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+    transition: all 0.2s;
+  }
+  .calendar-nav button:hover {
+    background: var(--border);
+    color: var(--text);
+  }
+  .calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+    text-align: center;
+  }
+  .calendar-day-name {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    padding: 8px 0;
+  }
+  .calendar-day {
+    aspect-ratio: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+    color: var(--text);
+  }
+  .calendar-day:hover {
+    background: var(--bg);
+  }
+  .calendar-day.today {
+    background: var(--accent);
+    color: white;
+    font-weight: 600;
+  }
+  .calendar-day.has-appointments {
+    position: relative;
+  }
+  .calendar-day.has-appointments::after {
+    content: '';
+    position: absolute;
+    bottom: 4px;
+    width: 4px;
+    height: 4px;
+    background: var(--accent);
+    border-radius: 50%;
+  }
+  .calendar-day.other-month {
+    color: var(--muted);
+    opacity: 0.5;
+  }
+
+  /* Upcoming Appointments */
+  .upcoming-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .upcoming-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px;
+    background: #f8fafc;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .upcoming-item:hover {
+    background: #f1f5f9;
+  }
+  .upcoming-time {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--accent);
+    min-width: 50px;
+  }
+  .upcoming-info {
+    flex: 1;
+  }
+  .upcoming-patient {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+  }
+  .upcoming-type {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  /* Day Schedule */
+  .day-schedule {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 24px;
+  }
+  .day-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+  }
+  .day-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .day-date {
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .day-actions {
+    display: flex;
+    gap: 8px;
+  }
+
+  /* Time Slots */
+  .time-slots {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .time-slot {
+    display: grid;
+    grid-template-columns: 80px 1fr;
+    min-height: 60px;
+    border-bottom: 1px solid var(--border);
+  }
+  .time-label {
+    font-size: 13px;
+    color: var(--muted);
+    padding: 8px 12px 8px 0;
+    text-align: right;
+    border-right: 2px solid var(--border);
+  }
+  .slot-content {
+    padding: 8px 16px;
+    min-height: 60px;
+  }
+  .slot-empty {
+    border: 2px dashed #e2e8f0;
+    border-radius: 8px;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .slot-empty:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: #f0f9ff;
+  }
+  .appointment-block {
+    background: linear-gradient(135deg, #dbeafe, #eff6ff);
+    border: 1px solid #93c5fd;
+    border-left: 4px solid var(--accent);
+    border-radius: 8px;
+    padding: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .appointment-block:hover {
+    box-shadow: 0 4px 12px rgba(14, 165, 233, 0.2);
+  }
+  .appointment-block.urgent {
+    background: linear-gradient(135deg, #fee2e2, #fef2f2);
+    border-color: #fca5a5;
+    border-left-color: var(--accent4);
+  }
+  .appointment-block.completed {
+    background: linear-gradient(135deg, #dcfce7, #f0fdf4);
+    border-color: #86efac;
+    border-left-color: var(--accent2);
+  }
+  .appointment-patient {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+  .appointment-details {
+    font-size: 12px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .appointment-status {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-weight: 500;
+  }
+  .appointment-status.pending { background: #fef3c7; color: #b45309; }
+  .appointment-status.confirmed { background: #dcfce7; color: #16a34a; }
+  .appointment-status.in-progress { background: #dbeafe; color: #2563eb; }
+
+  @media (max-width: 1024px) {
+    .agenda-layout {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="pg-head" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+  <div class="pg-head-left" style="display:flex;align-items:center;gap:8px;">
+    <a href="{% url 'doctor-dashboard' %}" title="Inicio" style="color:var(--muted);">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    </a>
+    <div style="font-size:21px;font-weight:700;color:var(--text);">Agenda</div>
+  </div>
+</div>
+
+<div class="agenda-layout">
+  <!-- Sidebar -->
+  <div class="calendar-sidebar">
+    <!-- Mini Calendar -->
+    <div class="mini-calendar">
+      <div class="calendar-header">
+        <span class="calendar-title">Abril 2025</span>
+        <div class="calendar-nav">
+          <button><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg></button>
+          <button><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></button>
+        </div>
+      </div>
+      <div class="calendar-grid">
+        <div class="calendar-day-name">D</div>
+        <div class="calendar-day-name">L</div>
+        <div class="calendar-day-name">M</div>
+        <div class="calendar-day-name">M</div>
+        <div class="calendar-day-name">J</div>
+        <div class="calendar-day-name">V</div>
+        <div class="calendar-day-name">S</div>
+        <div class="calendar-day other-month">30</div>
+        <div class="calendar-day other-month">31</div>
+        <div class="calendar-day has-appointments">1</div>
+        <div class="calendar-day today">2</div>
+        <div class="calendar-day has-appointments">3</div>
+        <div class="calendar-day">4</div>
+        <div class="calendar-day">5</div>
+        <div class="calendar-day">6</div>
+        <div class="calendar-day has-appointments">7</div>
+        <div class="calendar-day has-appointments">8</div>
+        <div class="calendar-day">9</div>
+        <div class="calendar-day has-appointments">10</div>
+        <div class="calendar-day">11</div>
+        <div class="calendar-day">12</div>
+        <div class="calendar-day">13</div>
+        <div class="calendar-day has-appointments">14</div>
+        <div class="calendar-day">15</div>
+        <div class="calendar-day has-appointments">16</div>
+        <div class="calendar-day">17</div>
+        <div class="calendar-day">18</div>
+        <div class="calendar-day">19</div>
+        <div class="calendar-day">20</div>
+        <div class="calendar-day has-appointments">21</div>
+        <div class="calendar-day">22</div>
+        <div class="calendar-day">23</div>
+        <div class="calendar-day">24</div>
+        <div class="calendar-day">25</div>
+        <div class="calendar-day">26</div>
+        <div class="calendar-day">27</div>
+        <div class="calendar-day has-appointments">28</div>
+        <div class="calendar-day">29</div>
+        <div class="calendar-day">30</div>
+        <div class="calendar-day other-month">1</div>
+        <div class="calendar-day other-month">2</div>
+        <div class="calendar-day other-month">3</div>
+      </div>
+    </div>
+
+    <!-- Upcoming -->
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">Próximas Citas</h3>
+      </div>
+      <div class="upcoming-list">
+        <div class="upcoming-item">
+          <span class="upcoming-time">09:00</span>
+          <div class="upcoming-info">
+            <div class="upcoming-patient">María García</div>
+            <div class="upcoming-type">Control - Hipertensión</div>
+          </div>
+        </div>
+        <div class="upcoming-item">
+          <span class="upcoming-time">09:30</span>
+          <div class="upcoming-info">
+            <div class="upcoming-patient">Carlos Rodríguez</div>
+            <div class="upcoming-type">Primera Consulta</div>
+          </div>
+        </div>
+        <div class="upcoming-item">
+          <span class="upcoming-time">10:00</span>
+          <div class="upcoming-info">
+            <div class="upcoming-patient">Ana Martínez</div>
+            <div class="upcoming-type">Urgente</div>
+          </div>
+        </div>
+        <div class="upcoming-item">
+          <span class="upcoming-time">10:30</span>
+          <div class="upcoming-info">
+            <div class="upcoming-patient">Luis Hernández</div>
+            <div class="upcoming-type">Post-Operatorio</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Legend -->
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">Leyenda</h3>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div style="width:14px;height:14px;background:var(--accent);border-radius:3px;"></div>
+          <span style="font-size:13px;color:var(--muted);">Cita Normal</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div style="width:14px;height:14px;background:var(--accent4);border-radius:3px;"></div>
+          <span style="font-size:13px;color:var(--muted);">Urgente</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div style="width:14px;height:14px;background:var(--accent2);border-radius:3px;"></div>
+          <span style="font-size:13px;color:var(--muted);">Completada</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Day Schedule -->
+  <div class="day-schedule">
+    <div class="day-header">
+      <div>
+        <h2 class="day-title">Miércoles</h2>
+        <p class="day-date">2 de Abril, 2025</p>
+      </div>
+      <div class="day-actions">
+        <button class="btn btn-secondary">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
+          Anterior
+        </button>
+        <button class="btn btn-secondary">
+          Siguiente
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>
+        </button>
+        <button class="btn btn-primary">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+          Nueva Cita
+        </button>
+      </div>
+    </div>
+
+    <div class="time-slots">
+      <div class="time-slot">
+        <div class="time-label">08:00</div>
+        <div class="slot-content">
+          <div class="slot-empty">+ Agregar cita</div>
+        </div>
+      </div>
+      <div class="time-slot">
+        <div class="time-label">08:30</div>
+        <div class="slot-content">
+          <div class="slot-empty">+ Agregar cita</div>
+        </div>
+      </div>
+      <div class="time-slot">
+        <div class="time-label">09:00</div>
+        <div class="slot-content">
+          <div class="appointment-block">
+            <div class="appointment-patient">María García López</div>
+            <div class="appointment-details">
+              <span>Control - Hipertensión</span>
+              <span class="appointment-status in-progress">En Curso</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="time-slot">
+        <div class="time-label">09:30</div>
+        <div class="slot-content">
+          <div class="appointment-block">
+            <div class="appointment-patient">Carlos Rodríguez</div>
+            <div class="appointment-details">
+              <span>Primera Consulta</span>
+              <span class="appointment-status pending">En Espera</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="time-slot">
+        <div class="time-label">10:00</div>
+        <div class="slot-content">
+          <div class="appointment-block urgent">
+            <div class="appointment-patient">Ana Martínez</div>
+            <div class="appointment-details">
+              <span>Urgente - Dolor Torácico</span>
+              <span class="appointment-status confirmed">Confirmada</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="time-slot">
+        <div class="time-label">10:30</div>
+        <div class="slot-content">
+          <div class="appointment-block">
+            <div class="appointment-patient">Luis Hernández</div>
+            <div class="appointment-details">
+              <span>Seguimiento Post-Operatorio</span>
+              <span class="appointment-status confirmed">Confirmada</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="time-slot">
+        <div class="time-label">11:00</div>
+        <div class="slot-content">
+          <div class="appointment-block">
+            <div class="appointment-patient">Patricia Sánchez</div>
+            <div class="appointment-details">
+              <span>Revisión de Exámenes</span>
+              <span class="appointment-status confirmed">Confirmada</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="time-slot">
+        <div class="time-label">11:30</div>
+        <div class="slot-content">
+          <div class="slot-empty">+ Agregar cita</div>
+        </div>
+      </div>
+      <div class="time-slot">
+        <div class="time-label">12:00</div>
+        <div class="slot-content">
+          <div class="appointment-block completed">
+            <div class="appointment-patient">Roberto Díaz</div>
+            <div class="appointment-details">
+              <span>Control General</span>
+              <span class="appointment-status" style="background:#dcfce7;color:#16a34a;">Completada</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

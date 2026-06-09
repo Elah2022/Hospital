@@ -1,0 +1,1018 @@
+{% extends "admin/base_ui.html" %}
+{% load i18n %}
+
+{% block title %}
+  {% if hospital_settings %}{{ hospital_settings.hospital_name }}{% else %}MediCore EMR{% endif %} &mdash; {% if add %}Nuevo {{ entity_label|default:"Doctor" }}{% else %}Editar {{ entity_label|default:"Doctor" }}{% endif %}
+{% endblock %}
+{% block active_nav %}{{ active_nav|default:"employees" }}{% endblock %}
+
+{% block extra_head %}
+  {{ media }}
+{% endblock %}
+
+{% block extra_style %}
+  .pg-head { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 20px; gap: 16px; }
+  .sep { font-size: 10px; color: #94a3b8; margin: 0 4px; }
+  .page-title { font-size: 20px; font-weight: 700; color: #1e293b; }
+  .page-sub { font-size: 13px; color: #64748b; margin-top: 4px; }
+  .page-actions { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+  .back-link { font-size: 13px; color: #2563eb; text-decoration: none; font-weight: 600; }
+  .back-link:hover { text-decoration: underline; }
+
+  .form-wrap { display: grid; grid-template-columns: 220px 1fr; gap: 20px; align-items: start; }
+  .step-nav { display: flex; flex-direction: column; gap: 10px; position: sticky; top: 90px; }
+  .step-btn {
+    display: flex; align-items: center; gap: 8px; border: 1px solid #e2e8f0; background: #fff; color: #1e293b;
+    padding: 10px 12px; border-radius: 10px; font-size: 13px; cursor: pointer; text-align: left;
+  }
+  .step-btn.active { border-color: #2563eb; background: #eff6ff; color: #1d4ed8; font-weight: 600; }
+
+  .panel { display: none; flex-direction: column; gap: 18px; }
+  .panel.active { display: flex; }
+
+  .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 18px; }
+  .card-title { font-size: 15px; font-weight: 700; color: #1e293b; margin-bottom: 12px; }
+
+  .form-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .form-grid.two { grid-template-columns: repeat(2, 1fr); }
+  .form-grid.three-row { grid-template-columns: repeat(3, 1fr); }
+  .fg { display: flex; flex-direction: column; gap: 6px; }
+  .fg.full { grid-column: 1 / -1; }
+  .fg label { font-size: 12px; font-weight: 600; color: #1e293b; }
+  .fg input, .fg select, .fg textarea {
+    width: 100%; padding: 9px 12px; border: 1px solid #e2e8f0; border-radius: 8px;
+    font-size: 13px; font-family: inherit; color: #1e293b; outline: none;
+  }
+  .fg textarea { min-height: 90px; resize: vertical; }
+  .fg input:focus, .fg select:focus, .fg textarea:focus { border-color: #2563eb; }
+  #id_about { min-height: 40px; }
+  .check-label { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; color: #1e293b; }
+  .check-label input[type="checkbox"] { width: auto; }
+
+  .errorlist { margin: 4px 0 0; padding: 0; list-style: none; color: #b91c1c; font-size: 12px; }
+  .notice {
+    background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a;
+    padding: 10px 12px; border-radius: 8px; font-size: 13px; margin-bottom: 16px;
+  }
+
+  .form-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 8px; }
+  .btn {
+    padding: 9px 16px; border-radius: 8px; border: 1px solid #e2e8f0; background: #fff; font-size: 13px;
+    font-weight: 600; cursor: pointer; font-family: inherit; text-decoration: none; color: #1e293b;
+  }
+  .btn-primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+  .btn-primary:hover { background: #1d4ed8; }
+  .add-row { margin-top: 10px; }
+  .removable-row { position: relative; padding-right: 30px; margin-bottom: 8px; }
+  .remove-row-btn {
+    position: absolute;
+    top: 32px;
+    right: 0;
+    width: 20px;
+    height: 20px;
+    border: none;
+    background: #2563eb;
+    color: white;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: bold;
+    transition: all 0.2s;
+    line-height: 1;
+  }
+  .remove-row-btn:hover {
+    background: #1d4ed8;
+  }
+
+  @media (max-width: 1100px) {
+    .form-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 900px) {
+    .form-wrap { grid-template-columns: 1fr; }
+    .step-nav { position: static; flex-direction: row; flex-wrap: wrap; }
+  }
+  @media (max-width: 700px) {
+    .form-grid, .form-grid.two { grid-template-columns: 1fr; }
+    .salary-grid { grid-template-columns: 1fr; }
+  }
+
+  /* Toggle Switch */
+  .toggle-switch {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+  }
+  .toggle-switch input[type="checkbox"] {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+  }
+  .toggle-slider {
+    position: relative;
+    width: 48px;
+    height: 26px;
+    background: #cbd5e1;
+    border-radius: 13px;
+    transition: all 0.3s;
+  }
+  .toggle-slider::before {
+    content: '';
+    position: absolute;
+    width: 20px;
+    height: 20px;
+    background: white;
+    border-radius: 50%;
+    top: 3px;
+    left: 3px;
+    transition: all 0.3s;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+  }
+  .toggle-switch input:checked + .toggle-slider {
+    background: #10b981;
+  }
+  .toggle-switch input:checked + .toggle-slider::before {
+    transform: translateX(22px);
+  }
+  .toggle-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #64748b;
+  }
+  .toggle-switch input:checked ~ .toggle-label {
+    color: #10b981;
+  }
+  .toggle-label::after {
+    content: attr(data-off);
+  }
+  .toggle-switch input:checked ~ .toggle-label::after {
+    content: attr(data-on);
+  }
+{% endblock %}
+
+{% block content %}
+  {% if messages %}
+    {% for message in messages %}
+      <div class="notice">{{ message }}</div>
+    {% endfor %}
+  {% endif %}
+
+  <div class="pg-head" style="align-items:center;">
+    <div style="display: flex; align-items: center; gap: 8px;">
+      <a href="{% url 'admin:index' %}" title="Inicio" style="color:#64748b;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      </a>
+      <div class="page-title">{% if add %}Nuevo {{ entity_label|default:"Empleado" }}{% else %}Editar {{ entity_label|default:"Empleado" }}{% endif %}</div>
+    </div>
+  </div>
+
+  <form method="post" enctype="multipart/form-data" novalidate>
+    {% csrf_token %}
+    {% for hidden in adminform.form.hidden_fields %}{{ hidden }}{% endfor %}
+    {% if is_popup %}<input type="hidden" name="_popup" value="1">{% endif %}
+    {% if to_field %}<input type="hidden" name="_to_field" value="{{ to_field }}">{% endif %}
+
+    {% if adminform.form.errors %}
+    <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 12px 16px; margin-bottom: 16px;">
+      <div style="font-weight: 600; color: #b91c1c; margin-bottom: 8px;">Por favor corrige los siguientes errores:</div>
+      <ul style="margin: 0; padding-left: 20px; color: #dc2626; font-size: 13px;">
+        {% for field, errors in adminform.form.errors.items %}
+          {% for error in errors %}
+            <li><strong>{% if field == 'phone' %}Teléfono{% elif field == 'first_name' %}Nombre{% elif field == 'last_name' %}Apellido{% elif field == 'document_id' %}Documento de Identidad{% elif field == 'job_position' %}Cargo{% elif field == 'specialty_choice' %}Especialidad{% elif field == 'institutional_email' %}Correo Electrónico{% elif field == 'birth_date' %}Fecha de Nacimiento{% elif field == 'gender' %}Género{% elif field == 'license_number' %}Número de Licencia{% elif field == 'known_languages' %}Idiomas{% elif field == 'address' %}Dirección{% elif field == 'country' %}País{% elif field == 'state' %}Departamento{% elif field == 'city' %}Ciudad{% elif field == 'pin_code' %}Código Postal{% elif field == 'years_experience' %}Años de Experiencia{% elif field == 'clinic_location' %}Ubicación Clínica{% elif field == 'about' %}Acerca de{% elif field == 'skills_choice' %}Habilidades{% elif field == 'employment_status' %}Estado{% elif field == 'salary_cop' %}Salario{% elif field == '__all__' %}General{% else %}{{ field }}{% endif %}:</strong> {{ error }}</li>
+          {% endfor %}
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+    {{ adminform.form.non_field_errors }}
+
+    <div class="form-wrap">
+      <aside class="step-nav">
+        <button type="button" class="step-btn active" data-step="basic">Información Básica</button>
+        <button type="button" class="step-btn" data-step="extra">Información Adicional</button>
+      </aside>
+
+      <div class="panel active" data-step="basic">
+        <div class="card">
+          <div class="card-title">Información Básica</div>
+          <div class="form-grid">
+            <div class="fg">
+              <label>ID</label>
+              <input type="text" value="{% if original %}{% if original.staff_type == 'DOCTOR' %}#DR{{ original.id|stringformat:'04d' }}{% else %}#EMP{{ original.id|stringformat:'04d' }}{% endif %}{% endif %}" readonly placeholder="Se asignará automáticamente" style="{% if not original %}color: #94a3b8;{% endif %}">
+            </div>
+            <div class="fg">
+              <label for="{{ adminform.form.first_name.id_for_label }}">Nombre*</label>
+              {{ adminform.form.first_name }}
+              {{ adminform.form.first_name.errors }}
+            </div>
+            <div class="fg">
+              <label for="{{ adminform.form.last_name.id_for_label }}">Apellido*</label>
+              {{ adminform.form.last_name }}
+              {{ adminform.form.last_name.errors }}
+            </div>
+            <div class="fg">
+              <label for="{{ adminform.form.document_id.id_for_label }}">Documento de Identidad*</label>
+              {{ adminform.form.document_id }}
+              {{ adminform.form.document_id.errors }}
+            </div>
+            <div class="fg">
+              <label for="{{ adminform.form.job_position.id_for_label }}">Cargo*</label>
+              {{ adminform.form.job_position }}
+              {{ adminform.form.job_position.errors }}
+            </div>
+            <div class="fg">
+              <label>Departamento</label>
+              <input type="text" id="department_display" value="{% if original and original.job_position %}{{ original.job_position.department.name }}{% endif %}" readonly style="background: #f1f5f9; color: #64748b;" placeholder="Se asigna con el cargo">
+            </div>
+            <div class="fg">
+              <label for="{{ adminform.form.specialty_choice.id_for_label }}">Especialidad*</label>
+              {{ adminform.form.specialty_choice }}
+              {{ adminform.form.specialty_choice.errors }}
+            </div>
+            <div class="fg">
+              <label for="id_years_experience">Años de Experiencia</label>
+              <input type="number" name="years_experience" id="id_years_experience" min="0" max="60" placeholder="" value="{% if adminform.form.years_experience.value and adminform.form.years_experience.value != 'None' %}{{ adminform.form.years_experience.value }}{% endif %}">
+              {{ adminform.form.years_experience.errors }}
+            </div>
+            <div class="fg">
+              <label for="{{ adminform.form.phone.id_for_label }}">Teléfono*</label>
+              {{ adminform.form.phone }}
+              {{ adminform.form.phone.errors }}
+            </div>
+            <div class="fg">
+              <label for="{{ adminform.form.institutional_email.id_for_label }}">Correo Electrónico</label>
+              {{ adminform.form.institutional_email }}
+              {{ adminform.form.institutional_email.errors }}
+              <span style="font-size:11px;color:#64748b;">Solo informativo, no se usa para login</span>
+            </div>
+            <div class="fg">
+              <label for="id_birth_date">Fecha de Nacimiento*</label>
+              <input type="text" name="birth_date" id="id_birth_date" placeholder="DD/MM/AAAA" maxlength="10" autocomplete="off" value="{% if adminform.form.birth_date.value and adminform.form.birth_date.value != 'None' %}{{ adminform.form.birth_date.value }}{% endif %}">
+              {{ adminform.form.birth_date.errors }}
+            </div>
+            <div class="fg">
+              <label for="{{ adminform.form.gender.id_for_label }}">Género*</label>
+              {{ adminform.form.gender }}
+              {{ adminform.form.gender.errors }}
+            </div>
+            {% if entity_label == "Doctor" %}
+            <div class="fg">
+              <label for="{{ adminform.form.license_number.id_for_label }}">Número de Licencia*</label>
+              {{ adminform.form.license_number }}
+              {{ adminform.form.license_number.errors }}
+            </div>
+            {% endif %}
+            <div class="fg">
+              <label for="{{ adminform.form.known_languages.id_for_label }}">Idiomas*</label>
+              {{ adminform.form.known_languages }}
+              {{ adminform.form.known_languages.errors }}
+            </div>
+            <div class="fg">
+              <label>Habilidades</label>
+              <input type="text" name="skills_text" id="id_skills_text" placeholder="Ej: Cirugía, Pediatría, Urgencias..." value="{% if original and original.skills %}{{ original.skills }}{% endif %}">
+              <span style="font-size:11px;color:#64748b;">Separar con comas si hay varias</span>
+            </div>
+            <div class="fg full">
+              <label for="{{ adminform.form.about.id_for_label }}">Acerca de</label>
+              {{ adminform.form.about }}
+              {{ adminform.form.about.errors }}
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Información de Dirección</div>
+          <div class="form-grid two">
+            <div class="fg full">
+              <label for="{{ adminform.form.address.id_for_label }}">Dirección*</label>
+              {{ adminform.form.address }}
+              {{ adminform.form.address.errors }}
+            </div>
+            <div class="fg">
+              <label>País</label>
+              <select name="country" id="id_country">
+                <option value="">Seleccionar país...</option>
+                <option value="Colombia" {% if adminform.form.country.value == "Colombia" %}selected{% endif %}>Colombia</option>
+                <option value="Venezuela" {% if adminform.form.country.value == "Venezuela" %}selected{% endif %}>Venezuela</option>
+                <option value="Ecuador" {% if adminform.form.country.value == "Ecuador" %}selected{% endif %}>Ecuador</option>
+                <option value="Perú" {% if adminform.form.country.value == "Perú" %}selected{% endif %}>Perú</option>
+                <option value="Panamá" {% if adminform.form.country.value == "Panamá" %}selected{% endif %}>Panamá</option>
+              </select>
+              {{ adminform.form.country.errors }}
+            </div>
+            <div class="fg">
+              <label>Departamento/Estado</label>
+              <select name="state" id="id_state" disabled>
+                <option value="">Seleccionar departamento...</option>
+              </select>
+              {{ adminform.form.state.errors }}
+              <input type="hidden" id="id_state_value" value="{{ adminform.form.state.value|default:'' }}">
+            </div>
+            <div class="fg">
+              <label>Ciudad</label>
+              <select name="city" id="id_city" disabled>
+                <option value="">Seleccionar ciudad...</option>
+              </select>
+              {{ adminform.form.city.errors }}
+              <input type="hidden" id="id_city_value" value="{{ adminform.form.city.value|default:'' }}">
+            </div>
+            <div class="fg">
+              <label for="{{ adminform.form.pin_code.id_for_label }}">Código Postal</label>
+              {{ adminform.form.pin_code }}
+              {{ adminform.form.pin_code.errors }}
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="panel" data-step="extra">
+        <div class="card">
+          <div class="card-title">Información Académica</div>
+          <div class="edu-list">
+            <div class="form-grid three-row">
+              <div class="fg">
+                <label>Nombre de la Institución</label>
+                <input type="text" name="edu_institute[]">
+              </div>
+              <div class="fg">
+                <label>Título/Grado*</label>
+                <input type="text" name="edu_qualification[]">
+              </div>
+              <div class="fg">
+                <label>Año*</label>
+                <input type="text" name="edu_year[]">
+              </div>
+            </div>
+            <div class="form-grid three-row">
+              <div class="fg">
+                <label>Nombre de la Institución</label>
+                <input type="text" name="edu_institute[]">
+              </div>
+              <div class="fg">
+                <label>Título/Grado*</label>
+                <input type="text" name="edu_qualification[]">
+              </div>
+              <div class="fg">
+                <label>Año*</label>
+                <input type="text" name="edu_year[]">
+              </div>
+            </div>
+          </div>
+          <button type="button" class="btn add-row" data-add="edu">Agregar Más</button>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Experiencia Laboral</div>
+          <div class="exp-list">
+            <div class="form-grid three-row">
+              <div class="fg">
+                <label>Nombre del Hospital</label>
+                <input type="text" name="exp_hospital[]">
+              </div>
+              <div class="fg">
+                <label>Número de Años*</label>
+                <input type="text" name="exp_years[]">
+              </div>
+              <div class="fg">
+                <label>Año*</label>
+                <input type="text" name="exp_year[]">
+              </div>
+            </div>
+          </div>
+          <button type="button" class="btn add-row" data-add="exp">Agregar Más</button>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Redes Sociales</div>
+          <div class="form-grid two">
+            <div class="fg">
+              <label>Facebook</label>
+              <input type="text" name="social_facebook">
+            </div>
+            <div class="fg">
+              <label>Twitter</label>
+              <input type="text" name="social_twitter">
+            </div>
+            <div class="fg">
+              <label>LinkedIn</label>
+              <input type="text" name="social_linkedin">
+            </div>
+            <div class="fg">
+              <label>Instagram</label>
+              <input type="text" name="social_instagram">
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Membresías</div>
+          <div class="member-list">
+            <div class="form-grid three-row">
+              <div class="fg">
+                <label>Título</label>
+                <input type="text" name="member_title[]">
+              </div>
+              <div class="fg">
+                <label>Año</label>
+                <input type="text" name="member_year[]">
+              </div>
+              <div class="fg">
+                <label>Descripción</label>
+                <input type="text" name="member_desc[]">
+              </div>
+            </div>
+          </div>
+          <button type="button" class="btn add-row" data-add="member">Agregar Más</button>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Premios y Reconocimientos</div>
+          <div class="award-list">
+            <div class="form-grid three-row">
+              <div class="fg">
+                <label>Título</label>
+                <input type="text" name="award_title[]">
+              </div>
+              <div class="fg">
+                <label>Año</label>
+                <input type="text" name="award_year[]">
+              </div>
+              <div class="fg">
+                <label>Descripción</label>
+                <input type="text" name="award_desc[]">
+              </div>
+            </div>
+          </div>
+          <button type="button" class="btn add-row" data-add="award">Agregar Más</button>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Información Salarial</div>
+          <div class="form-grid two">
+            <div class="fg">
+              <label for="{{ adminform.form.salary_cop.id_for_label }}">Salario Neto (COP)...</label>
+              {{ adminform.form.salary_cop }}
+              {{ adminform.form.salary_cop.errors }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Estado del empleado -->
+      <div class="card" style="grid-column: 2;">
+        <div class="card-title">Estado del Empleado</div>
+        <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start;">
+          <!-- Estado laboral -->
+          <div class="fg" style="min-width: 200px;">
+            <label for="{{ adminform.form.employment_status.id_for_label }}">Estado</label>
+            {{ adminform.form.employment_status }}
+            {{ adminform.form.employment_status.errors }}
+            <span style="font-size: 11px; color: #64748b; margin-top: 4px; display: block;">
+              Solo "Activo" permite iniciar sesion
+            </span>
+          </div>
+          <!-- Checkbox perfil admin -->
+          <div style="display: flex; flex-direction: column; gap: 6px; margin-top: 20px;">
+            <label class="check-label" style="cursor: pointer; margin: 0;">
+              {{ adminform.form.is_admin_profile }}
+              <span style="font-size: 13px;">Es perfil administrativo</span>
+            </label>
+            <span style="font-size: 11px; color: #64748b;">No exige departamento, especialidad, etc.</span>
+          </div>
+          {% if entity_label == "Empleado" %}
+          <!-- Permisos de validación para tecnólogos -->
+          <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 20px; padding-top: 16px; border-top: 1px solid #e2e8f0;">
+            <span style="font-size: 12px; font-weight: 600; color: #475569;">Permisos de Validación</span>
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+              <label class="check-label" style="cursor: pointer; margin: 0;">
+                {{ adminform.form.can_validate_lab }}
+                <span style="font-size: 13px;">Puede validar resultados de laboratorio</span>
+              </label>
+              <span style="font-size: 11px; color: #64748b; margin-left: 20px;">Bacteriólogo, microbiólogo, jefe de laboratorio</span>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+              <label class="check-label" style="cursor: pointer; margin: 0;">
+                {{ adminform.form.can_validate_imaging }}
+                <span style="font-size: 13px;">Puede validar resultados de imágenes</span>
+              </label>
+              <span style="font-size: 11px; color: #64748b; margin-left: 20px;">Radiólogo, especialista en imágenes diagnósticas</span>
+            </div>
+          </div>
+          {% endif %}
+          {% if entity_label == "Doctor" %}
+          <!-- Permisos quirúrgicos para doctores -->
+          <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 16px;">
+            <label class="check-label" style="cursor: pointer; margin: 0;">
+              {{ adminform.form.has_surgical_privileges }}
+              <span style="font-size: 13px;">Puede realizar cirugías</span>
+            </label>
+            <span style="font-size: 11px; color: #64748b;">Permite programar y realizar cirugías en quirófanos</span>
+          </div>
+          <!-- Médico de piso -->
+          <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 16px;">
+            <label class="check-label" style="cursor: pointer; margin: 0;">
+              {{ adminform.form.is_floor_doctor }}
+              <span style="font-size: 13px;">Es Médico de Piso</span>
+            </label>
+            <span style="font-size: 11px; color: #64748b;">Hospitalista encargado del seguimiento diario de pacientes hospitalizados</span>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="form-footer">
+      <a class="btn" href="{{ changelist_url|default:request.path }}">Cancelar</a>
+      <button type="submit" class="btn btn-primary" name="_save">Guardar</button>
+    </div>
+  </form>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  // Datos de cargos desde el servidor (para actualizar departamento dinámicamente)
+  var JOB_POSITIONS_DATA = {% if job_positions_json %}{{ job_positions_json|safe }}{% else %}{}{% endif %};
+</script>
+<script>
+  (function () {
+    var stepButtons = document.querySelectorAll('.step-btn');
+    var panels = document.querySelectorAll('.panel');
+    stepButtons.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var step = btn.getAttribute('data-step');
+        stepButtons.forEach(function (b) { b.classList.toggle('active', b === btn); });
+        panels.forEach(function (p) { p.classList.toggle('active', p.getAttribute('data-step') === step); });
+      });
+    });
+
+    document.querySelectorAll('.add-row').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var type = btn.getAttribute('data-add');
+        var list = document.querySelector('.' + type + '-list');
+        if (!list) return;
+        var template = list.querySelector('.form-grid');
+        if (!template) return;
+        var clone = template.cloneNode(true);
+        clone.querySelectorAll('input').forEach(function (input) { input.value = ''; });
+        clone.classList.add('removable-row');
+        var removeBtn = document.createElement('button');
+        removeBtn.type = 'button';
+        removeBtn.className = 'remove-row-btn';
+        removeBtn.innerHTML = '&times;';
+        removeBtn.title = 'Quitar';
+        removeBtn.addEventListener('click', function () {
+          clone.remove();
+        });
+        clone.appendChild(removeBtn);
+        list.appendChild(clone);
+      });
+    });
+  })();
+
+  // Actualizar departamento cuando cambia el cargo
+  (function() {
+    var jobPositionSelect = document.getElementById('id_job_position');
+    var departmentDisplay = document.getElementById('department_display');
+    if (!jobPositionSelect || !departmentDisplay) return;
+
+    jobPositionSelect.addEventListener('change', function() {
+      var selectedValue = jobPositionSelect.value;
+      if (selectedValue && JOB_POSITIONS_DATA[selectedValue]) {
+        departmentDisplay.value = JOB_POSITIONS_DATA[selectedValue].department;
+      } else {
+        departmentDisplay.value = '';
+      }
+    });
+  })();
+
+  // Manejar checkbox de perfil administrativo
+  (function() {
+    var adminCheckbox = document.getElementById('id_is_admin_profile');
+    if (!adminCheckbox) return;
+
+    var optionalFieldIds = [
+      'id_document_id',
+      'id_job_position',
+      'id_specialty_choice',
+      'id_license_number',
+      'id_phone',
+      'id_institutional_email',
+      'id_birth_date',
+      'id_gender',
+      'id_known_languages',
+      'id_address',
+      'id_fees_usd'
+    ];
+
+    function toggleRequiredFields() {
+      var isAdmin = adminCheckbox.checked;
+      optionalFieldIds.forEach(function(fieldId) {
+        var field = document.getElementById(fieldId);
+        if (field) {
+          if (isAdmin) {
+            field.removeAttribute('required');
+          }
+        }
+      });
+    }
+
+    adminCheckbox.addEventListener('change', toggleRequiredFields);
+    toggleRequiredFields(); // Ejecutar al cargar
+  })();
+
+  // ============ FIX SELECT DROPDOWNS - Quitar guiones y texto ============
+  (function() {
+    document.querySelectorAll('select').forEach(function(select) {
+      // Excluir los selects de país, departamento y ciudad
+      if (select.id === 'id_country' || select.id === 'id_state' || select.id === 'id_city') return;
+      var firstOption = select.options[0];
+      if (firstOption && (firstOption.textContent.trim() === '---------' || firstOption.textContent.trim() === '--------' || firstOption.textContent.trim().match(/^-+$/) || firstOption.textContent.trim() === 'Seleccionar...')) {
+        firstOption.textContent = '';
+      }
+    });
+  })();
+
+  // ============ CASCADING COUNTRY/STATE/CITY DROPDOWNS ============
+  (function() {
+    var locationData = {
+      'Colombia': {
+        'Amazonas': ['Leticia', 'Puerto Nariño'],
+        'Antioquia': ['Medellín', 'Bello', 'Itagüí', 'Envigado', 'Apartadó', 'Turbo', 'Rionegro'],
+        'Atlántico': ['Barranquilla', 'Soledad', 'Malambo', 'Sabanalarga'],
+        'Bogotá D.C.': ['Bogotá'],
+        'Bolívar': ['Cartagena', 'Magangué', 'Turbaco', 'Arjona'],
+        'Boyacá': ['Tunja', 'Duitama', 'Sogamoso', 'Chiquinquirá'],
+        'Caldas': ['Manizales', 'La Dorada', 'Chinchiná', 'Villamaría'],
+        'Caquetá': ['Florencia', 'San Vicente del Caguán'],
+        'Casanare': ['Yopal', 'Aguazul', 'Villanueva'],
+        'Cauca': ['Popayán', 'Santander de Quilichao', 'Puerto Tejada'],
+        'Cesar': ['Valledupar', 'Aguachica', 'Codazzi'],
+        'Córdoba': ['Montería', 'Cereté', 'Lorica', 'Sahagún'],
+        'Cundinamarca': ['Soacha', 'Girardot', 'Facatativá', 'Zipaquirá', 'Chía', 'Mosquera', 'Fusagasugá'],
+        'Huila': ['Neiva', 'Pitalito', 'Garzón'],
+        'La Guajira': ['Riohacha', 'Maicao', 'Uribia'],
+        'Magdalena': ['Santa Marta', 'Ciénaga', 'Fundación'],
+        'Meta': ['Villavicencio', 'Acacías', 'Granada'],
+        'Nariño': ['Pasto', 'Tumaco', 'Ipiales'],
+        'Norte de Santander': ['Cúcuta', 'Ocaña', 'Pamplona', 'Los Patios'],
+        'Putumayo': ['Mocoa', 'Puerto Asís'],
+        'Quindío': ['Armenia', 'Calarcá', 'La Tebaida'],
+        'Risaralda': ['Pereira', 'Dosquebradas', 'Santa Rosa de Cabal'],
+        'Santander': ['Bucaramanga', 'Floridablanca', 'Girón', 'Piedecuesta', 'Barrancabermeja'],
+        'Sucre': ['Sincelejo', 'Corozal', 'San Marcos'],
+        'Tolima': ['Ibagué', 'Espinal', 'Melgar', 'Honda'],
+        'Valle del Cauca': ['Cali', 'Buenaventura', 'Palmira', 'Tuluá', 'Buga', 'Cartago', 'Yumbo']
+      },
+      'Venezuela': {
+        'Caracas D.C.': ['Caracas'],
+        'Zulia': ['Maracaibo', 'Cabimas', 'Ciudad Ojeda'],
+        'Miranda': ['Los Teques', 'Guarenas', 'Guatire'],
+        'Carabobo': ['Valencia', 'Puerto Cabello'],
+        'Lara': ['Barquisimeto', 'Carora'],
+        'Aragua': ['Maracay', 'La Victoria'],
+        'Bolívar': ['Ciudad Bolívar', 'Ciudad Guayana'],
+        'Táchira': ['San Cristóbal', 'Táriba']
+      },
+      'Ecuador': {
+        'Pichincha': ['Quito', 'Cayambe', 'Sangolquí'],
+        'Guayas': ['Guayaquil', 'Durán', 'Milagro', 'Samborondón'],
+        'Azuay': ['Cuenca', 'Gualaceo'],
+        'Manabí': ['Portoviejo', 'Manta', 'Chone'],
+        'El Oro': ['Machala', 'Pasaje', 'Santa Rosa'],
+        'Tungurahua': ['Ambato', 'Baños'],
+        'Imbabura': ['Ibarra', 'Otavalo']
+      },
+      'Perú': {
+        'Lima': ['Lima', 'Callao', 'San Juan de Lurigancho'],
+        'Arequipa': ['Arequipa', 'Camaná'],
+        'La Libertad': ['Trujillo', 'Chepén'],
+        'Piura': ['Piura', 'Sullana', 'Talara'],
+        'Lambayeque': ['Chiclayo', 'Lambayeque'],
+        'Cusco': ['Cusco', 'Sicuani'],
+        'Junín': ['Huancayo', 'Tarma']
+      },
+      'Panamá': {
+        'Panamá': ['Ciudad de Panamá', 'San Miguelito', 'Tocumen'],
+        'Colón': ['Colón', 'Cristóbal'],
+        'Chiriquí': ['David', 'Boquete'],
+        'Coclé': ['Penonomé', 'Aguadulce'],
+        'Herrera': ['Chitré', 'Ocú'],
+        'Veraguas': ['Santiago', 'Soná']
+      }
+    };
+
+    var countrySelect = document.getElementById('id_country');
+    var stateSelect = document.getElementById('id_state');
+    var citySelect = document.getElementById('id_city');
+    var savedState = document.getElementById('id_state_value');
+    var savedCity = document.getElementById('id_city_value');
+
+    if (!countrySelect || !stateSelect || !citySelect) return;
+
+    function populateStates(country) {
+      stateSelect.innerHTML = '<option value="">Seleccionar departamento...</option>';
+      citySelect.innerHTML = '<option value="">Seleccionar ciudad...</option>';
+      citySelect.disabled = true;
+
+      if (country && locationData[country]) {
+        stateSelect.disabled = false;
+        var states = Object.keys(locationData[country]).sort();
+        states.forEach(function(state) {
+          var opt = document.createElement('option');
+          opt.value = state;
+          opt.textContent = state;
+          if (savedState && savedState.value === state) opt.selected = true;
+          stateSelect.appendChild(opt);
+        });
+        // Si hay un estado guardado, poblar ciudades
+        if (savedState && savedState.value) {
+          populateCities(country, savedState.value);
+        }
+      } else {
+        stateSelect.disabled = true;
+      }
+    }
+
+    function populateCities(country, state) {
+      citySelect.innerHTML = '<option value="">Seleccionar ciudad...</option>';
+
+      if (country && state && locationData[country] && locationData[country][state]) {
+        citySelect.disabled = false;
+        var cities = locationData[country][state].sort();
+        cities.forEach(function(city) {
+          var opt = document.createElement('option');
+          opt.value = city;
+          opt.textContent = city;
+          if (savedCity && savedCity.value === city) opt.selected = true;
+          citySelect.appendChild(opt);
+        });
+      } else {
+        citySelect.disabled = true;
+      }
+    }
+
+    countrySelect.addEventListener('change', function() {
+      populateStates(this.value);
+    });
+
+    stateSelect.addEventListener('change', function() {
+      var country = countrySelect.value;
+      populateCities(country, this.value);
+    });
+
+    // Inicializar si ya hay un país seleccionado
+    if (countrySelect.value) {
+      populateStates(countrySelect.value);
+    }
+  })();
+
+  // ============ DATE FIELD AUTO-FORMAT DD/MM/AAAA ============
+  (function() {
+    var dateInput = document.getElementById('id_birth_date');
+    if (!dateInput) return;
+
+    // Limpiar valores inválidos
+    if (dateInput.value === 'None' || dateInput.value === 'null') {
+      dateInput.value = '';
+    }
+
+    // Convertir valor existente de YYYY-MM-DD a DD/MM/YYYY
+    if (dateInput.value && /^\d{4}-\d{2}-\d{2}$/.test(dateInput.value)) {
+      var parts = dateInput.value.split('-');
+      dateInput.value = parts[2] + '/' + parts[1] + '/' + parts[0];
+    }
+
+    dateInput.addEventListener('input', function(e) {
+      var value = this.value.replace(/\D/g, ''); // Solo números
+      var formatted = '';
+
+      if (value.length > 0) {
+        formatted = value.substring(0, 2);
+      }
+      if (value.length > 2) {
+        formatted += '/' + value.substring(2, 4);
+      }
+      if (value.length > 4) {
+        formatted += '/' + value.substring(4, 8);
+      }
+
+      this.value = formatted;
+    });
+
+    // Validar fecha antes de enviar
+    dateInput.form.addEventListener('submit', function() {
+      var val = dateInput.value;
+      if (val && /^\d{2}\/\d{2}\/\d{4}$/.test(val)) {
+        var parts = val.split('/');
+        // Convertir a YYYY-MM-DD para Django
+        dateInput.value = parts[2] + '-' + parts[1] + '-' + parts[0];
+      }
+    });
+  })();
+
+  // ============ VALIDACIONES DE CAMPOS (Colombia) ============
+  (function() {
+    // Función para restringir a solo letras (incluyendo acentos y ñ)
+    function onlyLetters(input) {
+      input.addEventListener('input', function() {
+        this.value = this.value.replace(/[^A-Za-zÁÉÍÓÚáéíóúÑñ\s]/g, '');
+      });
+    }
+
+    // Función para restringir a solo números
+    function onlyNumbers(input) {
+      input.addEventListener('input', function() {
+        this.value = this.value.replace(/[^0-9]/g, '');
+      });
+    }
+
+    // Nombre y Apellido - max 10 caracteres, solo letras
+    var firstName = document.getElementById('id_first_name');
+    var lastName = document.getElementById('id_last_name');
+
+    if (firstName) {
+      firstName.setAttribute('maxlength', '10');
+      onlyLetters(firstName);
+    }
+    if (lastName) {
+      lastName.setAttribute('maxlength', '10');
+      onlyLetters(lastName);
+    }
+
+    // Documento ID - solo números, 6-11 dígitos según Colombia
+    var documentId = document.getElementById('id_document_id');
+    if (documentId) {
+      documentId.setAttribute('maxlength', '11');
+      documentId.setAttribute('pattern', '[0-9]{6,11}');
+      onlyNumbers(documentId);
+
+      // Agregar hint
+      var hint = document.createElement('span');
+      hint.style.cssText = 'font-size:11px;color:#64748b;display:block;margin-top:4px;';
+      hint.textContent = 'Cédula: 6-10 dígitos';
+      documentId.parentNode.appendChild(hint);
+    }
+
+    // Teléfono - exactamente 10 dígitos
+    var phone = document.getElementById('id_phone');
+    if (phone) {
+      phone.setAttribute('maxlength', '10');
+      phone.setAttribute('pattern', '[0-9]{10}');
+      onlyNumbers(phone);
+
+      var phoneHint = document.createElement('span');
+      phoneHint.style.cssText = 'font-size:11px;color:#64748b;display:block;margin-top:4px;';
+      phoneHint.textContent = 'Exactamente 10 dígitos';
+      phone.parentNode.appendChild(phoneHint);
+    }
+
+    // Pin Code - solo números
+    var pinCode = document.getElementById('id_pin_code');
+    if (pinCode) {
+      pinCode.setAttribute('maxlength', '10');
+      onlyNumbers(pinCode);
+    }
+
+    // Dirección - letras, números y caracteres comunes
+    var address = document.getElementById('id_address');
+    if (address) {
+      address.addEventListener('input', function() {
+        // Permitir letras, números, espacios, #, -, .
+        this.value = this.value.replace(/[^A-Za-zÁÉÍÓÚáéíóúÑñ0-9\s#\-.,]/g, '');
+      });
+    }
+
+    // Clinic Location - letras y números básicos
+    var clinicLocation = document.getElementById('id_clinic_location');
+    if (clinicLocation) {
+      clinicLocation.addEventListener('input', function() {
+        this.value = this.value.replace(/[^A-Za-zÁÉÍÓÚáéíóúÑñ0-9\s#\-.,]/g, '');
+      });
+    }
+
+    // Degree - solo letras
+    var degree = document.getElementById('id_degree');
+    if (degree) {
+      onlyLetters(degree);
+    }
+
+    // Years Experience - solo números, iniciar en blanco
+    var yearsExp = document.getElementById('id_years_experience');
+    if (yearsExp) {
+      yearsExp.setAttribute('min', '0');
+      yearsExp.setAttribute('max', '60');
+      // Limpiar valores inválidos como '0', 'None', o vacíos
+      if (yearsExp.value === '0' || yearsExp.value === '' || yearsExp.value === 'None' || yearsExp.value === 'null') {
+        yearsExp.value = '';
+      }
+      yearsExp.setAttribute('placeholder', '');
+    }
+
+    // Fees - números y punto decimal
+    var fees = document.getElementById('id_fees_usd');
+    if (fees) {
+      fees.addEventListener('input', function() {
+        this.value = this.value.replace(/[^0-9.]/g, '');
+        // Solo permitir un punto decimal
+        var parts = this.value.split('.');
+        if (parts.length > 2) {
+          this.value = parts[0] + '.' + parts.slice(1).join('');
+        }
+      });
+    }
+
+    // Rating - números y punto decimal, max 5
+    var rating = document.getElementById('id_rating');
+    if (rating) {
+      rating.setAttribute('min', '0');
+      rating.setAttribute('max', '5');
+      rating.setAttribute('step', '0.1');
+    }
+
+    // Salary - solo números
+    var salary = document.getElementById('id_salary_cop');
+    if (salary) {
+      salary.addEventListener('input', function() {
+        this.value = this.value.replace(/[^0-9.]/g, '');
+      });
+    }
+
+    // License Number - alfanumérico
+    var license = document.getElementById('id_license_number');
+    if (license) {
+      license.setAttribute('maxlength', '20');
+      license.addEventListener('input', function() {
+        this.value = this.value.replace(/[^A-Za-z0-9\-]/g, '');
+      });
+    }
+
+    // Validación de email en tiempo real
+    var email = document.getElementById('id_institutional_email');
+    if (email) {
+      email.addEventListener('blur', function() {
+        var emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (this.value && !emailRegex.test(this.value)) {
+          this.style.borderColor = '#dc2626';
+          if (!this.nextElementSibling || !this.nextElementSibling.classList.contains('email-error')) {
+            var error = document.createElement('span');
+            error.className = 'email-error';
+            error.style.cssText = 'font-size:11px;color:#dc2626;display:block;margin-top:4px;';
+            error.textContent = 'Formato de correo inválido';
+            this.parentNode.appendChild(error);
+          }
+        } else {
+          this.style.borderColor = '';
+          var existingError = this.parentNode.querySelector('.email-error');
+          if (existingError) existingError.remove();
+        }
+      });
+    }
+
+    // Validar campos de educación - Institute, Qualification
+    document.querySelectorAll('input[name="edu_institute[]"]').forEach(function(input) {
+      onlyLetters(input);
+    });
+    document.querySelectorAll('input[name="edu_qualification[]"]').forEach(function(input) {
+      onlyLetters(input);
+    });
+    document.querySelectorAll('input[name="edu_year[]"]').forEach(function(input) {
+      input.setAttribute('maxlength', '4');
+      onlyNumbers(input);
+    });
+
+    // Validar campos de experiencia
+    document.querySelectorAll('input[name="exp_hospital[]"]').forEach(function(input) {
+      input.addEventListener('input', function() {
+        this.value = this.value.replace(/[^A-Za-zÁÉÍÓÚáéíóúÑñ0-9\s\-.,]/g, '');
+      });
+    });
+    document.querySelectorAll('input[name="exp_years[]"]').forEach(function(input) {
+      input.setAttribute('maxlength', '2');
+      onlyNumbers(input);
+    });
+    document.querySelectorAll('input[name="exp_year[]"]').forEach(function(input) {
+      input.setAttribute('maxlength', '4');
+      onlyNumbers(input);
+    });
+
+    // Validar campos de salary
+    document.querySelectorAll('.salary-block input').forEach(function(input) {
+      input.addEventListener('input', function() {
+        this.value = this.value.replace(/[^0-9.]/g, '');
+      });
+    });
+
+    // Validar año en membresías y premios
+    document.querySelectorAll('input[name="member_year[]"], input[name="award_year[]"]').forEach(function(input) {
+      input.setAttribute('maxlength', '4');
+      onlyNumbers(input);
+    });
+  })();
+</script>
+{% endblock %}

@@ -1,0 +1,58 @@
+﻿{% extends "ui/staff_base.html" %}
+
+{% block title %}Pacientes{% endblock %}
+{% block header_title %}Pacientes{% endblock %}
+
+{% block content %}
+<div class="grid">
+  <div class="card">
+    <div class="section-title">Pacientes recientes</div>
+    <ul id="patients-latest" class="list"></ul>
+  </div>
+  <div class="card">
+    <div class="section-title">Estado clinico</div>
+    <div id="patients-status" class="muted">Cargando...</div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  function extractItems(data) {
+    if (Array.isArray(data)) return data;
+    return data?.results || [];
+  }
+
+  async function loadPatients() {
+    const list = document.getElementById("patients-latest");
+    const statusBox = document.getElementById("patients-status");
+    try {
+      const res = await fetch("/api/patients/?ordering=-created_at");
+      const data = await res.json();
+      const items = extractItems(data);
+      if (items.length === 0) {
+        list.innerHTML = "<li>No hay pacientes recientes.</li>";
+      } else {
+        list.innerHTML = items.slice(0, 5).map((item) => (
+          `<li>${item.full_name || (item.first_name + " " + item.last_name)} - ${item.medical_status}</li>`
+        )).join("");
+      }
+
+      const statusCounts = items.reduce((acc, item) => {
+        const key = item.medical_status || "N/A";
+        acc[key] = (acc[key] || 0) + 1;
+        return acc;
+      }, {});
+      const summary = Object.entries(statusCounts)
+        .map(([status, count]) => `<div><strong>${status}:</strong> ${count}</div>`)
+        .join("");
+      statusBox.innerHTML = summary || "Sin datos.";
+    } catch (error) {
+      list.innerHTML = "<li>Error cargando pacientes.</li>";
+      statusBox.textContent = "No se pudo cargar.";
+    }
+  }
+
+  loadPatients();
+</script>
+{% endblock %}

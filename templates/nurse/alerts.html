@@ -1,0 +1,595 @@
+{% extends "nurse/base.html" %}
+
+{% block title %}Alertas y Emergencias{% endblock %}
+{% block page_title %}Alertas y Emergencias{% endblock %}
+{% block page_subtitle %}Monitoreo de pacientes criticos y alertas del sistema IoT{% endblock %}
+
+{% block page_actions %}
+<button class="btn btn-primary" style="background: #dc2626;" onclick="triggerEmergency()">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><path d="M12 2L1 21h22L12 2z"/></svg>
+  Codigo Azul
+</button>
+{% endblock %}
+
+{% block extra_style %}
+.alerts-layout { display: grid; grid-template-columns: 1fr 400px; gap: 24px; }
+
+/* Critical Stats */
+.critical-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.critical-stat {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.critical-stat.danger { border-left: 4px solid #dc2626; }
+.critical-stat.warning { border-left: 4px solid #f59e0b; }
+.critical-stat.info { border-left: 4px solid #2563eb; }
+.critical-stat.success { border-left: 4px solid #10b981; }
+.critical-stat-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.critical-stat-icon svg { width: 24px; height: 24px; }
+.critical-stat-icon.danger { background: #fee2e2; color: #dc2626; }
+.critical-stat-icon.warning { background: #fef3c7; color: #d97706; }
+.critical-stat-icon.info { background: #dbeafe; color: #2563eb; }
+.critical-stat-icon.success { background: #d1fae5; color: #059669; }
+.critical-stat-value { font-size: 28px; font-weight: 700; }
+.critical-stat-label { font-size: 13px; color: var(--muted); }
+
+/* Alerts List */
+.alerts-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.alerts-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px;
+  border-bottom: 1px solid var(--border);
+}
+.alerts-header h3 { font-size: 16px; font-weight: 600; }
+.alerts-tabs {
+  display: flex;
+  gap: 4px;
+  background: var(--bg);
+  padding: 4px;
+  border-radius: 8px;
+}
+.alerts-tab {
+  padding: 6px 14px;
+  border: none;
+  background: transparent;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  cursor: pointer;
+}
+.alerts-tab.active {
+  background: var(--card);
+  color: var(--text);
+  box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+}
+
+.alerts-list { padding: 16px; display: flex; flex-direction: column; gap: 12px; max-height: 500px; overflow-y: auto; }
+.alert-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 16px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  transition: all 0.2s;
+  cursor: pointer;
+}
+.alert-item:hover { border-color: var(--accent); }
+.alert-item.critical {
+  background: #fef2f2;
+  border-color: #fecaca;
+  animation: pulse-critical 2s infinite;
+}
+.alert-item.warning { background: #fffbeb; border-color: #fde68a; }
+.alert-item.info { background: #eff6ff; border-color: #bfdbfe; }
+
+@keyframes pulse-critical {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.4); }
+  50% { box-shadow: 0 0 0 8px rgba(220, 38, 38, 0); }
+}
+
+.alert-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.alert-icon svg { width: 22px; height: 22px; }
+.alert-item.critical .alert-icon { background: #fee2e2; color: #dc2626; }
+.alert-item.warning .alert-icon { background: #fef3c7; color: #d97706; }
+.alert-item.info .alert-icon { background: #dbeafe; color: #2563eb; }
+
+.alert-content { flex: 1; }
+.alert-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.alert-title { font-size: 15px; font-weight: 600; }
+.alert-time { font-size: 12px; color: var(--muted); }
+.alert-patient {
+  font-size: 13px;
+  color: var(--text);
+  margin-bottom: 6px;
+}
+.alert-details {
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+.alert-sensor {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  background: rgba(0,0,0,0.05);
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 500;
+}
+.alert-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.alert-btn {
+  padding: 6px 14px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  border: none;
+}
+.alert-btn.primary { background: #dc2626; color: white; }
+.alert-btn.secondary { background: var(--bg); color: var(--text); border: 1px solid var(--border); }
+
+/* Live Monitor Sidebar */
+.live-monitor {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+}
+.live-monitor h3 {
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.live-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #10b981;
+  animation: pulse-live 1.5s infinite;
+}
+@keyframes pulse-live {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+.sensor-card {
+  background: var(--bg);
+  border-radius: 10px;
+  padding: 16px;
+  margin-bottom: 12px;
+}
+.sensor-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.sensor-name {
+  font-size: 14px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sensor-status {
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.sensor-status.online { background: #d1fae5; color: #059669; }
+.sensor-status.offline { background: #fee2e2; color: #dc2626; }
+
+.sensor-value {
+  font-size: 32px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+.sensor-value.danger { color: #dc2626; }
+.sensor-value.warning { color: #f59e0b; }
+.sensor-value.normal { color: #10b981; }
+.sensor-unit { font-size: 14px; color: var(--muted); font-weight: 400; }
+.sensor-range { font-size: 12px; color: var(--muted); }
+
+/* ECG Mini Graph */
+.ecg-mini {
+  height: 60px;
+  background: #0f172a;
+  border-radius: 8px;
+  margin-top: 12px;
+  position: relative;
+  overflow: hidden;
+}
+.ecg-line {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: #10b981;
+}
+.ecg-wave {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Patient Quick Status */
+.patient-status-list { margin-top: 16px; }
+.patient-status-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: var(--bg);
+  border-radius: 8px;
+  margin-bottom: 8px;
+}
+.patient-status-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-weight: 600;
+  font-size: 12px;
+}
+.patient-status-avatar.critical { background: #dc2626; }
+.patient-status-avatar.warning { background: #f59e0b; }
+.patient-status-avatar.stable { background: #10b981; }
+.patient-status-info { flex: 1; }
+.patient-status-name { font-size: 13px; font-weight: 600; }
+.patient-status-room { font-size: 11px; color: var(--muted); }
+.patient-status-bpm {
+  font-size: 14px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.patient-status-bpm.danger { color: #dc2626; }
+.patient-status-bpm.warning { color: #f59e0b; }
+.patient-status-bpm.normal { color: #10b981; }
+.patient-status-bpm svg { width: 14px; height: 14px; }
+
+@media (max-width: 1200px) {
+  .alerts-layout { grid-template-columns: 1fr; }
+  .critical-stats { grid-template-columns: repeat(2, 1fr); }
+}
+{% endblock %}
+
+{% block content %}
+<div class="pg-head" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+  <div class="pg-head-left" style="display:flex;align-items:center;gap:8px;">
+    <a href="{% url 'nurse-dashboard' %}" title="Inicio" style="color:var(--muted);">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    </a>
+    <div style="font-size:21px;font-weight:700;color:var(--text);">Alertas</div>
+  </div>
+</div>
+
+<!-- Critical Stats -->
+<div class="critical-stats">
+  <div class="critical-stat danger">
+    <div class="critical-stat-icon danger">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L1 21h22L12 2z"/></svg>
+    </div>
+    <div>
+      <div class="critical-stat-value">3</div>
+      <div class="critical-stat-label">Criticos</div>
+    </div>
+  </div>
+  <div class="critical-stat warning">
+    <div class="critical-stat-icon warning">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+    </div>
+    <div>
+      <div class="critical-stat-value">5</div>
+      <div class="critical-stat-label">Alertas Activas</div>
+    </div>
+  </div>
+  <div class="critical-stat info">
+    <div class="critical-stat-icon info">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+    </div>
+    <div>
+      <div class="critical-stat-value">8</div>
+      <div class="critical-stat-label">Sensores Activos</div>
+    </div>
+  </div>
+  <div class="critical-stat success">
+    <div class="critical-stat-icon success">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    </div>
+    <div>
+      <div class="critical-stat-value">12</div>
+      <div class="critical-stat-label">Pacientes Estables</div>
+    </div>
+  </div>
+</div>
+
+<div class="alerts-layout">
+  <div class="alerts-card">
+    <div class="alerts-header">
+      <h3>Alertas en Tiempo Real</h3>
+      <div class="alerts-tabs">
+        <button class="alerts-tab active">Todas</button>
+        <button class="alerts-tab">Criticas</button>
+        <button class="alerts-tab">IoT</button>
+      </div>
+    </div>
+    <div class="alerts-list">
+      <!-- Critical BPM Alert -->
+      <div class="alert-item critical">
+        <div class="alert-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19.5 12.572l-7.5 7.428-7.5-7.428A5 5 0 1 1 12 6.006a5 5 0 1 1 7.5 6.572"/></svg>
+        </div>
+        <div class="alert-content">
+          <div class="alert-header-row">
+            <span class="alert-title">BPM CRITICO DETECTADO</span>
+            <span class="alert-time">Ahora</span>
+          </div>
+          <div class="alert-patient"><strong>Laura Hernandez</strong> - Hab. 215</div>
+          <div class="alert-details">Frecuencia cardiaca: 45 BPM (umbral: 50-100)</div>
+          <span class="alert-sensor">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:12px;height:12px;"><circle cx="12" cy="12" r="3"/></svg>
+            MAX30102 - Sensor de Pulso
+          </span>
+          <div class="alert-actions">
+            <button class="alert-btn primary">Atender Ahora</button>
+            <button class="alert-btn secondary">Ver Historial</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ECG Irregular Alert -->
+      <div class="alert-item critical">
+        <div class="alert-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+        </div>
+        <div class="alert-content">
+          <div class="alert-header-row">
+            <span class="alert-title">ECG IRREGULAR</span>
+            <span class="alert-time">Hace 3 min</span>
+          </div>
+          <div class="alert-patient"><strong>Roberto Diaz</strong> - Hab. 210</div>
+          <div class="alert-details">Patron de arritmia detectado en el electrocardiograma</div>
+          <span class="alert-sensor">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:12px;height:12px;"><circle cx="12" cy="12" r="3"/></svg>
+            AD8232 - Monitor ECG
+          </span>
+          <div class="alert-actions">
+            <button class="alert-btn primary">Atender Ahora</button>
+            <button class="alert-btn secondary">Ver ECG</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- High BPM Warning -->
+      <div class="alert-item warning">
+        <div class="alert-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19.5 12.572l-7.5 7.428-7.5-7.428A5 5 0 1 1 12 6.006a5 5 0 1 1 7.5 6.572"/></svg>
+        </div>
+        <div class="alert-content">
+          <div class="alert-header-row">
+            <span class="alert-title">BPM Elevado</span>
+            <span class="alert-time">Hace 10 min</span>
+          </div>
+          <div class="alert-patient"><strong>Sofia Vargas</strong> - Hab. 108</div>
+          <div class="alert-details">Frecuencia cardiaca: 125 BPM (umbral: 50-100)</div>
+          <span class="alert-sensor">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:12px;height:12px;"><circle cx="12" cy="12" r="3"/></svg>
+            MAX30102 - Sensor de Pulso
+          </span>
+          <div class="alert-actions">
+            <button class="alert-btn primary">Revisar</button>
+            <button class="alert-btn secondary">Silenciar 30min</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sensor Disconnected -->
+      <div class="alert-item warning">
+        <div class="alert-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
+        </div>
+        <div class="alert-content">
+          <div class="alert-header-row">
+            <span class="alert-title">Sensor Desconectado</span>
+            <span class="alert-time">Hace 15 min</span>
+          </div>
+          <div class="alert-patient"><strong>Carlos Rodriguez</strong> - Hab. 305</div>
+          <div class="alert-details">Sin senal del sensor de pulso. Verificar conexion.</div>
+          <span class="alert-sensor">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:12px;height:12px;"><circle cx="12" cy="12" r="3"/></svg>
+            MAX30102 - Sin conexion
+          </span>
+          <div class="alert-actions">
+            <button class="alert-btn secondary">Verificar Sensor</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Medication Alert -->
+      <div class="alert-item info">
+        <div class="alert-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        </div>
+        <div class="alert-content">
+          <div class="alert-header-row">
+            <span class="alert-title">Medicacion Pendiente</span>
+            <span class="alert-time">Hace 20 min</span>
+          </div>
+          <div class="alert-patient"><strong>Maria Garcia</strong> - Hab. 201</div>
+          <div class="alert-details">Losartan 50mg - Hora programada: 08:30</div>
+          <div class="alert-actions">
+            <button class="alert-btn secondary">Administrar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <!-- Live Monitor -->
+    <div class="live-monitor">
+      <h3>
+        <span class="live-dot"></span>
+        Monitor en Vivo
+      </h3>
+
+      <!-- BPM Sensor Card -->
+      <div class="sensor-card">
+        <div class="sensor-header">
+          <span class="sensor-name">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><path d="M19.5 12.572l-7.5 7.428-7.5-7.428A5 5 0 1 1 12 6.006a5 5 0 1 1 7.5 6.572"/></svg>
+            MAX30102
+          </span>
+          <span class="sensor-status online">Online</span>
+        </div>
+        <div class="sensor-value danger">45 <span class="sensor-unit">BPM</span></div>
+        <div class="sensor-range">Rango normal: 60-100 BPM</div>
+      </div>
+
+      <!-- ECG Sensor Card -->
+      <div class="sensor-card">
+        <div class="sensor-header">
+          <span class="sensor-name">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+            AD8232
+          </span>
+          <span class="sensor-status online">Online</span>
+        </div>
+        <div class="sensor-value warning">Irregular</div>
+        <div class="ecg-mini">
+          <svg viewBox="0 0 200 60" preserveAspectRatio="none" style="width:100%;height:100%;">
+            <path d="M0,30 L20,30 L25,30 L30,10 L35,50 L40,30 L60,30 L65,30 L70,10 L75,50 L80,30 L100,30 L105,30 L110,10 L115,50 L120,30 L140,30 L145,30 L150,10 L155,50 L160,30 L180,30 L185,30 L190,10 L195,50 L200,30" fill="none" stroke="#10b981" stroke-width="2"/>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Patient Status List -->
+      <h4 style="font-size: 14px; font-weight: 600; margin: 20px 0 12px;">Estado de Pacientes</h4>
+      <div class="patient-status-list">
+        <div class="patient-status-item">
+          <div class="patient-status-avatar critical">LH</div>
+          <div class="patient-status-info">
+            <div class="patient-status-name">Laura Hernandez</div>
+            <div class="patient-status-room">Hab. 215</div>
+          </div>
+          <div class="patient-status-bpm danger">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+            45
+          </div>
+        </div>
+        <div class="patient-status-item">
+          <div class="patient-status-avatar warning">RD</div>
+          <div class="patient-status-info">
+            <div class="patient-status-name">Roberto Diaz</div>
+            <div class="patient-status-room">Hab. 210</div>
+          </div>
+          <div class="patient-status-bpm warning">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+            ECG
+          </div>
+        </div>
+        <div class="patient-status-item">
+          <div class="patient-status-avatar warning">SV</div>
+          <div class="patient-status-info">
+            <div class="patient-status-name">Sofia Vargas</div>
+            <div class="patient-status-room">Hab. 108</div>
+          </div>
+          <div class="patient-status-bpm warning">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+            125
+          </div>
+        </div>
+        <div class="patient-status-item">
+          <div class="patient-status-avatar stable">MG</div>
+          <div class="patient-status-info">
+            <div class="patient-status-name">Maria Garcia</div>
+            <div class="patient-status-room">Hab. 201</div>
+          </div>
+          <div class="patient-status-bpm normal">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+            72
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Tab switching
+document.querySelectorAll('.alerts-tab').forEach(function(tab) {
+  tab.addEventListener('click', function() {
+    document.querySelectorAll('.alerts-tab').forEach(function(t) { t.classList.remove('active'); });
+    this.classList.add('active');
+  });
+});
+
+// Emergency trigger
+function triggerEmergency() {
+  if (confirm('¿Activar Codigo Azul? Se notificara a todo el equipo medico.')) {
+    alert('Codigo Azul activado. Equipo de emergencia notificado.');
+  }
+}
+
+// Simulated real-time updates
+setInterval(function() {
+  // This would connect to WebSocket for real IoT data
+  console.log('Checking for new alerts...');
+}, 5000);
+</script>
+{% endblock %}

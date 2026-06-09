@@ -1,0 +1,205 @@
+{% extends "ui/staff_base.html" %}
+
+{% block title %}Turnos{% endblock %}
+{% block header_title %}Turnos por unidad{% endblock %}
+
+{% block content %}
+<div class="grid">
+  <div class="card">
+    <div class="section-title">Cobertura por unidad</div>
+    <ul id="shifts-coverage" class="list"></ul>
+  </div>
+  <div class="card">
+    <div class="section-title">Crear turno</div>
+    <div class="muted">Asigna personal por unidad y bloque Dia/Noche.</div>
+    <label>Departamento</label>
+    <input id="shift-department" value="{{ department.name|default:'' }}" disabled />
+
+    <label>Unidad</label>
+    <select id="shift-unit"></select>
+
+    <label>Personal</label>
+    <select id="shift-staff"></select>
+
+    <label>Consultorio / Sala (opcional)</label>
+    <select id="shift-room"></select>
+
+    <div class="row" style="margin-top: 10px;">
+      <div>
+        <label>Bloque</label>
+        <select id="shift-block">
+          <option value="DAY">Dia</option>
+          <option value="NIGHT">Noche</option>
+        </select>
+      </div>
+      <div>
+        <label>Estado</label>
+        <select id="shift-status">
+          <option value="SCHEDULED">Programado</option>
+          <option value="IN_PROGRESS">En curso</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row" style="margin-top: 10px;">
+      <div>
+        <label>Inicio</label>
+        <input id="shift-start" type="datetime-local" />
+      </div>
+      <div>
+        <label>Fin</label>
+        <input id="shift-end" type="datetime-local" />
+      </div>
+    </div>
+    <label>Rol / Titulo</label>
+    <input id="shift-role" placeholder="Ej: Enfermeria hospitalizacion" />
+    <button class="btn" id="shift-create-btn">Crear turno</button>
+    <div id="shift-msg" class="message muted"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  function extractItems(data) {
+    if (Array.isArray(data)) return data;
+    return data?.results || [];
+  }
+
+  function getCookie(name) {
+    const value = `; ${document.cookie}`;
+    const parts = value.split(`; ${name}=`);
+    if (parts.length === 2) return parts.pop().split(";").shift();
+  }
+
+  const departmentId = "{{ department.id|default:'' }}";
+
+  async function loadUnits() {
+    const select = document.getElementById("shift-unit");
+    if (!departmentId) {
+      select.innerHTML = "<option value=''>Sin departamento</option>";
+      select.disabled = true;
+      return;
+    }
+    const res = await fetch(`/api/departments/units/?department=${departmentId}&is_active=true`);
+    const units = extractItems(await res.json());
+    if (!units.length) {
+      select.innerHTML = "<option value=''>Sin unidades</option>";
+      select.disabled = true;
+      return;
+    }
+    select.disabled = false;
+    select.innerHTML = units.map((item) => (
+      `<option value="${item.id}">${item.name}</option>`
+    )).join("");
+    loadRooms();
+    loadCoverage();
+  }
+
+  async function loadStaff() {
+    const select = document.getElementById("shift-staff");
+    const res = await fetch("/api/staff/?is_active=true");
+    const items = extractItems(await res.json());
+    if (!items.length) {
+      select.innerHTML = "<option value=''>Sin personal</option>";
+      select.disabled = true;
+      return;
+    }
+    select.disabled = false;
+    select.innerHTML = items.map((item) => (
+      `<option value="${item.id}">${item.first_name} ${item.last_name} (${item.staff_type})</option>`
+    )).join("");
+  }
+
+  async function loadRooms() {
+    const unitId = document.getElementById("shift-unit").value;
+    const select = document.getElementById("shift-room");
+    if (!departmentId || !unitId) {
+      select.innerHTML = "<option value=''>Sin unidad</option>";
+      select.disabled = true;
+      return;
+    }
+    const res = await fetch(`/api/departments/rooms/?department=${departmentId}&unit=${unitId}&is_active=true`);
+    const items = extractItems(await res.json());
+    select.disabled = false;
+    select.innerHTML = ["<option value=''>Sin sala</option>"]
+      .concat(items.map((item) => `<option value="${item.id}">${item.name}</option>`))
+      .join("");
+  }
+
+  async function loadCoverage() {
+    const list = document.getElementById("shifts-coverage");
+    if (!departmentId) {
+      list.innerHTML = "<li>Sin departamento asignado.</li>";
+      return;
+    }
+    const res = await fetch(`/api/departments/units/?department=${departmentId}&is_active=true`);
+    const units = extractItems(await res.json());
+    if (!units.length) {
+      list.innerHTML = "<li>No hay unidades activas.</li>";
+      return;
+    }
+    const rows = [];
+    for (const unit of units) {
+      const coverageRes = await fetch(`/api/departments/units/${unit.id}/coverage/`);
+      const data = await coverageRes.json();
+      const missing = (data.coverage || []).filter((item) => item.missing > 0);
+      rows.push(`
+        <li>
+          <strong>${unit.name}</strong>
+          <div class="muted">
+            ${missing.length ? missing.map((m) => `${m.staff_type} (${m.shift_block}): falta ${m.missing}`).join(" | ") : "Cobertura completa."}
+          </div>
+        </li>
+      `);
+    }
+    list.innerHTML = rows.join("");
+  }
+
+  async function createShift() {
+    const msg = document.getElementById("shift-msg");
+    msg.textContent = "";
+    const payload = {
+      staff: document.getElementById("shift-staff").value,
+      department: departmentId,
+      unit: document.getElementById("shift-unit").value,
+      room: document.getElementById("shift-room").value || null,
+      shift_block: document.getElementById("shift-block").value,
+      status: document.getElementById("shift-status").value,
+      starts_at: document.getElementById("shift-start").value,
+      ends_at: document.getElementById("shift-end").value,
+      role_title: document.getElementById("shift-role").value.trim()
+    };
+    if (!payload.staff || !payload.unit || !payload.starts_at || !payload.ends_at) {
+      msg.textContent = "Completa personal, unidad y horario.";
+      return;
+    }
+    try {
+      const res = await fetch("/api/departments/staff-shifts/", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRFToken": getCookie("csrftoken")
+        },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        msg.textContent = JSON.stringify(data);
+        return;
+      }
+      msg.textContent = "Turno creado.";
+      loadCoverage();
+    } catch (error) {
+      msg.textContent = "Error creando turno.";
+    }
+  }
+
+  document.getElementById("shift-unit").addEventListener("change", loadRooms);
+  document.getElementById("shift-create-btn").addEventListener("click", createShift);
+
+  loadUnits();
+  loadStaff();
+  setInterval(loadCoverage, 20000);
+</script>
+{% endblock %}

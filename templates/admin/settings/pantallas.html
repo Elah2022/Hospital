@@ -1,0 +1,685 @@
+{% extends "admin/base_ui.html" %}
+{% load i18n static %}
+
+{% block title %}{% if hospital_settings %}{{ hospital_settings.hospital_name }}{% else %}MediCore EMR{% endif %} &mdash; Pantallas de Turnos{% endblock %}
+{% block active_nav %}config_pantallas{% endblock %}
+
+{% block extra_style %}
+  .content { padding-top: 18px; gap: 16px; }
+
+  .pg-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .pg-head-left { display: flex; flex-direction: column; gap: 4px; }
+  .pg-title { font-size: 21px; font-weight: 700; color: #1e293b; }
+  .pg-subtitle { font-size: 14px; color: #64748b; }
+  .pg-crumb { display: flex; align-items: center; gap: 5px; font-size: 13px; color: #64748b; }
+  .pg-crumb a { color: #64748b; text-decoration: none; }
+  .pg-crumb a:hover { color: #2563eb; }
+
+  .pg-actions { display: flex; align-items: center; gap: 6px; }
+  .pa-new {
+    display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; height: 36px;
+    background: #2563eb; color: white; border: none; border-radius: 8px;
+    font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit;
+    transition: background .12s; text-decoration: none;
+  }
+  .pa-new:hover { background: #1d4ed8; }
+  .pa-new svg { width: 16px; height: 16px; }
+
+  .pantallas-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px;
+  }
+
+  .pantalla-card {
+    background: #fff; border: 1px solid #e2e8f0; border-radius: 12px;
+    padding: 20px; transition: all 0.15s;
+  }
+  .pantalla-card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+  .pantalla-card.inactive { opacity: 0.6; }
+
+  .pantalla-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 12px; }
+  .pantalla-icon {
+    width: 48px; height: 48px; background: #8b5cf6; color: #fff; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .pantalla-icon svg { width: 24px; height: 24px; }
+  .pantalla-icon.cajas { background: #f59e0b; }
+  .pantalla-icon.doctores { background: #10b981; }
+  .pantalla-icon.mixto { background: #8b5cf6; }
+  .pantalla-card.inactive .pantalla-icon { background: #94a3b8; }
+
+  .pantalla-actions { display: flex; gap: 6px; }
+  .pantalla-btn {
+    width: 32px; height: 32px; border-radius: 6px; border: 1px solid #e2e8f0;
+    background: #fff; display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: all 0.12s;
+  }
+  .pantalla-btn svg { width: 16px; height: 16px; color: #64748b; }
+  .pantalla-btn:hover { background: #f8fafc; border-color: #2563eb; }
+  .pantalla-btn:hover svg { color: #2563eb; }
+  .pantalla-btn.delete:hover { background: #fef2f2; border-color: #ef4444; }
+  .pantalla-btn.delete:hover svg { color: #ef4444; }
+
+  .pantalla-info { margin-bottom: 12px; }
+  .pantalla-name { font-size: 16px; font-weight: 600; color: #1e293b; margin-bottom: 4px; }
+  .pantalla-tipo { font-size: 13px; color: #64748b; margin-bottom: 8px; }
+  .pantalla-tipo .badge {
+    display: inline-flex; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600;
+  }
+  .pantalla-tipo .badge.cajas { background: #fef3c7; color: #d97706; }
+  .pantalla-tipo .badge.doctores { background: #d1fae5; color: #059669; }
+  .pantalla-tipo .badge.tecnicos { background: #dbeafe; color: #2563eb; }
+  .pantalla-tipo .badge.todos { background: #fce7f3; color: #db2777; }
+  .pantalla-tipo .badge.mixto { background: #ede9fe; color: #7c3aed; }
+
+  .pantalla-details { font-size: 13px; color: #64748b; margin-bottom: 12px; }
+  .pantalla-details strong { color: #1e293b; }
+
+  .pantalla-url-box {
+    background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;
+    padding: 10px 12px; margin-top: 12px;
+  }
+  .pantalla-url-label { font-size: 11px; color: #64748b; margin-bottom: 4px; text-transform: uppercase; font-weight: 600; }
+  .pantalla-url {
+    display: flex; align-items: center; gap: 8px;
+  }
+  .pantalla-url input {
+    flex: 1; border: none; background: transparent; font-size: 12px; color: #1e293b;
+    font-family: monospace; outline: none;
+  }
+  .pantalla-url .copy-btn {
+    padding: 4px 8px; background: #2563eb; color: #fff; border: none; border-radius: 4px;
+    font-size: 11px; cursor: pointer; font-weight: 500;
+  }
+  .pantalla-url .copy-btn:hover { background: #1d4ed8; }
+  .pantalla-url .open-btn {
+    padding: 4px 8px; background: #10b981; color: #fff; border: none; border-radius: 4px;
+    font-size: 11px; cursor: pointer; font-weight: 500; text-decoration: none;
+  }
+  .pantalla-url .open-btn:hover { background: #059669; }
+
+  .pantalla-status {
+    display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px;
+    border-radius: 6px; font-size: 12px; font-weight: 500;
+  }
+  .pantalla-status.active { background: #d1fae5; color: #059669; }
+  .pantalla-status.inactive { background: #f1f5f9; color: #64748b; }
+  .pantalla-status svg { width: 14px; height: 14px; }
+
+  /* Modal */
+  .modal-overlay {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.5); display: flex;
+    align-items: center; justify-content: center; z-index: 1000;
+    opacity: 0; visibility: hidden; transition: all 0.2s;
+  }
+  .modal-overlay.open { opacity: 1; visibility: visible; }
+  .modal {
+    background: #fff; border-radius: 16px; width: 100%; max-width: 560px;
+    max-height: 90vh; overflow-y: auto;
+    transform: translateY(20px); transition: transform 0.2s;
+  }
+  .modal-overlay.open .modal { transform: translateY(0); }
+  .modal-header {
+    padding: 20px 24px; border-bottom: 1px solid #e2e8f0;
+    display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; background: #fff; z-index: 10;
+  }
+  .modal-header h3 { font-size: 18px; font-weight: 700; color: #1e293b; margin: 0; }
+  .modal-close {
+    width: 36px; height: 36px; border-radius: 8px; border: none;
+    background: #f1f5f9; cursor: pointer; display: flex;
+    align-items: center; justify-content: center; color: #64748b;
+  }
+  .modal-close:hover { background: #e2e8f0; color: #1e293b; }
+  .modal-close svg { width: 20px; height: 20px; }
+  .modal-body { padding: 24px; }
+  .modal-footer {
+    padding: 16px 24px; border-top: 1px solid #e2e8f0;
+    display: flex; gap: 12px; justify-content: flex-end;
+    position: sticky; bottom: 0; background: #fff;
+  }
+
+  .form-group { margin-bottom: 16px; }
+  .form-group:last-child { margin-bottom: 0; }
+  .form-label { display: block; font-size: 13px; font-weight: 500; color: #1e293b; margin-bottom: 6px; }
+  .form-hint { font-size: 12px; color: #64748b; margin-top: 4px; }
+  .form-input {
+    width: 100%; padding: 10px 14px; border: 1px solid #e2e8f0; border-radius: 8px;
+    font-size: 14px; color: #1e293b; background: #fff; font-family: inherit;
+  }
+  .form-input:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,0.1); }
+  .form-input::placeholder { color: #94a3b8; }
+
+  .form-check { display: flex; align-items: center; gap: 10px; }
+  .form-check input[type="checkbox"] { width: 18px; height: 18px; accent-color: #2563eb; }
+  .form-check label { font-size: 14px; color: #1e293b; cursor: pointer; }
+
+  .checkbox-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px;
+    max-height: 200px; overflow-y: auto; padding: 8px;
+    border: 1px solid #e2e8f0; border-radius: 8px; background: #f8fafc;
+  }
+  .checkbox-item {
+    display: flex; align-items: center; gap: 8px; padding: 8px 10px;
+    background: #fff; border: 1px solid #e2e8f0; border-radius: 6px;
+    cursor: pointer; transition: all 0.12s;
+  }
+  .checkbox-item:hover { border-color: #2563eb; }
+  .checkbox-item input { width: 16px; height: 16px; accent-color: #2563eb; }
+  .checkbox-item label { font-size: 13px; color: #1e293b; cursor: pointer; flex: 1; }
+  .checkbox-item small { font-size: 11px; color: #64748b; }
+
+  .btn { padding: 10px 20px; border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer; border: none; font-family: inherit; }
+  .btn-secondary { background: #f1f5f9; color: #1e293b; }
+  .btn-secondary:hover { background: #e2e8f0; }
+  .btn-primary { background: #2563eb; color: #fff; }
+  .btn-primary:hover { background: #1d4ed8; }
+  .btn-danger { background: #ef4444; color: #fff; }
+  .btn-danger:hover { background: #dc2626; }
+
+  .empty-state {
+    text-align: center; padding: 60px 20px; background: #fff;
+    border: 1px solid #e2e8f0; border-radius: 12px;
+  }
+  .empty-state svg { width: 64px; height: 64px; color: #cbd5e1; margin-bottom: 16px; }
+  .empty-state h3 { font-size: 18px; font-weight: 600; color: #1e293b; margin: 0 0 8px; }
+  .empty-state p { font-size: 14px; color: #64748b; margin: 0 0 20px; }
+
+  .toast-container { position: fixed; top: 20px; right: 20px; z-index: 9999; }
+  .toast {
+    padding: 14px 20px; border-radius: 8px; font-size: 14px; font-weight: 500;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15); animation: slideIn 0.3s ease;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .toast.success { background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; }
+  @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+{% endblock %}
+
+{% block content %}
+<div class="pg-head">
+  <div class="pg-head-left">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <a href="{% url 'admin:index' %}" title="Inicio" style="color:#64748b;display:flex;align-items:center;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      </a>
+      <div class="pg-title">Pantallas de Turnos</div>
+    </div>
+    <div class="pg-subtitle">Configura pantallas para mostrar en salas de espera. Cada pantalla puede mostrar cajas, consultorios o ambos.</div>
+  </div>
+  <div class="pg-actions">
+    <button class="pa-new" type="button" onclick="openCreateModal()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Nueva Pantalla
+    </button>
+  </div>
+</div>
+
+{% if pantallas %}
+<div class="pantallas-grid">
+  {% for pantalla in pantallas %}
+  <div class="pantalla-card {% if not pantalla.is_active %}inactive{% endif %}" data-id="{{ pantalla.id }}">
+    <div class="pantalla-header">
+      <div class="pantalla-icon {% if pantalla.tipo == 'CAJAS' %}cajas{% elif pantalla.tipo == 'DOCTORES' %}doctores{% else %}mixto{% endif %}">
+        {% if pantalla.tipo == 'CAJAS' %}
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+        {% elif pantalla.tipo == 'DOCTORES' %}
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><path d="M20 8v6"/><path d="M23 11h-6"/></svg>
+        {% else %}
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+        {% endif %}
+      </div>
+      <div class="pantalla-actions">
+        <button class="pantalla-btn" type="button" onclick="openEditModal({{ pantalla.id }})" title="Editar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+        </button>
+        <button class="pantalla-btn delete" type="button" onclick="openDeleteModal({{ pantalla.id }}, '{{ pantalla.nombre|escapejs }}')" title="Eliminar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="pantalla-info">
+      <div class="pantalla-name">{{ pantalla.nombre }}</div>
+      <div class="pantalla-dept" style="font-size: 13px; color: #64748b; margin-bottom: 6px;">{% if pantalla.departamento %}{{ pantalla.departamento.name }}{% else %}General{% endif %}</div>
+      <div class="pantalla-tipo">
+        <span class="badge {% if pantalla.tipo == 'CAJAS' %}cajas{% elif pantalla.tipo == 'DOCTORES' %}doctores{% elif pantalla.tipo == 'TECNICOS' %}tecnicos{% elif pantalla.tipo == 'TODOS' %}todos{% else %}mixto{% endif %}">
+          {{ pantalla.get_tipo_display }}
+        </span>
+      </div>
+    </div>
+    <div class="pantalla-details">
+      {% if pantalla.tipo != 'CAJAS' and pantalla.consultorios.exists %}
+      <div><strong>Áreas:</strong> {{ pantalla.get_consultorios_display }}</div>
+      {% endif %}
+      {% if pantalla.tipo != 'DOCTORES' and pantalla.tipo != 'TECNICOS' and pantalla.cajas.exists %}
+      <div><strong>Cajas:</strong> {{ pantalla.get_cajas_display }}</div>
+      {% endif %}
+      {% if not pantalla.consultorios.exists and not pantalla.cajas.exists %}
+      <div style="color: #94a3b8; font-style: italic;">Mostrará todas las áreas del tipo seleccionado</div>
+      {% endif %}
+    </div>
+
+    {% if pantalla.is_active %}
+    <span class="pantalla-status active">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+      Activa
+    </span>
+    {% else %}
+    <span class="pantalla-status inactive">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+      Inactiva
+    </span>
+    {% endif %}
+
+    <div class="pantalla-url-box">
+      <div class="pantalla-url-label">URL de la Pantalla</div>
+      <div class="pantalla-url">
+        <input type="text" value="{{ pantalla.get_url }}" readonly id="url-{{ pantalla.id }}">
+        <button type="button" class="copy-btn" onclick="copyUrl({{ pantalla.id }})">Copiar</button>
+        <a href="{{ pantalla.get_url }}" target="_blank" class="open-btn">Abrir</a>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+    <rect x="2" y="3" width="20" height="14" rx="2"/>
+    <line x1="8" y1="21" x2="16" y2="21"/>
+    <line x1="12" y1="17" x2="12" y2="21"/>
+  </svg>
+  <h3>No hay pantallas configuradas</h3>
+  <p>Crea pantallas de turnos para mostrar en las salas de espera. Puedes filtrar por consultorios o cajas especificos.</p>
+  <button class="btn btn-primary" type="button" onclick="openCreateModal()">Crear primera pantalla</button>
+</div>
+{% endif %}
+
+<!-- Create/Edit Modal -->
+<div class="modal-overlay" id="pantallaModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modalTitle">Nueva Pantalla</h3>
+      <button class="modal-close" type="button" onclick="closeModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <form method="POST" id="pantallaForm">
+      {% csrf_token %}
+      <input type="hidden" name="action" id="formAction" value="create">
+      <input type="hidden" name="pantalla_id" id="formPantallaId" value="">
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Nombre de la Pantalla *</label>
+          <input type="text" name="nombre" id="formNombre" class="form-input" placeholder="Ej: Sala de Espera A" required>
+          <div class="form-hint">Nombre descriptivo para identificar esta pantalla</div>
+        </div>
+        <div class="form-group" id="departamentoGroup">
+          <label class="form-label" id="departamentoLabel">Departamento *</label>
+          <select name="departamento" id="formDepartamento" class="form-input">
+            <option value="">-- Sin departamento (General) --</option>
+            {% for dept in departamentos %}
+            <option value="{{ dept.id }}">{{ dept.name }}</option>
+            {% endfor %}
+          </select>
+          <div class="form-hint" id="departamentoHint">Opcional para pantallas de tipo Tecnólogos o Todas las Áreas</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Tipo de Pantalla *</label>
+          <select name="tipo" id="formTipo" class="form-input" required onchange="toggleSections()">
+            {% for value, label in tipos_pantalla %}
+            <option value="{{ value }}">{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group" id="consultoriosSection">
+          <label class="form-label">Areas de Atencion</label>
+          <div class="form-hint" style="margin-bottom: 8px;">Selecciona las areas a mostrar. Las áreas sin departamento pueden agregarse a cualquier pantalla.</div>
+          <div id="consultoriosWarning" class="form-warning" style="display:none; background:#fef3c7; border:1px solid #f59e0b; color:#92400e; padding:8px 12px; border-radius:6px; margin-bottom:8px; font-size:13px;">
+            ⚠️ Selecciona un departamento para ver las áreas disponibles, o deja vacío para ver solo áreas sin departamento.
+          </div>
+          <div class="checkbox-grid" id="consultoriosGrid">
+            {% for c in consultorios %}
+            <div class="checkbox-item consultorio-item" data-dept-id="{% if c.department %}{{ c.department.id }}{% else %}0{% endif %}" data-room-type="{{ c.room_type }}">
+              <input type="checkbox" name="consultorios" value="{{ c.id }}" id="cons-{{ c.id }}">
+              <label for="cons-{{ c.id }}">
+                {{ c.name }}{% if c.room_number %} ({{ c.room_number }}){% endif %}
+                <small style="display:block; color:#64748b;">
+                  {% if c.department %}
+                    <span class="dept-badge" style="background:#e0f2fe; color:#0369a1; padding:2px 6px; border-radius:4px; font-size:11px;">{{ c.department.name }}</span>
+                  {% else %}
+                    <span class="dept-badge" style="background:#f0fdf4; color:#16a34a; padding:2px 6px; border-radius:4px; font-size:11px;">Sin Departamento</span>
+                  {% endif %}
+                  {{ c.get_room_type_display }}
+                </small>
+              </label>
+            </div>
+            {% empty %}
+            <div style="padding: 12px; color: #64748b; font-size: 13px;">No hay areas de atencion configuradas. Crea consultorios, laboratorios o areas de imagen en Configuracion > Consultorios.</div>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="form-group" id="cajasSection" style="display:none;">
+          <label class="form-label">Cajas</label>
+          <div class="form-hint" style="margin-bottom: 8px;">Selecciona las cajas a mostrar. Si no seleccionas ninguna, se mostraran todas.</div>
+          <div class="checkbox-grid">
+            {% for caja in cajas %}
+            <div class="checkbox-item">
+              <input type="checkbox" name="cajas" value="{{ caja.id }}" id="caja-{{ caja.id }}">
+              <label for="caja-{{ caja.id }}">Caja {{ caja.number }}{% if caja.name %} - {{ caja.name }}{% endif %}</label>
+            </div>
+            {% empty %}
+            <div style="padding: 12px; color: #64748b; font-size: 13px;">No hay cajas configuradas</div>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Orden</label>
+          <input type="number" name="orden" id="formOrden" class="form-input" value="0" min="0">
+          <div class="form-hint">Orden de aparicion en el listado (menor = primero)</div>
+        </div>
+        <div class="form-group">
+          <div class="form-check">
+            <input type="checkbox" name="mostrar_estadisticas" id="formEstadisticas" checked>
+            <label for="formEstadisticas">Mostrar estadisticas de espera</label>
+          </div>
+        </div>
+        <div class="form-group" id="activeCheckGroup" style="display:none;">
+          <div class="form-check">
+            <input type="checkbox" name="is_active" id="formIsActive" checked>
+            <label for="formIsActive">Pantalla activa</label>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+        <button type="submit" class="btn btn-primary" id="submitBtn">Crear Pantalla</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Delete Modal -->
+<div class="modal-overlay" id="deleteModal">
+  <div class="modal" style="max-width: 400px;">
+    <div class="modal-header">
+      <h3>Eliminar Pantalla</h3>
+      <button class="modal-close" type="button" onclick="closeDeleteModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <form method="POST">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="delete">
+      <input type="hidden" name="pantalla_id" id="deletePantallaId" value="">
+      <div class="modal-body">
+        <p style="margin:0; color: #64748b;">
+          Estas seguro de que deseas eliminar la pantalla <strong id="deletePantallaName"></strong>?
+        </p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeDeleteModal()">Cancelar</button>
+        <button type="submit" class="btn btn-danger">Eliminar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const PANTALLAS_DATA = {
+  {% for p in pantallas %}
+  {{ p.id }}: {
+    nombre: "{{ p.nombre|escapejs }}",
+    departamento_id: {% if p.departamento %}{{ p.departamento.id }}{% else %}null{% endif %},
+    tipo: "{{ p.tipo }}",
+    orden: {{ p.orden }},
+    mostrar_estadisticas: {{ p.mostrar_estadisticas|yesno:"true,false" }},
+    is_active: {{ p.is_active|yesno:"true,false" }},
+    consultorios: [{% for c in p.consultorios.all %}{{ c.id }}{% if not forloop.last %},{% endif %}{% endfor %}],
+    cajas: [{% for c in p.cajas.all %}{{ c.id }}{% if not forloop.last %},{% endif %}{% endfor %}]
+  }{% if not forloop.last %},{% endif %}
+  {% endfor %}
+};
+
+// Types that don't require department
+var tiposWithoutDepartment = ['TECNICOS', 'TODOS'];
+
+function toggleSections() {
+  const tipo = document.getElementById('formTipo').value;
+  const consultoriosSection = document.getElementById('consultoriosSection');
+  const cajasSection = document.getElementById('cajasSection');
+  const departamentoGroup = document.getElementById('departamentoGroup');
+  const departamentoLabel = document.getElementById('departamentoLabel');
+  const departamentoHint = document.getElementById('departamentoHint');
+  const departamentoSelect = document.getElementById('formDepartamento');
+
+  // Handle department visibility
+  if (tiposWithoutDepartment.includes(tipo)) {
+    departamentoLabel.textContent = 'Departamento';
+    departamentoHint.style.display = '';
+    departamentoSelect.removeAttribute('required');
+  } else {
+    departamentoLabel.textContent = 'Departamento *';
+    departamentoHint.style.display = 'none';
+    departamentoSelect.setAttribute('required', 'required');
+  }
+
+  // Handle sections visibility
+  if (tipo === 'CAJAS') {
+    consultoriosSection.style.display = 'none';
+    cajasSection.style.display = 'block';
+  } else if (tipo === 'DOCTORES' || tipo === 'TECNICOS') {
+    consultoriosSection.style.display = 'block';
+    cajasSection.style.display = 'none';
+  } else {
+    // MIXTO and TODOS show both
+    consultoriosSection.style.display = 'block';
+    cajasSection.style.display = 'block';
+  }
+
+  // Filter consultorios based on department
+  filterConsultorios();
+}
+
+// Filter areas based on selected department
+function filterConsultorios() {
+  const deptId = document.getElementById('formDepartamento').value;
+  const warning = document.getElementById('consultoriosWarning');
+  const items = document.querySelectorAll('.consultorio-item');
+  let visibleCount = 0;
+  let mismatchedCount = 0;
+
+  items.forEach(item => {
+    const itemDeptId = item.getAttribute('data-dept-id');
+    const checkbox = item.querySelector('input[type="checkbox"]');
+    const isChecked = checkbox && checkbox.checked;
+
+    // Show if: no department selected (show all) OR item has no dept (0) OR item matches selected dept OR is already selected
+    const matchesDept = !deptId || itemDeptId === '0' || itemDeptId === deptId;
+    const shouldShow = matchesDept || isChecked;
+
+    item.style.display = shouldShow ? '' : 'none';
+
+    // Highlight mismatched selected items
+    if (isChecked && !matchesDept) {
+      item.style.background = '#fef3c7';
+      mismatchedCount++;
+    } else {
+      item.style.background = '';
+    }
+
+    if (shouldShow) visibleCount++;
+  });
+
+  // Show appropriate warning
+  if (mismatchedCount > 0) {
+    warning.style.display = '';
+    warning.innerHTML = 'Hay ' + mismatchedCount + ' área(s) seleccionada(s) que no pertenecen al departamento. Considera deseleccionarlas o cambiar el departamento.';
+    warning.style.background = '#fef3c7';
+    warning.style.borderColor = '#f59e0b';
+    warning.style.color = '#92400e';
+  } else if (deptId) {
+    warning.style.display = '';
+    warning.innerHTML = 'Mostrando áreas del departamento seleccionado + áreas sin departamento (Farmacia, Lab, Radiología).';
+    warning.style.background = '#dbeafe';
+    warning.style.borderColor = '#3b82f6';
+    warning.style.color = '#1e40af';
+  } else {
+    warning.style.display = '';
+    warning.innerHTML = 'Sin departamento: se muestran todas las áreas disponibles.';
+    warning.style.background = '#dbeafe';
+    warning.style.borderColor = '#3b82f6';
+    warning.style.color = '#1e40af';
+  }
+}
+
+// Listen for department changes
+document.getElementById('formDepartamento').addEventListener('change', filterConsultorios);
+
+function openCreateModal() {
+  document.getElementById('modalTitle').textContent = 'Nueva Pantalla';
+  document.getElementById('formAction').value = 'create';
+  document.getElementById('formPantallaId').value = '';
+  document.getElementById('pantallaForm').reset();
+  document.getElementById('activeCheckGroup').style.display = 'none';
+  document.getElementById('submitBtn').textContent = 'Crear Pantalla';
+  // Show all areas initially
+  document.querySelectorAll('.consultorio-item').forEach(item => item.style.display = '');
+  toggleSections();
+  filterConsultorios();
+  document.getElementById('pantallaModal').classList.add('open');
+}
+
+function openEditModal(id) {
+  const data = PANTALLAS_DATA[id];
+  if (!data) return;
+
+  document.getElementById('modalTitle').textContent = 'Editar Pantalla';
+  document.getElementById('formAction').value = 'update';
+  document.getElementById('formPantallaId').value = id;
+  document.getElementById('formNombre').value = data.nombre;
+  document.getElementById('formDepartamento').value = data.departamento_id || '';
+  document.getElementById('formTipo').value = data.tipo;
+  document.getElementById('formOrden').value = data.orden;
+  document.getElementById('formEstadisticas').checked = data.mostrar_estadisticas;
+  document.getElementById('formIsActive').checked = data.is_active;
+  document.getElementById('activeCheckGroup').style.display = 'block';
+  document.getElementById('submitBtn').textContent = 'Guardar Cambios';
+
+  // Show all areas initially for editing
+  document.querySelectorAll('.consultorio-item').forEach(item => item.style.display = '');
+
+  // Reset checkboxes
+  document.querySelectorAll('input[name="consultorios"]').forEach(cb => cb.checked = false);
+  document.querySelectorAll('input[name="cajas"]').forEach(cb => cb.checked = false);
+
+  // Set selected consultorios
+  data.consultorios.forEach(cid => {
+    const cb = document.getElementById('cons-' + cid);
+    if (cb) cb.checked = true;
+  });
+
+  // Set selected cajas
+  data.cajas.forEach(cid => {
+    const cb = document.getElementById('caja-' + cid);
+    if (cb) cb.checked = true;
+  });
+
+  toggleSections();
+  filterConsultorios();
+  document.getElementById('pantallaModal').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('pantallaModal').classList.remove('open');
+}
+
+function openDeleteModal(id, nombre) {
+  document.getElementById('deletePantallaId').value = id;
+  document.getElementById('deletePantallaName').textContent = nombre;
+  document.getElementById('deleteModal').classList.add('open');
+}
+
+function closeDeleteModal() {
+  document.getElementById('deleteModal').classList.remove('open');
+}
+
+function copyUrl(id) {
+  const input = document.getElementById('url-' + id);
+  const fullUrl = window.location.origin + input.value;
+  navigator.clipboard.writeText(fullUrl).then(() => {
+    showToast('URL copiada al portapapeles');
+  });
+}
+
+function showToast(message) {
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = 'toast success';
+  toast.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><polyline points="20 6 9 17 4 12"/></svg>${message}`;
+  container.appendChild(toast);
+  setTimeout(() => toast.remove(), 3000);
+}
+
+// Close modals on escape
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    closeModal();
+    closeDeleteModal();
+  }
+});
+
+// Close modals on overlay click
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', e => {
+    if (e.target === overlay) {
+      closeModal();
+      closeDeleteModal();
+    }
+  });
+});
+
+// Initialize sections
+toggleSections();
+
+// Update filter when checkboxes change
+document.querySelectorAll('input[name="consultorios"]').forEach(cb => {
+  cb.addEventListener('change', filterConsultorios);
+});
+
+// Form validation
+document.getElementById('pantallaForm').addEventListener('submit', function(e) {
+  var tipo = document.getElementById('formTipo').value;
+  var deptValue = document.getElementById('formDepartamento').value;
+
+  // Department required for CAJAS, DOCTORES, and MIXTO
+  if (!tiposWithoutDepartment.includes(tipo) && !deptValue) {
+    e.preventDefault();
+    alert('Por favor seleccione un departamento para este tipo de pantalla.');
+    return false;
+  }
+
+  // Check for mismatched areas
+  if (deptValue) {
+    var mismatchedAreas = [];
+    document.querySelectorAll('input[name="consultorios"]:checked').forEach(cb => {
+      var item = cb.closest('.consultorio-item');
+      var itemDeptId = item.getAttribute('data-dept-id');
+      if (itemDeptId !== '0' && itemDeptId !== deptValue) {
+        var label = item.querySelector('label').textContent.trim().split('\n')[0];
+        mismatchedAreas.push(label);
+      }
+    });
+
+    if (mismatchedAreas.length > 0) {
+      e.preventDefault();
+      alert('Las siguientes áreas no pertenecen al departamento seleccionado:\n\n' + mismatchedAreas.join('\n') + '\n\nPor favor deselecciónalas o cambia el departamento.');
+      return false;
+    }
+  }
+});
+</script>
+{% endblock %}

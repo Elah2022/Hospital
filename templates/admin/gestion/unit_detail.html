@@ -1,0 +1,315 @@
+{% extends "admin/base_ui.html" %}
+{% load i18n static %}
+
+{% block title %}{{ unit.name }}{% endblock %}
+{% block active_nav %}gestion_units{% endblock %}
+
+{% block extra_style %}
+  .content { padding-top: 18px; gap: 16px; }
+
+  .pg-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .pg-head-left { display: flex; align-items: center; gap: 12px; }
+  .pg-title { font-size: 21px; font-weight: 700; color: #1e293b; }
+
+  .back-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 34px; height: 34px; background: #f1f5f9; color: #475569;
+    border: none; border-radius: 6px; cursor: pointer; text-decoration: none;
+  }
+  .back-btn:hover { background: #e2e8f0; }
+  .back-btn svg { width: 18px; height: 18px; }
+
+  .pg-actions { display: flex; gap: 8px; }
+  .btn-action {
+    display: inline-flex; align-items: center; gap: 6px; padding: 0 16px; height: 36px;
+    border-radius: 6px; font-size: 13.5px; font-weight: 600; text-decoration: none;
+    font-family: inherit; cursor: pointer; border: none;
+  }
+  .btn-primary { background: #2563eb; color: white; }
+  .btn-primary:hover { background: #1d4ed8; }
+  .btn-secondary { background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
+  .btn-secondary:hover { background: #e2e8f0; }
+  .btn-action svg { width: 16px; height: 16px; }
+
+  /* Info cards */
+  .info-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
+  @media (max-width: 1024px) {
+    .info-grid { grid-template-columns: 1fr; }
+  }
+
+  .info-card {
+    background: #fff; border-radius: 12px; border: 1px solid #e2e8f0;
+    overflow: hidden; margin-bottom: 16px;
+  }
+  .info-card-header {
+    padding: 14px 20px; border-bottom: 1px solid #e2e8f0;
+    background: #f8fafc; display: flex; align-items: center; gap: 10px;
+  }
+  .info-card-header h3 { font-size: 14px; font-weight: 700; color: #1e293b; margin: 0; }
+  .info-card-header svg { width: 18px; height: 18px; color: #2563eb; }
+  .info-card-body { padding: 20px; }
+
+  .info-row {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    padding: 12px 0; border-bottom: 1px solid #f1f5f9;
+  }
+  .info-row:last-child { border-bottom: none; }
+  .info-label { font-size: 13px; color: #64748b; font-weight: 500; }
+  .info-value { font-size: 14px; color: #1e293b; text-align: right; max-width: 60%; }
+
+  .badge {
+    display: inline-block; padding: 4px 12px; border-radius: 20px;
+    font-size: 12px; font-weight: 600;
+  }
+  .badge-active { background: #dbeafe; color: #2563eb; }
+  .badge-inactive { background: #fef2f2; color: #dc2626; }
+  .badge-maintenance { background: #fef3c7; color: #d97706; }
+
+  /* Feature list */
+  .feature-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .feature-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px; background: #f8fafc; border-radius: 8px;
+  }
+  .feature-item svg { width: 18px; height: 18px; }
+  .feature-item.yes { color: #2563eb; }
+  .feature-item.no { color: #94a3b8; }
+  .feature-text { font-size: 13px; }
+
+  /* Responsible person */
+  .person-card {
+    display: flex; align-items: center; gap: 14px;
+    padding: 16px; background: #f8fafc; border-radius: 10px;
+  }
+  .person-avatar {
+    width: 48px; height: 48px; border-radius: 50%;
+    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    display: flex; align-items: center; justify-content: center;
+    color: white; font-weight: 600; font-size: 16px;
+  }
+  .person-name { font-size: 15px; font-weight: 600; color: #1e293b; }
+  .person-role { font-size: 13px; color: #64748b; }
+{% endblock %}
+
+{% block content %}
+<!-- Page header -->
+<div class="pg-head">
+  <div class="pg-head-left">
+    <a href="{% url 'admin-gestion-units' %}" class="back-btn" title="Volver">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5"/><polyline points="12 19 5 12 12 5"/></svg>
+    </a>
+    <div class="pg-title">{{ unit.name }}</div>
+    {% if unit.is_active %}
+    <span class="badge badge-active">Activo</span>
+    {% else %}
+    <span class="badge badge-inactive">Inactivo</span>
+    {% endif %}
+  </div>
+  <div class="pg-actions">
+    {% if unit.unit_type in 'PREOP,RECOVERY,ICU' %}
+    <a href="{% url 'admin-gestion-unit-posts' unit.pk %}" class="btn-action btn-secondary">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+      Ver Puestos
+    </a>
+    {% endif %}
+    <a href="{% url 'admin-gestion-unit-edit' unit.pk %}" class="btn-action btn-primary">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+      Editar
+    </a>
+  </div>
+</div>
+
+<div class="info-grid">
+  <div>
+    <!-- Informacion General -->
+    <div class="info-card">
+      <div class="info-card-header">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
+        <h3>Informacion General</h3>
+      </div>
+      <div class="info-card-body">
+        <div class="info-row">
+          <span class="info-label">Nombre</span>
+          <span class="info-value">{{ unit.name }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Tipo de Unidad</span>
+          <span class="info-value">{{ unit.get_unit_type_display }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Departamento</span>
+          <span class="info-value">{{ unit.department.name|default:"-" }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Piso</span>
+          <span class="info-value">{{ unit.floor|default:"-" }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Seccion / Ala</span>
+          <span class="info-value">{{ unit.section|default:"-" }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Estado Operativo</span>
+          <span class="info-value">
+            {% if unit.status == 'ACTIVE' %}
+            <span class="badge badge-active">Activo</span>
+            {% elif unit.status == 'MAINTENANCE' %}
+            <span class="badge badge-maintenance">En Mantenimiento</span>
+            {% else %}
+            <span class="badge badge-inactive">{{ unit.get_status_display }}</span>
+            {% endif %}
+          </span>
+        </div>
+        {% if unit.description %}
+        <div class="info-row" style="flex-direction:column;gap:8px;">
+          <span class="info-label">Descripcion</span>
+          <span class="info-value" style="text-align:left;max-width:100%;color:#475569;">{{ unit.description }}</span>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Horario -->
+    <div class="info-card">
+      <div class="info-card-header">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <h3>Horario de Operacion</h3>
+      </div>
+      <div class="info-card-body">
+        <div class="feature-grid">
+          <div class="feature-item {% if unit.operates_24_hours %}yes{% else %}no{% endif %}">
+            {% if unit.operates_24_hours %}
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            {% else %}
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M15 9l-6 6M9 9l6 6"/></svg>
+            {% endif %}
+            <span class="feature-text">Opera 24 horas</span>
+          </div>
+          <div class="feature-item {% if unit.operates_weekends %}yes{% else %}no{% endif %}">
+            {% if unit.operates_weekends %}
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            {% else %}
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M15 9l-6 6M9 9l6 6"/></svg>
+            {% endif %}
+            <span class="feature-text">Opera fines de semana</span>
+          </div>
+        </div>
+        {% if not unit.operates_24_hours and unit.operating_hours_start and unit.operating_hours_end %}
+        <div style="margin-top:16px;padding-top:16px;border-top:1px solid #e2e8f0;">
+          <div class="info-row">
+            <span class="info-label">Horario</span>
+            <span class="info-value">{{ unit.operating_hours_start|time:"H:i" }} - {{ unit.operating_hours_end|time:"H:i" }}</span>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Restricciones -->
+    <div class="info-card">
+      <div class="info-card-header">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <h3>Restricciones y Nivel de Atencion</h3>
+      </div>
+      <div class="info-card-body">
+        <div class="info-row">
+          <span class="info-label">Restriccion de Genero</span>
+          <span class="info-value">{{ unit.get_gender_restriction_display|default:"Sin restriccion" }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Restriccion de Edad</span>
+          <span class="info-value">{{ unit.get_age_restriction_display|default:"Sin restriccion" }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Nivel de Atencion</span>
+          <span class="info-value">{{ unit.get_care_level_display|default:"-" }}</span>
+        </div>
+        {% if unit.special_requirements %}
+        <div class="info-row" style="flex-direction:column;gap:8px;">
+          <span class="info-label">Requisitos Especiales</span>
+          <span class="info-value" style="text-align:left;max-width:100%;color:#475569;">{{ unit.special_requirements }}</span>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <!-- Responsable -->
+    <div class="info-card">
+      <div class="info-card-header">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <h3>Responsable de la Unidad</h3>
+      </div>
+      <div class="info-card-body">
+        {% if unit.unit_head %}
+        <div class="person-card">
+          <div class="person-avatar">
+            {{ unit.unit_head.user.first_name|slice:":1" }}{{ unit.unit_head.user.last_name|slice:":1" }}
+          </div>
+          <div>
+            <div class="person-name">{{ unit.unit_head.full_name }}</div>
+            <div class="person-role">{{ unit.unit_head.get_staff_type_display }}</div>
+          </div>
+        </div>
+        {% else %}
+        <p style="color:#64748b;font-size:14px;margin:0;">Sin responsable asignado</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Contacto -->
+    <div class="info-card">
+      <div class="info-card-header">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg>
+        <h3>Contacto</h3>
+      </div>
+      <div class="info-card-body">
+        <div class="info-row">
+          <span class="info-label">Extension</span>
+          <span class="info-value">{{ unit.phone_extension|default:"-" }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Email</span>
+          <span class="info-value">{{ unit.email|default:"-" }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Notas -->
+    {% if unit.notes %}
+    <div class="info-card">
+      <div class="info-card-header">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        <h3>Notas</h3>
+      </div>
+      <div class="info-card-body">
+        <p style="color:#475569;font-size:14px;margin:0;white-space:pre-wrap;">{{ unit.notes }}</p>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Informacion del Sistema -->
+    <div class="info-card">
+      <div class="info-card-header">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+        <h3>Informacion del Sistema</h3>
+      </div>
+      <div class="info-card-body">
+        <div class="info-row">
+          <span class="info-label">ID</span>
+          <span class="info-value">#{{ unit.pk }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Creada</span>
+          <span class="info-value">{{ unit.created_at|date:"d/m/Y H:i" }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Modificada</span>
+          <span class="info-value">{{ unit.updated_at|date:"d/m/Y H:i" }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

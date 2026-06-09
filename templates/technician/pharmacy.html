@@ -1,0 +1,720 @@
+{% extends "technician/base.html" %}
+{% load i18n static %}
+
+{% block title %}Punto de Venta{% endblock %}
+{% block page_title %}<a href="{% url 'tech-pharmacy' %}" style="color:#64748b; text-decoration:none;"><i class="fas fa-home" style="font-size:18px;"></i></a>Punto de Venta{% endblock %}
+{% block page_subtitle %}Venta de productos farmaceuticos{% endblock %}
+
+{% block extra_style %}
+  .pos-container { display: grid; grid-template-columns: 1fr 380px; gap: 20px; }
+  @media (max-width: 1024px) { .pos-container { grid-template-columns: 1fr; } }
+
+  .products-section { background: white; border-radius: 12px; border: 1px solid #e2e8f0; overflow: hidden; min-height: calc(100vh - 180px); display: flex; flex-direction: column; }
+  .products-header { padding: 16px 20px; border-bottom: 1px solid #e2e8f0; display: flex; align-items: center; gap: 16px; }
+  .search-box {
+    flex: 1; display: flex; align-items: center; gap: 10px;
+    padding: 10px 14px; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0;
+  }
+  .search-box svg { width: 18px; height: 18px; color: #64748b; }
+  .search-box input { border: none; background: transparent; outline: none; flex: 1; font-size: 14px; font-family: inherit; }
+
+  .category-filter {
+    padding: 10px 14px; border: 1px solid #e2e8f0; border-radius: 8px;
+    font-size: 14px; font-family: inherit; background: white;
+  }
+
+  .products-grid { padding: 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; flex: 1; overflow-y: auto; align-content: start; }
+  .product-card {
+    padding: 16px; border: 1px solid #e2e8f0; border-radius: 10px;
+    cursor: pointer; transition: all 0.2s; text-align: center;
+  }
+  .product-card:hover { border-color: #2563eb; background: #f8fafc; }
+  .product-card.selected { border-color: #2563eb; background: #eff6ff; box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2); }
+  .product-card.out-of-stock { opacity: 0.5; pointer-events: none; }
+  .product-card.requires-prescription { border: 2px solid #2563eb; background: #eff6ff; }
+  .product-card.requires-prescription .product-name { color: #1e40af; }
+  .product-card.requires-prescription .rx-badge { display: block; color: #2563eb; }
+  .product-name { font-size: 13px; font-weight: 500; color: #1e293b; margin-bottom: 4px; }
+  .product-price { font-size: 15px; font-weight: 700; color: #1e293b; }
+  .product-stock { font-size: 11px; color: #64748b; margin-top: 4px; }
+  .rx-badge { display: none; font-size: 10px; color: #2563eb; font-weight: 600; margin-top: 4px; background: #dbeafe; padding: 2px 6px; border-radius: 4px; }
+
+  .cart-section { background: white; border-radius: 12px; border: 1px solid #e2e8f0; display: flex; flex-direction: column; }
+  .cart-header { padding: 16px 20px; border-bottom: 1px solid #e2e8f0; font-weight: 600; color: #1e293b; display: flex; align-items: center; gap: 10px; }
+  .cart-header svg { width: 20px; height: 20px; color: #2563eb; }
+
+  .cart-items { flex: 1; padding: 16px; overflow-y: auto; max-height: 40vh; }
+  .cart-item {
+    display: flex; align-items: center; gap: 12px; padding: 12px 0;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .cart-item:last-child { border-bottom: none; }
+  .cart-item-info { flex: 1; }
+  .cart-item-name { font-size: 13px; font-weight: 500; color: #1e293b; }
+  .cart-item-price { font-size: 12px; color: #64748b; }
+  .cart-item-qty {
+    display: flex; align-items: center; gap: 8px;
+  }
+  .qty-btn {
+    width: 28px; height: 28px; border: 1px solid #e2e8f0; border-radius: 6px;
+    background: white; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  }
+  .qty-btn:hover { background: #f8fafc; }
+  .qty-value { font-size: 14px; font-weight: 600; min-width: 24px; text-align: center; }
+  .cart-item-total { font-size: 14px; font-weight: 600; color: #1e293b; min-width: 70px; text-align: right; }
+  .cart-item-remove { color: #dc2626; cursor: pointer; padding: 4px; }
+  .cart-item-remove svg { width: 16px; height: 16px; }
+
+  .cart-empty { padding: 40px 20px; text-align: center; color: #64748b; }
+  .cart-empty svg { width: 48px; height: 48px; margin-bottom: 12px; opacity: 0.5; }
+
+  .cart-footer { padding: 16px 20px; border-top: 1px solid #e2e8f0; }
+  .cart-totals { margin-bottom: 16px; }
+  .cart-total-row { display: flex; justify-content: space-between; padding: 8px 0; font-size: 14px; }
+  .cart-total-row.grand { font-size: 18px; font-weight: 700; color: #1e293b; border-top: 1px solid #e2e8f0; padding-top: 12px; margin-top: 8px; }
+
+  .patient-select { width: 100%; padding: 10px 14px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 14px; margin-bottom: 12px; }
+
+  .btn-checkout {
+    width: 100%; padding: 14px; background: #2563eb; border: none; border-radius: 10px;
+    color: white; font-size: 15px; font-weight: 600; cursor: pointer; transition: all 0.2s;
+  }
+  .btn-checkout:hover { background: #1d4ed8; }
+  .btn-checkout:disabled { background: #94a3b8; cursor: not-allowed; }
+
+  /* Confirmation Modal */
+  .confirm-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; }
+  .confirm-modal.active { display: flex; }
+  .confirm-modal-box { background: white; border-radius: 12px; width: 100%; max-width: 420px; padding: 24px; text-align: center; }
+  .confirm-modal-icon { width: 64px; height: 64px; margin: 0 auto 16px; background: #dbeafe; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+  .confirm-modal-icon svg { width: 32px; height: 32px; color: #2563eb; }
+  .confirm-modal-title { font-size: 18px; font-weight: 700; color: #1e293b; margin-bottom: 8px; }
+  .confirm-modal-text { font-size: 14px; color: #64748b; margin-bottom: 20px; }
+  .confirm-modal-summary { background: #f8fafc; border-radius: 8px; padding: 16px; margin-bottom: 20px; text-align: left; }
+  .confirm-modal-row { display: flex; justify-content: space-between; font-size: 13px; padding: 4px 0; }
+  .confirm-modal-row.total { font-size: 16px; font-weight: 700; color: #1e293b; border-top: 1px solid #e2e8f0; padding-top: 8px; margin-top: 8px; }
+  .confirm-modal-btns { display: flex; gap: 12px; }
+  .confirm-modal-btn { flex: 1; padding: 12px 20px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; border: none; transition: all 0.2s; }
+  .confirm-modal-btn.cancel { background: #f1f5f9; color: #64748b; }
+  .confirm-modal-btn.cancel:hover { background: #e2e8f0; }
+  .confirm-modal-btn.confirm { background: #2563eb; color: white; }
+  .confirm-modal-btn.confirm:hover { background: #1d4ed8; }
+{% endblock %}
+
+{% block content %}
+<div class="pos-container">
+  <div class="products-section">
+    <div class="products-header">
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input type="text" id="product-search" placeholder="Buscar producto...">
+      </div>
+      <select class="category-filter" id="category-filter">
+        <option value="">Todas las categorias</option>
+        {% for cat_value, cat_label in categories %}
+        <option value="{{ cat_value }}">{{ cat_label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="products-grid" id="products-grid">
+      {% for product in products %}
+      <div class="product-card {% if product.stock == 0 %}out-of-stock{% endif %}{% if product.requires_prescription %} requires-prescription{% endif %}"
+           data-id="{{ product.id }}"
+           data-code="{{ product.code }}"
+           data-name="{{ product.name }}"
+           data-price="{{ product.price }}"
+           data-stock="{{ product.stock }}"
+           data-category="{{ product.category }}"
+           data-requires-prescription="{{ product.requires_prescription|yesno:'true,false' }}">
+        <div style="font-size:10px;color:#64748b;margin-bottom:4px;">{{ product.code }}</div>
+        <div class="product-name">{{ product.name }}</div>
+        <div class="product-price">${{ product.price|floatformat:2 }}</div>
+        <div class="product-stock">Stock: {{ product.stock }}</div>
+        <div class="rx-badge">Requiere Receta</div>
+      </div>
+      {% empty %}
+      <div style="grid-column: 1/-1; text-align: center; padding: 40px; color: #64748b;">
+        No hay productos disponibles
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="cart-section">
+    <div class="cart-header">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49c.08-.14.12-.31.12-.48 0-.55-.45-1-1-1H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/></svg>
+      Carrito de Compra
+    </div>
+    <div class="cart-items" id="cart-items">
+      <div class="cart-empty">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49c.08-.14.12-.31.12-.48 0-.55-.45-1-1-1H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/></svg>
+        <p>El carrito esta vacio</p>
+      </div>
+    </div>
+    <div class="cart-footer">
+      <div style="margin-bottom: 12px;">
+        <label style="font-size: 12px; color: #64748b; display: block; margin-bottom: 4px;">1. Codigo de Receta</label>
+        <input type="text" class="patient-select" id="prescription-code" placeholder="Ej: RX-2026-00001" style="margin-bottom: 0;">
+      </div>
+      <div style="margin-bottom: 12px;">
+        <label style="font-size: 12px; color: #64748b; display: block; margin-bottom: 4px;">2. Cedula del Paciente</label>
+        <div style="display: flex; gap: 8px;">
+          <input type="text" class="patient-select" id="patient-cedula" placeholder="Cedula" inputmode="numeric" style="margin-bottom: 0; flex: 1;">
+          <button type="button" id="search-patient-btn" style="padding: 10px 14px; background: #2563eb; color: white; border: none; border-radius: 8px; cursor: pointer;">
+            <i class="fas fa-search"></i>
+          </button>
+        </div>
+        <div id="patient-result" style="margin-top: 8px; padding: 10px; background: #f8fafc; border-radius: 8px; display: none;">
+          <span id="patient-name" style="font-weight: 500;"></span>
+          <input type="hidden" id="patient-id" value="">
+        </div>
+      </div>
+      <div style="margin-bottom: 12px;">
+        <label style="font-size: 12px; color: #64748b; display: block; margin-bottom: 4px;">Aseguradora</label>
+        <select class="patient-select" id="insurer-select" style="margin-bottom: 0;">
+          <option value="" data-coverage="0">Sin aseguradora (pago directo)</option>
+          {% for insurer in insurers %}
+          <option value="{{ insurer.id }}" data-coverage="{{ insurer.coverage_percentage }}">{{ insurer.name }} ({{ insurer.coverage_percentage }}% cobertura)</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="cart-totals">
+        <div class="cart-total-row">
+          <span>Subtotal</span>
+          <span id="cart-subtotal">$0.00</span>
+        </div>
+        <div class="cart-total-row" id="coverage-row" style="display: none; color: #10b981;">
+          <span>Cobertura (<span id="coverage-percent">0</span>%)</span>
+          <span id="cart-coverage">-$0.00</span>
+        </div>
+        <div class="cart-total-row">
+          <span>Impuesto (16%)</span>
+          <span id="cart-tax">$0.00</span>
+        </div>
+        <div class="cart-total-row grand">
+          <span>Total a Pagar</span>
+          <span id="cart-total">$0.00</span>
+        </div>
+      </div>
+      <button class="btn-checkout" id="btn-checkout" disabled>Completar Venta</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirmation Modal -->
+<div class="confirm-modal" id="confirm-modal">
+  <div class="confirm-modal-box">
+    <div class="confirm-modal-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+    </div>
+    <div class="confirm-modal-title">Confirmar Venta</div>
+    <div class="confirm-modal-text">Esta a punto de completar la siguiente venta:</div>
+    <div class="confirm-modal-summary" id="confirm-summary"></div>
+    <div class="confirm-modal-btns">
+      <button class="confirm-modal-btn cancel" onclick="closeConfirmModal()">Cancelar</button>
+      <button class="confirm-modal-btn confirm" onclick="processCheckout()">Confirmar Venta</button>
+    </div>
+  </div>
+</div>
+
+<!-- Success Modal -->
+<div class="confirm-modal" id="success-modal">
+  <div class="confirm-modal-box" style="max-width:400px;">
+    <div style="text-align:center;padding:20px 0;">
+      <div style="width:80px;height:80px;background:#dbeafe;border-radius:50%;margin:0 auto 20px;display:flex;align-items:center;justify-content:center;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="3" style="width:40px;height:40px;"><polyline points="20 6 9 17 4 12"/></svg>
+      </div>
+      <div style="font-size:24px;font-weight:700;color:#1e40af;margin-bottom:8px;">Venta Completada</div>
+      <div style="font-size:14px;color:#64748b;margin-bottom:20px;">La venta se ha procesado exitosamente</div>
+      <div style="background:#eff6ff;border:2px solid #93c5fd;border-radius:12px;padding:20px;margin-bottom:20px;">
+        <div style="font-size:12px;color:#64748b;margin-bottom:4px;">Numero de Venta</div>
+        <div style="font-size:20px;font-weight:700;color:#1e293b;" id="success-sale-number">-</div>
+        <div style="margin-top:16px;padding-top:16px;border-top:1px dashed #93c5fd;">
+          <div style="font-size:12px;color:#64748b;margin-bottom:4px;">Total Pagado</div>
+          <div style="font-size:28px;font-weight:700;color:#2563eb;" id="success-total">$0.00</div>
+        </div>
+      </div>
+      <button onclick="closeSuccessModal()" style="width:100%;padding:14px;background:#2563eb;color:white;border:none;border-radius:10px;font-size:15px;font-weight:600;cursor:pointer;">
+        Aceptar
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Error Modal -->
+<div class="confirm-modal" id="error-modal">
+  <div class="confirm-modal-box" style="max-width:420px;">
+    <div style="text-align:center;padding:20px 0;">
+      <div style="width:80px;height:80px;background:#fee2e2;border-radius:50%;margin:0 auto 20px;display:flex;align-items:center;justify-content:center;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2" style="width:40px;height:40px;"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+      </div>
+      <div style="font-size:20px;font-weight:700;color:#dc2626;margin-bottom:8px;">Error en la Venta</div>
+      <div style="font-size:14px;color:#64748b;margin-bottom:20px;" id="error-message">Ha ocurrido un error</div>
+      <button onclick="closeErrorModal()" style="width:100%;padding:14px;background:#dc2626;color:white;border:none;border-radius:10px;font-size:15px;font-weight:600;cursor:pointer;">
+        Entendido
+      </button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function() {
+  var cart = [];
+  var cartItemsEl = document.getElementById('cart-items');
+  var subtotalEl = document.getElementById('cart-subtotal');
+  var taxEl = document.getElementById('cart-tax');
+  var totalEl = document.getElementById('cart-total');
+  var checkoutBtn = document.getElementById('btn-checkout');
+  var insurerSelect = document.getElementById('insurer-select');
+  var coverageRow = document.getElementById('coverage-row');
+  var coveragePercentEl = document.getElementById('coverage-percent');
+  var cartCoverageEl = document.getElementById('cart-coverage');
+
+  function updateCartUI() {
+    if (cart.length === 0) {
+      cartItemsEl.innerHTML = '<div class="cart-empty"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49c.08-.14.12-.31.12-.48 0-.55-.45-1-1-1H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/></svg><p>El carrito esta vacio</p></div>';
+      subtotalEl.textContent = '$0.00';
+      taxEl.textContent = '$0.00';
+      totalEl.textContent = '$0.00';
+      coverageRow.style.display = 'none';
+      checkoutBtn.disabled = true;
+      return;
+    }
+
+    var html = '';
+    var subtotal = 0;
+    cart.forEach(function(item, index) {
+      var itemTotal = item.price * item.qty;
+      subtotal += itemTotal;
+      html += '<div class="cart-item">' +
+        '<div class="cart-item-info"><div class="cart-item-name">' + item.name + '</div><div class="cart-item-price">$' + item.price.toFixed(2) + '</div></div>' +
+        '<div class="cart-item-qty"><button class="qty-btn" onclick="updateQty(' + index + ', -1)">-</button><span class="qty-value">' + item.qty + '</span><button class="qty-btn" onclick="updateQty(' + index + ', 1)">+</button></div>' +
+        '<div class="cart-item-total">$' + itemTotal.toFixed(2) + '</div>' +
+        '<span class="cart-item-remove" onclick="removeItem(' + index + ')"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></span></div>';
+    });
+
+    cartItemsEl.innerHTML = html;
+
+    // Get insurance coverage
+    var selectedOption = insurerSelect.options[insurerSelect.selectedIndex];
+    var coveragePercent = parseFloat(selectedOption.dataset.coverage) || 0;
+    var coverage = subtotal * (coveragePercent / 100);
+    var afterCoverage = subtotal - coverage;
+    var tax = afterCoverage * 0.16;
+    var total = afterCoverage + tax;
+
+    // Show/hide coverage row
+    if (coveragePercent > 0) {
+      coverageRow.style.display = 'flex';
+      coveragePercentEl.textContent = coveragePercent;
+      cartCoverageEl.textContent = '-$' + coverage.toFixed(2);
+    } else {
+      coverageRow.style.display = 'none';
+    }
+
+    subtotalEl.textContent = '$' + subtotal.toFixed(2);
+    taxEl.textContent = '$' + tax.toFixed(2);
+    totalEl.textContent = '$' + total.toFixed(2);
+    checkoutBtn.disabled = false;
+  }
+
+  window.updateQty = function(index, delta) {
+    cart[index].qty += delta;
+    if (cart[index].qty < 1) cart[index].qty = 1;
+    updateCartUI();
+  };
+
+  window.removeItem = function(index) {
+    cart.splice(index, 1);
+    updateCartUI();
+    updateProductSelection();
+  };
+
+  function updateProductSelection() {
+    document.querySelectorAll('.product-card').forEach(function(card) {
+      var id = card.dataset.id;
+      var inCart = cart.find(function(item) { return item.id === id; });
+      if (inCart) {
+        card.classList.add('selected');
+      } else {
+        card.classList.remove('selected');
+      }
+    });
+  }
+
+  document.querySelectorAll('.product-card').forEach(function(card) {
+    card.addEventListener('click', function() {
+      var id = this.dataset.id;
+      var requiresPrescription = this.dataset.requiresPrescription === 'true';
+      var prescriptionCode = document.getElementById('prescription-code').value.trim();
+
+      // Check if product requires prescription
+      if (requiresPrescription && !prescriptionCode && !window.currentTicketId) {
+        showError('Este medicamento requiere receta medica. Por favor ingrese el codigo de receta antes de agregarlo al carrito.');
+        return;
+      }
+
+      var existingIndex = cart.findIndex(function(item) { return item.id === id; });
+      if (existingIndex !== -1) {
+        // Already in cart - remove it (toggle off)
+        cart.splice(existingIndex, 1);
+      } else {
+        // Not in cart - add it
+        cart.push({
+          id: id,
+          name: this.dataset.name,
+          price: parseFloat(this.dataset.price),
+          stock: parseInt(this.dataset.stock),
+          qty: 1
+        });
+      }
+      updateCartUI();
+      updateProductSelection();
+    });
+  });
+
+  document.getElementById('product-search').addEventListener('input', function() {
+    var search = this.value.toLowerCase();
+    document.querySelectorAll('.product-card').forEach(function(card) {
+      var name = card.dataset.name.toLowerCase();
+      card.style.display = name.includes(search) ? '' : 'none';
+    });
+  });
+
+  document.getElementById('category-filter').addEventListener('change', function() {
+    var cat = this.value;
+    document.querySelectorAll('.product-card').forEach(function(card) {
+      card.style.display = (!cat || card.dataset.category === cat) ? '' : 'none';
+    });
+  });
+
+  // Update cart when insurer changes
+  insurerSelect.addEventListener('change', function() {
+    updateCartUI();
+  });
+
+  // Store sale data for confirmation
+  var pendingSaleData = null;
+
+  checkoutBtn.addEventListener('click', function() {
+    if (cart.length === 0) return;
+
+    // Calculate totals for sale
+    var selectedOption = insurerSelect.options[insurerSelect.selectedIndex];
+    var coveragePercent = parseFloat(selectedOption.dataset.coverage) || 0;
+    var subtotal = cart.reduce(function(sum, item) { return sum + (item.price * item.qty); }, 0);
+    var coverage = subtotal * (coveragePercent / 100);
+    var afterCoverage = subtotal - coverage;
+    var tax = afterCoverage * 0.16;
+    var total = afterCoverage + tax;
+
+    // Prepare sale data
+    pendingSaleData = {
+      items: cart.map(function(item) {
+        return {
+          product_id: item.productId || item.id,
+          quantity: item.qty,
+          unit_price: item.price
+        };
+      }),
+      subtotal: subtotal,
+      tax: tax,
+      discount: coverage,
+      total: total,
+      patient_id: patientIdInput.value || null,
+      ticket_id: window.currentTicketId || null,
+      prescription_id: window.currentPrescriptionId || null,
+      insurer_id: insurerSelect.value || null,
+      coveragePercent: coveragePercent
+    };
+
+    // Build confirmation summary
+    var summaryHtml = '';
+    cart.forEach(function(item) {
+      summaryHtml += '<div class="confirm-modal-row"><span>' + item.name + ' x' + item.qty + '</span><span>$' + (item.price * item.qty).toFixed(2) + '</span></div>';
+    });
+    summaryHtml += '<div class="confirm-modal-row"><span>Subtotal</span><span>$' + subtotal.toFixed(2) + '</span></div>';
+    if (coverage > 0) {
+      summaryHtml += '<div class="confirm-modal-row" style="color:#10b981;"><span>Descuento (' + coveragePercent + '%)</span><span>-$' + coverage.toFixed(2) + '</span></div>';
+    }
+    summaryHtml += '<div class="confirm-modal-row"><span>IVA (16%)</span><span>$' + tax.toFixed(2) + '</span></div>';
+    summaryHtml += '<div class="confirm-modal-row total"><span>Total a Pagar</span><span>$' + total.toFixed(2) + '</span></div>';
+
+    document.getElementById('confirm-summary').innerHTML = summaryHtml;
+    document.getElementById('confirm-modal').classList.add('active');
+  });
+
+  window.closeConfirmModal = function() {
+    document.getElementById('confirm-modal').classList.remove('active');
+    pendingSaleData = null;
+  };
+
+  window.closeSuccessModal = function() {
+    document.getElementById('success-modal').classList.remove('active');
+    // Redirect to prescriptions if we came from there
+    if (window.shouldRedirectAfterSuccess) {
+      window.location.href = '{% url "tech-prescriptions" %}';
+    }
+  };
+
+  window.closeErrorModal = function() {
+    document.getElementById('error-modal').classList.remove('active');
+  };
+
+  window.showError = function(message) {
+    document.getElementById('error-message').textContent = message;
+    document.getElementById('error-modal').classList.add('active');
+  };
+
+  window.processCheckout = function() {
+    if (!pendingSaleData) return;
+
+    // Close modal first
+    document.getElementById('confirm-modal').classList.remove('active');
+
+    // Create sale
+    fetch('/api/pharmacy/sale/', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': '{{ csrf_token }}'
+      },
+      body: JSON.stringify(pendingSaleData)
+    })
+    .then(function(r) {
+      return r.json().then(function(data) {
+        return { ok: r.ok, status: r.status, data: data };
+      });
+    })
+    .then(function(result) {
+      if (result.ok && result.data.success) {
+        // Show success modal
+        document.getElementById('success-sale-number').textContent = result.data.sale_number;
+        document.getElementById('success-total').textContent = '$' + pendingSaleData.total.toFixed(2);
+        document.getElementById('success-modal').classList.add('active');
+
+        // Store if we need to redirect
+        window.shouldRedirectAfterSuccess = new URLSearchParams(window.location.search).get('ticket') ? true : false;
+
+        cart = [];
+        window.currentTicketId = null;
+        window.currentPrescriptionId = null;
+        pendingSaleData = null;
+
+        updateCartUI();
+        updateProductSelection();
+        // Clear patient info
+        patientCedulaInput.value = '';
+        prescriptionCodeInput.value = '';
+        patientIdInput.value = '';
+        patientResult.style.display = 'none';
+      } else {
+        showError(result.data.error || 'Error al procesar la venta');
+      }
+    })
+    .catch(function(err) {
+      console.error('Error en venta:', err);
+      console.error('Datos enviados:', JSON.stringify(pendingSaleData, null, 2));
+      showError('Error de conexion: ' + (err.message || err));
+    });
+  };
+
+  // Close modal on background click
+  document.getElementById('confirm-modal').addEventListener('click', function(e) {
+    if (e.target === this) closeConfirmModal();
+  });
+
+  document.getElementById('success-modal').addEventListener('click', function(e) {
+    if (e.target === this) closeSuccessModal();
+  });
+
+  document.getElementById('error-modal').addEventListener('click', function(e) {
+    if (e.target === this) closeErrorModal();
+  });
+
+  // Patient search by cedula
+  var searchPatientBtn = document.getElementById('search-patient-btn');
+  var patientCedulaInput = document.getElementById('patient-cedula');
+  var patientResult = document.getElementById('patient-result');
+  var patientNameSpan = document.getElementById('patient-name');
+  var patientIdInput = document.getElementById('patient-id');
+
+  // Get prescription code input
+  var prescriptionCodeInput = document.getElementById('prescription-code');
+
+  searchPatientBtn.addEventListener('click', function() {
+    var cedula = patientCedulaInput.value.trim();
+    var prescriptionCode = prescriptionCodeInput.value.trim();
+
+    if (!cedula) {
+      patientResult.style.display = 'none';
+      return;
+    }
+
+    var url = '/api/pharmacy/patient-search/?cedula=' + encodeURIComponent(cedula);
+    if (prescriptionCode) {
+      url += '&prescription_code=' + encodeURIComponent(prescriptionCode);
+    }
+
+    fetch(url)
+      .then(function(response) { return response.json(); })
+      .then(function(data) {
+        if (data.found) {
+          patientIdInput.value = data.id;
+          patientResult.style.display = 'block';
+          patientResult.style.background = '#eff6ff';
+          patientResult.style.border = '1px solid #3b82f6';
+
+          // If specific prescription with medications
+          if (data.prescription && data.medications) {
+            // Store prescription ID for validation during sale
+            window.currentPrescriptionId = data.prescription.id;
+
+            var html = '<strong style="color:#1e293b;">' + data.name + '</strong><br>';
+            html += '<small style="color:#2563eb;font-weight:600;">Receta: ' + data.prescription.code + '</small><br>';
+            html += '<small style="color:#64748b;">Dr. ' + data.prescription.doctor.replace('Dr. ', '') + ' - ' + data.prescription.date + '</small>';
+
+            // Show medications list
+            html += '<div style="margin-top:10px;border-top:1px solid #93c5fd;padding-top:10px;">';
+            html += '<strong style="font-size:12px;color:#1e293b;">Medicamentos:</strong>';
+            html += '<div style="margin-top:6px;">';
+
+            var addedCount = 0;
+
+            data.medications.forEach(function(med) {
+              if (med.pharmacy_product_id && med.in_stock) {
+                // Add to cart
+                var existingItem = cart.find(function(item) { return item.productId === med.pharmacy_product_id; });
+                if (!existingItem) {
+                  cart.push({
+                    productId: med.pharmacy_product_id,
+                    name: med.name,
+                    price: med.pharmacy_product_price,
+                    qty: 1
+                  });
+                  addedCount++;
+                }
+                html += '<div style="font-size:11px;padding:4px 0;color:#1e293b;">• ' + med.name + ' - $' + med.pharmacy_product_price.toFixed(2) + '</div>';
+              } else if (med.pharmacy_product_id && !med.in_stock) {
+                html += '<div style="font-size:11px;padding:4px 0;color:#1e293b;">• ' + med.name + ' (Sin stock)</div>';
+              } else {
+                html += '<div style="font-size:11px;padding:4px 0;color:#1e293b;">• ' + med.name + ' (No disponible en farmacia)</div>';
+              }
+            });
+
+            html += '</div></div>';
+
+            if (addedCount > 0) {
+              html += '<div style="margin-top:8px;padding:6px 10px;background:#dbeafe;border-radius:6px;font-size:11px;color:#1e40af;">' + addedCount + ' medicamento(s) agregado(s) al carrito</div>';
+              updateCartUI();
+              updateProductSelection();
+            }
+
+            patientNameSpan.innerHTML = html;
+          } else {
+            // Just patient info with pending prescriptions count - no prescription selected
+            window.currentPrescriptionId = null;
+            patientNameSpan.innerHTML = '<strong style="color:#1e293b;">' + data.name + '</strong><br><small style="color:#64748b;">Recetas pendientes: ' + data.pending_prescriptions + '</small><br><small style="color:#2563eb;">Ingrese el codigo de receta para ver medicamentos</small>';
+          }
+        } else {
+          // Patient not found - clear prescription
+          window.currentPrescriptionId = null;
+          patientNameSpan.textContent = data.message || 'Paciente no encontrado o sin recetas';
+          patientIdInput.value = '';
+          patientResult.style.display = 'block';
+          patientResult.style.background = '#eff6ff';
+          patientResult.style.border = '1px solid #3b82f6';
+        }
+      })
+      .catch(function() {
+        patientNameSpan.textContent = 'Error al buscar';
+        patientResult.style.display = 'block';
+        patientResult.style.background = '#fee2e2';
+        patientResult.style.border = '1px solid #ef4444';
+      });
+  });
+
+  patientCedulaInput.addEventListener('keypress', function(e) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      searchPatientBtn.click();
+    }
+  });
+
+  // Check for ticket parameter in URL (coming from prescriptions page)
+  var urlParams = new URLSearchParams(window.location.search);
+  var ticketId = urlParams.get('ticket');
+  if (ticketId) {
+    // Store ticket ID globally for checkout
+    window.currentTicketId = ticketId;
+    // Fetch ticket info and auto-fill
+    fetch('/api/pharmacy/ticket-info/' + ticketId + '/')
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        if (data.success) {
+          patientCedulaInput.value = data.cedula;
+          patientIdInput.value = data.patient_id;
+          prescriptionCodeInput.value = data.prescription_code;
+
+          var html = '<strong style="color:#1e293b;">' + data.patient_name + '</strong><br>';
+          html += '<small style="color:#2563eb;font-weight:600;">Receta: ' + data.prescription_code + '</small>';
+
+          // Process medications if available
+          if (data.medications && data.medications.length > 0) {
+            html += '<div style="margin-top:10px;border-top:1px solid #93c5fd;padding-top:10px;">';
+            html += '<strong style="font-size:12px;color:#1e293b;">Medicamentos:</strong>';
+            html += '<div style="margin-top:6px;">';
+
+            var addedCount = 0;
+
+            data.medications.forEach(function(med) {
+              if (med.pharmacy_product_id && med.in_stock) {
+                // Add to cart
+                var existingItem = cart.find(function(item) { return item.productId === med.pharmacy_product_id; });
+                if (!existingItem) {
+                  cart.push({
+                    productId: med.pharmacy_product_id,
+                    name: med.name,
+                    price: med.pharmacy_product_price,
+                    qty: 1
+                  });
+                  addedCount++;
+                }
+                html += '<div style="font-size:11px;padding:4px 0;color:#1e293b;">• ' + med.name + ' - $' + med.pharmacy_product_price.toFixed(2) + '</div>';
+              } else if (med.pharmacy_product_id && !med.in_stock) {
+                html += '<div style="font-size:11px;padding:4px 0;color:#1e293b;">• ' + med.name + ' (Sin stock)</div>';
+              } else {
+                html += '<div style="font-size:11px;padding:4px 0;color:#1e293b;">• ' + med.name + ' (No disponible en farmacia)</div>';
+              }
+            });
+
+            html += '</div></div>';
+
+            if (addedCount > 0) {
+              html += '<div style="margin-top:8px;padding:6px 10px;background:#dbeafe;border-radius:6px;font-size:11px;color:#1e40af;">' + addedCount + ' medicamento(s) agregado(s) al carrito</div>';
+              updateCartUI();
+              updateProductSelection();
+            }
+          }
+
+          patientNameSpan.innerHTML = html;
+          patientResult.style.display = 'block';
+          patientResult.style.background = '#eff6ff';
+          patientResult.style.border = '1px solid #3b82f6';
+
+          // Show alert that this is a prescription dispense
+          var alertDiv = document.createElement('div');
+          alertDiv.style.cssText = 'background:#dbeafe;border:1px solid #3b82f6;border-radius:8px;padding:12px;margin-bottom:16px;font-size:13px;color:#1e40af;';
+          alertDiv.innerHTML = '<strong>Despachando receta:</strong> ' + data.prescription_code + '<br>Complete la venta para marcar como despachada.';
+          document.querySelector('.cart-section').insertBefore(alertDiv, document.querySelector('.cart-section').firstChild);
+        }
+      })
+      .catch(function(err) {
+        console.error('Error loading ticket:', err);
+      });
+  }
+})();
+</script>
+{% endblock %}

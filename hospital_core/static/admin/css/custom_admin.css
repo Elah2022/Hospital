@@ -1,0 +1,30 @@
+/* Custom Admin CSS */
+
+:root {
+    --primary-color: #2c3e50;
+    --secondary-color: #34495e;
+    --text-color: #ecf0f1;
+    --accent-color: #3498db;
+}
+
+body {
+    background-color: var(--secondary-color) !important;
+}
+
+#header {
+    background-color: var(--primary-color);
+    color: var(--text-color);
+}
+
+#branding h1 a:link,
+#branding h1 a:visited {
+    color: var(--text-color);
+}
+
+.module h2, .module caption, .inline-group h2 {
+    background-color: var(--secondary-color);
+}
+
+a:link, a:visited {
+    color: var(--accent-color);
+}

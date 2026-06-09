@@ -1,0 +1,1058 @@
+{% extends "admin/base_ui.html" %}
+{% load i18n %}
+
+{% block title %}MediCore EMR — Respuestas de Encuesta{% endblock %}
+{% block active_nav %}feedback_surveys{% endblock %}
+
+{% block extra_style %}
+/* SURVEY RESPONSES STYLES - LIGHT THEME */
+.survey-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+.survey-header-left {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+.back-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  color: #1e293b;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-decoration: none;
+}
+.back-btn:hover {
+  background: #f1f5f9;
+}
+.back-btn svg {
+  width: 20px;
+  height: 20px;
+}
+.survey-header-left h1 {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #1e293b;
+  margin: 0 0 4px 0;
+}
+.survey-header-left p {
+  color: #64748b;
+  margin: 0;
+  font-size: 0.95rem;
+}
+.survey-header-actions {
+  display: flex;
+  gap: 12px;
+}
+.btn-export, .btn-details {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  color: #1e293b;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-decoration: none;
+}
+.btn-export:hover, .btn-details:hover {
+  background: #f1f5f9;
+}
+.btn-export svg, .btn-details svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Response Summary */
+.response-summary {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 24px;
+  margin-bottom: 24px;
+}
+.response-summary h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #1e293b;
+  margin: 0 0 4px 0;
+}
+.response-summary-subtitle {
+  color: #64748b;
+  font-size: 0.9rem;
+  margin-bottom: 24px;
+}
+.summary-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 32px;
+}
+.summary-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.summary-stat-label {
+  color: #64748b;
+  font-size: 0.9rem;
+}
+.summary-stat-value {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #1e293b;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.summary-stat-value .star {
+  width: 20px;
+  height: 20px;
+  color: #eab308;
+  fill: #eab308;
+}
+.summary-stat-sub {
+  color: #64748b;
+  font-size: 0.85rem;
+}
+
+/* Tabs */
+.tabs-container {
+  display: flex;
+  gap: 4px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  padding: 4px;
+  border-radius: 10px;
+  margin-bottom: 24px;
+  width: fit-content;
+}
+.tab-btn {
+  padding: 10px 20px;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  color: #64748b;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.tab-btn:hover {
+  color: #1e293b;
+}
+.tab-btn.active {
+  background: #2563eb;
+  color: #fff;
+}
+
+/* Filter Bar */
+.filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+  gap: 16px;
+}
+.filter-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.search-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 10px 14px;
+  min-width: 200px;
+}
+.search-input svg {
+  width: 16px;
+  height: 16px;
+  color: #64748b;
+}
+.search-input input {
+  background: transparent;
+  border: none;
+  outline: none;
+  color: #1e293b;
+  font-size: 0.9rem;
+  width: 100%;
+}
+.search-input input::placeholder {
+  color: #94a3b8;
+}
+
+/* Filter Dropdowns */
+.filter-dropdown-container {
+  position: relative;
+  display: inline-block;
+}
+.filter-dropdown {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 10px 14px;
+  color: #1e293b;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.filter-dropdown svg {
+  width: 14px;
+  height: 14px;
+  color: #64748b;
+}
+.filter-menu {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  min-width: 180px;
+  z-index: 100;
+  margin-top: 4px;
+  overflow: hidden;
+}
+.filter-menu.active {
+  display: block;
+}
+.filter-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  color: #1e293b;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.15s;
+  border: none;
+  background: transparent;
+  width: 100%;
+  text-align: left;
+}
+.filter-menu-item:hover {
+  background: #f1f5f9;
+}
+.filter-menu-item.selected {
+  background: #f1f5f9;
+  font-weight: 500;
+}
+.filter-right {
+  color: #64748b;
+  font-size: 0.9rem;
+}
+
+/* Responses Table */
+.responses-table-wrapper {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.responses-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.responses-table th {
+  text-align: left;
+  padding: 16px 20px;
+  color: #64748b;
+  font-size: 0.85rem;
+  font-weight: 500;
+  border-bottom: 1px solid #e2e8f0;
+  background: #f8fafc;
+}
+.responses-table td {
+  padding: 16px 20px;
+  color: #1e293b;
+  font-size: 0.9rem;
+  border-bottom: 1px solid #e2e8f0;
+}
+.responses-table tr:last-child td {
+  border-bottom: none;
+}
+.responses-table tr:hover td {
+  background: #f8fafc;
+}
+.rating-stars {
+  display: flex;
+  gap: 2px;
+}
+.rating-stars svg {
+  width: 16px;
+  height: 16px;
+}
+.rating-stars svg.filled {
+  color: #eab308;
+  fill: #eab308;
+}
+.rating-stars svg.empty {
+  color: #e2e8f0;
+  fill: #e2e8f0;
+}
+.recommendation-text {
+  color: #1e293b;
+}
+
+/* Actions Dropdown */
+.actions-container {
+  position: relative;
+  display: inline-block;
+}
+.actions-btn {
+  background: transparent;
+  border: none;
+  color: #64748b;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 4px;
+}
+.actions-btn:hover {
+  background: #f1f5f9;
+  color: #1e293b;
+}
+.actions-btn svg {
+  width: 20px;
+  height: 20px;
+}
+.actions-menu {
+  display: none;
+  position: absolute;
+  top: 100%;
+  right: 0;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  min-width: 180px;
+  z-index: 100;
+  margin-top: 4px;
+  overflow: hidden;
+}
+.actions-menu.active {
+  display: block;
+}
+.actions-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  color: #1e293b;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.15s;
+  border: none;
+  background: transparent;
+  width: 100%;
+  text-align: left;
+}
+.actions-item:hover {
+  background: #f1f5f9;
+}
+.actions-item svg {
+  width: 16px;
+  height: 16px;
+  color: #64748b;
+}
+
+/* Response Details Modal */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 1000;
+  align-items: center;
+  justify-content: center;
+}
+.modal-overlay.active {
+  display: flex;
+}
+.modal-content {
+  background: #fff;
+  border-radius: 12px;
+  width: 100%;
+  max-width: 600px;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 24px;
+  border-bottom: 1px solid #e2e8f0;
+}
+.modal-header h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #1e293b;
+  margin: 0;
+}
+.modal-close {
+  background: transparent;
+  border: none;
+  color: #64748b;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 4px;
+}
+.modal-close:hover {
+  background: #f1f5f9;
+  color: #1e293b;
+}
+.modal-close svg {
+  width: 20px;
+  height: 20px;
+}
+.modal-body {
+  padding: 24px;
+}
+.modal-info-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.modal-info-label {
+  color: #64748b;
+  font-size: 0.9rem;
+  min-width: 120px;
+}
+.modal-info-value {
+  color: #1e293b;
+  font-size: 0.9rem;
+  flex: 1;
+}
+.modal-rating {
+  display: flex;
+  gap: 2px;
+}
+.modal-rating svg {
+  width: 18px;
+  height: 18px;
+}
+.modal-rating svg.filled {
+  color: #eab308;
+  fill: #eab308;
+}
+.modal-rating svg.empty {
+  color: #e2e8f0;
+  fill: #e2e8f0;
+}
+.modal-feedback-section {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid #e2e8f0;
+}
+.modal-feedback-section h3 {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #1e293b;
+  margin: 0 0 12px 0;
+}
+.modal-feedback-text {
+  color: #334155;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  background: #f8fafc;
+  padding: 16px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+}
+.modal-reply-section {
+  margin-top: 20px;
+}
+.modal-reply-section label {
+  display: block;
+  color: #1e293b;
+  font-size: 0.9rem;
+  font-weight: 500;
+  margin-bottom: 8px;
+}
+.modal-reply-textarea {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  color: #1e293b;
+  resize: vertical;
+  min-height: 100px;
+}
+.modal-reply-textarea:focus {
+  outline: none;
+  border-color: #2563eb;
+}
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 16px 24px;
+  border-top: 1px solid #e2e8f0;
+}
+.modal-btn {
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.modal-btn-cancel {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  color: #1e293b;
+}
+.modal-btn-cancel:hover {
+  background: #f1f5f9;
+}
+.modal-btn-send {
+  background: #2563eb;
+  border: 1px solid #2563eb;
+  color: #fff;
+}
+.modal-btn-send:hover {
+  background: #1d4ed8;
+}
+.modal-btn-danger {
+  background: #dc2626;
+  border: 1px solid #dc2626;
+  color: #fff;
+}
+.modal-btn-danger:hover {
+  background: #b91c1c;
+}
+
+/* Tab Content */
+.tab-content {
+  display: none;
+}
+.tab-content.active {
+  display: block;
+}
+
+/* Individual Response Cards - Grid Layout */
+.individual-responses {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+}
+.response-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+}
+.response-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+.response-card-header h3 {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #1e293b;
+  margin: 0;
+}
+.response-card-header .rating-stars svg {
+  width: 16px;
+  height: 16px;
+}
+.response-card-meta {
+  color: #64748b;
+  font-size: 0.85rem;
+  margin-bottom: 20px;
+}
+.response-card-section {
+  margin-bottom: 16px;
+}
+.response-card-section-title {
+  color: #2563eb;
+  font-size: 0.8rem;
+  font-weight: 600;
+  margin-bottom: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.response-card-section-value {
+  color: #334155;
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+.response-card-footer {
+  margin-top: auto;
+  padding-top: 16px;
+  border-top: 1px solid #e2e8f0;
+  display: flex;
+  justify-content: flex-end;
+}
+.btn-view-details {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 16px;
+  background: transparent;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  color: #64748b;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-view-details:hover {
+  background: #f1f5f9;
+  color: #1e293b;
+  border-color: #cbd5e1;
+}
+.btn-view-details svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Empty state */
+.empty-state {
+  text-align: center;
+  padding: 60px 20px;
+  color: #64748b;
+}
+.empty-state svg {
+  width: 64px;
+  height: 64px;
+  margin-bottom: 16px;
+  color: #cbd5e1;
+}
+.empty-state h3 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #1e293b;
+  margin: 0 0 8px 0;
+}
+.empty-state p {
+  margin: 0;
+}
+
+.btn-view-response {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 12px; background: #eff6ff; color: #2563eb;
+  border: 1px solid #bfdbfe; border-radius: 8px;
+  font-size: 0.85rem; font-weight: 500; cursor: pointer; white-space: nowrap;
+}
+.btn-view-response:hover { background: #2563eb; color: #fff; border-color: #2563eb; }
+.btn-view-response svg { width: 15px; height: 15px; }
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 768px) {
+  .summary-stats { grid-template-columns: 1fr !important; }
+  .individual-responses { grid-template-columns: 1fr !important; }
+  .responses-table-wrapper { overflow-x: auto; }
+  .responses-table { min-width: 640px; }
+  .search-input { min-width: 0; }
+}
+{% endblock %}
+
+{% block content %}
+<!-- Header -->
+<div class="survey-header">
+  <div class="survey-header-left">
+    <a href="{% url 'admin-feedback-surveys' %}" class="back-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+    </a>
+    <div>
+      <h1>{{ survey.title }} - Respuestas</h1>
+      <p>Ver y analizar retroalimentación de pacientes</p>
+    </div>
+  </div>
+  <div class="survey-header-actions">
+    <button class="btn-export" onclick="exportResponses()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Exportar
+    </button>
+    <a href="{% url 'admin-survey-detail' survey_id %}" class="btn-details">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+      Detalles de Encuesta
+    </a>
+  </div>
+</div>
+
+<!-- Response Summary -->
+<div class="response-summary">
+  <h2>Resumen de Respuestas</h2>
+  <p class="response-summary-subtitle">Resumen de todas las respuestas a esta encuesta</p>
+  <div class="summary-stats">
+    <div class="summary-stat">
+      <span class="summary-stat-label">Total Respuestas</span>
+      <span class="summary-stat-value">{{ total_responses }}</span>
+    </div>
+    <div class="summary-stat">
+      <span class="summary-stat-label">Calificación Promedio</span>
+      <span class="summary-stat-value">{{ avg_rating }} <svg class="star" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>
+    </div>
+    <div class="summary-stat">
+      <span class="summary-stat-label">Feedback Positivo</span>
+      <span class="summary-stat-value">{{ positive_count }}</span>
+      <span class="summary-stat-sub">({{ positive_percent }}%)</span>
+    </div>
+    <div class="summary-stat">
+      <span class="summary-stat-label">Feedback Negativo</span>
+      <span class="summary-stat-value">{{ negative_count }}</span>
+      <span class="summary-stat-sub">({{ negative_percent }}%)</span>
+    </div>
+  </div>
+</div>
+
+<!-- Tabs -->
+<div class="tabs-container">
+  <button class="tab-btn active" onclick="showResponseTab('table')">Vista de Tabla</button>
+  <button class="tab-btn" onclick="showResponseTab('individual')">Respuestas Individuales</button>
+</div>
+
+<!-- Filter Bar -->
+<div class="filter-bar">
+  <div class="filter-left">
+    <div class="search-input">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" placeholder="Buscar respuestas..." id="searchInput" onkeyup="searchResponses()">
+    </div>
+    <div class="filter-dropdown-container">
+      <div class="filter-dropdown" onclick="toggleFilterMenu('rating-filter')">
+        <span id="rating-filter-text">Todas las Calificaciones</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+      </div>
+      <div class="filter-menu" id="rating-filter">
+        <div class="filter-menu-item selected" onclick="filterByRating('all')">Todas las Calificaciones</div>
+        <div class="filter-menu-item" onclick="filterByRating('positive')">Positivo (4-5)</div>
+        <div class="filter-menu-item" onclick="filterByRating('neutral')">Neutral (3)</div>
+        <div class="filter-menu-item" onclick="filterByRating('negative')">Negativo (1-2)</div>
+      </div>
+    </div>
+  </div>
+  <div class="filter-right">
+    Mostrando <span id="visibleCount">{{ total_responses }}</span> de {{ total_responses }} respuestas
+  </div>
+</div>
+
+<!-- Table View Tab -->
+<div class="tab-content active" id="table-tab">
+  {% if responses %}
+  <div class="responses-table-wrapper">
+    <table class="responses-table">
+      <thead>
+        <tr>
+          <th>Paciente</th>
+          <th>Fecha</th>
+          <th>Calificación</th>
+          <th>Comentario</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for response in responses %}
+        <tr data-rating="{{ response.rating }}" data-name="{{ response.respondent_display_name|lower }}">
+          <td>{{ response.respondent_display_name }}</td>
+          <td>{{ response.created_at|date:"d/m/Y H:i" }}</td>
+          <td>
+            <div class="rating-stars">
+              {% for i in "12345" %}
+                {% if forloop.counter <= response.rating %}
+                <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                {% else %}
+                <svg viewBox="0 0 24 24" class="empty"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                {% endif %}
+              {% endfor %}
+            </div>
+          </td>
+          <td>{{ response.comment|truncatewords:15|default:"-" }}</td>
+          <td>
+            <button class="btn-view-response" onclick="openResponseDetails('{{ response.respondent_display_name|escapejs }}', '{{ response.created_at|date:"d/m/Y H:i" }}', {{ response.rating }}, '{{ response.comment|escapejs|default:"-" }}')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              Ver Detalles
+            </button>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+      <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+    </svg>
+    <h3>Sin respuestas</h3>
+    <p>Esta encuesta aún no tiene respuestas.</p>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Individual Responses Tab -->
+<div class="tab-content" id="individual-tab">
+  {% if responses %}
+  <div class="individual-responses">
+    {% for response in responses %}
+    <div class="response-card" data-rating="{{ response.rating }}" data-name="{{ response.respondent_display_name|lower }}">
+      <div class="response-card-header">
+        <h3>{{ response.respondent_display_name }}</h3>
+        <div class="rating-stars">
+          {% for i in "12345" %}
+            {% if forloop.counter <= response.rating %}
+            <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            {% else %}
+            <svg viewBox="0 0 24 24" class="empty"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            {% endif %}
+          {% endfor %}
+        </div>
+      </div>
+      <div class="response-card-meta">{{ response.created_at|date:"d/m/Y H:i" }}</div>
+      <div class="response-card-section">
+        <div class="response-card-section-title">Comentario</div>
+        <div class="response-card-section-value">{{ response.comment|default:"Sin comentario" }}</div>
+      </div>
+      <div class="response-card-footer">
+        <button class="btn-view-details" onclick="openResponseDetails('{{ response.respondent_display_name|escapejs }}', '{{ response.created_at|date:"d/m/Y H:i" }}', {{ response.rating }}, '{{ response.comment|escapejs|default:"-" }}')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          Ver Detalles
+        </button>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+      <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+    </svg>
+    <h3>Sin respuestas</h3>
+    <p>Esta encuesta aún no tiene respuestas.</p>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Response Details Modal -->
+<div class="modal-overlay" id="response-modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h2>Detalles de Respuesta</h2>
+      <button class="modal-close" onclick="closeResponseModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-info-row">
+        <span class="modal-info-label">Paciente</span>
+        <span class="modal-info-value" id="modal-patient">-</span>
+      </div>
+      <div class="modal-info-row">
+        <span class="modal-info-label">Fecha</span>
+        <span class="modal-info-value" id="modal-date">-</span>
+      </div>
+      <div class="modal-info-row">
+        <span class="modal-info-label">Calificación</span>
+        <span class="modal-info-value">
+          <div class="modal-rating" id="modal-rating"></div>
+        </span>
+      </div>
+      <div class="modal-feedback-section">
+        <h3>Comentario</h3>
+        <p class="modal-feedback-text" id="modal-comment">-</p>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="modal-btn modal-btn-cancel" onclick="closeResponseModal()">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+function showResponseTab(tab) {
+  const tabs = document.querySelectorAll('.tab-btn');
+  tabs.forEach(t => t.classList.remove('active'));
+  event.target.classList.add('active');
+  document.querySelectorAll('.tab-content').forEach(content => {
+    content.classList.remove('active');
+  });
+  document.getElementById(tab + '-tab').classList.add('active');
+}
+
+function toggleActionsMenu(btn) {
+  event.stopPropagation();
+  document.querySelectorAll('.actions-menu.active').forEach(menu => {
+    if (menu !== btn.nextElementSibling) {
+      menu.classList.remove('active');
+    }
+  });
+  const menu = btn.nextElementSibling;
+  menu.classList.toggle('active');
+}
+
+function toggleFilterMenu(menuId) {
+  event.stopPropagation();
+  document.querySelectorAll('.filter-menu.active').forEach(menu => {
+    if (menu.id !== menuId) {
+      menu.classList.remove('active');
+    }
+  });
+  document.getElementById(menuId).classList.toggle('active');
+}
+
+function filterByRating(rating) {
+  const textMap = {
+    'all': 'Todas las Calificaciones',
+    'positive': 'Positivo (4-5)',
+    'neutral': 'Neutral (3)',
+    'negative': 'Negativo (1-2)'
+  };
+  document.getElementById('rating-filter-text').textContent = textMap[rating];
+
+  document.querySelectorAll('#rating-filter .filter-menu-item').forEach(item => {
+    item.classList.remove('selected');
+    if (item.textContent === textMap[rating]) {
+      item.classList.add('selected');
+    }
+  });
+
+  filterResponses();
+  document.getElementById('rating-filter').classList.remove('active');
+}
+
+function searchResponses() {
+  filterResponses();
+}
+
+function filterResponses() {
+  const searchText = document.getElementById('searchInput').value.toLowerCase();
+  const ratingText = document.getElementById('rating-filter-text').textContent;
+  const isAllRatings = ratingText.includes('Todas');
+
+  let visibleCount = 0;
+
+  // Filter table rows
+  document.querySelectorAll('.responses-table tbody tr').forEach(row => {
+    const name = row.getAttribute('data-name') || '';
+    const rating = parseInt(row.getAttribute('data-rating'));
+
+    let showRating = isAllRatings;
+    if (!isAllRatings) {
+      if (ratingText.includes('Positivo')) showRating = rating >= 4;
+      else if (ratingText.includes('Neutral')) showRating = rating === 3;
+      else if (ratingText.includes('Negativo')) showRating = rating <= 2;
+    }
+
+    const showSearch = !searchText || name.includes(searchText);
+    const show = showRating && showSearch;
+    row.style.display = show ? '' : 'none';
+    if (show) visibleCount++;
+  });
+
+  // Filter cards
+  document.querySelectorAll('.response-card').forEach(card => {
+    const name = card.getAttribute('data-name') || '';
+    const rating = parseInt(card.getAttribute('data-rating'));
+
+    let showRating = isAllRatings;
+    if (!isAllRatings) {
+      if (ratingText.includes('Positivo')) showRating = rating >= 4;
+      else if (ratingText.includes('Neutral')) showRating = rating === 3;
+      else if (ratingText.includes('Negativo')) showRating = rating <= 2;
+    }
+
+    const showSearch = !searchText || name.includes(searchText);
+    card.style.display = (showRating && showSearch) ? '' : 'none';
+  });
+
+  document.getElementById('visibleCount').textContent = visibleCount;
+}
+
+function openResponseDetails(patient, date, rating, comment) {
+  event.stopPropagation();
+  document.querySelectorAll('.actions-menu.active').forEach(menu => {
+    menu.classList.remove('active');
+  });
+
+  document.getElementById('modal-patient').textContent = patient;
+  document.getElementById('modal-date').textContent = date;
+  document.getElementById('modal-comment').textContent = comment || '-';
+
+  const ratingContainer = document.getElementById('modal-rating');
+  ratingContainer.innerHTML = '';
+  for (let i = 0; i < 5; i++) {
+    const star = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    star.setAttribute('viewBox', '0 0 24 24');
+    star.classList.add(i < rating ? 'filled' : 'empty');
+    star.innerHTML = '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>';
+    ratingContainer.appendChild(star);
+  }
+
+  document.getElementById('response-modal').classList.add('active');
+}
+
+function closeResponseModal() {
+  document.getElementById('response-modal').classList.remove('active');
+}
+
+function exportResponses() {
+  // Export to CSV
+  const rows = document.querySelectorAll('.responses-table tbody tr');
+  let csv = 'Paciente,Fecha,Calificación,Comentario\n';
+
+  rows.forEach(row => {
+    if (row.style.display !== 'none') {
+      const cells = row.querySelectorAll('td');
+      const patient = cells[0].textContent.trim();
+      const date = cells[1].textContent.trim();
+      const rating = row.getAttribute('data-rating');
+      const comment = cells[3].textContent.trim().replace(/"/g, '""');
+      csv += `"${patient}","${date}","${rating}","${comment}"\n`;
+    }
+  });
+
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = 'respuestas_encuesta_{{ survey_id }}.csv';
+  link.click();
+}
+
+document.addEventListener('click', function(e) {
+  if (!e.target.closest('.actions-container')) {
+    document.querySelectorAll('.actions-menu.active').forEach(menu => {
+      menu.classList.remove('active');
+    });
+  }
+  if (!e.target.closest('.filter-dropdown-container')) {
+    document.querySelectorAll('.filter-menu.active').forEach(menu => {
+      menu.classList.remove('active');
+    });
+  }
+  if (e.target.classList.contains('modal-overlay')) {
+    closeResponseModal();
+  }
+});
+</script>
+{% endblock %}

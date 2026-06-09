@@ -1,0 +1,253 @@
+{% extends "admin/base_ui.html" %}
+{% load i18n static %}
+
+{% block title %}Emergencias{% endblock %}
+{% block active_nav %}emergencias{% endblock %}
+
+{% block extra_style %}
+  .content { padding-top: 18px; gap: 16px; }
+
+  .pg-head { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 20px; }
+  .pg-head-info { display: flex; flex-direction: column; gap: 4px; }
+  .pg-title { font-size: 24px; font-weight: 700; color: #1e293b; }
+  .pg-subtitle { font-size: 14px; color: #64748b; margin: 0; }
+
+  .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
+  .stat-card {
+    background: white; border-radius: 12px; border: 1px solid #e2e8f0;
+    padding: 16px; display: flex; align-items: center; gap: 14px;
+  }
+  .stat-icon {
+    width: 44px; height: 44px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .stat-icon svg { width: 22px; height: 22px; }
+  .stat-icon.blue { background: #dbeafe; color: #2563eb; }
+  .stat-icon.yellow { background: #fef3c7; color: #d97706; }
+  .stat-icon.green { background: #d1fae5; color: #059669; }
+  .stat-icon.red { background: #fee2e2; color: #dc2626; }
+  .stat-info h3 { font-size: 12px; color: #64748b; font-weight: 500; margin: 0 0 4px 0; text-transform: uppercase; letter-spacing: 0.5px; }
+  .stat-info .value { font-size: 24px; font-weight: 700; color: #1e293b; }
+
+  .card {
+    background: white; border-radius: 12px; border: 1px solid #e2e8f0;
+    overflow: hidden;
+  }
+  .card-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 20px; border-bottom: 1px solid #e2e8f0; background: #f8fafc;
+  }
+  .card-title { font-size: 15px; font-weight: 600; color: #1e293b; }
+  .card-body { padding: 0; }
+
+  .filter-row { display: flex; align-items: center; gap: 12px; }
+  .filter-select {
+    padding: 8px 12px; border: 1px solid #e2e8f0; border-radius: 6px;
+    font-size: 13px; background: white; cursor: pointer;
+  }
+
+  .visits-table { width: 100%; border-collapse: collapse; }
+  .visits-table th {
+    text-align: left; padding: 12px 16px; font-size: 11px; font-weight: 600;
+    color: #64748b; text-transform: uppercase; letter-spacing: 0.5px;
+    background: #f8fafc; border-bottom: 1px solid #e2e8f0;
+  }
+  .visits-table td { padding: 14px 16px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+  .visits-table tr:hover { background: #f8fafc; }
+
+  .patient-cell { display: flex; align-items: center; gap: 12px; }
+  .patient-avatar {
+    width: 40px; height: 40px; border-radius: 50%; background: #2563eb;
+    display: flex; align-items: center; justify-content: center;
+    color: white; font-weight: 600; font-size: 14px; flex-shrink: 0;
+  }
+  .patient-info h4 { font-size: 14px; font-weight: 600; color: #1e293b; margin: 0; }
+  .patient-info p { font-size: 12px; color: #64748b; margin: 2px 0 0 0; }
+
+  .status-badge {
+    display: inline-flex; padding: 4px 10px; border-radius: 6px;
+    font-size: 11px; font-weight: 600; text-transform: uppercase;
+  }
+  .status-badge.registered { background: #dbeafe; color: #2563eb; }
+  .status-badge.waiting { background: #fef3c7; color: #d97706; }
+  .status-badge.in_consultation { background: #d1fae5; color: #059669; }
+  .status-badge.pending_pharmacy { background: #e9d5ff; color: #7c3aed; }
+
+  .triage-level {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 28px; height: 28px; border-radius: 6px; font-weight: 700; font-size: 13px;
+  }
+  .triage-1 { background: #dc2626; color: white; }
+  .triage-2 { background: #f97316; color: white; }
+  .triage-3 { background: #eab308; color: white; }
+  .triage-4 { background: #22c55e; color: white; }
+  .triage-5 { background: #3b82f6; color: white; }
+
+  .action-btn {
+    width: 32px; height: 32px; border: 1px solid #e2e8f0; background: white;
+    border-radius: 6px; display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; color: #64748b;
+  }
+  .action-btn:hover { background: #f1f5f9; color: #1e293b; }
+  .action-btn svg { width: 16px; height: 16px; }
+  .action-btn.hospitalize { background: #2563eb; color: white; border-color: #2563eb; }
+  .action-btn.hospitalize:hover { background: #1d4ed8; }
+
+  .empty-state { text-align: center; padding: 60px 20px; color: #64748b; }
+  .empty-state svg { width: 64px; height: 64px; opacity: 0.5; margin-bottom: 16px; }
+  .empty-state h3 { font-size: 18px; color: #1e293b; margin-bottom: 8px; }
+{% endblock %}
+
+{% block content %}
+<div class="pg-head">
+  <div class="pg-head-info">
+    <h1 class="pg-title">Emergencias</h1>
+    <p class="pg-subtitle">Gestion de visitas de emergencia - Todos los departamentos</p>
+  </div>
+</div>
+
+<div class="stats-row">
+  <div class="stat-card">
+    <div class="stat-icon blue">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><path d="M20 8v6"/><path d="M23 11h-6"/></svg>
+    </div>
+    <div class="stat-info">
+      <h3>Registrados</h3>
+      <div class="value">{{ stats.registered }}</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon yellow">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+    </div>
+    <div class="stat-info">
+      <h3>En Espera</h3>
+      <div class="value">{{ stats.waiting }}</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon green">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+    </div>
+    <div class="stat-info">
+      <h3>En Consulta</h3>
+      <div class="value">{{ stats.in_consultation }}</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon red">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+    </div>
+    <div class="stat-info">
+      <h3>Pend. Farmacia</h3>
+      <div class="value">{{ stats.pending_pharmacy }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <div class="card-title">Visitas Activas ({{ stats.total }})</div>
+    <div class="filter-row">
+      <select class="filter-select" id="filterDepartment">
+        <option value="">Todos los departamentos</option>
+        {% for dept in departments %}
+        <option value="{{ dept.id }}">{{ dept.name }}</option>
+        {% endfor %}
+      </select>
+      <select class="filter-select" id="filterStatus">
+        <option value="">Todos los estados</option>
+        {% for status in statuses %}
+        <option value="{{ status.0 }}">{{ status.1 }}</option>
+        {% endfor %}
+      </select>
+    </div>
+  </div>
+  <div class="card-body">
+    {% if visits %}
+    <table class="visits-table">
+      <thead>
+        <tr>
+          <th>Paciente</th>
+          <th>Departamento</th>
+          <th>Triage</th>
+          <th>Llegada</th>
+          <th>Estado</th>
+          <th>Medico</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for visit in visits %}
+        <tr data-department="{{ visit.department_id }}" data-status="{{ visit.status }}">
+          <td>
+            <div class="patient-cell">
+              <div class="patient-avatar">{{ visit.patient.first_name|slice:":1" }}{{ visit.patient.last_name|slice:":1" }}</div>
+              <div class="patient-info">
+                <h4>{{ visit.patient.first_name }} {{ visit.patient.last_name }}</h4>
+                <p>{{ visit.patient.cedula|default:"--" }} - {{ visit.reason_for_visit|truncatewords:5 }}</p>
+              </div>
+            </div>
+          </td>
+          <td>{{ visit.department.name }}</td>
+          <td>
+            {% if visit.triage %}
+            <span class="triage-level triage-{{ visit.triage.triage_level }}">{{ visit.triage.triage_level }}</span>
+            {% else %}
+            <span style="color:#94a3b8;">--</span>
+            {% endif %}
+          </td>
+          <td>{{ visit.arrival_at|date:"H:i" }}</td>
+          <td>
+            <span class="status-badge {{ visit.status|lower }}">{{ visit.get_status_display }}</span>
+          </td>
+          <td>
+            {% if visit.attending_doctor %}
+            Dr. {{ visit.attending_doctor.user.first_name|slice:":1" }}. {{ visit.attending_doctor.user.last_name }}
+            {% else %}
+            <span style="color:#94a3b8;">Sin asignar</span>
+            {% endif %}
+          </td>
+          <td>
+            <button class="action-btn" title="Ver detalles">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+            <button class="action-btn hospitalize" title="Hospitalizar">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 16l4-4 4 4 5-6"/></svg>
+            </button>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+      <h3>No hay visitas activas</h3>
+      <p>Las visitas de emergencia apareceran aqui</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.getElementById('filterDepartment').addEventListener('change', filterTable);
+document.getElementById('filterStatus').addEventListener('change', filterTable);
+
+function filterTable() {
+  const deptFilter = document.getElementById('filterDepartment').value;
+  const statusFilter = document.getElementById('filterStatus').value;
+  const rows = document.querySelectorAll('.visits-table tbody tr');
+
+  rows.forEach(row => {
+    const dept = row.dataset.department;
+    const status = row.dataset.status;
+    const showDept = !deptFilter || dept === deptFilter;
+    const showStatus = !statusFilter || status === statusFilter;
+    row.style.display = (showDept && showStatus) ? '' : 'none';
+  });
+}
+</script>
+{% endblock %}

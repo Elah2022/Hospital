@@ -1,0 +1,857 @@
+{% extends "doctor/base.html" %}
+{% load static %}
+
+{% block title %}CX-{{ surgery.id|stringformat:"04d" }} - Cirugia{% endblock %}
+{% block active_nav %}surgeries{% endblock %}
+
+{% block extra_style %}
+.content { padding-top: 18px; }
+
+.pg-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap; gap: 12px; }
+.pg-head-left { display: flex; align-items: center; gap: 8px; }
+.pg-title { font-size: 21px; font-weight: 700; color: #1e293b; display: flex; align-items: center; gap: 8px; }
+.pg-subtitle { font-size: 14px; color: #64748b; margin-top: 4px; }
+
+.pg-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pa-btn {
+  display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px;
+  background: white; border: 1px solid #e2e8f0; border-radius: 6px;
+  font-size: 13px; font-weight: 500; color: #1e293b; cursor: pointer; text-decoration: none;
+}
+.pa-btn:hover { background: #f8fafc; }
+.pa-btn.primary { background: #2563eb; color: white; border-color: #2563eb; }
+.pa-btn.primary:hover { background: #1d4ed8; }
+.pa-btn.success { background: #2563eb; color: white; border-color: #2563eb; }
+.pa-btn.success:hover { background: #1d4ed8; }
+.pa-btn svg { width: 16px; height: 16px; }
+
+.badge {
+  display: inline-flex; align-items: center; padding: 4px 12px; border-radius: 20px;
+  font-size: 12px; font-weight: 600;
+}
+.badge-scheduled { background: #dbeafe; color: #1d4ed8; }
+.badge-preop, .badge-in_preop { background: #fef3c7; color: #d97706; }
+.badge-in_transfer { background: #fed7aa; color: #c2410c; }
+.badge-in_or { background: #dcfce7; color: #16a34a; }
+.badge-recovery, .badge-in_urpa { background: #e0e7ff; color: #4f46e5; }
+.badge-in_room { background: #fce7f3; color: #be185d; }
+.badge-completed { background: #d1fae5; color: #059669; }
+.badge-cancelled { background: #fef2f2; color: #dc2626; }
+.badge-postponed { background: #f1f5f9; color: #64748b; }
+
+.main-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
+
+.card { background: white; border-radius: 10px; border: 1px solid #e2e8f0; overflow: hidden; }
+.card-header {
+  padding: 16px 20px; border-bottom: 1px solid #e2e8f0;
+  display: flex; align-items: center; justify-content: space-between;
+  background: #f8fafc;
+}
+.card-title { font-size: 15px; font-weight: 600; color: #1e293b; display: flex; align-items: center; gap: 8px; }
+.card-title svg { width: 18px; height: 18px; color: #2563eb; }
+.card-body { padding: 20px; }
+
+.info-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+.info-item { display: flex; flex-direction: column; gap: 4px; }
+.info-item.full { grid-column: 1 / -1; }
+.info-label { font-size: 12px; font-weight: 500; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; }
+.info-value { font-size: 14px; color: #1e293b; }
+.info-value.highlight { font-weight: 600; color: #2563eb; }
+
+.patient-card { display: flex; align-items: center; gap: 12px; }
+.patient-avatar {
+  width: 42px; height: 42px; border-radius: 50%;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  display: flex; align-items: center; justify-content: center;
+  color: white; font-size: 16px; font-weight: 600; flex-shrink: 0;
+}
+.patient-info .name { font-size: 15px; font-weight: 600; color: #1e293b; }
+.patient-info .details { font-size: 12px; color: #64748b; margin-top: 2px; }
+.patient-link { margin-left: auto; color: #2563eb; text-decoration: none; font-size: 13px; font-weight: 500; }
+
+.team-list { display: flex; flex-direction: column; gap: 12px; }
+.team-member { display: flex; align-items: center; gap: 12px; padding: 12px; background: #f8fafc; border-radius: 8px; }
+.team-avatar {
+  width: 40px; height: 40px; border-radius: 50%;
+  background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+  display: flex; align-items: center; justify-content: center;
+  color: white; font-size: 14px; font-weight: 600;
+}
+.team-info .name { font-weight: 500; color: #1e293b; }
+.team-info .role { font-size: 12px; color: #64748b; }
+
+.checklist-grid { display: flex; flex-direction: column; gap: 8px; }
+.checklist-item {
+  display: flex; align-items: center; gap: 12px; padding: 12px;
+  background: #f8fafc; border-radius: 6px;
+}
+.checklist-item.completed { background: #eff6ff; }
+.checklist-checkbox {
+  width: 22px; height: 22px; border-radius: 50%; border: 2px solid #cbd5e1;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.checklist-item.completed .checklist-checkbox { background: #2563eb; border-color: #2563eb; }
+.checklist-checkbox svg { width: 14px; height: 14px; color: white; display: none; }
+.checklist-item.completed .checklist-checkbox svg { display: block; }
+.checklist-text { flex: 1; font-size: 13px; color: #334155; }
+.checklist-meta { font-size: 11px; color: #94a3b8; }
+
+.timeline { display: flex; flex-direction: column; gap: 0; }
+.timeline-item { display: flex; gap: 16px; position: relative; padding-bottom: 20px; }
+.timeline-item:last-child { padding-bottom: 0; }
+.timeline-item::before {
+  content: ''; position: absolute; left: 11px; top: 24px; bottom: 0;
+  width: 2px; background: #e2e8f0;
+}
+.timeline-item:last-child::before { display: none; }
+.timeline-dot {
+  width: 24px; height: 24px; border-radius: 50%; background: #e2e8f0;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0; z-index: 1;
+}
+.timeline-dot.active { background: #2563eb; }
+.timeline-dot.completed { background: #2563eb; }
+.timeline-dot svg { width: 14px; height: 14px; color: white; }
+.timeline-content { flex: 1; padding-top: 2px; }
+.timeline-title { font-weight: 500; color: #1e293b; font-size: 14px; }
+.timeline-time { font-size: 12px; color: #64748b; margin-top: 2px; }
+
+.notes-section { margin-top: 16px; }
+.notes-tabs { display: flex; gap: 4px; margin-bottom: 12px; flex-wrap: wrap; }
+.notes-tab {
+  padding: 8px 16px; border-radius: 6px; border: none; background: #f1f5f9;
+  font-size: 13px; font-weight: 500; color: #64748b; cursor: pointer;
+}
+.notes-tab.active { background: #2563eb; color: white; }
+.notes-tab:disabled { opacity: 0.5; cursor: not-allowed; }
+.notes-content { display: none; }
+.notes-content.active { display: block; }
+.notes-textarea {
+  width: 100%; padding: 12px; border: 1px solid #e2e8f0; border-radius: 8px;
+  font-size: 14px; font-family: inherit; resize: vertical; min-height: 100px;
+}
+.notes-textarea:focus { outline: none; border-color: #2563eb; }
+.notes-textarea:disabled { background: #f8fafc; cursor: not-allowed; }
+.notes-readonly {
+  padding: 12px; background: #f8fafc; border-radius: 8px; min-height: 80px;
+  font-size: 14px; color: #334155; white-space: pre-wrap;
+}
+
+
+.cancelled-overlay {
+  background: #fef2f2; border: 2px solid #fecaca; border-radius: 12px;
+  padding: 40px; text-align: center; margin-bottom: 20px;
+}
+.cancelled-overlay svg { width: 64px; height: 64px; color: #dc2626; margin-bottom: 16px; }
+.cancelled-overlay h2 { font-size: 24px; color: #dc2626; margin-bottom: 8px; }
+.cancelled-overlay p { color: #991b1b; }
+
+.role-badge {
+  display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 12px;
+  font-size: 11px; font-weight: 600; margin-left: 8px;
+}
+.role-badge.surgeon { background: #dbeafe; color: #1d4ed8; }
+.role-badge.anesthesiologist { background: #dbeafe; color: #1d4ed8; }
+
+/* Anesthesia Section - Only for anesthesiologists */
+.anesthesia-section { border: 2px solid #2563eb; }
+.anesthesia-section .card-header { background: #eff6ff; }
+.anesthesia-section .card-title svg { color: #2563eb; }
+
+/* Tabs Container */
+.tabs-container {
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  overflow: hidden;
+  margin-top: 16px;
+}
+.tabs-header {
+  display: flex;
+  border-bottom: 1px solid #e2e8f0;
+  background: #f8fafc;
+}
+.tab-btn {
+  padding: 14px 24px;
+  background: transparent;
+  border: none;
+  font-size: 14px;
+  font-weight: 500;
+  color: #64748b;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  transition: all 0.15s;
+}
+.tab-btn:hover { color: #1e293b; }
+.tab-btn.active {
+  color: #1e293b;
+  border-bottom-color: #2563eb;
+  background: white;
+}
+.tab-content { padding: 24px; }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+@media (max-width: 1024px) {
+  .main-grid { grid-template-columns: 1fr; }
+}
+
+@media print {
+  body { background: white !important; }
+  .sidebar, .topbar, .pg-actions, .pa-btn { display: none !important; }
+  .main-wrapper { margin-left: 0 !important; }
+  .content { padding: 0 !important; }
+  .card { break-inside: avoid; margin-bottom: 16px; box-shadow: none !important; border: 1px solid #e2e8f0 !important; }
+}
+{% endblock %}
+
+{% block content %}
+<div class="pg-head">
+  <div class="pg-head-left">
+    <a href="{% url 'doctor-surgeries' %}" style="color:#64748b;text-decoration:none;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+    </a>
+    <div>
+      <h1 class="pg-title">
+        CX-{{ surgery.id|stringformat:"04d" }}
+        {% if is_surgeon %}<span class="role-badge surgeon">Cirujano</span>{% endif %}
+        {% if is_anesthesiologist %}<span class="role-badge anesthesiologist">Anestesiologo</span>{% endif %}
+      </h1>
+      <div class="pg-subtitle">{{ surgery.procedure_name }}</div>
+    </div>
+  </div>
+  <div class="pg-actions">
+    <span class="badge badge-{{ surgery.status|lower }}">{{ surgery.get_status_display }}</span>
+    <button class="pa-btn" onclick="window.print()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+      Imprimir
+    </button>
+  </div>
+</div>
+
+{% if surgery.status == 'CANCELLED' %}
+<!-- Cirugia Cancelada -->
+<div class="cancelled-overlay">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>
+  </svg>
+  <h2>Cirugia Cancelada</h2>
+  <p>Esta cirugia ha sido cancelada. No se pueden realizar modificaciones.</p>
+</div>
+{% endif %}
+
+<div class="main-grid">
+  <div style="display:flex;flex-direction:column;gap:16px;">
+    <!-- Patient Card -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          Paciente
+        </span>
+        <a href="{% url 'doctor-patient-detail' surgery.patient.id %}" class="pa-btn" style="padding:6px 12px;">Ver Historia</a>
+      </div>
+      <div class="card-body" style="padding:14px 20px;">
+        <div class="patient-card">
+          {% if surgery.patient.photo %}
+          <img src="{{ surgery.patient.photo.url }}" alt="Foto" style="width:42px;height:42px;border-radius:50%;object-fit:cover;">
+          {% else %}
+          <div class="patient-avatar">{{ surgery.patient.first_name|slice:":1" }}{{ surgery.patient.last_name|slice:":1" }}</div>
+          {% endif %}
+          <div class="patient-info">
+            <div class="name">{{ surgery.patient.first_name }} {{ surgery.patient.last_name }}</div>
+            <div class="details">{{ surgery.patient.medical_record_number }} | {{ surgery.patient.date_of_birth|date:"d/m/Y" }} | {{ surgery.patient.blood_type|default:"-" }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Procedure Info -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+          Informacion del Procedimiento
+        </span>
+      </div>
+      <div class="card-body">
+        <div class="info-grid">
+          <div class="info-item full">
+            <span class="info-label">Procedimiento</span>
+            <span class="info-value" style="font-size:16px;font-weight:600;">{{ surgery.procedure_name }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">Codigo CIE-10</span>
+            <span class="info-value">{{ surgery.procedure_code|default:"No especificado" }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">Lateralidad</span>
+            <span class="info-value">{{ surgery.laterality|default:"No aplica" }}</span>
+          </div>
+          <div class="info-item full">
+            <span class="info-label">Diagnostico</span>
+            <span class="info-value">{{ surgery.diagnosis|default:"-" }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">Tipo de Cirugia</span>
+            <span class="info-value">{{ surgery.get_surgery_type_display }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">Prioridad</span>
+            <span class="info-value">{{ surgery.get_priority_display }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">Tipo de Anestesia</span>
+            <span class="info-value">{{ surgery.get_anesthesia_type_display|default:"General" }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">Clasificacion</span>
+            <span class="info-value">{{ surgery.get_classification_display|default:"-" }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Schedule -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+          Programacion
+        </span>
+      </div>
+      <div class="card-body">
+        {% if surgery.status == 'CANCELLED' %}
+        <div style="text-align:center;padding:20px;color:#64748b;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:48px;height:48px;margin-bottom:12px;color:#dc2626;"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+          <div style="font-size:16px;font-weight:600;color:#1e293b;">Cirugia Cancelada</div>
+        </div>
+        {% elif surgery.status == 'POSTPONED' %}
+        <div style="text-align:center;padding:20px;color:#64748b;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:48px;height:48px;margin-bottom:12px;color:#2563eb;"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <div style="font-size:16px;font-weight:600;color:#1e293b;">Pendiente de Reprogramar</div>
+        </div>
+        {% else %}
+        <div class="info-grid">
+          <div class="info-item">
+            <span class="info-label">Fecha Programada</span>
+            <span class="info-value">{{ surgery.scheduled_date|date:"l, d F Y" }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">Quirofano</span>
+            <span class="info-value">{{ surgery.operating_room.code }} - {{ surgery.operating_room.name }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">Hora Inicio</span>
+            <span class="info-value">{{ surgery.scheduled_start|time:"H:i" }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">Duracion Estimada</span>
+            <span class="info-value">{{ surgery.estimated_duration }} minutos</span>
+          </div>
+          {% if surgery.actual_start %}
+          <div class="info-item">
+            <span class="info-label">Inicio Real</span>
+            <span class="info-value" style="font-weight:600;">{{ surgery.actual_start|date:"H:i" }}</span>
+          </div>
+          {% endif %}
+          {% if surgery.actual_end %}
+          <div class="info-item">
+            <span class="info-label">Fin Real</span>
+            <span class="info-value" style="font-weight:600;">{{ surgery.actual_end|date:"H:i" }}</span>
+          </div>
+          {% endif %}
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Anesthesia Section - Only visible to anesthesiologists (compact) -->
+    {% if is_anesthesiologist %}
+    <div class="card anesthesia-section" style="border-width:1px;">
+      <div class="card-body" style="padding:14px 20px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;">
+          <div style="display:flex;align-items:center;gap:12px;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;color:#2563eb;"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0016.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 002 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+            <div>
+              <span style="font-size:12px;color:#64748b;text-transform:uppercase;letter-spacing:0.05em;">Tipo de Anestesia</span>
+              <div style="font-size:15px;font-weight:600;color:#2563eb;">{{ surgery.get_anesthesia_type_display|default:"General" }}</div>
+            </div>
+          </div>
+          <div style="text-align:right;">
+            <span style="font-size:12px;color:#64748b;">ASA:</span>
+            <span style="font-size:14px;font-weight:500;color:#1e293b;">{{ surgery.get_classification_display|default:"-" }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Notas Quirurgicas - Con restricciones por estado y rol -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg>
+          Notas Quirurgicas
+        </span>
+        {% if surgery.status != 'CANCELLED' and surgery.status != 'COMPLETED' %}
+        <button class="pa-btn primary" onclick="saveNotes()" id="saveNotesBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+          Guardar
+        </button>
+        {% endif %}
+      </div>
+      <div class="card-body">
+        <div class="notes-tabs">
+          <button class="notes-tab active" data-tab="preop">Preoperatorias</button>
+          <button class="notes-tab" data-tab="intraop">Intraoperatorias</button>
+          <button class="notes-tab" data-tab="postop">Postoperatorias</button>
+          {% if is_anesthesiologist %}<button class="notes-tab" data-tab="anesthesia">Anestesia</button>{% endif %}
+          <button class="notes-tab" data-tab="complications">Complicaciones</button>
+        </div>
+
+        <!-- Notas Preoperatorias - Editable solo antes de entrar a quirofano (solo cirujanos) -->
+        <div class="notes-content active" data-content="preop">
+          {% if surgery.status in 'SCHEDULED,IN_PREOP,PREOP,IN_TRANSFER' and surgery.status != 'CANCELLED' and not is_anesthesiologist %}
+          <textarea id="preopNotes" class="notes-textarea" placeholder="Instrucciones preoperatorias, preparacion del paciente, antecedentes relevantes...">{{ surgery.preop_notes }}</textarea>
+          <div style="font-size:12px;color:#64748b;margin-top:8px;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:12px;height:12px;display:inline;vertical-align:middle;margin-right:4px;"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+            Editable hasta que el paciente entre a quirofano
+          </div>
+          {% else %}
+          <div class="notes-readonly">{{ surgery.preop_notes|default:"Sin notas preoperatorias"|linebreaks }}</div>
+          {% if is_anesthesiologist %}
+          <div style="font-size:12px;color:#94a3b8;margin-top:8px;font-style:italic;">Solo el cirujano puede editar las notas preoperatorias</div>
+          {% elif surgery.status not in 'SCHEDULED,IN_PREOP,PREOP,IN_TRANSFER,CANCELLED' %}
+          <div style="font-size:12px;color:#94a3b8;margin-top:8px;font-style:italic;">Las notas preoperatorias ya no son editables en este estado</div>
+          {% endif %}
+          {% endif %}
+        </div>
+
+        <!-- Notas Intraoperatorias - Editable solo durante la cirugia (solo cirujanos) -->
+        <div class="notes-content" data-content="intraop">
+          {% if surgery.status == 'IN_OR' and surgery.status != 'CANCELLED' and not is_anesthesiologist %}
+          <textarea id="intraopNotes" class="notes-textarea" placeholder="Hallazgos, tecnica utilizada, eventos durante la cirugia...">{{ surgery.intraop_notes }}</textarea>
+          <div style="font-size:12px;color:#16a34a;margin-top:8px;font-weight:500;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:12px;height:12px;display:inline;vertical-align:middle;margin-right:4px;"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            Cirugia en curso - Puede editar las notas intraoperatorias
+          </div>
+          {% else %}
+          <div class="notes-readonly">{{ surgery.intraop_notes|default:"Sin notas intraoperatorias"|linebreaks }}</div>
+          {% if is_anesthesiologist %}
+          <div style="font-size:12px;color:#94a3b8;margin-top:8px;font-style:italic;">Solo el cirujano puede editar las notas intraoperatorias</div>
+          {% elif surgery.status in 'SCHEDULED,IN_PREOP,PREOP,IN_TRANSFER' %}
+          <div style="font-size:12px;color:#94a3b8;margin-top:8px;font-style:italic;">Las notas intraoperatorias estaran disponibles cuando inicie la cirugia</div>
+          {% elif surgery.status not in 'IN_OR,CANCELLED' %}
+          <div style="font-size:12px;color:#94a3b8;margin-top:8px;font-style:italic;">Las notas intraoperatorias ya no son editables</div>
+          {% endif %}
+          {% endif %}
+        </div>
+
+        <!-- Notas Postoperatorias - Editable despues de salir de quirofano (solo cirujanos) -->
+        <div class="notes-content" data-content="postop">
+          {% if surgery.status in 'IN_URPA,RECOVERY,IN_ROOM' and surgery.status != 'CANCELLED' and not is_anesthesiologist %}
+          <textarea id="postopNotes" class="notes-textarea" placeholder="Indicaciones postoperatorias, cuidados, medicacion, dieta, citas de seguimiento...">{{ surgery.postop_notes }}</textarea>
+          <div style="font-size:12px;color:#16a34a;margin-top:8px;font-weight:500;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;display:inline;vertical-align:middle;margin-right:4px;"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            IMPORTANTE: Las indicaciones postoperatorias son REQUERIDAS para dar de alta al paciente
+          </div>
+          {% else %}
+          <div class="notes-readonly">{{ surgery.postop_notes|default:"Sin notas postoperatorias"|linebreaks }}</div>
+          {% if is_anesthesiologist %}
+          <div style="font-size:12px;color:#94a3b8;margin-top:8px;font-style:italic;">Solo el cirujano puede editar las indicaciones postoperatorias</div>
+          {% elif surgery.status in 'SCHEDULED,IN_PREOP,PREOP,IN_TRANSFER,IN_OR' %}
+          <div style="font-size:12px;color:#94a3b8;margin-top:8px;font-style:italic;">Las notas postoperatorias estaran disponibles despues de la cirugia</div>
+          {% endif %}
+          {% endif %}
+        </div>
+
+        <!-- Notas de Anestesia - Solo para anestesiologos -->
+        {% if is_anesthesiologist %}
+        <div class="notes-content" data-content="anesthesia">
+          {% if surgery.status not in 'CANCELLED,COMPLETED' %}
+          <textarea id="anesthesiaNotes" class="notes-textarea" placeholder="Plan anestesico, medicamentos administrados, dosis, eventos durante anestesia, tiempo de recuperacion...">{{ surgery.anesthesia_notes }}</textarea>
+          <div style="font-size:12px;color:#64748b;margin-top:8px;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:12px;height:12px;display:inline;vertical-align:middle;margin-right:4px;"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+            Notas exclusivas del anestesiologo
+          </div>
+          {% else %}
+          <div class="notes-readonly">{{ surgery.anesthesia_notes|default:"Sin notas de anestesia"|linebreaks }}</div>
+          {% endif %}
+        </div>
+        {% endif %}
+
+        <!-- Complicaciones - Editable durante y despues de la cirugia -->
+        <div class="notes-content" data-content="complications">
+          {% if surgery.status in 'IN_OR,IN_URPA,RECOVERY,IN_ROOM' and surgery.status != 'CANCELLED' %}
+          <textarea id="complications" class="notes-textarea" placeholder="Registrar complicaciones si las hubo durante o despues de la cirugia...">{{ surgery.complications }}</textarea>
+          {% else %}
+          <div class="notes-readonly">{{ surgery.complications|default:"Sin complicaciones registradas"|linebreaks }}</div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Requisitos Especiales -->
+    {% if surgery.requires_blood or surgery.requires_icu or surgery.special_equipment %}
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+          Requisitos Especiales
+        </span>
+      </div>
+      <div class="card-body">
+        <div class="info-grid">
+          {% if surgery.requires_blood %}
+          <div class="info-item">
+            <span class="info-label">Requiere Sangre</span>
+            <span class="info-value" style="font-weight:600;">Si - {{ surgery.blood_units }} unidades</span>
+          </div>
+          {% endif %}
+          {% if surgery.requires_icu %}
+          <div class="info-item">
+            <span class="info-label">Requiere UCI</span>
+            <span class="info-value" style="font-weight:600;">Si</span>
+          </div>
+          {% endif %}
+          {% if surgery.special_equipment %}
+          <div class="info-item full">
+            <span class="info-label">Equipo Especial</span>
+            <span class="info-value">{{ surgery.special_equipment }}</span>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Surgical Summary (for completed surgeries) -->
+    {% if surgery.status == 'COMPLETED' %}
+    <div class="card">
+      <div class="card-header" style="background:#dcfce7;">
+        <span class="card-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:#16a34a;"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          Cirugia Completada
+        </span>
+      </div>
+      <div class="card-body">
+        <div class="info-grid">
+          {% if surgery.actual_start %}
+          <div class="info-item">
+            <span class="info-label">Hora de Inicio</span>
+            <span class="info-value">{{ surgery.actual_start|date:"d/m/Y H:i" }}</span>
+          </div>
+          {% endif %}
+          {% if surgery.actual_end %}
+          <div class="info-item">
+            <span class="info-label">Hora de Finalizacion</span>
+            <span class="info-value">{{ surgery.actual_end|date:"d/m/Y H:i" }}</span>
+          </div>
+          {% endif %}
+          {% if surgery.actual_duration %}
+          <div class="info-item">
+            <span class="info-label">Duracion Total</span>
+            <span class="info-value">{{ surgery.actual_duration }} minutos</span>
+          </div>
+          {% endif %}
+          {% if surgery.complications %}
+          <div class="info-item full">
+            <span class="info-label">Complicaciones</span>
+            <span class="info-value">{{ surgery.complications }}</span>
+          </div>
+          {% else %}
+          <div class="info-item full">
+            <span class="info-label">Complicaciones</span>
+            <span class="info-value" style="color:#16a34a;">Sin complicaciones</span>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Recovery Room Info -->
+    {% if surgery.room_allotment %}
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          Habitacion de Recuperacion
+        </span>
+        {% if surgery.room_allotment.status == 'ACTIVE' %}
+        <span style="display:inline-flex;align-items:center;padding:4px 10px;background:#dcfce7;color:#16a34a;border-radius:12px;font-size:11px;font-weight:600;">Activo</span>
+        {% endif %}
+      </div>
+      <div class="card-body">
+        <div class="info-grid">
+          <div class="info-item">
+            <span class="info-label">Habitacion</span>
+            <span class="info-value highlight">{{ surgery.room_allotment.room.room_number }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">Piso</span>
+            <span class="info-value">{{ surgery.room_allotment.room.floor }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">Departamento</span>
+            <span class="info-value">{{ surgery.room_allotment.department.name }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">Ingreso</span>
+            <span class="info-value">{{ surgery.room_allotment.allotment_date|date:"d/m/Y H:i" }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:16px;">
+    <!-- Status Timeline -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          Estado
+        </span>
+      </div>
+      <div class="card-body">
+        <div class="timeline">
+          {% with current=surgery.status %}
+          <div class="timeline-item">
+            <div class="timeline-dot {% if current == 'SCHEDULED' %}active{% elif current != 'SCHEDULED' %}completed{% endif %}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <div class="timeline-content">
+              <div class="timeline-title">Programada</div>
+              <div class="timeline-time">{{ surgery.created_at|date:"d/m/Y H:i" }}</div>
+            </div>
+          </div>
+          <div class="timeline-item">
+            <div class="timeline-dot {% if current == 'IN_PREOP' or current == 'PREOP' %}active{% elif current in 'IN_TRANSFER,IN_OR,IN_URPA,RECOVERY,IN_ROOM,COMPLETED' %}completed{% endif %}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <div class="timeline-content">
+              <div class="timeline-title">Sala Preoperatoria</div>
+              {% if surgery.preop_unit %}<div class="timeline-time">{{ surgery.preop_unit.name }}</div>{% endif %}
+            </div>
+          </div>
+          <div class="timeline-item">
+            <div class="timeline-dot {% if current == 'IN_TRANSFER' %}active{% elif current in 'IN_OR,IN_URPA,RECOVERY,IN_ROOM,COMPLETED' %}completed{% endif %}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <div class="timeline-content">
+              <div class="timeline-title">En Traslado</div>
+            </div>
+          </div>
+          <div class="timeline-item">
+            <div class="timeline-dot {% if current == 'IN_OR' %}active{% elif current in 'IN_URPA,RECOVERY,IN_ROOM,COMPLETED' %}completed{% endif %}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <div class="timeline-content">
+              <div class="timeline-title">En Quirofano</div>
+              {% if surgery.actual_start %}<div class="timeline-time">{{ surgery.actual_start|date:"H:i" }}</div>{% endif %}
+            </div>
+          </div>
+          <div class="timeline-item">
+            <div class="timeline-dot {% if current == 'IN_URPA' or current == 'RECOVERY' %}active{% elif current in 'IN_ROOM,COMPLETED' %}completed{% endif %}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <div class="timeline-content">
+              <div class="timeline-title">URPA</div>
+              {% if surgery.recovery_unit %}<div class="timeline-time">{{ surgery.recovery_unit.name }}</div>{% endif %}
+            </div>
+          </div>
+          <div class="timeline-item">
+            <div class="timeline-dot {% if current == 'IN_ROOM' %}active{% elif current == 'COMPLETED' %}completed{% endif %}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <div class="timeline-content">
+              <div class="timeline-title">En Habitacion</div>
+              {% if surgery.room_allotment %}<div class="timeline-time">Hab. {{ surgery.room_allotment.room.room_number }}</div>{% endif %}
+            </div>
+          </div>
+          <div class="timeline-item">
+            <div class="timeline-dot {% if current == 'COMPLETED' %}completed{% endif %}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <div class="timeline-content">
+              <div class="timeline-title">Alta / Completada</div>
+              {% if surgery.actual_end and current == 'COMPLETED' %}<div class="timeline-time">{{ surgery.actual_end|date:"d/m/Y H:i" }}</div>{% endif %}
+            </div>
+          </div>
+          {% endwith %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Surgical Team -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+          Equipo Quirurgico
+        </span>
+      </div>
+      <div class="card-body">
+        <div class="team-list">
+          <div class="team-member" {% if is_surgeon %}style="background:#dbeafe;border:2px solid #3b82f6;"{% endif %}>
+            {% if surgery.surgeon.photo %}
+            <img src="{{ surgery.surgeon.photo.url }}" alt="Foto" style="width:40px;height:40px;border-radius:50%;object-fit:cover;">
+            {% else %}
+            <div class="team-avatar">{% if surgery.surgeon.user %}{{ surgery.surgeon.user.first_name|slice:":1" }}{{ surgery.surgeon.user.last_name|slice:":1" }}{% else %}DR{% endif %}</div>
+            {% endif %}
+            <div class="team-info">
+              <div class="name">Dr. {% if surgery.surgeon.user %}{{ surgery.surgeon.user.first_name }} {{ surgery.surgeon.user.last_name }}{% else %}{{ surgery.surgeon.first_name }} {{ surgery.surgeon.last_name }}{% endif %}</div>
+              <div class="role">Cirujano Principal {% if is_surgeon %}(Tu){% endif %}</div>
+            </div>
+          </div>
+          {% if surgery.anesthesiologist %}
+          <div class="team-member" {% if is_anesthesiologist %}style="background:#dbeafe;border:2px solid #3b82f6;"{% endif %}>
+            {% if surgery.anesthesiologist.photo %}
+            <img src="{{ surgery.anesthesiologist.photo.url }}" alt="Foto" style="width:40px;height:40px;border-radius:50%;object-fit:cover;">
+            {% else %}
+            <div class="team-avatar">{% if surgery.anesthesiologist.user %}{{ surgery.anesthesiologist.user.first_name|slice:":1" }}{{ surgery.anesthesiologist.user.last_name|slice:":1" }}{% else %}AN{% endif %}</div>
+            {% endif %}
+            <div class="team-info">
+              <div class="name">Dr. {% if surgery.anesthesiologist.user %}{{ surgery.anesthesiologist.user.first_name }} {{ surgery.anesthesiologist.user.last_name }}{% else %}{{ surgery.anesthesiologist.first_name }} {{ surgery.anesthesiologist.last_name }}{% endif %}</div>
+              <div class="role">Anestesiologo {% if is_anesthesiologist %}(Tu){% endif %}</div>
+            </div>
+          </div>
+          {% endif %}
+          {% for member in surgery.team_members.all %}
+          <div class="team-member">
+            {% if member.staff.photo %}
+            <img src="{{ member.staff.photo.url }}" alt="Foto" style="width:40px;height:40px;border-radius:50%;object-fit:cover;">
+            {% else %}
+            <div class="team-avatar">{{ member.staff.user.first_name|slice:":1" }}{{ member.staff.user.last_name|slice:":1" }}</div>
+            {% endif %}
+            <div class="team-info">
+              <div class="name">{{ member.staff.user.first_name }} {{ member.staff.user.last_name }}</div>
+              <div class="role">{{ member.get_role_display }}</div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Checklist - Solo lectura para doctores -->
+    {% if surgery.checklist_items.exists %}
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+          Checklist Preoperatorio
+        </span>
+        <span style="font-size:13px;color:#64748b;">{{ checklist_completed }}/{{ checklist_total }}</span>
+      </div>
+      <div class="card-body">
+        <div class="checklist-grid">
+          {% for item in surgery.checklist_items.all %}
+          <div class="checklist-item {% if item.completed %}completed{% endif %}">
+            <div class="checklist-checkbox">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <span class="checklist-text">{{ item.get_item_display }}</span>
+            {% if item.completed %}
+            <span class="checklist-meta">{{ item.completed_by.first_name|default:"" }} {{ item.completed_at|date:"H:i" }}</span>
+            {% endif %}
+          </div>
+          {% endfor %}
+        </div>
+        <div style="margin-top:12px;padding:12px;background:#f1f5f9;border-radius:8px;font-size:12px;color:#64748b;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;display:inline;vertical-align:middle;margin-right:4px;"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+          El checklist es administrado por el personal de recepcion/admin
+        </div>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<script>
+// Notes tabs
+document.querySelectorAll('.notes-tab').forEach(tab => {
+  tab.addEventListener('click', function() {
+    document.querySelectorAll('.notes-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.notes-content').forEach(c => c.classList.remove('active'));
+    this.classList.add('active');
+    document.querySelector('[data-content="' + this.dataset.tab + '"]').classList.add('active');
+  });
+});
+
+// Save notes - sends to API with proper validation
+async function saveNotes() {
+  const btn = document.getElementById('saveNotesBtn');
+  if (!btn) return;
+
+  btn.disabled = true;
+  btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;animation:spin 1s linear infinite;"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg> Guardando...';
+
+  const data = {};
+  const preopNotes = document.getElementById('preopNotes');
+  const intraopNotes = document.getElementById('intraopNotes');
+  const postopNotes = document.getElementById('postopNotes');
+  const anesthesiaNotes = document.getElementById('anesthesiaNotes');
+  const complications = document.getElementById('complications');
+
+  // Only send fields that have textareas (editable in current state)
+  if (preopNotes) data.preop_notes = preopNotes.value;
+  if (intraopNotes) data.intraop_notes = intraopNotes.value;
+  if (postopNotes) data.postop_notes = postopNotes.value;
+  if (anesthesiaNotes) data.anesthesia_notes = anesthesiaNotes.value;
+  if (complications) data.complications = complications.value;
+
+  // Check if there's anything to save
+  if (Object.keys(data).length === 0) {
+    alert('No hay notas editables en el estado actual de la cirugia');
+    btn.disabled = false;
+    btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> Guardar';
+    return;
+  }
+
+  try {
+    const response = await fetch('/api/surgery/surgeries/{{ surgery.id }}/add_notes/', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': '{{ csrf_token }}'
+      },
+      body: JSON.stringify(data)
+    });
+
+    const result = await response.json();
+
+    if (response.ok) {
+      btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><polyline points="20 6 9 17 4 12"/></svg> Guardado!';
+      btn.classList.remove('primary');
+      btn.classList.add('success');
+      setTimeout(() => {
+        btn.classList.remove('success');
+        btn.classList.add('primary');
+        btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> Guardar';
+        btn.disabled = false;
+      }, 2000);
+    } else {
+      alert(result.error || 'Error al guardar las notas');
+      btn.disabled = false;
+      btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> Guardar';
+    }
+  } catch (error) {
+    console.error('Error:', error);
+    alert('Error al guardar las notas');
+    btn.disabled = false;
+    btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> Guardar';
+  }
+}
+</script>
+
+<style>
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+</style>
+{% endblock %}

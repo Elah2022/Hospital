@@ -1,0 +1,537 @@
+{% extends "admin/base_ui.html" %}
+{% load i18n static %}
+
+{% block title %}Quirofanos{% endblock %}
+{% block active_nav %}surgeries{% endblock %}
+
+{% block extra_style %}
+  .content { padding-top: 18px; gap: 16px; }
+
+  /* Page header */
+  .pg-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .pg-head-left { display: flex; align-items: center; gap: 8px; }
+  .pg-title { font-size: 21px; font-weight: 700; color: #1e293b; }
+
+  .pg-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .pa-btn {
+    width: 34px; height: 34px; background: #fff; border: 1px solid #e2e8f0; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all .12s;
+  }
+  .pa-btn:hover { background: #f0f4f8; }
+  .pa-btn svg { width: 16px; height: 16px; color: #64748b; }
+  .pa-new {
+    display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; height: 34px;
+    background: #2563eb; color: white; border: none; border-radius: 6px;
+    font-size: 13.5px; font-weight: 600; cursor: pointer; font-family: inherit; white-space: nowrap;
+    transition: background .12s; text-decoration: none;
+  }
+  .pa-new:hover { background: #1d4ed8; }
+  .pa-new svg { width: 14px; height: 14px; }
+
+  /* Table card */
+  .tcard { background: #fff; border-radius: 10px; border: 1px solid #e2e8f0; max-width: 100%; overflow: hidden; }
+  .tcard-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 14px 20px; border-bottom: 1px solid #e2e8f0;
+    background: #DAE1F3;
+  }
+  .tcard-left { display: flex; align-items: center; gap: 12px; }
+  .tcard-left > span { color: #1e293b; }
+  .tcard-right { display: flex; align-items: center; gap: 12px; }
+
+  /* Table search */
+  .table-search {
+    display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+    background: white; border: 1px solid #e2e8f0; border-radius: 6px;
+    min-width: 200px;
+  }
+  .table-search svg { width: 16px; height: 16px; color: #64748b; flex-shrink: 0; }
+  .table-search input {
+    border: none; outline: none; font-size: 13px; color: #1e293b;
+    background: transparent; width: 100%; font-family: inherit;
+  }
+  .table-search input::placeholder { color: #94a3b8; }
+
+  /* Filter dropdown */
+  .filter-dropdown { position: relative; display: inline-block; }
+  .filter-btn {
+    display: flex; align-items: center; gap: 6px; padding: 8px 12px;
+    background: white; border: 1px solid #e2e8f0; border-radius: 6px;
+    font-size: 13px; font-weight: 500; color: #1e293b; cursor: pointer; font-family: inherit;
+  }
+  .filter-btn:hover { background: #f8fafc; }
+  .filter-btn svg { width: 16px; height: 16px; color: #64748b; }
+  .filter-menu {
+    position: absolute; top: calc(100% + 4px); right: 0; background: white;
+    border: 1px solid #e2e8f0; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    min-width: 160px; z-index: 100; display: none;
+  }
+  .filter-menu.open { display: block; }
+  .filter-menu a {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 14px; font-size: 13px; color: #1e293b; text-decoration: none;
+  }
+  .filter-menu a:hover { background: #f0f4f8; }
+  .filter-menu a.active { background: #eff6ff; color: #2563eb; }
+  .filter-menu .count { font-size: 11px; color: #64748b; background: #f1f5f9; padding: 2px 8px; border-radius: 10px; }
+  .filter-menu a.active .count { background: #dbeafe; color: #2563eb; }
+
+  /* Table container */
+  .table-wrapper {
+    overflow-x: auto; overflow-y: auto; max-height: calc(100vh - 320px); position: relative;
+  }
+  .table-wrapper::-webkit-scrollbar { width: 8px; height: 8px; }
+  .table-wrapper::-webkit-scrollbar-track { background: #f1f5f9; }
+  .table-wrapper::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+  .table-wrapper::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+  /* Table */
+  table { width: 100%; border-collapse: collapse; min-width: 700px; table-layout: fixed; }
+  thead tr { background: #f8fafc; }
+  thead th {
+    padding: 12px 14px; text-align: left; font-size: 13px; font-weight: 700;
+    color: #1e293b; border-bottom: 1px solid #e2e8f0;
+    position: sticky; top: 0; background: #f8fafc; z-index: 10;
+  }
+  tbody tr { border-bottom: 1px solid #e2e8f0; transition: background .1s; cursor: pointer; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: #f0f7ff; }
+  tbody td {
+    padding: 14px; font-size: 13.5px; vertical-align: middle;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    max-width: 0; color: #1e293b;
+  }
+
+  /* Column widths */
+  thead th:nth-child(1), tbody td:nth-child(1) { width: 90px; }
+  thead th:nth-child(2), tbody td:nth-child(2) { width: 200px; }
+  thead th:nth-child(3), tbody td:nth-child(3) { width: 120px; }
+  thead th:nth-child(4), tbody td:nth-child(4) { width: 150px; }
+  thead th:nth-child(5), tbody td:nth-child(5) { width: 120px; }
+  thead th:nth-child(6), tbody td:nth-child(6) { width: 90px; }
+
+  .t-code { font-weight: 700; font-size: 15px; color: #1e293b; }
+  .t-name { font-weight: 500; color: #1e293b; }
+  .t-muted { color: #64748b; }
+
+  /* Blue badges for type and status */
+  .badge-blue {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600;
+    background: #dbeafe; color: #1d4ed8;
+  }
+
+  /* Pagination footer */
+  .tcard-foot {
+    display: flex; align-items: center; justify-content: flex-end; gap: 20px;
+    padding: 12px 20px; border-top: 1px solid #e2e8f0;
+  }
+  .foot-per-page { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #64748b; }
+  .per-page-select { position: relative; display: inline-block; }
+  .per-page-btn {
+    display: flex; align-items: center; gap: 8px; padding: 6px 10px;
+    background: white; border: 1px solid #e2e8f0; border-radius: 4px;
+    font-size: 13px; color: #1e293b; cursor: pointer; font-family: inherit;
+  }
+  .per-page-btn:hover { border-color: #2563eb; }
+  .per-page-btn svg { width: 16px; height: 16px; color: #2563eb; }
+  .per-page-menu {
+    position: absolute; bottom: calc(100% + 4px); left: 0; background: white;
+    border: 1px solid #e2e8f0; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    min-width: 60px; z-index: 100; display: none;
+  }
+  .per-page-menu.open { display: block; }
+  .per-page-menu a {
+    display: block; padding: 8px 14px; font-size: 13px; color: #1e293b;
+    text-decoration: none; text-align: center;
+  }
+  .per-page-menu a:hover { background: #f0f4f8; }
+  .per-page-menu a.active { background: #eff6ff; color: #2563eb; }
+  .foot-info { font-size: 13px; color: #64748b; }
+  .pg-nav { display: flex; align-items: center; gap: 8px; }
+  .pg-arrow {
+    background: none; border: none; padding: 4px 8px;
+    cursor: pointer; color: #94a3b8; font-size: 18px; transition: color 0.15s;
+  }
+  .pg-arrow:hover:not(:disabled) { color: #1e293b; }
+  .pg-arrow:disabled { color: #e2e8f0; cursor: not-allowed; }
+
+  .empty-row { text-align: center; color: #64748b; font-size: 13px; padding: 40px; cursor: default; }
+
+  /* Row actions */
+  .row-actions { display: flex; gap: 4px; }
+  .row-actions button {
+    width: 30px; height: 30px; border: none; border-radius: 6px;
+    background: #f1f5f9; cursor: pointer; display: flex;
+    align-items: center; justify-content: center; transition: all .12s;
+  }
+  .row-actions button:hover { background: #e2e8f0; }
+  .row-actions button svg { width: 14px; height: 14px; color: #64748b; }
+  .row-actions button.delete:hover { background: #fee2e2; }
+  .row-actions button.delete:hover svg { color: #dc2626; }
+
+  /* Confirm Modal */
+  .confirm-modal {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.6); display: none;
+    align-items: center; justify-content: center; z-index: 1100;
+  }
+  .confirm-modal.active { display: flex; }
+  .confirm-box {
+    background: white; border-radius: 12px; padding: 24px;
+    max-width: 400px; width: 90%; text-align: center;
+  }
+  .confirm-icon {
+    width: 60px; height: 60px; margin: 0 auto 16px;
+    background: rgba(239, 68, 68, 0.15); border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .confirm-icon svg { width: 30px; height: 30px; color: #ef4444; }
+  .confirm-title { font-size: 18px; font-weight: 700; color: #1e293b; margin-bottom: 8px; }
+  .confirm-message { font-size: 14px; color: #64748b; margin-bottom: 24px; }
+  .confirm-actions { display: flex; gap: 12px; justify-content: center; }
+  .confirm-actions button {
+    padding: 10px 24px; border-radius: 8px; font-size: 14px;
+    font-weight: 600; cursor: pointer;
+  }
+  .btn-confirm-cancel {
+    background: transparent; border: 1px solid #e2e8f0; color: #1e293b;
+  }
+  .btn-confirm-cancel:hover { background: #f8fafc; }
+  .btn-confirm-delete { background: #ef4444; border: none; color: #fff; }
+  .btn-confirm-delete:hover { background: #dc2626; }
+{% endblock %}
+
+{% block content %}
+<div class="pg-head">
+  <div class="pg-head-left">
+    <a href="{% url 'admin:index' %}" title="Inicio" style="color:#64748b;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    </a>
+    <div class="pg-title">Quirofanos</div>
+  </div>
+  <div class="pg-actions">
+    <button class="pa-btn" type="button" onclick="location.reload()" title="Actualizar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+    </button>
+    <a href="{% url 'admin-operating-room-new' %}" class="pa-new">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+      Nuevo Quirofano
+    </a>
+  </div>
+</div>
+
+<div class="tcard">
+  <div class="tcard-top">
+    <div class="tcard-left">
+      <span style="font-weight: 600; font-size: 14px;">Quirofanos</span>
+      <div class="table-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input type="text" id="table-filter" placeholder="Buscar...">
+      </div>
+    </div>
+    <div class="tcard-right">
+      <div class="filter-dropdown">
+        <button class="filter-btn" type="button" id="filter-toggle">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+          Filtrar
+        </button>
+        <div class="filter-menu" id="filter-menu">
+          <a href="#" data-status="all" class="active">
+            Todos
+            <span class="count">{{ rooms|length }}</span>
+          </a>
+          <a href="#" data-status="AVAILABLE">
+            Disponibles
+            <span class="count">{{ available }}</span>
+          </a>
+          <a href="#" data-status="IN_USE">
+            En Cirugia
+            <span class="count">{{ in_use }}</span>
+          </a>
+          <a href="#" data-status="MAINTENANCE">
+            Mantenimiento
+            <span class="count">{{ maintenance }}</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Codigo</th>
+          <th>Nombre</th>
+          <th>Tipo</th>
+          <th>Ubicacion</th>
+          <th>Estado</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody id="rooms-tbody">
+        {% for room in rooms %}
+        <tr data-pk="{{ room.id }}" data-status="{{ room.status }}" onclick="window.location='{% url 'admin-operating-room-detail' room.id %}'">
+          <td><span class="t-code">{{ room.code }}</span></td>
+          <td><span class="t-name">{{ room.name }}</span></td>
+          <td><span class="badge-blue">{{ room.get_room_type_display }}</span></td>
+          <td class="t-muted">{% if room.unit %}{{ room.unit.name }}{% else %}Piso {{ room.floor }}{% endif %}</td>
+          <td><span class="badge-blue">{{ room.get_status_display }}</span></td>
+          <td>
+            <div class="row-actions" onclick="event.stopPropagation();">
+              <button type="button" onclick="window.location='{% url 'admin-operating-room-edit' room.id %}'" title="Editar">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+              </button>
+              <button type="button" class="delete" onclick="deleteRoom({{ room.id }}, '{{ room.code }}')" title="Eliminar">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+              </button>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td class="empty-row" colspan="6">No hay quirofanos registrados.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="tcard-foot">
+    <div class="foot-per-page">
+      Elementos por pagina:
+      <div class="per-page-select">
+        <button class="per-page-btn" type="button" id="per-page-toggle">
+          10
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="per-page-menu" id="per-page-menu">
+          <a href="#" data-value="10" class="active">10</a>
+          <a href="#" data-value="20">20</a>
+          <a href="#" data-value="50">50</a>
+        </div>
+      </div>
+    </div>
+    <div class="foot-info" id="pagination-info">1 - {{ rooms|length }} de {{ rooms|length }}</div>
+    <div class="pg-nav">
+      <button class="pg-arrow" type="button" id="pg-prev" title="Anterior">&lt;</button>
+      <button class="pg-arrow" type="button" id="pg-next" title="Siguiente">&gt;</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm Delete Modal -->
+<div class="confirm-modal" id="confirmModal">
+  <div class="confirm-box">
+    <div class="confirm-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+        <line x1="10" y1="11" x2="10" y2="17"/>
+        <line x1="14" y1="11" x2="14" y2="17"/>
+      </svg>
+    </div>
+    <div class="confirm-title">¿Eliminar Quirofano?</div>
+    <div class="confirm-message" id="confirmMessage">Esta accion no se puede deshacer.</div>
+    <div class="confirm-actions">
+      <button class="btn-confirm-cancel" id="confirmCancel">Cancelar</button>
+      <button class="btn-confirm-delete" id="confirmDelete">Eliminar</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+var pendingDeleteId = null;
+var confirmModal = document.getElementById('confirmModal');
+var confirmMessage = document.getElementById('confirmMessage');
+
+function deleteRoom(id, code) {
+  pendingDeleteId = id;
+  confirmMessage.textContent = 'El quirofano "' + code + '" sera eliminado permanentemente.';
+  confirmModal.classList.add('active');
+}
+
+document.getElementById('confirmCancel').addEventListener('click', function() {
+  confirmModal.classList.remove('active');
+  pendingDeleteId = null;
+});
+
+document.getElementById('confirmDelete').addEventListener('click', function() {
+  if (!pendingDeleteId) return;
+
+  fetch('/api/surgery/operating-rooms/' + pendingDeleteId + '/', {
+    method: 'DELETE',
+    headers: {
+      'X-CSRFToken': '{{ csrf_token }}'
+    }
+  })
+  .then(function(response) {
+    if (response.ok || response.status === 204) {
+      location.reload();
+    } else {
+      return response.json().then(function(data) {
+        alert(data.detail || data.error || 'Error al eliminar quirofano');
+      });
+    }
+  })
+  .catch(function(err) {
+    console.error('Error:', err);
+    alert('Error al eliminar quirofano');
+  });
+
+  confirmModal.classList.remove('active');
+  pendingDeleteId = null;
+});
+
+confirmModal.addEventListener('click', function(e) {
+  if (e.target === confirmModal) {
+    confirmModal.classList.remove('active');
+    pendingDeleteId = null;
+  }
+});
+
+(function() {
+  var allRows = Array.from(document.querySelectorAll('tbody tr[data-pk]'));
+  var currentFilter = 'all';
+  var currentPerPage = 10;
+  var currentPage = 0;
+
+  function updatePagination() {
+    var filteredRows = allRows.filter(function(r) { return r.dataset.filtered !== 'true'; });
+    var totalItems = filteredRows.length;
+    var totalPages = Math.ceil(totalItems / currentPerPage) || 1;
+    var startIdx = currentPage * currentPerPage;
+    var endIdx = startIdx + currentPerPage;
+
+    var visibleCount = 0;
+    allRows.forEach(function(row) {
+      if (row.dataset.filtered === 'true') {
+        row.style.display = 'none';
+      } else {
+        if (visibleCount >= startIdx && visibleCount < endIdx) {
+          row.style.display = '';
+        } else {
+          row.style.display = 'none';
+        }
+        visibleCount++;
+      }
+    });
+
+    var displayStart = totalItems > 0 ? startIdx + 1 : 0;
+    var displayEnd = Math.min(endIdx, totalItems);
+    var paginationInfo = document.getElementById('pagination-info');
+    if (paginationInfo) {
+      paginationInfo.textContent = displayStart + ' - ' + displayEnd + ' de ' + totalItems;
+    }
+
+    var prevBtn = document.getElementById('pg-prev');
+    var nextBtn = document.getElementById('pg-next');
+    if (prevBtn) prevBtn.disabled = currentPage <= 0;
+    if (nextBtn) nextBtn.disabled = currentPage >= totalPages - 1;
+  }
+
+  var perPageToggle = document.getElementById('per-page-toggle');
+  var perPageMenu = document.getElementById('per-page-menu');
+  if (perPageToggle && perPageMenu) {
+    perPageToggle.onclick = function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      perPageMenu.classList.toggle('open');
+    };
+    perPageMenu.querySelectorAll('a').forEach(function(a) {
+      a.onclick = function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        perPageMenu.querySelectorAll('a').forEach(function(l) { l.classList.remove('active'); });
+        a.classList.add('active');
+        currentPerPage = parseInt(a.dataset.value);
+        currentPage = 0;
+        perPageToggle.firstChild.textContent = currentPerPage + ' ';
+        perPageMenu.classList.remove('open');
+        updatePagination();
+      };
+    });
+  }
+
+  var prevBtn = document.getElementById('pg-prev');
+  var nextBtn = document.getElementById('pg-next');
+  if (prevBtn) {
+    prevBtn.onclick = function() {
+      if (currentPage > 0) {
+        currentPage--;
+        updatePagination();
+      }
+    };
+  }
+  if (nextBtn) {
+    nextBtn.onclick = function() {
+      var filteredRows = allRows.filter(function(r) { return r.dataset.filtered !== 'true'; });
+      var totalPages = Math.ceil(filteredRows.length / currentPerPage);
+      if (currentPage < totalPages - 1) {
+        currentPage++;
+        updatePagination();
+      }
+    };
+  }
+
+  var tableFilter = document.getElementById('table-filter');
+  if (tableFilter) {
+    tableFilter.addEventListener('input', function() {
+      var query = this.value.toLowerCase();
+      allRows.forEach(function(row) {
+        var text = row.textContent.toLowerCase();
+        var matchesSearch = text.includes(query);
+        var matchesStatus = currentFilter === 'all' || row.dataset.status === currentFilter;
+        row.dataset.filtered = (matchesSearch && matchesStatus) ? 'false' : 'true';
+      });
+      currentPage = 0;
+      updatePagination();
+    });
+  }
+
+  var filterToggle = document.getElementById('filter-toggle');
+  var filterMenu = document.getElementById('filter-menu');
+  if (filterToggle && filterMenu) {
+    filterToggle.onclick = function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      filterMenu.classList.toggle('open');
+    };
+
+    filterMenu.querySelectorAll('a').forEach(function(link) {
+      link.onclick = function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        filterMenu.querySelectorAll('a').forEach(function(l) { l.classList.remove('active'); });
+        link.classList.add('active');
+        currentFilter = link.dataset.status;
+        filterMenu.classList.remove('open');
+
+        var query = tableFilter ? tableFilter.value.toLowerCase() : '';
+        allRows.forEach(function(row) {
+          var text = row.textContent.toLowerCase();
+          var matchesSearch = text.includes(query);
+          var matchesStatus = currentFilter === 'all' || row.dataset.status === currentFilter;
+          row.dataset.filtered = (matchesSearch && matchesStatus) ? 'false' : 'true';
+        });
+        currentPage = 0;
+        updatePagination();
+      };
+    });
+  }
+
+  document.addEventListener('click', function(e) {
+    if (filterMenu && filterToggle && !filterToggle.contains(e.target) && !filterMenu.contains(e.target)) {
+      filterMenu.classList.remove('open');
+    }
+    if (perPageMenu && perPageToggle && !perPageToggle.contains(e.target) && !perPageMenu.contains(e.target)) {
+      perPageMenu.classList.remove('open');
+    }
+  });
+
+  updatePagination();
+})();
+</script>
+{% endblock %}

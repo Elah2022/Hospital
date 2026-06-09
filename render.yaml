@@ -1,0 +1,50 @@
+# Blueprint de Render. En Render: New > Blueprint > apunta a este repo.
+# (Tambien puedes crear el servicio manualmente y copiar build/start commands.)
+services:
+  - type: web
+    name: hospital
+    runtime: python
+    plan: free            # cambia a "starter" (~$7/mes) si no quieres que se duerma
+    buildCommand: "./build.sh"
+    startCommand: "gunicorn hospital_core.wsgi:application --workers 3 --timeout 120"
+    healthCheckPath: /
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.6
+      - key: DJANGO_DEBUG
+        value: "false"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true          # Render genera una clave segura
+      - key: DJANGO_ALLOWED_HOSTS
+        sync: false                  # pon aqui tu dominio: hospital.onrender.com
+      - key: DJANGO_CSRF_TRUSTED_ORIGINS
+        sync: false                  # https://hospital.onrender.com
+      - key: DB_ENGINE
+        value: postgresql
+      - key: POSTGRES_SSLMODE
+        value: require
+      # --- Base de datos (Neon) -> pon los datos de tu proyecto Neon ---
+      - key: POSTGRES_DB
+        sync: false
+      - key: POSTGRES_USER
+        sync: false
+      - key: POSTGRES_PASSWORD
+        sync: false
+      - key: POSTGRES_HOST
+        sync: false
+      - key: POSTGRES_PORT
+        value: "5432"
+      # --- Archivos (Cloudflare R2) ---
+      - key: USE_S3
+        value: "true"
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
+      - key: AWS_STORAGE_BUCKET_NAME
+        sync: false
+      - key: AWS_S3_ENDPOINT_URL
+        sync: false                  # https://<accountid>.r2.cloudflarestorage.com
+      - key: AWS_S3_CUSTOM_DOMAIN
+        sync: false                  # dominio publico del bucket (pub-xxxx.r2.dev o tu dominio)

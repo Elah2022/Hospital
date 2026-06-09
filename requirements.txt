@@ -1,0 +1,16 @@
+# --- Core ---
+Django==6.0.2
+djangorestframework==3.16.1
+django-filter==25.2
+django-cors-headers==4.9.0
+django-extensions==4.1
+python-dotenv==1.0.1
+psycopg[binary]==3.3.2
+Pillow==10.4.0
+reportlab==4.2.5
+
+# --- Produccion (Render / Neon / Cloudflare R2) ---
+gunicorn==23.0.0
+whitenoise==6.8.2
+django-storages==1.14.4
+boto3==1.35.49

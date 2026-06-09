@@ -1,0 +1,1785 @@
+{% extends "admin/base_ui.html" %}
+{% load i18n %}
+
+{% block title %}MediCore EMR — {% if hospital_settings.language == 'es' %}Crear Encuesta{% else %}Create Survey{% endif %}{% endblock %}
+{% block active_nav %}feedback_surveys{% endblock %}
+
+{% block extra_style %}
+/* CREATE SURVEY STYLES - LIGHT THEME */
+.create-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+.create-header-left {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+.back-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  color: #1e293b;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-decoration: none;
+}
+.back-btn:hover {
+  background: #f1f5f9;
+}
+.back-btn svg {
+  width: 20px;
+  height: 20px;
+}
+.create-header-left h1 {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #1e293b;
+  margin: 0 0 4px 0;
+}
+.create-header-left p {
+  color: #64748b;
+  margin: 0;
+  font-size: 0.95rem;
+}
+.create-header-actions {
+  display: flex;
+  gap: 12px;
+}
+.btn-cancel {
+  padding: 10px 20px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  color: #1e293b;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-cancel:hover {
+  background: #f1f5f9;
+}
+.btn-save-draft {
+  padding: 10px 20px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  color: #1e293b;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-save-draft:hover {
+  background: #f1f5f9;
+}
+.btn-publish {
+  padding: 10px 20px;
+  background: #2563eb;
+  border: 1px solid #2563eb;
+  border-radius: 8px;
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-publish:hover {
+  background: #1d4ed8;
+}
+
+/* Form Layout */
+.form-layout {
+  display: grid;
+  grid-template-columns: 1fr 350px;
+  gap: 24px;
+}
+
+/* Form Card */
+.form-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 24px;
+  margin-bottom: 24px;
+}
+.form-card h2 {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #1e293b;
+  margin: 0 0 20px 0;
+}
+.form-group {
+  margin-bottom: 20px;
+}
+.form-group:last-child {
+  margin-bottom: 0;
+}
+.form-label {
+  display: block;
+  color: #1e293b;
+  font-size: 0.9rem;
+  font-weight: 500;
+  margin-bottom: 8px;
+}
+.form-label-optional {
+  color: #64748b;
+  font-weight: 400;
+}
+.form-input {
+  width: 100%;
+  padding: 12px 14px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  color: #1e293b;
+  font-size: 0.9rem;
+  transition: all 0.2s;
+}
+.form-input:focus {
+  outline: none;
+  border-color: #2563eb;
+}
+.form-input::placeholder {
+  color: #94a3b8;
+}
+.form-textarea {
+  width: 100%;
+  padding: 12px 14px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  color: #1e293b;
+  font-size: 0.9rem;
+  resize: vertical;
+  min-height: 100px;
+  transition: all 0.2s;
+}
+.form-textarea:focus {
+  outline: none;
+  border-color: #2563eb;
+}
+.form-textarea::placeholder {
+  color: #94a3b8;
+}
+.form-select {
+  width: 100%;
+  padding: 12px 14px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  color: #1e293b;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.form-select:focus {
+  outline: none;
+  border-color: #2563eb;
+}
+
+/* Questions Section */
+.questions-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.question-item {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 16px;
+}
+.question-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.question-number {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  background: #1e293b;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.question-actions {
+  display: flex;
+  gap: 8px;
+}
+.question-action-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  color: #64748b;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.question-action-btn:hover {
+  background: #f1f5f9;
+  color: #1e293b;
+}
+.question-action-btn svg {
+  width: 16px;
+  height: 16px;
+}
+.question-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.question-input {
+  width: 100%;
+  padding: 10px 12px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  color: #1e293b;
+  font-size: 0.9rem;
+}
+.question-input:focus {
+  outline: none;
+  border-color: #2563eb;
+}
+.question-type-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.question-type-label {
+  color: #64748b;
+  font-size: 0.85rem;
+}
+.question-type-select {
+  flex: 1;
+  padding: 8px 12px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  color: #1e293b;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.question-required {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #64748b;
+  font-size: 0.85rem;
+}
+.question-required input {
+  width: 16px;
+  height: 16px;
+}
+
+/* Multiple Choice Options */
+.question-options {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed #e2e8f0;
+}
+.question-options-label {
+  color: #64748b;
+  font-size: 0.85rem;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.question-options-label svg {
+  width: 16px;
+  height: 16px;
+}
+.options-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.option-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.option-letter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  background: #e2e8f0;
+  border-radius: 50%;
+  color: #64748b;
+  font-size: 0.75rem;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.option-input {
+  flex: 1;
+  padding: 8px 12px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  color: #1e293b;
+  font-size: 0.85rem;
+}
+.option-input:focus {
+  outline: none;
+  border-color: #2563eb;
+}
+.option-delete {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  background: transparent;
+  border: none;
+  color: #94a3b8;
+  cursor: pointer;
+  border-radius: 4px;
+  transition: all 0.2s;
+}
+.option-delete:hover {
+  background: #fef2f2;
+  color: #dc2626;
+}
+.option-delete svg {
+  width: 16px;
+  height: 16px;
+}
+.btn-add-option {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  margin-top: 8px;
+  background: transparent;
+  border: 1px dashed #cbd5e1;
+  border-radius: 6px;
+  color: #64748b;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-add-option:hover {
+  background: #f8fafc;
+  border-color: #94a3b8;
+  color: #1e293b;
+}
+.btn-add-option svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Add Question Button */
+.btn-add-question {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 14px;
+  background: #f8fafc;
+  border: 2px dashed #e2e8f0;
+  border-radius: 8px;
+  color: #64748b;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-add-question:hover {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #1e293b;
+}
+.btn-add-question svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Sidebar */
+.sidebar-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 20px;
+}
+.sidebar-card h3 {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #1e293b;
+  margin: 0 0 16px 0;
+}
+.sidebar-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 0;
+  border-bottom: 1px solid #e2e8f0;
+}
+.sidebar-option:last-child {
+  border-bottom: none;
+}
+.sidebar-option-label {
+  color: #1e293b;
+  font-size: 0.9rem;
+}
+.sidebar-option-description {
+  color: #64748b;
+  font-size: 0.8rem;
+  margin-top: 2px;
+}
+.toggle-switch {
+  position: relative;
+  width: 44px;
+  height: 24px;
+  background: #e2e8f0;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.toggle-switch.active {
+  background: #2563eb;
+}
+.toggle-switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  background: #fff;
+  border-radius: 50%;
+  transition: all 0.2s;
+}
+.toggle-switch.active::after {
+  left: 22px;
+}
+
+/* Distribution Section */
+.distribution-options {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.distribution-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.distribution-option:hover {
+  background: #f1f5f9;
+}
+.distribution-option.selected {
+  background: #eff6ff;
+  border-color: #2563eb;
+}
+.distribution-checkbox {
+  width: 18px;
+  height: 18px;
+  border: 2px solid #e2e8f0;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.distribution-option.selected .distribution-checkbox {
+  background: #2563eb;
+  border-color: #2563eb;
+}
+.distribution-option.selected .distribution-checkbox::after {
+  content: '';
+  width: 6px;
+  height: 10px;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  margin-bottom: 2px;
+}
+.distribution-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  color: #64748b;
+}
+.distribution-icon svg {
+  width: 18px;
+  height: 18px;
+}
+.distribution-text {
+  flex: 1;
+}
+.distribution-title {
+  color: #1e293b;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+.distribution-desc {
+  color: #64748b;
+  font-size: 0.8rem;
+}
+
+/* Preview Section */
+.preview-section {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 16px;
+}
+.preview-title {
+  color: #64748b;
+  font-size: 0.85rem;
+  margin-bottom: 12px;
+}
+.preview-stats {
+  display: flex;
+  gap: 24px;
+}
+.preview-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.preview-stat-value {
+  color: #1e293b;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+.preview-stat-label {
+  color: #64748b;
+  font-size: 0.8rem;
+}
+
+/* Employee Selection Styles */
+.employee-search-box {
+  margin-bottom: 12px;
+}
+.employee-list-container {
+  max-height: 200px;
+  overflow-y: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  margin-bottom: 12px;
+}
+.employee-list {
+  padding: 8px;
+}
+.employee-loading {
+  padding: 16px;
+  text-align: center;
+  color: #64748b;
+  font-size: 0.9rem;
+}
+.employee-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.employee-item:hover {
+  background: #f1f5f9;
+}
+.employee-item.selected {
+  background: #eff6ff;
+  border: 1px solid #2563eb;
+}
+.employee-checkbox {
+  width: 18px;
+  height: 18px;
+  border: 2px solid #e2e8f0;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.employee-item.selected .employee-checkbox {
+  background: #2563eb;
+  border-color: #2563eb;
+}
+.employee-item.selected .employee-checkbox::after {
+  content: '';
+  width: 6px;
+  height: 10px;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  margin-bottom: 2px;
+}
+.employee-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #e2e8f0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #64748b;
+  font-weight: 600;
+  font-size: 0.85rem;
+  flex-shrink: 0;
+}
+.employee-info {
+  flex: 1;
+  min-width: 0;
+}
+.employee-name {
+  color: #1e293b;
+  font-size: 0.9rem;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.employee-dept {
+  color: #64748b;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.selected-employees {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 12px;
+}
+.selected-employees-label {
+  color: #64748b;
+  font-size: 0.85rem;
+  margin-bottom: 8px;
+}
+.selected-employees-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.selected-employee-tag {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  background: #2563eb;
+  color: #fff;
+  border-radius: 20px;
+  font-size: 0.8rem;
+}
+.selected-employee-tag .remove-tag {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  background: rgba(255,255,255,0.2);
+  border-radius: 50%;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.selected-employee-tag .remove-tag:hover {
+  background: rgba(255,255,255,0.3);
+}
+.selected-employee-tag .remove-tag svg {
+  width: 10px;
+  height: 10px;
+}
+.no-employees {
+  color: #94a3b8;
+  font-size: 0.85rem;
+  font-style: italic;
+}
+.employee-empty {
+  padding: 16px;
+  text-align: center;
+  color: #64748b;
+  font-size: 0.9rem;
+}
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 768px) {
+  .create-header-actions { flex-wrap: wrap; }
+  .create-header-actions button { flex: 1 1 auto; }
+  .question-type-row { flex-wrap: wrap; }
+  .question-type-select { min-width: 0; flex: 1 1 100%; }
+  .question-required { white-space: nowrap; }
+}
+{% endblock %}
+
+{% block content %}
+<!-- Header -->
+<div class="create-header">
+  <div class="create-header-left">
+    <a href="{% url 'admin-feedback-surveys' %}" class="back-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+    </a>
+    <div>
+      <h1>{% if hospital_settings.language == 'es' %}Crear Nueva Encuesta{% else %}Create New Survey{% endif %}</h1>
+      <p>{% if hospital_settings.language == 'es' %}Diseña una encuesta para recolectar retroalimentación de pacientes{% else %}Design a survey to collect patient feedback{% endif %}</p>
+    </div>
+  </div>
+  <div class="create-header-actions">
+    <button class="btn-cancel" onclick="window.location.href='{% url 'admin-feedback-surveys' %}'">{% if hospital_settings.language == 'es' %}Cancelar{% else %}Cancel{% endif %}</button>
+    <button class="btn-save-draft">{% if hospital_settings.language == 'es' %}Guardar Borrador{% else %}Save Draft{% endif %}</button>
+    <button class="btn-publish">{% if hospital_settings.language == 'es' %}Publicar Encuesta{% else %}Publish Survey{% endif %}</button>
+  </div>
+</div>
+
+<div class="form-layout">
+  <!-- Main Content -->
+  <div class="form-main">
+    <!-- Basic Information -->
+    <div class="form-card">
+      <h2>{% if hospital_settings.language == 'es' %}Información Básica{% else %}Basic Information{% endif %}</h2>
+      <div class="form-group">
+        <label class="form-label">{% if hospital_settings.language == 'es' %}Título de la Encuesta{% else %}Survey Title{% endif %}</label>
+        <input type="text" class="form-input" id="surveyTitle" placeholder="{% if hospital_settings.language == 'es' %}Ingrese el título de la encuesta{% else %}Enter survey title{% endif %}">
+      </div>
+      <div class="form-group">
+        <label class="form-label">{% if hospital_settings.language == 'es' %}Descripción{% else %}Description{% endif %} <span class="form-label-optional">({% if hospital_settings.language == 'es' %}opcional{% else %}optional{% endif %})</span></label>
+        <textarea class="form-textarea" id="surveyDescription" placeholder="{% if hospital_settings.language == 'es' %}Ingrese una descripción breve de la encuesta{% else %}Enter a brief description of the survey{% endif %}"></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">{% if hospital_settings.language == 'es' %}Departamento{% else %}Department{% endif %}</label>
+        <select class="form-select" id="surveyDepartment" onchange="filterEmployeesByDepartment()">
+          <option value="">{% if hospital_settings.language == 'es' %}Todos los Departamentos{% else %}All Departments{% endif %}</option>
+          {% for dept in departments %}
+          <option value="{{ dept.id }}">{{ dept.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">{% if hospital_settings.language == 'es' %}Audiencia Objetivo{% else %}Target Audience{% endif %}</label>
+        <select class="form-select" id="targetAudience" onchange="toggleEmployeeSelection()">
+          <option value="PATIENTS">{% if hospital_settings.language == 'es' %}Pacientes{% else %}Patients{% endif %}</option>
+          <option value="STAFF">{% if hospital_settings.language == 'es' %}Personal{% else %}Staff{% endif %}</option>
+          <option value="ALL">{% if hospital_settings.language == 'es' %}Todos{% else %}All{% endif %}</option>
+        </select>
+      </div>
+      <div class="form-group" id="employeeSelectionContainer" style="display: none;">
+        <label class="form-label">{% if hospital_settings.language == 'es' %}Empleados Específicos{% else %}Specific Employees{% endif %} <span class="form-label-optional">({% if hospital_settings.language == 'es' %}opcional - dejar vacío para todos{% else %}optional - leave empty for all{% endif %})</span></label>
+        <div class="employee-search-box">
+          <input type="text" class="form-input" id="employeeSearch" placeholder="{% if hospital_settings.language == 'es' %}Buscar empleado por nombre...{% else %}Search employee by name...{% endif %}" oninput="searchEmployees()">
+        </div>
+        <div class="employee-list-container" id="employeeListContainer">
+          <div class="employee-loading" id="employeeLoading" style="display: none;">
+            <span>{% if hospital_settings.language == 'es' %}Cargando empleados...{% else %}Loading employees...{% endif %}</span>
+          </div>
+          <div class="employee-list" id="employeeList"></div>
+        </div>
+        <div class="selected-employees" id="selectedEmployeesContainer">
+          <div class="selected-employees-label">{% if hospital_settings.language == 'es' %}Empleados seleccionados:{% else %}Selected employees:{% endif %}</div>
+          <div class="selected-employees-list" id="selectedEmployeesList">
+            <span class="no-employees">{% if hospital_settings.language == 'es' %}Ninguno (se enviará a todos){% else %}None (will be sent to all){% endif %}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Questions -->
+    <div class="form-card">
+      <h2>{% if hospital_settings.language == 'es' %}Preguntas{% else %}Questions{% endif %}</h2>
+      <div class="questions-list">
+        <!-- Question 1 -->
+        <div class="question-item">
+          <div class="question-header">
+            <span class="question-number">1</span>
+            <div class="question-actions">
+              <button class="question-action-btn" title="{% if hospital_settings.language == 'es' %}Mover arriba{% else %}Move up{% endif %}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="18 15 12 9 6 15"/></svg>
+              </button>
+              <button class="question-action-btn" title="{% if hospital_settings.language == 'es' %}Mover abajo{% else %}Move down{% endif %}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+              </button>
+              <button class="question-action-btn" title="{% if hospital_settings.language == 'es' %}Eliminar{% else %}Delete{% endif %}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="question-body">
+            <input type="text" class="question-input" placeholder="{% if hospital_settings.language == 'es' %}Ingrese la pregunta{% else %}Enter question{% endif %}" value="{% if hospital_settings.language == 'es' %}¿Cómo calificaría su experiencia general?{% else %}How would you rate your overall experience?{% endif %}">
+            <div class="question-type-row">
+              <span class="question-type-label">{% if hospital_settings.language == 'es' %}Tipo:{% else %}Type:{% endif %}</span>
+              <select class="question-type-select" onchange="toggleOptions(this)">
+                <option value="rating">{% if hospital_settings.language == 'es' %}Calificación (1-5 estrellas){% else %}Rating (1-5 stars){% endif %}</option>
+                <option value="text">{% if hospital_settings.language == 'es' %}Texto libre{% else %}Free text{% endif %}</option>
+                <option value="multiple">{% if hospital_settings.language == 'es' %}Opción múltiple{% else %}Multiple choice{% endif %}</option>
+                <option value="yesno">{% if hospital_settings.language == 'es' %}Sí/No{% else %}Yes/No{% endif %}</option>
+              </select>
+              <label class="question-required">
+                <input type="checkbox" checked>
+                {% if hospital_settings.language == 'es' %}Requerida{% else %}Required{% endif %}
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Question 2 -->
+        <div class="question-item">
+          <div class="question-header">
+            <span class="question-number">2</span>
+            <div class="question-actions">
+              <button class="question-action-btn" title="{% if hospital_settings.language == 'es' %}Mover arriba{% else %}Move up{% endif %}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="18 15 12 9 6 15"/></svg>
+              </button>
+              <button class="question-action-btn" title="{% if hospital_settings.language == 'es' %}Mover abajo{% else %}Move down{% endif %}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+              </button>
+              <button class="question-action-btn" title="{% if hospital_settings.language == 'es' %}Eliminar{% else %}Delete{% endif %}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="question-body">
+            <input type="text" class="question-input" placeholder="{% if hospital_settings.language == 'es' %}Ingrese la pregunta{% else %}Enter question{% endif %}" value="{% if hospital_settings.language == 'es' %}¿Recomendaría nuestros servicios a otros?{% else %}Would you recommend our services to others?{% endif %}">
+            <div class="question-type-row">
+              <span class="question-type-label">{% if hospital_settings.language == 'es' %}Tipo:{% else %}Type:{% endif %}</span>
+              <select class="question-type-select" onchange="toggleOptions(this)">
+                <option value="rating">{% if hospital_settings.language == 'es' %}Calificación (1-5 estrellas){% else %}Rating (1-5 stars){% endif %}</option>
+                <option value="text">{% if hospital_settings.language == 'es' %}Texto libre{% else %}Free text{% endif %}</option>
+                <option value="multiple" selected>{% if hospital_settings.language == 'es' %}Opción múltiple{% else %}Multiple choice{% endif %}</option>
+                <option value="yesno">{% if hospital_settings.language == 'es' %}Sí/No{% else %}Yes/No{% endif %}</option>
+              </select>
+              <label class="question-required">
+                <input type="checkbox" checked>
+                {% if hospital_settings.language == 'es' %}Requerida{% else %}Required{% endif %}
+              </label>
+            </div>
+            <!-- Multiple Choice Options -->
+            <div class="question-options">
+              <div class="question-options-label">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                {% if hospital_settings.language == 'es' %}Opciones de respuesta{% else %}Answer options{% endif %}
+              </div>
+              <div class="options-list">
+                <div class="option-item">
+                  <span class="option-letter">A</span>
+                  <input type="text" class="option-input" placeholder="{% if hospital_settings.language == 'es' %}Opción A{% else %}Option A{% endif %}" value="{% if hospital_settings.language == 'es' %}Definitivamente sí{% else %}Definitely yes{% endif %}">
+                  <button type="button" class="option-delete" onclick="deleteOption(this)" title="{% if hospital_settings.language == 'es' %}Eliminar opción{% else %}Delete option{% endif %}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                  </button>
+                </div>
+                <div class="option-item">
+                  <span class="option-letter">B</span>
+                  <input type="text" class="option-input" placeholder="{% if hospital_settings.language == 'es' %}Opción B{% else %}Option B{% endif %}" value="{% if hospital_settings.language == 'es' %}Probablemente sí{% else %}Probably yes{% endif %}">
+                  <button type="button" class="option-delete" onclick="deleteOption(this)" title="{% if hospital_settings.language == 'es' %}Eliminar opción{% else %}Delete option{% endif %}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                  </button>
+                </div>
+                <div class="option-item">
+                  <span class="option-letter">C</span>
+                  <input type="text" class="option-input" placeholder="{% if hospital_settings.language == 'es' %}Opción C{% else %}Option C{% endif %}" value="{% if hospital_settings.language == 'es' %}No estoy seguro{% else %}Not sure{% endif %}">
+                  <button type="button" class="option-delete" onclick="deleteOption(this)" title="{% if hospital_settings.language == 'es' %}Eliminar opción{% else %}Delete option{% endif %}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                  </button>
+                </div>
+                <div class="option-item">
+                  <span class="option-letter">D</span>
+                  <input type="text" class="option-input" placeholder="{% if hospital_settings.language == 'es' %}Opción D{% else %}Option D{% endif %}" value="{% if hospital_settings.language == 'es' %}Probablemente no{% else %}Probably not{% endif %}">
+                  <button type="button" class="option-delete" onclick="deleteOption(this)" title="{% if hospital_settings.language == 'es' %}Eliminar opción{% else %}Delete option{% endif %}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                  </button>
+                </div>
+              </div>
+              <button type="button" class="btn-add-option" onclick="addOption(this)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                {% if hospital_settings.language == 'es' %}Agregar opción{% else %}Add option{% endif %}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Question 3 -->
+        <div class="question-item">
+          <div class="question-header">
+            <span class="question-number">3</span>
+            <div class="question-actions">
+              <button class="question-action-btn" title="{% if hospital_settings.language == 'es' %}Mover arriba{% else %}Move up{% endif %}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="18 15 12 9 6 15"/></svg>
+              </button>
+              <button class="question-action-btn" title="{% if hospital_settings.language == 'es' %}Mover abajo{% else %}Move down{% endif %}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+              </button>
+              <button class="question-action-btn" title="{% if hospital_settings.language == 'es' %}Eliminar{% else %}Delete{% endif %}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="question-body">
+            <input type="text" class="question-input" placeholder="{% if hospital_settings.language == 'es' %}Ingrese la pregunta{% else %}Enter question{% endif %}" value="{% if hospital_settings.language == 'es' %}¿Tiene algún comentario adicional?{% else %}Do you have any additional comments?{% endif %}">
+            <div class="question-type-row">
+              <span class="question-type-label">{% if hospital_settings.language == 'es' %}Tipo:{% else %}Type:{% endif %}</span>
+              <select class="question-type-select" onchange="toggleOptions(this)">
+                <option value="rating">{% if hospital_settings.language == 'es' %}Calificación (1-5 estrellas){% else %}Rating (1-5 stars){% endif %}</option>
+                <option value="text" selected>{% if hospital_settings.language == 'es' %}Texto libre{% else %}Free text{% endif %}</option>
+                <option value="multiple">{% if hospital_settings.language == 'es' %}Opción múltiple{% else %}Multiple choice{% endif %}</option>
+                <option value="yesno">{% if hospital_settings.language == 'es' %}Sí/No{% else %}Yes/No{% endif %}</option>
+              </select>
+              <label class="question-required">
+                <input type="checkbox">
+                {% if hospital_settings.language == 'es' %}Requerida{% else %}Required{% endif %}
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Add Question Button -->
+        <button class="btn-add-question">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+          {% if hospital_settings.language == 'es' %}Agregar Pregunta{% else %}Add Question{% endif %}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sidebar -->
+  <div class="form-sidebar">
+    <!-- Survey Settings -->
+    <div class="sidebar-card">
+      <h3>{% if hospital_settings.language == 'es' %}Configuración{% else %}Settings{% endif %}</h3>
+      <div class="sidebar-option">
+        <div>
+          <div class="sidebar-option-label">{% if hospital_settings.language == 'es' %}Respuestas Anónimas{% else %}Anonymous Responses{% endif %}</div>
+          <div class="sidebar-option-description">{% if hospital_settings.language == 'es' %}Ocultar identidad del paciente{% else %}Hide patient identity{% endif %}</div>
+        </div>
+        <div class="toggle-switch" id="toggleAnonymous" onclick="this.classList.toggle('active')"></div>
+      </div>
+      <div class="sidebar-option">
+        <div>
+          <div class="sidebar-option-label">{% if hospital_settings.language == 'es' %}Mostrar Progreso{% else %}Show Progress{% endif %}</div>
+          <div class="sidebar-option-description">{% if hospital_settings.language == 'es' %}Mostrar barra de progreso{% else %}Display progress bar{% endif %}</div>
+        </div>
+        <div class="toggle-switch active" id="toggleProgress" onclick="this.classList.toggle('active')"></div>
+      </div>
+    </div>
+
+
+    <!-- Schedule -->
+    <div class="sidebar-card">
+      <h3>{% if hospital_settings.language == 'es' %}Programación{% else %}Schedule{% endif %}</h3>
+      <div class="schedule-options">
+        <label class="schedule-option">
+          <input type="radio" name="schedule" value="now" checked onchange="toggleScheduleDate()">
+          <span class="schedule-radio"></span>
+          <div class="schedule-text">
+            <div class="schedule-title">{% if hospital_settings.language == 'es' %}Publicar ahora{% else %}Publish now{% endif %}</div>
+            <div class="schedule-desc">{% if hospital_settings.language == 'es' %}Disponible inmediatamente{% else %}Available immediately{% endif %}</div>
+          </div>
+        </label>
+        <label class="schedule-option">
+          <input type="radio" name="schedule" value="later" onchange="toggleScheduleDate()">
+          <span class="schedule-radio"></span>
+          <div class="schedule-text">
+            <div class="schedule-title">{% if hospital_settings.language == 'es' %}Programar para después{% else %}Schedule for later{% endif %}</div>
+            <div class="schedule-desc">{% if hospital_settings.language == 'es' %}Establecer fecha y hora{% else %}Set date and time{% endif %}</div>
+          </div>
+        </label>
+        <div class="schedule-date-container" id="scheduleDateContainer" style="display: none;">
+          <label class="form-label" style="font-size: 0.85rem; margin-top: 12px;">{% if hospital_settings.language == 'es' %}Fecha de publicación{% else %}Publish date{% endif %}</label>
+          <input type="datetime-local" class="form-input" id="scheduleDate" style="font-size: 0.85rem;">
+        </div>
+      </div>
+    </div>
+
+    <!-- Target Responses -->
+    <div class="sidebar-card">
+      <h3>{% if hospital_settings.language == 'es' %}Meta de Respuestas{% else %}Target Responses{% endif %}</h3>
+      <div class="form-group" style="margin-bottom: 0;">
+        <input type="number" class="form-input" id="targetResponses" value="100" min="1" placeholder="100">
+        <p class="target-help">{% if hospital_settings.language == 'es' %}La encuesta se cerrará automáticamente al alcanzar esta meta{% else %}Survey will close automatically when this target is reached{% endif %}</p>
+      </div>
+    </div>
+
+    <!-- Preview -->
+    <div class="sidebar-card">
+      <h3>{% if hospital_settings.language == 'es' %}Vista Previa{% else %}Preview{% endif %}</h3>
+      <div class="preview-section">
+        <div class="preview-title">{% if hospital_settings.language == 'es' %}Resumen de Encuesta{% else %}Survey Summary{% endif %}</div>
+        <div class="preview-stats">
+          <div class="preview-stat">
+            <span class="preview-stat-value" id="questionCount">3</span>
+            <span class="preview-stat-label">{% if hospital_settings.language == 'es' %}Preguntas{% else %}Questions{% endif %}</span>
+          </div>
+          <div class="preview-stat">
+            <span class="preview-stat-value" id="requiredCount">2</span>
+            <span class="preview-stat-label">{% if hospital_settings.language == 'es' %}Requeridas{% else %}Required{% endif %}</span>
+          </div>
+          <div class="preview-stat">
+            <span class="preview-stat-value" id="estTime">~2min</span>
+            <span class="preview-stat-label">{% if hospital_settings.language == 'es' %}Tiempo Est.{% else %}Est. Time{% endif %}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+.schedule-options {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.schedule-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.schedule-option:hover {
+  background: #f1f5f9;
+}
+.schedule-option input {
+  display: none;
+}
+.schedule-radio {
+  width: 18px;
+  height: 18px;
+  border: 2px solid #e2e8f0;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.schedule-option input:checked + .schedule-radio {
+  border-color: #2563eb;
+}
+.schedule-option input:checked + .schedule-radio::after {
+  content: '';
+  width: 10px;
+  height: 10px;
+  background: #2563eb;
+  border-radius: 50%;
+}
+.schedule-text {
+  flex: 1;
+}
+.schedule-title {
+  color: #1e293b;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+.schedule-desc {
+  color: #64748b;
+  font-size: 0.8rem;
+}
+.target-help {
+  font-size: 0.75rem;
+  color: #64748b;
+  margin-top: 8px;
+  margin-bottom: 0;
+}
+
+/* Toast Notification */
+.toast-container {
+  position: fixed;
+  top: 24px;
+  right: 24px;
+  z-index: 10000;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+  min-width: 320px;
+  max-width: 400px;
+  animation: slideIn 0.3s ease;
+  border-left: 4px solid #10b981;
+}
+.toast.error {
+  border-left-color: #ef4444;
+}
+.toast.warning {
+  border-left-color: #f59e0b;
+}
+.toast-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #ecfdf5;
+  flex-shrink: 0;
+}
+.toast.error .toast-icon {
+  background: #fef2f2;
+}
+.toast.warning .toast-icon {
+  background: #fffbeb;
+}
+.toast-icon svg {
+  width: 18px;
+  height: 18px;
+  color: #10b981;
+}
+.toast.error .toast-icon svg {
+  color: #ef4444;
+}
+.toast.warning .toast-icon svg {
+  color: #f59e0b;
+}
+.toast-content {
+  flex: 1;
+}
+.toast-title {
+  font-weight: 600;
+  color: #1e293b;
+  font-size: 0.95rem;
+  margin-bottom: 2px;
+}
+.toast-message {
+  color: #64748b;
+  font-size: 0.85rem;
+}
+.toast-close {
+  background: none;
+  border: none;
+  color: #94a3b8;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 4px;
+  transition: all 0.2s;
+}
+.toast-close:hover {
+  background: #f1f5f9;
+  color: #64748b;
+}
+.toast-close svg {
+  width: 16px;
+  height: 16px;
+}
+@keyframes slideIn {
+  from {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+@keyframes slideOut {
+  from {
+    transform: translateX(0);
+    opacity: 1;
+  }
+  to {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+}
+.toast.hide {
+  animation: slideOut 0.3s ease forwards;
+}
+
+/* Loading button state */
+.btn-publish.loading,
+.btn-save-draft.loading {
+  opacity: 0.7;
+  pointer-events: none;
+}
+.btn-publish.loading::after,
+.btn-save-draft.loading::after {
+  content: '';
+  width: 14px;
+  height: 14px;
+  border: 2px solid transparent;
+  border-top-color: currentColor;
+  border-radius: 50%;
+  display: inline-block;
+  margin-left: 8px;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+</style>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+let questionCounter = 3;
+
+// Toast notification functions
+function showToast(type, title, message, duration = 4000) {
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+
+  let iconSvg = '';
+  if (type === 'success' || type === '') {
+    iconSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>';
+  } else if (type === 'error') {
+    iconSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>';
+  } else if (type === 'warning') {
+    iconSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+  }
+
+  toast.innerHTML = `
+    <div class="toast-icon">${iconSvg}</div>
+    <div class="toast-content">
+      <div class="toast-title">${title}</div>
+      <div class="toast-message">${message}</div>
+    </div>
+    <button class="toast-close" onclick="closeToast(this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+  `;
+
+  container.appendChild(toast);
+
+  // Auto remove after duration
+  setTimeout(() => {
+    if (toast.parentElement) {
+      toast.classList.add('hide');
+      setTimeout(() => toast.remove(), 300);
+    }
+  }, duration);
+}
+
+function closeToast(btn) {
+  const toast = btn.closest('.toast');
+  toast.classList.add('hide');
+  setTimeout(() => toast.remove(), 300);
+}
+
+function toggleScheduleDate() {
+  const container = document.getElementById('scheduleDateContainer');
+  const laterOption = document.querySelector('input[name="schedule"][value="later"]');
+  container.style.display = laterOption.checked ? 'block' : 'none';
+}
+
+// Toggle options container based on question type
+function toggleOptions(selectElement) {
+  const questionBody = selectElement.closest('.question-body');
+  let optionsContainer = questionBody.querySelector('.question-options');
+
+  if (selectElement.value === 'multiple') {
+    // Show or create options container
+    if (!optionsContainer) {
+      optionsContainer = createOptionsContainer();
+      questionBody.appendChild(optionsContainer);
+    }
+    optionsContainer.style.display = 'block';
+  } else {
+    // Hide options container
+    if (optionsContainer) {
+      optionsContainer.style.display = 'none';
+    }
+  }
+}
+
+// Create options container HTML
+function createOptionsContainer() {
+  const container = document.createElement('div');
+  container.className = 'question-options';
+  container.innerHTML = `
+    <div class="question-options-label">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      {% if hospital_settings.language == 'es' %}Opciones de respuesta{% else %}Answer options{% endif %}
+    </div>
+    <div class="options-list">
+      <div class="option-item">
+        <span class="option-letter">A</span>
+        <input type="text" class="option-input" placeholder="{% if hospital_settings.language == 'es' %}Opción A{% else %}Option A{% endif %}">
+        <button type="button" class="option-delete" onclick="deleteOption(this)" title="{% if hospital_settings.language == 'es' %}Eliminar opción{% else %}Delete option{% endif %}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="option-item">
+        <span class="option-letter">B</span>
+        <input type="text" class="option-input" placeholder="{% if hospital_settings.language == 'es' %}Opción B{% else %}Option B{% endif %}">
+        <button type="button" class="option-delete" onclick="deleteOption(this)" title="{% if hospital_settings.language == 'es' %}Eliminar opción{% else %}Delete option{% endif %}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+    <button type="button" class="btn-add-option" onclick="addOption(this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      {% if hospital_settings.language == 'es' %}Agregar opción{% else %}Add option{% endif %}
+    </button>
+  `;
+  return container;
+}
+
+// Add a new option
+function addOption(btn) {
+  const optionsList = btn.parentElement.querySelector('.options-list');
+  const optionCount = optionsList.querySelectorAll('.option-item').length;
+
+  if (optionCount >= 10) {
+    showToast('warning', '{% if hospital_settings.language == "es" %}Límite Alcanzado{% else %}Limit Reached{% endif %}', '{% if hospital_settings.language == "es" %}Máximo 10 opciones permitidas{% else %}Maximum 10 options allowed{% endif %}');
+    return;
+  }
+
+  const letter = String.fromCharCode(65 + optionCount); // A=65, B=66, etc.
+
+  const newOption = document.createElement('div');
+  newOption.className = 'option-item';
+  newOption.innerHTML = `
+    <span class="option-letter">${letter}</span>
+    <input type="text" class="option-input" placeholder="{% if hospital_settings.language == 'es' %}Opción ${letter}{% else %}Option ${letter}{% endif %}">
+    <button type="button" class="option-delete" onclick="deleteOption(this)" title="{% if hospital_settings.language == 'es' %}Eliminar opción{% else %}Delete option{% endif %}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+  `;
+
+  optionsList.appendChild(newOption);
+  newOption.querySelector('.option-input').focus();
+}
+
+// Delete an option
+function deleteOption(btn) {
+  const optionsList = btn.closest('.options-list');
+  const optionCount = optionsList.querySelectorAll('.option-item').length;
+
+  if (optionCount <= 2) {
+    showToast('warning', '{% if hospital_settings.language == "es" %}Mínimo Requerido{% else %}Minimum Required{% endif %}', '{% if hospital_settings.language == "es" %}Debe tener al menos 2 opciones{% else %}Must have at least 2 options{% endif %}');
+    return;
+  }
+
+  btn.closest('.option-item').remove();
+  updateOptionLetters(optionsList);
+}
+
+// Update option letters after delete
+function updateOptionLetters(optionsList) {
+  const options = optionsList.querySelectorAll('.option-item');
+  options.forEach((option, index) => {
+    const letter = String.fromCharCode(65 + index);
+    option.querySelector('.option-letter').textContent = letter;
+    const input = option.querySelector('.option-input');
+    if (!input.value) {
+      input.placeholder = '{% if hospital_settings.language == "es" %}Opción ' + letter + '{% else %}Option ' + letter + '{% endif %}';
+    }
+  });
+}
+
+function updatePreview() {
+  const questions = document.querySelectorAll('.question-item');
+  const required = document.querySelectorAll('.question-item input[type="checkbox"]:checked');
+  document.getElementById('questionCount').textContent = questions.length;
+  document.getElementById('requiredCount').textContent = required.length;
+  document.getElementById('estTime').textContent = '~' + Math.max(1, Math.ceil(questions.length * 0.7)) + 'min';
+}
+
+function deleteQuestion(btn) {
+  const questionItem = btn.closest('.question-item');
+  if (document.querySelectorAll('.question-item').length > 1) {
+    questionItem.remove();
+    // Renumber questions
+    document.querySelectorAll('.question-item').forEach((item, index) => {
+      item.querySelector('.question-number').textContent = index + 1;
+    });
+    updatePreview();
+  } else {
+    showToast('warning', '{% if hospital_settings.language == "es" %}Mínimo Requerido{% else %}Minimum Required{% endif %}', '{% if hospital_settings.language == "es" %}Debes tener al menos una pregunta{% else %}You must have at least one question{% endif %}');
+  }
+}
+
+function addQuestion() {
+  questionCounter++;
+  const questionsList = document.querySelector('.questions-list');
+  const addBtn = questionsList.querySelector('.btn-add-question');
+
+  const newQuestion = document.createElement('div');
+  newQuestion.className = 'question-item';
+  newQuestion.innerHTML = `
+    <div class="question-header">
+      <span class="question-number">${document.querySelectorAll('.question-item').length + 1}</span>
+      <div class="question-actions">
+        <button class="question-action-btn" title="{% if hospital_settings.language == 'es' %}Mover arriba{% else %}Move up{% endif %}" onclick="moveQuestion(this, -1)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="18 15 12 9 6 15"/></svg>
+        </button>
+        <button class="question-action-btn" title="{% if hospital_settings.language == 'es' %}Mover abajo{% else %}Move down{% endif %}" onclick="moveQuestion(this, 1)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <button class="question-action-btn" title="{% if hospital_settings.language == 'es' %}Eliminar{% else %}Delete{% endif %}" onclick="deleteQuestion(this)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="question-body">
+      <input type="text" class="question-input" placeholder="{% if hospital_settings.language == 'es' %}Ingrese la pregunta{% else %}Enter question{% endif %}">
+      <div class="question-type-row">
+        <span class="question-type-label">{% if hospital_settings.language == 'es' %}Tipo:{% else %}Type:{% endif %}</span>
+        <select class="question-type-select" onchange="toggleOptions(this)">
+          <option value="rating">{% if hospital_settings.language == 'es' %}Calificación (1-5 estrellas){% else %}Rating (1-5 stars){% endif %}</option>
+          <option value="text">{% if hospital_settings.language == 'es' %}Texto libre{% else %}Free text{% endif %}</option>
+          <option value="multiple">{% if hospital_settings.language == 'es' %}Opción múltiple{% else %}Multiple choice{% endif %}</option>
+          <option value="yesno">{% if hospital_settings.language == 'es' %}Sí/No{% else %}Yes/No{% endif %}</option>
+        </select>
+        <label class="question-required">
+          <input type="checkbox" onchange="updatePreview()">
+          {% if hospital_settings.language == 'es' %}Requerida{% else %}Required{% endif %}
+        </label>
+      </div>
+    </div>
+  `;
+
+  questionsList.insertBefore(newQuestion, addBtn);
+  newQuestion.querySelector('.question-input').focus();
+  updatePreview();
+}
+
+function moveQuestion(btn, direction) {
+  const questionItem = btn.closest('.question-item');
+  const questionsList = questionItem.parentElement;
+  const questions = Array.from(questionsList.querySelectorAll('.question-item'));
+  const currentIndex = questions.indexOf(questionItem);
+  const newIndex = currentIndex + direction;
+
+  if (newIndex >= 0 && newIndex < questions.length) {
+    if (direction === -1) {
+      questionsList.insertBefore(questionItem, questions[newIndex]);
+    } else {
+      questionsList.insertBefore(questions[newIndex], questionItem);
+    }
+    // Renumber questions
+    document.querySelectorAll('.question-item').forEach((item, index) => {
+      item.querySelector('.question-number').textContent = index + 1;
+    });
+  }
+}
+
+// Collect survey data from the form
+function collectSurveyData(isDraft = false) {
+  const title = document.getElementById('surveyTitle').value.trim();
+  const description = document.getElementById('surveyDescription').value.trim();
+  const department = document.getElementById('surveyDepartment').value;
+  const targetAudience = document.getElementById('targetAudience').value;
+
+  // Collect settings
+  const anonymousResponses = document.getElementById('toggleAnonymous').classList.contains('active');
+  const showProgress = document.getElementById('toggleProgress').classList.contains('active');
+
+  // Collect scheduling
+  const scheduleLater = document.querySelector('input[name="schedule"][value="later"]').checked;
+  const scheduleDate = document.getElementById('scheduleDate').value;
+
+  // Collect questions
+  const questions = [];
+  document.querySelectorAll('.question-item').forEach((item, idx) => {
+    const text = item.querySelector('.question-input').value.trim();
+    const type = item.querySelector('.question-type-select').value;
+    const required = item.querySelector('.question-required input').checked;
+
+    // Collect options for multiple choice
+    const options = [];
+    const optionsList = item.querySelector('.options-list');
+    if (optionsList && type === 'multiple') {
+      optionsList.querySelectorAll('.option-input').forEach(optInput => {
+        const optValue = optInput.value.trim();
+        if (optValue) {
+          options.push(optValue);
+        }
+      });
+    }
+
+    if (text) {
+      questions.push({ text, type, required, options });
+    }
+  });
+
+  // Get current date for start/end dates (can be enhanced later)
+  const today = new Date().toISOString().split('T')[0];
+
+  // Collect selected employees (only if targeting staff)
+  const targetEmployeeIds = (targetAudience === 'STAFF' || targetAudience === 'ALL')
+    ? selectedEmployees.map(e => e.id)
+    : [];
+
+  return {
+    title,
+    description,
+    department: department || null,
+    target_audience: targetAudience,
+    target_employees: targetEmployeeIds,
+    anonymous_responses: anonymousResponses,
+    show_progress: showProgress,
+    scheduled_publish_date: scheduleLater ? scheduleDate : null,
+    start_date: today,
+    end_date: today, // Will be adjusted based on scheduling
+    target_responses: parseInt(document.getElementById('targetResponses').value) || 100,
+    is_draft: isDraft,
+    questions
+  };
+}
+
+async function saveSurvey(isDraft = false) {
+  const data = collectSurveyData(isDraft);
+
+  if (!data.title) {
+    showToast('error', '{% if hospital_settings.language == "es" %}Error{% else %}Error{% endif %}', '{% if hospital_settings.language == "es" %}Por favor ingrese un título para la encuesta{% else %}Please enter a survey title{% endif %}');
+    return;
+  }
+
+  if (!isDraft && data.scheduled_publish_date === '') {
+    const scheduleLater = document.querySelector('input[name="schedule"][value="later"]').checked;
+    if (scheduleLater) {
+      showToast('error', '{% if hospital_settings.language == "es" %}Error{% else %}Error{% endif %}', '{% if hospital_settings.language == "es" %}Por favor seleccione una fecha de publicación{% else %}Please select a publish date{% endif %}');
+      return;
+    }
+  }
+
+  if (data.questions.length === 0) {
+    showToast('error', '{% if hospital_settings.language == "es" %}Error{% else %}Error{% endif %}', '{% if hospital_settings.language == "es" %}Agregue al menos una pregunta{% else %}Add at least one question{% endif %}');
+    return;
+  }
+
+  // Show loading state
+  const btn = isDraft ? document.querySelector('.btn-save-draft') : document.querySelector('.btn-publish');
+  btn.classList.add('loading');
+
+  try {
+    const response = await fetch('{% url "admin-survey-create" %}', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': '{{ csrf_token }}'
+      },
+      body: JSON.stringify(data)
+    });
+
+    const result = await response.json();
+
+    if (result.success) {
+      if (isDraft) {
+        showToast('success', '{% if hospital_settings.language == "es" %}Borrador Guardado{% else %}Draft Saved{% endif %}', '{% if hospital_settings.language == "es" %}El borrador de la encuesta ha sido guardado{% else %}Survey draft has been saved{% endif %}');
+      } else {
+        showToast('success', '{% if hospital_settings.language == "es" %}Encuesta Publicada{% else %}Survey Published{% endif %}', '{% if hospital_settings.language == "es" %}La encuesta ha sido publicada exitosamente{% else %}Survey has been published successfully{% endif %}');
+      }
+      // Redirect after a short delay
+      setTimeout(() => {
+        window.location.href = "{% url 'admin-feedback-surveys' %}";
+      }, 1500);
+    } else {
+      showToast('error', '{% if hospital_settings.language == "es" %}Error{% else %}Error{% endif %}', result.message || '{% if hospital_settings.language == "es" %}Error al guardar la encuesta{% else %}Error saving survey{% endif %}');
+      btn.classList.remove('loading');
+    }
+  } catch (error) {
+    showToast('error', '{% if hospital_settings.language == "es" %}Error{% else %}Error{% endif %}', '{% if hospital_settings.language == "es" %}Error de conexión. Intente de nuevo.{% else %}Connection error. Please try again.{% endif %}');
+    btn.classList.remove('loading');
+  }
+}
+
+function saveDraft() {
+  saveSurvey(true);
+}
+
+function publishSurvey() {
+  saveSurvey(false);
+}
+
+// Attach event listeners
+document.querySelector('.btn-save-draft').addEventListener('click', saveDraft);
+document.querySelector('.btn-publish').addEventListener('click', publishSurvey);
+document.querySelector('.btn-add-question').addEventListener('click', addQuestion);
+
+// Attach delete listeners to existing questions
+document.querySelectorAll('.question-action-btn[title*="Delete"], .question-action-btn[title*="Eliminar"]').forEach(btn => {
+  btn.addEventListener('click', function() {
+    deleteQuestion(this);
+  });
+});
+
+// Attach move listeners to existing questions
+document.querySelectorAll('.question-action-btn[title*="Move up"], .question-action-btn[title*="Mover arriba"]').forEach(btn => {
+  btn.addEventListener('click', function() {
+    moveQuestion(this, -1);
+  });
+});
+document.querySelectorAll('.question-action-btn[title*="Move down"], .question-action-btn[title*="Mover abajo"]').forEach(btn => {
+  btn.addEventListener('click', function() {
+    moveQuestion(this, 1);
+  });
+});
+
+// Update preview when required checkbox changes
+document.querySelectorAll('.question-required input').forEach(checkbox => {
+  checkbox.addEventListener('change', updatePreview);
+});
+
+// ============ EMPLOYEE SELECTION ============
+let allEmployees = [];
+let selectedEmployees = [];
+
+function toggleEmployeeSelection() {
+  const targetAudience = document.getElementById('targetAudience').value;
+  const container = document.getElementById('employeeSelectionContainer');
+
+  if (targetAudience === 'STAFF' || targetAudience === 'ALL') {
+    container.style.display = 'block';
+    loadEmployees();
+  } else {
+    container.style.display = 'none';
+    selectedEmployees = [];
+    updateSelectedEmployeesDisplay();
+  }
+}
+
+async function loadEmployees() {
+  const loading = document.getElementById('employeeLoading');
+  const list = document.getElementById('employeeList');
+
+  loading.style.display = 'block';
+  list.innerHTML = '';
+
+  try {
+    const response = await fetch('/api/staff/');
+    const data = await response.json();
+    allEmployees = data.results || data || [];
+    loading.style.display = 'none';
+    filterEmployeesByDepartment();
+  } catch (error) {
+    console.error('Error loading employees:', error);
+    loading.style.display = 'none';
+    list.innerHTML = '<div class="employee-empty">{% if hospital_settings.language == "es" %}Error al cargar empleados{% else %}Error loading employees{% endif %}</div>';
+  }
+}
+
+function filterEmployeesByDepartment() {
+  const departmentId = document.getElementById('surveyDepartment').value;
+  const searchQuery = document.getElementById('employeeSearch')?.value?.toLowerCase() || '';
+
+  let filteredEmployees = allEmployees;
+
+  // Filter by department if selected
+  if (departmentId) {
+    filteredEmployees = filteredEmployees.filter(emp => {
+      // Check job_position department or any department assignment
+      if (emp.job_position && emp.job_position.department_id == departmentId) return true;
+      if (emp.department_id == departmentId) return true;
+      if (emp.departments && emp.departments.some(d => d.id == departmentId)) return true;
+      return false;
+    });
+  }
+
+  // Filter by search query
+  if (searchQuery) {
+    filteredEmployees = filteredEmployees.filter(emp => {
+      const fullName = `${emp.first_name || ''} ${emp.last_name || ''}`.toLowerCase();
+      return fullName.includes(searchQuery);
+    });
+  }
+
+  renderEmployeeList(filteredEmployees);
+}
+
+function searchEmployees() {
+  filterEmployeesByDepartment();
+}
+
+function renderEmployeeList(employees) {
+  const list = document.getElementById('employeeList');
+
+  if (employees.length === 0) {
+    list.innerHTML = '<div class="employee-empty">{% if hospital_settings.language == "es" %}No se encontraron empleados{% else %}No employees found{% endif %}</div>';
+    return;
+  }
+
+  list.innerHTML = employees.map(emp => {
+    const isSelected = selectedEmployees.some(s => s.id === emp.id);
+    const initials = `${(emp.first_name || '')[0] || ''}${(emp.last_name || '')[0] || ''}`.toUpperCase();
+    const fullName = `${emp.first_name || ''} ${emp.last_name || ''}`.trim() || 'Sin nombre';
+    const deptName = emp.job_position?.department?.name || emp.department_name || 'Sin departamento';
+
+    return `
+      <div class="employee-item ${isSelected ? 'selected' : ''}" onclick="toggleEmployee(${emp.id}, '${fullName.replace(/'/g, "\\'")}')">
+        <div class="employee-checkbox"></div>
+        <div class="employee-avatar">${initials || '?'}</div>
+        <div class="employee-info">
+          <div class="employee-name">${fullName}</div>
+          <div class="employee-dept">${deptName}</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function toggleEmployee(id, name) {
+  const index = selectedEmployees.findIndex(e => e.id === id);
+
+  if (index === -1) {
+    selectedEmployees.push({ id, name });
+  } else {
+    selectedEmployees.splice(index, 1);
+  }
+
+  filterEmployeesByDepartment();
+  updateSelectedEmployeesDisplay();
+}
+
+function removeSelectedEmployee(id) {
+  selectedEmployees = selectedEmployees.filter(e => e.id !== id);
+  filterEmployeesByDepartment();
+  updateSelectedEmployeesDisplay();
+}
+
+function updateSelectedEmployeesDisplay() {
+  const container = document.getElementById('selectedEmployeesList');
+
+  if (selectedEmployees.length === 0) {
+    container.innerHTML = '<span class="no-employees">{% if hospital_settings.language == "es" %}Ninguno (se enviará a todos){% else %}None (will be sent to all){% endif %}</span>';
+    return;
+  }
+
+  container.innerHTML = selectedEmployees.map(emp => `
+    <div class="selected-employee-tag">
+      ${emp.name}
+      <span class="remove-tag" onclick="event.stopPropagation(); removeSelectedEmployee(${emp.id})">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </span>
+    </div>
+  `).join('');
+}
+</script>
+{% endblock %}

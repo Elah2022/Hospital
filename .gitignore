@@ -1,0 +1,59 @@
+# Certificados de desarrollo HTTPS (no commitear)
+dev_cert.crt
+dev_cert.key
+
+# Secretos / entorno
+.env
+.env.*
+!.env.example
+
+# Herramientas de IA / editores (no subir)
+.claude/
+.cursor/
+.aider*
+CLAUDE.md
+.github/copilot-*
+
+# Documentos markdown (notas/guias internas) — no subir
+*.md
+completo
+# Si luego quieres un README publico, descomenta la linea de abajo:
+# !README.md
+
+# Archivos basura de redirecciones (Windows)
+nul
+
+# Base de datos local
+db.sqlite3
+db.sqlite3-journal
+*.sqlite3
+
+# Archivos subidos y estaticos recolectados (van a R2 / se generan en build)
+/media/
+/staticfiles/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.mypy_cache/
+.pytest_cache/
+
+# Logs
+*.log
+
+# Mobile (Expo / Node)
+mobile_app/node_modules/
+mobile_app/.expo/
+mobile_app/dist/
+mobile_app/web-build/
+node_modules/
+
+# Editor / SO
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

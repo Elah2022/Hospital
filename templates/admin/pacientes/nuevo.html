@@ -1,0 +1,1262 @@
+{% extends "admin/base_ui.html" %}
+{% load i18n static %}
+
+{% block title %}{% if hospital_settings.language == 'es' %}Agregar Paciente{% else %}Add Patient{% endif %}{% endblock %}
+{% block active_nav %}patients{% endblock %}
+
+{% block extra_style %}
+  .toast-container { position: fixed; top: 20px; right: 20px; z-index: 9999; }
+  .toast {
+    padding: 14px 20px; border-radius: 8px; font-size: 14px; font-weight: 500;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15); display: flex; align-items: center; gap: 10px;
+  }
+  .toast.error { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+  .toast.success { background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; }
+  .toast.warning { background: #fffbeb; color: #d97706; border: 1px solid #fde68a; }
+
+  .pg-head { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; }
+  .back-btn {
+    width: 40px; height: 40px; display: flex; align-items: center; justify-content: center;
+    background: white; border: 1px solid #e2e8f0; border-radius: 8px;
+    color: #64748b; cursor: pointer; text-decoration: none;
+  }
+  .back-btn:hover { background: #f8fafc; color: #1e293b; }
+  .back-btn svg { width: 20px; height: 20px; }
+  .pg-head-left h1 { font-size: 24px; font-weight: 700; color: #1e293b; margin: 0; }
+  .pg-head-left p { color: #64748b; font-size: 14px; margin: 4px 0 0; }
+
+  .tabs-bar {
+    display: flex; gap: 0; margin-bottom: 20px;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .tab-btn {
+    padding: 12px 20px; font-size: 14px; font-weight: 500;
+    color: #64748b; cursor: pointer; border: none; background: transparent;
+    border-bottom: 2px solid transparent; margin-bottom: -1px;
+  }
+  .tab-btn:hover { color: #1e293b; }
+  .tab-btn.active { color: #2563eb; border-bottom-color: #2563eb; }
+
+  .content-card { background: white; border-radius: 10px; padding: 24px; border: 1px solid #e2e8f0; margin-bottom: 20px; }
+  .card-title { font-size: 20px; font-weight: 600; color: #1e293b; margin: 0 0 4px; }
+  .card-subtitle { color: #64748b; font-size: 14px; margin: 0 0 24px; }
+
+  .section-title { font-size: 16px; font-weight: 600; color: #1e293b; margin: 24px 0 16px; padding-top: 20px; border-top: 1px solid #f1f5f9; }
+  .section-title:first-child { margin-top: 0; padding-top: 0; border-top: none; }
+
+  .form-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 16px; }
+  .form-row.two-col { grid-template-columns: repeat(2, 1fr); }
+  .form-row.full { grid-template-columns: 1fr; }
+
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group label { font-size: 13px; font-weight: 500; color: #1e293b; }
+  .form-group input, .form-group select, .form-group textarea {
+    padding: 10px 14px; border: 1px solid #e2e8f0; border-radius: 8px;
+    font-size: 14px; color: #1e293b; background: #f8fafc;
+  }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+    outline: none; border-color: #2563eb; background: white;
+  }
+  .form-group input::placeholder, .form-group textarea::placeholder { color: #94a3b8; }
+  .form-group textarea { resize: vertical; min-height: 80px; }
+
+  .radio-group { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
+  .radio-item { display: flex; align-items: center; gap: 8px; font-size: 14px; color: #1e293b; cursor: pointer; }
+  .radio-item input[type="radio"] { width: 16px; height: 16px; accent-color: #2563eb; }
+
+  .checkbox-group { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 4px; }
+  .checkbox-group.vertical { flex-direction: column; gap: 10px; }
+  .checkbox-item { display: flex; align-items: center; gap: 8px; font-size: 14px; color: #1e293b; cursor: pointer; min-width: 180px; }
+  .checkbox-item input[type="checkbox"] { width: 16px; height: 16px; accent-color: #2563eb; }
+
+  .photo-upload {
+    display: flex; align-items: center; gap: 16px; padding: 16px;
+    border: 1px dashed #e2e8f0; border-radius: 10px; background: #f8fafc;
+  }
+  .photo-preview {
+    width: 64px; height: 64px; border-radius: 50%; background: #e2e8f0;
+    display: flex; align-items: center; justify-content: center; color: #64748b;
+  }
+  .photo-preview svg { width: 28px; height: 28px; }
+  .photo-info { flex: 1; }
+  .photo-info .upload-btn {
+    padding: 8px 16px; background: #f1f5f9; border: 1px solid #e2e8f0;
+    border-radius: 6px; font-size: 13px; font-weight: 500; color: #1e293b;
+    cursor: pointer; margin-bottom: 4px;
+  }
+  .photo-info .upload-btn:hover { background: #e2e8f0; }
+  .photo-info p { font-size: 12px; color: #64748b; margin: 4px 0 0; }
+
+  .consent-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 14px 16px; background: #f8fafc; border: 1px solid #e2e8f0;
+    border-radius: 8px; margin-bottom: 10px;
+  }
+  .consent-info h4 { font-size: 14px; font-weight: 500; color: #1e293b; margin: 0; }
+  .consent-info p { font-size: 12px; color: #64748b; margin: 4px 0 0; }
+  .consent-btn {
+    padding: 8px 16px; background: white; border: 1px solid #e2e8f0;
+    border-radius: 6px; font-size: 13px; font-weight: 500; color: #1e293b; cursor: pointer;
+  }
+  .consent-btn:hover { background: #f1f5f9; }
+  .consent-btn.uploaded { background: #d1fae5; color: #059669; border-color: #bbf7d0; }
+
+  .toggle-section {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 16px;
+  }
+  .toggle-section h3 { font-size: 16px; font-weight: 600; color: #1e293b; margin: 0; }
+  .toggle-switch {
+    width: 44px; height: 24px; background: #e2e8f0; border-radius: 12px;
+    position: relative; cursor: pointer; transition: background 0.2s;
+  }
+  .toggle-switch.active { background: #2563eb; }
+  .toggle-switch::after {
+    content: ''; position: absolute; top: 2px; left: 2px;
+    width: 20px; height: 20px; background: white; border-radius: 50%;
+    transition: left 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+  }
+  .toggle-switch.active::after { left: 22px; }
+
+  .hidden-section { display: none; }
+  .hidden-section.show { display: block; }
+
+  /* Dynamic tags system */
+  .tags-container {
+    display: flex; flex-wrap: wrap; gap: 8px; padding: 12px;
+    border: 1px solid #e2e8f0; border-radius: 8px; background: #f8fafc;
+    min-height: 48px; align-items: flex-start;
+  }
+  .tag-item {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 10px; background: #e0e7ff; color: #3730a3;
+    border-radius: 6px; font-size: 13px; font-weight: 500;
+  }
+  .tag-item .tag-remove {
+    width: 16px; height: 16px; display: flex; align-items: center; justify-content: center;
+    background: rgba(0,0,0,0.1); border-radius: 50%; cursor: pointer; border: none;
+    color: inherit; font-size: 12px; line-height: 1;
+  }
+  .tag-item .tag-remove:hover { background: rgba(0,0,0,0.2); }
+  .tags-input-wrapper { display: flex; gap: 8px; margin-top: 10px; }
+  .tags-input-wrapper input {
+    flex: 1; padding: 8px 12px; border: 1px solid #e2e8f0;
+    border-radius: 6px; font-size: 13px;
+  }
+  .tags-input-wrapper button {
+    padding: 8px 14px; background: #f1f5f9; border: 1px solid #e2e8f0;
+    border-radius: 6px; font-size: 13px; font-weight: 500; color: #1e293b; cursor: pointer;
+  }
+  .tags-input-wrapper button:hover { background: #e2e8f0; }
+  .predefined-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .predefined-tag {
+    padding: 5px 10px; background: white; border: 1px solid #e2e8f0;
+    border-radius: 6px; font-size: 12px; color: #64748b; cursor: pointer;
+  }
+  .predefined-tag:hover { background: #f1f5f9; border-color: #cbd5e1; }
+  .predefined-tag.selected { background: #2563eb; color: white; border-color: #2563eb; }
+
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  .form-footer {
+    display: flex; justify-content: flex-end; gap: 12px;
+    padding-top: 20px; border-top: 1px solid #e2e8f0; margin-top: 20px;
+  }
+  .btn { padding: 10px 20px; border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer; }
+  .btn-secondary { background: #f1f5f9; border: 1px solid #e2e8f0; color: #1e293b; }
+  .btn-secondary:hover { background: #e2e8f0; }
+  .btn-primary { background: #1e293b; border: 1px solid #1e293b; color: white; }
+  .btn-primary:hover { background: #0f172a; }
+{% endblock %}
+
+{% block content %}
+<div class="pg-head">
+  <a href="{% url 'admin-pacientes' %}" class="back-btn">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+  </a>
+  <div class="pg-head-left">
+    <h1>{% if hospital_settings.language == 'es' %}Agregar Paciente{% else %}Add Patient{% endif %}</h1>
+    <p>{% if hospital_settings.language == 'es' %}Registra un nuevo paciente en tu clínica.{% else %}Register a new patient in your clinic.{% endif %} <span style="background:#eff6ff; color:#2563eb; padding:4px 10px; border-radius:4px; font-weight:600; margin-left:8px;">ID: <span id="next-patient-id">---</span></span></p>
+  </div>
+</div>
+
+<div class="tabs-bar">
+  <button type="button" class="tab-btn active" data-tab="personal">{% if hospital_settings.language == 'es' %}Información Personal{% else %}Personal Information{% endif %}</button>
+  <button type="button" class="tab-btn" data-tab="medical">{% if hospital_settings.language == 'es' %}Información Médica{% else %}Medical Information{% endif %}</button>
+  <button type="button" class="tab-btn" data-tab="insurance">{% if hospital_settings.language == 'es' %}Seguro y Facturación{% else %}Insurance & Billing{% endif %}</button>
+  <button type="button" class="tab-btn" data-tab="consent">{% if hospital_settings.language == 'es' %}Consentimientos{% else %}Consent & Documents{% endif %}</button>
+</div>
+
+<form id="patient-form">
+{% csrf_token %}
+
+<!-- Tab 1: Personal Information -->
+<div class="tab-content active" id="tab-personal">
+  <div class="content-card">
+    <h2 class="card-title">{% if hospital_settings.language == 'es' %}Información Personal{% else %}Personal Information{% endif %}</h2>
+    <p class="card-subtitle">{% if hospital_settings.language == 'es' %}Ingrese los datos personales del paciente.{% else %}Enter the patient's personal details.{% endif %}</p>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>{% if hospital_settings.language == 'es' %}Nombre{% else %}First Name{% endif %} * <small style="color:#64748b; font-weight:normal;">({% if hospital_settings.language == 'es' %}max 10 caracteres{% else %}max 10 chars{% endif %})</small></label>
+        <input type="text" name="first_name" placeholder="{% if hospital_settings.language == 'es' %}Ingrese nombre{% else %}Enter first name{% endif %}" required maxlength="10" pattern="[A-Za-zÁÉÍÓÚáéíóúÑñ\s]+" title="{% if hospital_settings.language == 'es' %}Solo letras{% else %}Letters only{% endif %}" oninput="this.value = this.value.replace(/[^A-Za-zÁÉÍÓÚáéíóúÑñ\s]/g, '')">
+      </div>
+      <div class="form-group">
+        <label>{% if hospital_settings.language == 'es' %}Segundo Nombre (Opcional){% else %}Middle Name (Optional){% endif %} <small style="color:#64748b; font-weight:normal;">({% if hospital_settings.language == 'es' %}max 10 caracteres{% else %}max 10 chars{% endif %})</small></label>
+        <input type="text" name="middle_name" placeholder="{% if hospital_settings.language == 'es' %}Ingrese segundo nombre{% else %}Enter middle name{% endif %}" maxlength="10" pattern="[A-Za-zÁÉÍÓÚáéíóúÑñ\s]*" title="{% if hospital_settings.language == 'es' %}Solo letras{% else %}Letters only{% endif %}" oninput="this.value = this.value.replace(/[^A-Za-zÁÉÍÓÚáéíóúÑñ\s]/g, '')">
+      </div>
+      <div class="form-group">
+        <label>{% if hospital_settings.language == 'es' %}Apellido{% else %}Last Name{% endif %} * <small style="color:#64748b; font-weight:normal;">({% if hospital_settings.language == 'es' %}max 10 caracteres{% else %}max 10 chars{% endif %})</small></label>
+        <input type="text" name="last_name" placeholder="{% if hospital_settings.language == 'es' %}Ingrese apellido{% else %}Enter last name{% endif %}" required maxlength="10" pattern="[A-Za-zÁÉÍÓÚáéíóúÑñ\s]+" title="{% if hospital_settings.language == 'es' %}Solo letras{% else %}Letters only{% endif %}" oninput="this.value = this.value.replace(/[^A-Za-zÁÉÍÓÚáéíóúÑñ\s]/g, '')">
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>{% if hospital_settings.language == 'es' %}Tipo de Documento{% else %}Document Type{% endif %} *</label>
+        <select name="document_type" required>
+          <option value="">{% if hospital_settings.language == 'es' %}Seleccionar tipo{% else %}Select document type{% endif %}</option>
+          <option value="CC">Cédula de Ciudadanía</option>
+          <option value="TI">Tarjeta de Identidad</option>
+          <option value="CE">Cédula de Extranjería</option>
+          <option value="PA">Pasaporte</option>
+          <option value="RC">Registro Civil</option>
+          <option value="NIT">NIT</option>
+          <option value="OTHER">{% if hospital_settings.language == 'es' %}Otro{% else %}Other{% endif %}</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>{% if hospital_settings.language == 'es' %}Número de Documento{% else %}Document Number{% endif %} *</label>
+        <input type="text" name="identity_document" id="identity_document" placeholder="{% if hospital_settings.language == 'es' %}Ingrese número de documento{% else %}Enter document number{% endif %}" required>
+        <small id="doc-format-hint" style="color:#64748b; font-size:11px; display:none;"></small>
+      </div>
+      <div class="form-group">
+        <label>{% if hospital_settings.language == 'es' %}Fecha de Nacimiento{% else %}Date of Birth{% endif %} *</label>
+        <input type="date" name="date_of_birth" required>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>{% if hospital_settings.language == 'es' %}Género{% else %}Gender{% endif %} *</label>
+        <select name="gender" required>
+          <option value="">{% if hospital_settings.language == 'es' %}Seleccionar género{% else %}Select gender{% endif %}</option>
+          <option value="M">{% if hospital_settings.language == 'es' %}Masculino{% else %}Male{% endif %}</option>
+          <option value="F">{% if hospital_settings.language == 'es' %}Femenino{% else %}Female{% endif %}</option>
+          <option value="O">{% if hospital_settings.language == 'es' %}Otro{% else %}Other{% endif %}</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>{% if hospital_settings.language == 'es' %}Estado Civil{% else %}Marital Status{% endif %} *</label>
+        <select name="marital_status" required>
+          <option value="">{% if hospital_settings.language == 'es' %}Seleccionar estado{% else %}Select status{% endif %}</option>
+          <option value="single">{% if hospital_settings.language == 'es' %}Soltero/a{% else %}Single{% endif %}</option>
+          <option value="married">{% if hospital_settings.language == 'es' %}Casado/a{% else %}Married{% endif %}</option>
+          <option value="divorced">{% if hospital_settings.language == 'es' %}Divorciado/a{% else %}Divorced{% endif %}</option>
+          <option value="widowed">{% if hospital_settings.language == 'es' %}Viudo/a{% else %}Widowed{% endif %}</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-row full">
+      <div class="form-group">
+        <label>{% if hospital_settings.language == 'es' %}Dirección{% else %}Address{% endif %} *</label>
+        <input type="text" name="address" placeholder="{% if hospital_settings.language == 'es' %}Ingrese dirección{% else %}Enter address{% endif %}" required>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>{% if hospital_settings.language == 'es' %}Ciudad{% else %}City{% endif %} *</label>
+        <input type="text" name="city" placeholder="{% if hospital_settings.language == 'es' %}Ingrese ciudad{% else %}Enter city{% endif %}" required pattern="[A-Za-zÁÉÍÓÚáéíóúÑñ\s]+" title="{% if hospital_settings.language == 'es' %}Solo letras{% else %}Letters only{% endif %}" oninput="this.value = this.value.replace(/[^A-Za-zÁÉÍÓÚáéíóúÑñ\s]/g, '')">
+      </div>
+      <div class="form-group">
+        <label>{% if hospital_settings.language == 'es' %}Departamento/Estado{% else %}State{% endif %} *</label>
+        <input type="text" name="state" placeholder="{% if hospital_settings.language == 'es' %}Ingrese departamento{% else %}Enter state{% endif %}" required pattern="[A-Za-zÁÉÍÓÚáéíóúÑñ\s]+" title="{% if hospital_settings.language == 'es' %}Solo letras{% else %}Letters only{% endif %}" oninput="this.value = this.value.replace(/[^A-Za-zÁÉÍÓÚáéíóúÑñ\s]/g, '')">
+      </div>
+      <div class="form-group">
+        <label>{% if hospital_settings.language == 'es' %}Código Postal{% else %}Zip Code{% endif %} *</label>
+        <input type="text" name="zip_code" placeholder="{% if hospital_settings.language == 'es' %}Ingrese código postal{% else %}Enter zip code{% endif %}" required pattern="[0-9]+" maxlength="10" title="{% if hospital_settings.language == 'es' %}Solo números{% else %}Numbers only{% endif %}" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+      </div>
+    </div>
+
+    <h3 class="section-title">{% if hospital_settings.language == 'es' %}Información de Contacto{% else %}Contact Information{% endif %}</h3>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>{% if hospital_settings.language == 'es' %}Correo Electrónico{% else %}Email{% endif %} *</label>
+        <input type="email" name="email" placeholder="{% if hospital_settings.language == 'es' %}Ingrese correo electrónico{% else %}Enter email address{% endif %}" required>
+      </div>
+      <div class="form-group">
+        <label>{% if hospital_settings.language == 'es' %}Teléfono{% else %}Phone Number{% endif %} * <small style="color:#64748b; font-weight:normal;">(10 {% if hospital_settings.language == 'es' %}dígitos{% else %}digits{% endif %})</small></label>
+        <input type="tel" name="phone" placeholder="{% if hospital_settings.language == 'es' %}Ej: 3001234567{% else %}Ex: 3001234567{% endif %}" required pattern="[0-9]{10}" maxlength="10" title="{% if hospital_settings.language == 'es' %}Ingrese 10 dígitos{% else %}Enter 10 digits{% endif %}" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+      </div>
+      <div class="form-group">
+        <label>{% if hospital_settings.language == 'es' %}Teléfono Alternativo (Opcional){% else %}Alternative Phone (Optional){% endif %}</label>
+        <input type="tel" name="alt_phone" placeholder="{% if hospital_settings.language == 'es' %}Ej: 3001234567{% else %}Ex: 3001234567{% endif %}" pattern="[0-9]{10}" maxlength="10" title="{% if hospital_settings.language == 'es' %}Ingrese 10 dígitos{% else %}Enter 10 digits{% endif %}" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+      </div>
+    </div>
+
+    <h3 class="section-title">{% if hospital_settings.language == 'es' %}Contacto de Emergencia{% else %}Emergency Contact{% endif %}</h3>
+
+    <div class="form-row two-col">
+      <div class="form-group">
+        <label>{% if hospital_settings.language == 'es' %}Nombre del Contacto{% else %}Contact Name{% endif %} *</label>
+        <input type="text" name="emergency_name" placeholder="{% if hospital_settings.language == 'es' %}Ingrese nombre del contacto{% else %}Enter emergency contact name{% endif %}" required pattern="[A-Za-zÁÉÍÓÚáéíóúÑñ\s]+" title="{% if hospital_settings.language == 'es' %}Solo letras{% else %}Letters only{% endif %}" oninput="this.value = this.value.replace(/[^A-Za-zÁÉÍÓÚáéíóúÑñ\s]/g, '')">
+      </div>
+      <div class="form-group">
+        <label>{% if hospital_settings.language == 'es' %}Parentesco{% else %}Relationship{% endif %} *</label>
+        <input type="text" name="emergency_relationship" placeholder="{% if hospital_settings.language == 'es' %}Ingrese parentesco{% else %}Enter relationship{% endif %}" required pattern="[A-Za-zÁÉÍÓÚáéíóúÑñ\s]+" title="{% if hospital_settings.language == 'es' %}Solo letras{% else %}Letters only{% endif %}" oninput="this.value = this.value.replace(/[^A-Za-zÁÉÍÓÚáéíóúÑñ\s]/g, '')">
+      </div>
+    </div>
+
+    <div class="form-row two-col">
+      <div class="form-group">
+        <label>{% if hospital_settings.language == 'es' %}Teléfono{% else %}Phone Number{% endif %} * <small style="color:#64748b; font-weight:normal;">(10 {% if hospital_settings.language == 'es' %}dígitos{% else %}digits{% endif %})</small></label>
+        <input type="tel" name="emergency_phone" placeholder="{% if hospital_settings.language == 'es' %}Ej: 3001234567{% else %}Ex: 3001234567{% endif %}" required pattern="[0-9]{10}" maxlength="10" title="{% if hospital_settings.language == 'es' %}Ingrese 10 dígitos{% else %}Enter 10 digits{% endif %}" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+      </div>
+      <div class="form-group">
+        <label>{% if hospital_settings.language == 'es' %}Correo (Opcional){% else %}Email (Optional){% endif %}</label>
+        <input type="email" name="emergency_email" placeholder="{% if hospital_settings.language == 'es' %}Ingrese correo del contacto{% else %}Enter emergency contact email{% endif %}">
+      </div>
+    </div>
+
+    <h3 class="section-title">{% if hospital_settings.language == 'es' %}Foto de Perfil{% else %}Profile Photo{% endif %}</h3>
+
+    <div class="photo-upload">
+      <div class="photo-preview" id="photo-preview">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 16l4.586-4.586a2 2 0 0 1 2.828 0L16 16m-2-2l1.586-1.586a2 2 0 0 1 2.828 0L20 14m-6-6h.01M6 20h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2z"/></svg>
+      </div>
+      <div class="photo-info">
+        <button type="button" class="upload-btn" onclick="document.getElementById('photo-input').click()">{% if hospital_settings.language == 'es' %}Subir Foto{% else %}Upload Photo{% endif %}</button>
+        <input type="file" id="photo-input" name="photo" accept="image/*" style="display:none">
+        <p>{% if hospital_settings.language == 'es' %}Sube una foto de perfil. JPG, PNG o GIF. Máx 2MB.{% else %}Upload a profile photo. JPG, PNG or GIF. Max 2MB.{% endif %}</p>
+      </div>
+    </div>
+
+    <div class="form-footer">
+      <button type="button" class="btn btn-secondary" onclick="window.location.href='{% url 'admin-pacientes' %}'">{% if hospital_settings.language == 'es' %}Cancelar{% else %}Cancel{% endif %}</button>
+      <button type="submit" class="btn btn-primary">{% if hospital_settings.language == 'es' %}Registrar Paciente{% else %}Register Patient{% endif %}</button>
+    </div>
+  </div>
+</div>
+
+<!-- Tab 2: Medical Information -->
+<div class="tab-content" id="tab-medical">
+  <div class="content-card">
+    <h2 class="card-title">{% if hospital_settings.language == 'es' %}Información Médica{% else %}Medical Information{% endif %}</h2>
+    <p class="card-subtitle">{% if hospital_settings.language == 'es' %}Ingrese el historial médico y detalles del paciente.{% else %}Enter the patient's medical history and details.{% endif %}</p>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>{% if hospital_settings.language == 'es' %}Tipo de Sangre{% else %}Blood Type{% endif %}</label>
+        <select name="blood_type">
+          <option value="">{% if hospital_settings.language == 'es' %}Seleccionar tipo de sangre{% else %}Select blood type{% endif %}</option>
+          <option value="A+">A+</option>
+          <option value="A-">A-</option>
+          <option value="B+">B+</option>
+          <option value="B-">B-</option>
+          <option value="AB+">AB+</option>
+          <option value="AB-">AB-</option>
+          <option value="O+">O+</option>
+          <option value="O-">O-</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>{% if hospital_settings.language == 'es' %}Altura (cm){% else %}Height (cm){% endif %}</label>
+        <input type="number" name="height" placeholder="{% if hospital_settings.language == 'es' %}Ingrese altura{% else %}Enter height{% endif %}" min="1" max="300">
+      </div>
+      <div class="form-group">
+        <label>{% if hospital_settings.language == 'es' %}Peso (kg){% else %}Weight (kg){% endif %}</label>
+        <input type="number" name="weight" placeholder="{% if hospital_settings.language == 'es' %}Ingrese peso{% else %}Enter weight{% endif %}" min="1" max="500">
+      </div>
+    </div>
+
+    <div class="form-row full">
+      <div class="form-group">
+        <label>{% if hospital_settings.language == 'es' %}Alergias{% else %}Allergies{% endif %}</label>
+        <div class="tags-container" id="allergies-container"></div>
+        <div class="predefined-tags" id="allergies-predefined">
+          <!-- Loaded dynamically from API -->
+        </div>
+        <div class="tags-input-wrapper">
+          <input type="text" id="allergy-input" placeholder="{% if hospital_settings.language == 'es' %}Agregar otra alergia...{% else %}Add another allergy...{% endif %}">
+          <button type="button" onclick="addCustomTag('allergies', 'allergy-input', 'allergy')">{% if hospital_settings.language == 'es' %}Agregar{% else %}Add{% endif %}</button>
+        </div>
+        <input type="hidden" name="allergies" id="allergies-hidden">
+      </div>
+    </div>
+
+    <div class="form-row full">
+      <div class="form-group">
+        <label>{% if hospital_settings.language == 'es' %}Medicamentos Actuales{% else %}Current Medications{% endif %}</label>
+        <div class="tags-container" id="medications-container"></div>
+        <div class="predefined-tags" id="medications-predefined">
+          <!-- Loaded dynamically from API -->
+        </div>
+        <div class="tags-input-wrapper">
+          <input type="text" id="medication-input" placeholder="{% if hospital_settings.language == 'es' %}Agregar otro medicamento...{% else %}Add another medication...{% endif %}">
+          <button type="button" onclick="addCustomTag('medications', 'medication-input', 'medication')">{% if hospital_settings.language == 'es' %}Agregar{% else %}Add{% endif %}</button>
+        </div>
+        <input type="hidden" name="current_medications" id="medications-hidden">
+      </div>
+    </div>
+
+    <div class="form-row full">
+      <div class="form-group">
+        <label>{% if hospital_settings.language == 'es' %}Condiciones Crónicas{% else %}Chronic Conditions{% endif %}</label>
+        <div class="tags-container" id="conditions-container"></div>
+        <div class="predefined-tags" id="conditions-predefined">
+          <!-- Loaded dynamically from API -->
+        </div>
+        <div class="tags-input-wrapper">
+          <input type="text" id="condition-input" placeholder="{% if hospital_settings.language == 'es' %}Agregar otra condición...{% else %}Add another condition...{% endif %}">
+          <button type="button" onclick="addCustomTag('conditions', 'condition-input', '')">{% if hospital_settings.language == 'es' %}Agregar{% else %}Add{% endif %}</button>
+        </div>
+        <input type="hidden" name="chronic_conditions" id="conditions-hidden">
+      </div>
+    </div>
+
+    <h3 class="section-title">{% if hospital_settings.language == 'es' %}Historial Médico{% else %}Medical History{% endif %}</h3>
+
+    <div class="form-row full">
+      <div class="form-group">
+        <label>{% if hospital_settings.language == 'es' %}Cirugías Previas{% else %}Past Surgeries{% endif %}</label>
+        <textarea name="past_surgeries" placeholder="{% if hospital_settings.language == 'es' %}Liste las cirugías previas con fechas{% else %}List any past surgeries with dates{% endif %}"></textarea>
+      </div>
+    </div>
+
+    <div class="form-row full">
+      <div class="form-group">
+        <label>{% if hospital_settings.language == 'es' %}Hospitalizaciones Previas{% else %}Previous Hospitalizations{% endif %}</label>
+        <textarea name="previous_hospitalizations" placeholder="{% if hospital_settings.language == 'es' %}Liste las hospitalizaciones previas con fechas{% else %}List any previous hospitalizations with dates{% endif %}"></textarea>
+      </div>
+    </div>
+
+    <div class="form-row full">
+      <div class="form-group">
+        <label>{% if hospital_settings.language == 'es' %}Antecedentes Familiares{% else %}Family Medical History{% endif %}</label>
+        <div class="tags-container" id="familyhistory-container"></div>
+        <div class="predefined-tags" id="familyhistory-predefined">
+          <!-- Loaded dynamically from API -->
+        </div>
+        <div class="tags-input-wrapper">
+          <input type="text" id="familyhistory-input" placeholder="{% if hospital_settings.language == 'es' %}Agregar otro antecedente...{% else %}Add another condition...{% endif %}">
+          <button type="button" onclick="addCustomTag('familyhistory', 'familyhistory-input', 'family')">{% if hospital_settings.language == 'es' %}Agregar{% else %}Add{% endif %}</button>
+        </div>
+        <input type="hidden" name="family_history" id="familyhistory-hidden">
+      </div>
+    </div>
+
+    <h3 class="section-title">{% if hospital_settings.language == 'es' %}Estilo de Vida{% else %}Lifestyle Information{% endif %}</h3>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>{% if hospital_settings.language == 'es' %}Estado de Fumador{% else %}Smoking Status{% endif %}</label>
+        <select name="smoking_status">
+          <option value="">{% if hospital_settings.language == 'es' %}Seleccionar estado{% else %}Select status{% endif %}</option>
+          <option value="never">{% if hospital_settings.language == 'es' %}Nunca ha fumado{% else %}Never smoked{% endif %}</option>
+          <option value="former">{% if hospital_settings.language == 'es' %}Ex fumador{% else %}Former smoker{% endif %}</option>
+          <option value="current">{% if hospital_settings.language == 'es' %}Fumador activo{% else %}Current smoker{% endif %}</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>{% if hospital_settings.language == 'es' %}Consumo de Alcohol{% else %}Alcohol Consumption{% endif %}</label>
+        <select name="alcohol_consumption">
+          <option value="">{% if hospital_settings.language == 'es' %}Seleccionar consumo{% else %}Select consumption{% endif %}</option>
+          <option value="none">{% if hospital_settings.language == 'es' %}Ninguno{% else %}None{% endif %}</option>
+          <option value="occasional">{% if hospital_settings.language == 'es' %}Ocasional{% else %}Occasional{% endif %}</option>
+          <option value="moderate">{% if hospital_settings.language == 'es' %}Moderado{% else %}Moderate{% endif %}</option>
+          <option value="heavy">{% if hospital_settings.language == 'es' %}Frecuente{% else %}Heavy{% endif %}</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>{% if hospital_settings.language == 'es' %}Frecuencia de Ejercicio{% else %}Exercise Frequency{% endif %}</label>
+        <select name="exercise_frequency">
+          <option value="">{% if hospital_settings.language == 'es' %}Seleccionar frecuencia{% else %}Select frequency{% endif %}</option>
+          <option value="none">{% if hospital_settings.language == 'es' %}Ninguno{% else %}None{% endif %}</option>
+          <option value="rarely">{% if hospital_settings.language == 'es' %}Raramente{% else %}Rarely{% endif %}</option>
+          <option value="weekly">{% if hospital_settings.language == 'es' %}1-2 veces/semana{% else %}1-2 times/week{% endif %}</option>
+          <option value="regular">{% if hospital_settings.language == 'es' %}3-4 veces/semana{% else %}3-4 times/week{% endif %}</option>
+          <option value="daily">{% if hospital_settings.language == 'es' %}Diario{% else %}Daily{% endif %}</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-row full">
+      <div class="form-group">
+        <label>{% if hospital_settings.language == 'es' %}Hábitos Alimenticios{% else %}Dietary Habits{% endif %}</label>
+        <textarea name="dietary_habits" placeholder="{% if hospital_settings.language == 'es' %}Describa los hábitos alimenticios{% else %}Describe dietary habits{% endif %}"></textarea>
+      </div>
+    </div>
+
+    <div class="form-footer">
+      <button type="button" class="btn btn-secondary" onclick="prevTab('personal')">{% if hospital_settings.language == 'es' %}Atrás{% else %}Back{% endif %}</button>
+      <button type="button" class="btn btn-primary" onclick="nextTab('insurance')">{% if hospital_settings.language == 'es' %}Siguiente{% else %}Next{% endif %}</button>
+    </div>
+  </div>
+</div>
+
+<!-- Tab 3: Insurance & Billing -->
+<div class="tab-content" id="tab-insurance">
+  <div class="content-card">
+    <h2 class="card-title">{% if hospital_settings.language == 'es' %}Información de Seguro y Facturación{% else %}Insurance & Billing Information{% endif %}</h2>
+    <p class="card-subtitle">{% if hospital_settings.language == 'es' %}Ingrese los datos del seguro y preferencias de pago del paciente.{% else %}Enter the patient's insurance and payment details.{% endif %}</p>
+
+    <h3 class="section-title" style="margin-top:0; padding-top:0; border-top:none;">{% if hospital_settings.language == 'es' %}Seguro Principal{% else %}Primary Insurance{% endif %}</h3>
+
+    <div class="form-row two-col">
+      <div class="form-group">
+        <label>{% if hospital_settings.language == 'es' %}Aseguradora{% else %}Insurance Provider{% endif %}</label>
+        <select name="insurance_provider" id="insurance-provider-select">
+          <option value="">{% if hospital_settings.language == 'es' %}Seleccionar aseguradora{% else %}Select insurance provider{% endif %}</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>{% if hospital_settings.language == 'es' %}Número de Póliza{% else %}Policy Number{% endif %}</label>
+        <input type="text" name="policy_number" id="policy-number" placeholder="{% if hospital_settings.language == 'es' %}Se llenará automáticamente{% else %}Auto-filled from insurer{% endif %}" readonly style="background:#f1f5f9;">
+      </div>
+    </div>
+
+    <div class="form-row two-col">
+      <div class="form-group">
+        <label>{% if hospital_settings.language == 'es' %}Relación con el Titular de la Póliza{% else %}Relationship to Policy Holder{% endif %}</label>
+        <select name="policy_relationship">
+          <option value="">{% if hospital_settings.language == 'es' %}Seleccionar relación{% else %}Select relationship{% endif %}</option>
+          <option value="self">{% if hospital_settings.language == 'es' %}Es el Titular{% else %}Self (Policy Holder){% endif %}</option>
+          <option value="spouse">{% if hospital_settings.language == 'es' %}Cónyuge del Titular{% else %}Spouse{% endif %}</option>
+          <option value="parent">{% if hospital_settings.language == 'es' %}Padre/Madre del Titular{% else %}Parent{% endif %}</option>
+          <option value="child">{% if hospital_settings.language == 'es' %}Hijo/a del Titular{% else %}Child{% endif %}</option>
+          <option value="other">{% if hospital_settings.language == 'es' %}Otro Beneficiario{% else %}Other Beneficiary{% endif %}</option>
+        </select>
+        <p style="font-size:11px; color:#64748b; margin-top:4px;">{% if hospital_settings.language == 'es' %}¿El paciente es el titular de la póliza o un beneficiario?{% else %}Is the patient the policy holder or a beneficiary?{% endif %}</p>
+      </div>
+      <div class="form-group">
+        <label>{% if hospital_settings.language == 'es' %}Teléfono de la Aseguradora{% else %}Insurance Phone Number{% endif %}</label>
+        <input type="tel" name="insurance_phone" id="insurance-phone" placeholder="{% if hospital_settings.language == 'es' %}Se llenará automáticamente{% else %}Auto-filled from insurer{% endif %}" readonly style="background:#f1f5f9;">
+      </div>
+    </div>
+
+    <div class="form-row two-col">
+      <div class="form-group">
+        <label>{% if hospital_settings.language == 'es' %}Email de la Aseguradora{% else %}Insurance Email{% endif %}</label>
+        <input type="email" name="insurance_email" id="insurance-contact" placeholder="{% if hospital_settings.language == 'es' %}Se llenará automáticamente{% else %}Auto-filled from insurer{% endif %}" readonly style="background:#f1f5f9;">
+      </div>
+      <div class="form-group">
+        <label>{% if hospital_settings.language == 'es' %}Porcentaje de Cobertura{% else %}Coverage Percentage{% endif %}</label>
+        <input type="text" name="coverage_percentage" id="coverage-percentage" placeholder="{% if hospital_settings.language == 'es' %}Se llenará automáticamente{% else %}Auto-filled from insurer{% endif %}" readonly style="background:#f1f5f9;">
+      </div>
+    </div>
+
+    <div class="toggle-section" style="margin-top:24px;">
+      <h3>{% if hospital_settings.language == 'es' %}Seguro Secundario{% else %}Secondary Insurance{% endif %}</h3>
+      <div class="toggle-switch" id="secondary-toggle" onclick="toggleSecondary()"></div>
+    </div>
+
+    <div class="hidden-section" id="secondary-section">
+      <div class="form-row two-col">
+        <div class="form-group">
+          <label>{% if hospital_settings.language == 'es' %}Aseguradora{% else %}Insurance Provider{% endif %}</label>
+          <select name="secondary_provider" id="secondary-provider-select">
+            <option value="">{% if hospital_settings.language == 'es' %}Seleccionar aseguradora{% else %}Select insurance provider{% endif %}</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>{% if hospital_settings.language == 'es' %}Número de Póliza{% else %}Policy Number{% endif %}</label>
+          <input type="text" name="secondary_policy" placeholder="{% if hospital_settings.language == 'es' %}Ingrese número de póliza{% else %}Enter policy number{% endif %}">
+        </div>
+      </div>
+    </div>
+
+    <h3 class="section-title">{% if hospital_settings.language == 'es' %}Métodos de Pago{% else %}Payment Methods{% endif %}</h3>
+
+    <div class="form-group">
+      <label>{% if hospital_settings.language == 'es' %}Métodos de Pago Aceptados{% else %}Accepted Payment Methods{% endif %}</label>
+      <div class="checkbox-group">
+        <label class="checkbox-item"><input type="checkbox" name="payment_methods" value="credit"> {% if hospital_settings.language == 'es' %}Tarjeta de Crédito{% else %}Credit Card{% endif %}</label>
+        <label class="checkbox-item"><input type="checkbox" name="payment_methods" value="debit"> {% if hospital_settings.language == 'es' %}Tarjeta de Débito{% else %}Debit Card{% endif %}</label>
+        <label class="checkbox-item"><input type="checkbox" name="payment_methods" value="cash"> {% if hospital_settings.language == 'es' %}Efectivo{% else %}Cash{% endif %}</label>
+        <label class="checkbox-item"><input type="checkbox" name="payment_methods" value="online"> {% if hospital_settings.language == 'es' %}Pago en Línea{% else %}Online Payment{% endif %}</label>
+      </div>
+    </div>
+
+    <div class="form-footer">
+      <button type="button" class="btn btn-secondary" onclick="prevTab('medical')">{% if hospital_settings.language == 'es' %}Atrás{% else %}Back{% endif %}</button>
+      <button type="button" class="btn btn-primary" onclick="nextTab('consent')">{% if hospital_settings.language == 'es' %}Siguiente{% else %}Next{% endif %}</button>
+    </div>
+  </div>
+</div>
+
+<!-- Tab 4: Consent & Documents -->
+<div class="tab-content" id="tab-consent">
+  <div class="content-card">
+    <h2 class="card-title">{% if hospital_settings.language == 'es' %}Consentimientos y Documentos{% else %}Consent & Documents{% endif %}</h2>
+    <p class="card-subtitle">{% if hospital_settings.language == 'es' %}Gestione los formularios de consentimiento y documentos del paciente.{% else %}Manage patient consent forms and documents.{% endif %}</p>
+
+    <h3 class="section-title" style="margin-top:0; padding-top:0; border-top:none;">{% if hospital_settings.language == 'es' %}Formularios de Consentimiento Requeridos{% else %}Required Consent Forms{% endif %}</h3>
+
+    <div class="consent-item">
+      <div class="consent-info">
+        <h4>{% if hospital_settings.language == 'es' %}Consentimiento de Datos Personales{% else %}HIPAA Consent Form{% endif %}</h4>
+        <p>{% if hospital_settings.language == 'es' %}Consentimiento del paciente para uso y divulgación de información de salud{% else %}Patient consent for use and disclosure of health information{% endif %}</p>
+      </div>
+      <button type="button" class="consent-btn" data-doc="hipaa">{% if hospital_settings.language == 'es' %}Subir{% else %}Upload{% endif %}</button>
+    </div>
+
+    <div class="consent-item">
+      <div class="consent-info">
+        <h4>{% if hospital_settings.language == 'es' %}Consentimiento de Tratamiento{% else %}Treatment Consent{% endif %}</h4>
+        <p>{% if hospital_settings.language == 'es' %}Consentimiento para recibir tratamiento médico{% else %}Consent to receive medical treatment{% endif %}</p>
+      </div>
+      <button type="button" class="consent-btn" data-doc="treatment">{% if hospital_settings.language == 'es' %}Subir{% else %}Upload{% endif %}</button>
+    </div>
+
+    <div class="consent-item">
+      <div class="consent-info">
+        <h4>{% if hospital_settings.language == 'es' %}Acuerdo Financiero{% else %}Financial Agreement{% endif %}</h4>
+        <p>{% if hospital_settings.language == 'es' %}Acuerdo de pago por servicios{% else %}Agreement to pay for services{% endif %}</p>
+      </div>
+      <button type="button" class="consent-btn" data-doc="financial">{% if hospital_settings.language == 'es' %}Subir{% else %}Upload{% endif %}</button>
+    </div>
+
+    <h3 class="section-title">{% if hospital_settings.language == 'es' %}Documentos Adicionales{% else %}Additional Documents{% endif %}</h3>
+
+    <div class="form-row two-col">
+      <div class="form-group">
+        <label>{% if hospital_settings.language == 'es' %}Tipo de Documento{% else %}Document Type{% endif %}</label>
+        <select name="doc_type">
+          <option value="">{% if hospital_settings.language == 'es' %}Seleccionar tipo de documento{% else %}Select document type{% endif %}</option>
+          <option value="id">{% if hospital_settings.language == 'es' %}Documento de Identidad/Pasaporte{% else %}ID/Passport{% endif %}</option>
+          <option value="insurance_card">{% if hospital_settings.language == 'es' %}Carné de Seguro{% else %}Insurance Card{% endif %}</option>
+          <option value="referral">{% if hospital_settings.language == 'es' %}Carta de Remisión{% else %}Referral Letter{% endif %}</option>
+          <option value="medical_records">{% if hospital_settings.language == 'es' %}Historial Médico Previo{% else %}Previous Medical Records{% endif %}</option>
+          <option value="other">{% if hospital_settings.language == 'es' %}Otro{% else %}Other{% endif %}</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>&nbsp;</label>
+        <button type="button" class="btn btn-secondary" style="margin-top: auto;" onclick="uploadDocument()">{% if hospital_settings.language == 'es' %}Subir Documento{% else %}Upload Document{% endif %}</button>
+      </div>
+    </div>
+    <p style="font-size: 12px; color: #64748b; margin-top: -8px;">{% if hospital_settings.language == 'es' %}Suba documentos adicionales del paciente. PDF, JPG o PNG. Máx 10MB.{% else %}Upload additional patient documents. PDF, JPG, or PNG. Max 10MB.{% endif %}</p>
+
+    <h3 class="section-title">{% if hospital_settings.language == 'es' %}Preferencias de Comunicación{% else %}Communication Preferences{% endif %}</h3>
+
+    <div class="checkbox-group vertical">
+      <label class="checkbox-item"><input type="checkbox" name="comm_prefs" value="appointments" checked> {% if hospital_settings.language == 'es' %}Recibir recordatorios de citas{% else %}Receive appointment reminders{% endif %}</label>
+      <label class="checkbox-item"><input type="checkbox" name="comm_prefs" value="lab_results" checked> {% if hospital_settings.language == 'es' %}Recibir notificaciones de resultados de laboratorio{% else %}Receive lab result notifications{% endif %}</label>
+      <label class="checkbox-item"><input type="checkbox" name="comm_prefs" value="prescriptions"> {% if hospital_settings.language == 'es' %}Recibir notificaciones de recetas{% else %}Receive prescription notifications{% endif %}</label>
+      <label class="checkbox-item"><input type="checkbox" name="comm_prefs" value="newsletter"> {% if hospital_settings.language == 'es' %}Recibir boletín y actualizaciones de la clínica{% else %}Receive clinic newsletter and updates{% endif %}</label>
+    </div>
+
+    <div class="form-footer">
+      <button type="button" class="btn btn-secondary" onclick="prevTab('insurance')">{% if hospital_settings.language == 'es' %}Atrás{% else %}Back{% endif %}</button>
+      <button type="submit" class="btn btn-primary">{% if hospital_settings.language == 'es' %}Registrar Paciente{% else %}Register Patient{% endif %}</button>
+    </div>
+  </div>
+</div>
+
+</form>
+
+<div class="toast-container" id="toast-container"></div>
+
+<!-- Hidden file inputs for consent documents -->
+<input type="file" id="hipaa-input" style="display:none" accept=".pdf,.jpg,.jpeg,.png">
+<input type="file" id="treatment-input" style="display:none" accept=".pdf,.jpg,.jpeg,.png">
+<input type="file" id="financial-input" style="display:none" accept=".pdf,.jpg,.jpeg,.png">
+<input type="file" id="additional-doc-input" style="display:none" accept=".pdf,.jpg,.jpeg,.png">
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function() {
+  var isSpanish = '{{ hospital_settings.language }}' === 'es';
+  var insurersData = {};
+
+  // Dynamic tags system
+  var tagsData = {
+    allergies: [],
+    medications: [],
+    conditions: [],
+    familyhistory: []
+  };
+
+  function updateHiddenInput(type) {
+    var hiddenInput = document.getElementById(type + '-hidden');
+    if (hiddenInput) {
+      hiddenInput.value = tagsData[type].join(', ');
+    }
+  }
+
+  function renderTags(type, tagClass) {
+    var container = document.getElementById(type + '-container');
+    container.innerHTML = '';
+    tagsData[type].forEach(function(tag, index) {
+      var tagEl = document.createElement('span');
+      tagEl.className = 'tag-item' + (tagClass ? ' ' + tagClass : '');
+      tagEl.innerHTML = tag + '<button type="button" class="tag-remove" onclick="removeTag(\'' + type + '\', ' + index + ', \'' + tagClass + '\')">×</button>';
+      container.appendChild(tagEl);
+    });
+    updateHiddenInput(type);
+  }
+
+  window.removeTag = function(type, index, tagClass) {
+    var removedTag = tagsData[type][index];
+    tagsData[type].splice(index, 1);
+    renderTags(type, tagClass);
+    // Unselect predefined tag if it was one
+    var predefinedContainer = document.getElementById(type + '-predefined');
+    if (predefinedContainer) {
+      predefinedContainer.querySelectorAll('.predefined-tag').forEach(function(el) {
+        if (el.dataset.value === removedTag) {
+          el.classList.remove('selected');
+        }
+      });
+    }
+  };
+
+  window.addCustomTag = function(type, inputId, tagClass) {
+    var input = document.getElementById(inputId);
+    var value = input.value.trim();
+    if (value && tagsData[type].indexOf(value) === -1) {
+      tagsData[type].push(value);
+      renderTags(type, tagClass);
+      input.value = '';
+    }
+  };
+
+  // Initialize predefined tag clicks
+  function initPredefinedTags() {
+    ['allergies', 'medications', 'conditions', 'familyhistory'].forEach(function(type) {
+      var predefinedContainer = document.getElementById(type + '-predefined');
+      if (predefinedContainer) {
+        var tagClass = type === 'allergies' ? 'allergy' : (type === 'medications' ? 'medication' : (type === 'familyhistory' ? 'family' : ''));
+        predefinedContainer.querySelectorAll('.predefined-tag').forEach(function(el) {
+          el.addEventListener('click', function() {
+            var value = this.dataset.value;
+            var idx = tagsData[type].indexOf(value);
+            if (idx === -1) {
+              tagsData[type].push(value);
+              this.classList.add('selected');
+            } else {
+              tagsData[type].splice(idx, 1);
+              this.classList.remove('selected');
+            }
+            renderTags(type, tagClass);
+          });
+        });
+      }
+    });
+  }
+
+  // Allow Enter key to add tags
+  ['allergy-input', 'medication-input', 'condition-input', 'familyhistory-input'].forEach(function(inputId) {
+    var input = document.getElementById(inputId);
+    if (input) {
+      input.addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          var type = inputId.replace('-input', '');
+          if (type === 'allergy') type = 'allergies';
+          else if (type === 'medication') type = 'medications';
+          else if (type === 'condition') type = 'conditions';
+          var tagClass = type === 'allergies' ? 'allergy' : (type === 'medications' ? 'medication' : (type === 'familyhistory' ? 'family' : ''));
+          addCustomTag(type, inputId, tagClass);
+        }
+      });
+    }
+  });
+
+  // Load medical options from API and initialize predefined tags
+  function loadMedicalOptions() {
+    var categoryMap = {
+      'ALLERGY': { containerId: 'allergies-predefined', type: 'allergies', tagClass: 'allergy' },
+      'MEDICATION': { containerId: 'medications-predefined', type: 'medications', tagClass: 'medication' },
+      'CONDITION': { containerId: 'conditions-predefined', type: 'conditions', tagClass: '' },
+      'FAMILY_HISTORY': { containerId: 'familyhistory-predefined', type: 'familyhistory', tagClass: 'family' }
+    };
+
+    fetch('/api/medical-options/', {
+      headers: { 'X-CSRFToken': '{{ csrf_token }}' }
+    })
+    .then(function(response) { return response.json(); })
+    .then(function(options) {
+      // Group options by category
+      var grouped = {};
+      options.forEach(function(opt) {
+        if (!grouped[opt.category]) grouped[opt.category] = [];
+        grouped[opt.category].push(opt);
+      });
+
+      // Populate each container
+      Object.keys(categoryMap).forEach(function(category) {
+        var config = categoryMap[category];
+        var container = document.getElementById(config.containerId);
+        if (!container) return;
+
+        container.innerHTML = '';
+        var categoryOptions = grouped[category] || [];
+
+        categoryOptions.forEach(function(opt) {
+          var span = document.createElement('span');
+          span.className = 'predefined-tag';
+          span.setAttribute('data-value', opt.name);
+          span.textContent = isSpanish ? opt.name : (opt.name_en || opt.name);
+          container.appendChild(span);
+        });
+      });
+
+      // Now initialize click handlers
+      initPredefinedTags();
+    })
+    .catch(function(err) {
+      console.error('Error loading medical options:', err);
+      // Still initialize with empty containers
+      initPredefinedTags();
+    });
+  }
+
+  loadMedicalOptions();
+
+  // Load insurers from API
+  function loadInsurers() {
+    fetch('/api/billing/insurers/', {
+      headers: { 'X-CSRFToken': '{{ csrf_token }}' }
+    })
+    .then(function(response) { return response.json(); })
+    .then(function(data) {
+      var insurers = data.results || data;
+      var primarySelect = document.getElementById('insurance-provider-select');
+      var secondarySelect = document.getElementById('secondary-provider-select');
+
+      insurers.forEach(function(insurer) {
+        insurersData[insurer.id] = insurer;
+        var option1 = document.createElement('option');
+        option1.value = insurer.id;
+        option1.textContent = insurer.name;
+        primarySelect.appendChild(option1);
+
+        var option2 = document.createElement('option');
+        option2.value = insurer.id;
+        option2.textContent = insurer.name;
+        secondarySelect.appendChild(option2);
+      });
+    })
+    .catch(function(err) { console.error('Error loading insurers:', err); });
+  }
+
+  // Auto-fill insurer data when selected
+  function onInsurerChange(selectId) {
+    var select = document.getElementById(selectId);
+    var insurerId = select.value;
+
+    if (selectId === 'insurance-provider-select') {
+      var phoneInput = document.getElementById('insurance-phone');
+      var contactInput = document.getElementById('insurance-contact');
+      var coverageInput = document.getElementById('coverage-percentage');
+      var policyInput = document.getElementById('policy-number');
+
+      if (insurerId && insurersData[insurerId]) {
+        var insurer = insurersData[insurerId];
+        phoneInput.value = insurer.contact_phone || '';
+        contactInput.value = insurer.contact_email || '';
+        coverageInput.value = insurer.coverage_percentage ? insurer.coverage_percentage + '%' : '';
+        // Generate policy number: 3 initials uppercase + timestamp
+        var initials = insurer.name.substring(0, 3).toUpperCase();
+        var timestamp = Date.now().toString().slice(-6);
+        policyInput.value = initials + '-' + timestamp;
+      } else {
+        phoneInput.value = '';
+        contactInput.value = '';
+        coverageInput.value = '';
+        policyInput.value = '';
+      }
+    }
+  }
+
+  // Load next patient ID (busca el primer hueco disponible)
+  function loadNextPatientId() {
+    fetch('/api/patients/?page_size=1000', {
+      headers: { 'X-CSRFToken': '{{ csrf_token }}' }
+    })
+    .then(function(response) { return response.json(); })
+    .then(function(data) {
+      var patients = data.results || data;
+      // Extraer numeros de los medical_record_number existentes
+      var existingNumbers = new Set();
+      patients.forEach(function(p) {
+        if (p.medical_record_number && p.medical_record_number.startsWith('PAC')) {
+          var num = parseInt(p.medical_record_number.substring(3), 10);
+          if (!isNaN(num)) existingNumbers.add(num);
+        }
+      });
+      // Encontrar el primer hueco
+      var nextId = 1;
+      while (existingNumbers.has(nextId)) {
+        nextId++;
+      }
+      var nextIdStr = 'PAC' + String(nextId).padStart(4, '0');
+      document.getElementById('next-patient-id').textContent = nextIdStr;
+    })
+    .catch(function(err) {
+      console.error('Error loading next patient ID:', err);
+      document.getElementById('next-patient-id').textContent = 'PAC0001';
+    });
+  }
+
+  // Initialize on page load
+  loadInsurers();
+  loadNextPatientId();
+
+  // Add event listener for insurer selection
+  document.getElementById('insurance-provider-select').addEventListener('change', function() {
+    onInsurerChange('insurance-provider-select');
+  });
+
+  function showToast(message, type) {
+    var container = document.getElementById('toast-container');
+    var toast = document.createElement('div');
+    toast.className = 'toast ' + (type || 'success');
+    var icons = {
+      success: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px"><polyline points="20 6 9 17 4 12"/></svg>',
+      error: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>',
+      warning: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>'
+    };
+    toast.innerHTML = (icons[type] || icons.success) + '<span>' + message + '</span>';
+    container.appendChild(toast);
+    setTimeout(function() { toast.remove(); }, 4000);
+  }
+
+  // Tab switching
+  document.querySelectorAll('.tab-btn').forEach(function(tab) {
+    tab.addEventListener('click', function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      var targetTab = this.getAttribute('data-tab');
+      // Remove active from all tabs and content
+      document.querySelectorAll('.tab-btn').forEach(function(t) { t.classList.remove('active'); });
+      document.querySelectorAll('.tab-content').forEach(function(c) { c.classList.remove('active'); });
+      // Add active to clicked tab and corresponding content
+      this.classList.add('active');
+      var content = document.getElementById('tab-' + targetTab);
+      if (content) {
+        content.classList.add('active');
+      }
+    });
+  });
+
+  window.nextTab = function(tab) {
+    document.querySelector('.tab-btn[data-tab="' + tab + '"]').click();
+    window.scrollTo(0, 0);
+  };
+
+  window.prevTab = function(tab) {
+    document.querySelector('.tab-btn[data-tab="' + tab + '"]').click();
+    window.scrollTo(0, 0);
+  };
+
+  // Secondary insurance toggle
+  window.toggleSecondary = function() {
+    var toggle = document.getElementById('secondary-toggle');
+    var section = document.getElementById('secondary-section');
+    toggle.classList.toggle('active');
+    section.classList.toggle('show');
+  };
+
+  // Photo upload preview
+  document.getElementById('photo-input').addEventListener('change', function(e) {
+    var file = e.target.files[0];
+    if (file) {
+      var reader = new FileReader();
+      reader.onload = function(e) {
+        var preview = document.getElementById('photo-preview');
+        preview.innerHTML = '<img src="' + e.target.result + '" style="width:100%;height:100%;object-fit:cover;border-radius:50%">';
+      };
+      reader.readAsDataURL(file);
+    }
+  });
+
+  // Consent document uploads
+  document.querySelectorAll('.consent-btn').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      var docType = this.dataset.doc;
+      var input = document.getElementById(docType + '-input');
+      var button = this;
+      input.onchange = function() {
+        if (input.files.length > 0) {
+          button.textContent = isSpanish ? 'Subido' : 'Uploaded';
+          button.classList.add('uploaded');
+          showToast(isSpanish ? 'Documento subido exitosamente' : 'Document uploaded successfully', 'success');
+        }
+      };
+      input.click();
+    });
+  });
+
+  window.uploadDocument = function() {
+    var docType = document.querySelector('select[name="doc_type"]').value;
+    if (!docType) {
+      showToast(isSpanish ? 'Por favor seleccione un tipo de documento primero' : 'Please select a document type first', 'warning');
+      return;
+    }
+    document.getElementById('additional-doc-input').click();
+  };
+
+  document.getElementById('additional-doc-input').addEventListener('change', function() {
+    if (this.files.length > 0) {
+      showToast(isSpanish ? 'Documento adicional subido' : 'Additional document uploaded', 'success');
+    }
+  });
+
+  // Calculate age from date of birth
+  function calculateAge(dob) {
+    var today = new Date();
+    var birthDate = new Date(dob);
+    var age = today.getFullYear() - birthDate.getFullYear();
+    var monthDiff = today.getMonth() - birthDate.getMonth();
+    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+      age--;
+    }
+    return age;
+  }
+
+  // Reglas de validacion de documentos segun Colombia
+  var documentRules = {
+    'CC': { min: 6, max: 10, numeric: true, label: 'Cedula de Ciudadania' },
+    'TI': { min: 10, max: 11, numeric: true, label: 'Tarjeta de Identidad' },
+    'CE': { min: 6, max: 7, numeric: true, label: 'Cedula de Extranjeria' },
+    'PA': { min: 6, max: 9, numeric: false, label: 'Pasaporte' },
+    'RC': { min: 10, max: 11, numeric: true, label: 'Registro Civil' },
+    'NIT': { min: 9, max: 10, numeric: true, label: 'NIT' },
+    'OTHER': { min: 5, max: 20, numeric: false, label: 'Otro' }
+  };
+
+  // Mostrar hint de formato segun tipo de documento
+  function updateDocumentHint(docType) {
+    var hint = document.getElementById('doc-format-hint');
+    var input = document.getElementById('identity_document');
+    if (!hint || !docType || !documentRules[docType]) {
+      if (hint) hint.style.display = 'none';
+      return;
+    }
+    var rule = documentRules[docType];
+    var formatText = isSpanish
+      ? rule.min + '-' + rule.max + ' ' + (rule.numeric ? 'digitos' : 'caracteres')
+      : rule.min + '-' + rule.max + ' ' + (rule.numeric ? 'digits' : 'characters');
+    hint.textContent = formatText;
+    hint.style.display = 'block';
+    input.maxLength = rule.max;
+    input.pattern = rule.numeric ? '[0-9]{' + rule.min + ',' + rule.max + '}' : '.{' + rule.min + ',' + rule.max + '}';
+  }
+
+  // Escuchar cambios en tipo de documento
+  document.querySelector('select[name="document_type"]').addEventListener('change', function() {
+    updateDocumentHint(this.value);
+  });
+
+  // Validar numero de documento segun tipo
+  function validateDocumentNumber(docType, docNumber) {
+    if (!docType || !documentRules[docType]) return null;
+    var rule = documentRules[docType];
+    var len = docNumber.length;
+
+    if (len < rule.min || len > rule.max) {
+      return isSpanish
+        ? 'El ' + rule.label + ' debe tener entre ' + rule.min + ' y ' + rule.max + ' ' + (rule.numeric ? 'digitos' : 'caracteres')
+        : rule.label + ' must have between ' + rule.min + ' and ' + rule.max + ' ' + (rule.numeric ? 'digits' : 'characters');
+    }
+
+    if (rule.numeric && !/^\d+$/.test(docNumber)) {
+      return isSpanish
+        ? 'El ' + rule.label + ' solo debe contener numeros'
+        : rule.label + ' must contain only numbers';
+    }
+
+    return null;
+  }
+
+  // Validate document type based on age
+  function validateDocumentType(docType, age) {
+    switch(docType) {
+      case 'CC': // Cédula de Ciudadanía - 18+ years
+        if (age < 18) {
+          return isSpanish ? 'La Cedula de Ciudadania requiere que el paciente tenga al menos 18 años' : 'Cedula de Ciudadania requires the patient to be at least 18 years old';
+        }
+        break;
+      case 'TI': // Tarjeta de Identidad - 7 to 17 years
+        if (age < 7 || age >= 18) {
+          return isSpanish ? 'La Tarjeta de Identidad es para pacientes entre 7 y 17 años' : 'Tarjeta de Identidad is for patients between 7 and 17 years old';
+        }
+        break;
+      case 'RC': // Registro Civil - under 7 years
+        if (age >= 7) {
+          return isSpanish ? 'El Registro Civil es para pacientes menores de 7 años' : 'Registro Civil is for patients under 7 years old';
+        }
+        break;
+      case 'CE': // Cédula de Extranjería - 18+ years
+        if (age < 18) {
+          return isSpanish ? 'La Cedula de Extranjeria requiere que el paciente tenga al menos 18 años' : 'Cedula de Extranjeria requires the patient to be at least 18 years old';
+        }
+        break;
+      case 'PA': // Pasaporte - any age
+        break;
+      case 'NIT': // NIT - 18+ years (business)
+        if (age < 18) {
+          return isSpanish ? 'El NIT requiere que el paciente tenga al menos 18 años' : 'NIT requires the patient to be at least 18 years old';
+        }
+        break;
+    }
+    return null;
+  }
+
+  // Form submission
+  document.getElementById('patient-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+
+    // Validate required fields
+    var firstName = document.querySelector('input[name="first_name"]').value.trim();
+    var lastName = document.querySelector('input[name="last_name"]').value.trim();
+    var documentType = document.querySelector('select[name="document_type"]').value;
+    var identityDocument = document.querySelector('input[name="identity_document"]').value.trim();
+    var dob = document.querySelector('input[name="date_of_birth"]').value;
+    var gender = document.querySelector('select[name="gender"]').value;
+    var maritalStatus = document.querySelector('select[name="marital_status"]').value;
+    var address = document.querySelector('input[name="address"]').value.trim();
+    var city = document.querySelector('input[name="city"]').value.trim();
+    var state = document.querySelector('input[name="state"]').value.trim();
+    var zipCode = document.querySelector('input[name="zip_code"]').value.trim();
+    var email = document.querySelector('input[name="email"]').value.trim();
+    var phone = document.querySelector('input[name="phone"]').value.trim();
+    var emergencyName = document.querySelector('input[name="emergency_name"]').value.trim();
+    var emergencyRelationship = document.querySelector('input[name="emergency_relationship"]').value.trim();
+    var emergencyPhone = document.querySelector('input[name="emergency_phone"]').value.trim();
+
+    if (!firstName || !lastName || !documentType || !identityDocument || !dob || !gender || !maritalStatus || !address || !city || !state || !zipCode || !email || !phone || !emergencyName || !emergencyRelationship || !emergencyPhone) {
+      showToast(isSpanish ? 'Por favor complete todos los campos requeridos' : 'Please fill in all required fields', 'error');
+      return;
+    }
+
+    // Validate age makes sense
+    var age = calculateAge(dob);
+    if (age < 0 || age > 120) {
+      showToast(isSpanish ? 'Por favor ingrese una fecha de nacimiento válida' : 'Please enter a valid date of birth', 'error');
+      return;
+    }
+
+    // Validate document type matches age
+    var docError = validateDocumentType(documentType, age);
+    if (docError) {
+      showToast(docError, 'error');
+      return;
+    }
+
+    // Validate document number format
+    var docNumError = validateDocumentNumber(documentType, identityDocument);
+    if (docNumError) {
+      showToast(docNumError, 'error');
+      return;
+    }
+
+    // Validate phone format (10 digits for Colombia)
+    if (!/^\d{10}$/.test(phone)) {
+      showToast(isSpanish ? 'El telefono debe tener exactamente 10 digitos' : 'Phone must have exactly 10 digits', 'error');
+      return;
+    }
+
+    // Validate emergency phone format
+    if (!/^\d{10}$/.test(emergencyPhone)) {
+      showToast(isSpanish ? 'El telefono de emergencia debe tener exactamente 10 digitos' : 'Emergency phone must have exactly 10 digits', 'error');
+      return;
+    }
+
+    // Validate email format
+    var emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      showToast(isSpanish ? 'Por favor ingrese un correo electronico valido' : 'Please enter a valid email address', 'error');
+      return;
+    }
+
+    // Validate name contains only letters
+    var nameRegex = /^[A-Za-zÁÉÍÓÚáéíóúÑñ\s]+$/;
+    if (!nameRegex.test(firstName)) {
+      showToast(isSpanish ? 'El nombre solo debe contener letras' : 'First name must contain only letters', 'error');
+      return;
+    }
+    if (!nameRegex.test(lastName)) {
+      showToast(isSpanish ? 'El apellido solo debe contener letras' : 'Last name must contain only letters', 'error');
+      return;
+    }
+
+    // Get insurer name from selected option
+    var insurerSelect = document.getElementById('insurance-provider-select');
+    var insurerName = '';
+    if (insurerSelect.value && insurersData[insurerSelect.value]) {
+      insurerName = insurersData[insurerSelect.value].name;
+    }
+
+    // Prepare FormData for file upload
+    var submitData = new FormData();
+    submitData.append('first_name', firstName);
+    submitData.append('last_name', lastName);
+    submitData.append('identity_document', identityDocument);
+    submitData.append('document_type', documentType);
+    submitData.append('date_of_birth', dob);
+    submitData.append('gender', gender || '');
+    submitData.append('phone', phone || '');
+    submitData.append('email', email || '');
+    submitData.append('address', address || '');
+    submitData.append('blood_type', document.querySelector('select[name="blood_type"]')?.value || '');
+    submitData.append('allergy_notes', tagsData.allergies.join(', '));
+    submitData.append('medical_history', tagsData.conditions.join(', '));
+    submitData.append('eps_provider', insurerName);
+    submitData.append('eps_member_id', document.getElementById('policy-number')?.value || '');
+    submitData.append('emergency_contact_name', emergencyName || '');
+    submitData.append('emergency_contact_relationship', emergencyRelationship || '');
+    submitData.append('emergency_contact_phone', emergencyPhone || '');
+    submitData.append('is_active', 'true');
+
+    // Add photo if selected
+    var photoInput = document.getElementById('photo-input');
+    if (photoInput && photoInput.files.length > 0) {
+      submitData.append('photo', photoInput.files[0]);
+    }
+
+    // Submit to API
+    fetch('/api/patients/', {
+      method: 'POST',
+      headers: {
+        'X-CSRFToken': '{{ csrf_token }}'
+      },
+      body: submitData
+    })
+    .then(function(response) {
+      if (response.ok) {
+        return response.json();
+      }
+      return response.json().then(function(err) { throw err; });
+    })
+    .then(function(result) {
+      showToast(isSpanish ? '¡Paciente registrado exitosamente!' : 'Patient registered successfully!', 'success');
+      setTimeout(function() {
+        window.location.href = '{% url "admin-pacientes" %}';
+      }, 1500);
+    })
+    .catch(function(error) {
+      console.error('Error:', error);
+      var msg = error.detail || error.message || (isSpanish ? 'Error al registrar paciente' : 'Error registering patient');
+      if (typeof error === 'object') {
+        var msgs = [];
+        for (var key in error) {
+          if (Array.isArray(error[key])) {
+            msgs.push(key + ': ' + error[key].join(', '));
+          }
+        }
+        if (msgs.length) msg = msgs.join('; ');
+      }
+      showToast(msg, 'error');
+    });
+  });
+})();
+</script>
+{% endblock %}

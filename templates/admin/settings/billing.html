@@ -1,0 +1,38 @@
+{% extends "admin/base_ui.html" %}
+{% load i18n static %}
+
+{% block title %}Facturación{% endblock %}
+{% block active_nav %}config_facturacion{% endblock %}
+
+{% block extra_style %}
+  .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+  .page-title { font-size: 20px; font-weight: 600; color: var(--text); }
+  .breadcrumb { font-size: 13px; color: var(--muted); }
+  .breadcrumb a { color: var(--muted); text-decoration: none; }
+  .breadcrumb a:hover { color: var(--accent); }
+
+  .empty-state { background: white; border-radius: 12px; border: 1px solid var(--border); padding: 80px 40px; text-align: center; }
+  .empty-state svg { width: 64px; height: 64px; color: var(--muted); opacity: 0.4; margin-bottom: 20px; }
+  .empty-state h2 { font-size: 20px; font-weight: 600; color: var(--text); margin-bottom: 8px; }
+  .empty-state p { font-size: 14px; color: var(--muted); max-width: 400px; margin: 0 auto; }
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Facturación</h1>
+    <div class="breadcrumb">
+      <a href="{% url 'admin:index' %}">Inicio</a> » Configuración » Facturación
+    </div>
+  </div>
+</div>
+
+<div class="empty-state">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <rect x="1" y="4" width="22" height="16" rx="2" ry="2"/>
+    <line x1="1" y1="10" x2="23" y2="10"/>
+  </svg>
+  <h2>Configuración de Facturación</h2>
+  <p>Módulo en desarrollo.</p>
+</div>
+{% endblock %}

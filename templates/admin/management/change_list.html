@@ -1,0 +1,155 @@
+{% extends "admin/base_ui.html" %}
+{% load i18n admin_list admin_urls %}
+
+{% block title %}MediCore EMR &mdash; {{ cl.opts.verbose_name_plural|capfirst }}{% endblock %}
+{% block active_nav %}management{% endblock %}
+
+{% block extra_style %}
+  .sb-clear {
+    width: 28px; height: 28px; background: var(--accent); border: none; border-radius: 7px;
+    display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
+  }
+  .sb-clear svg { width: 12px; height: 12px; color: white; }
+
+  .pg-head { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 20px; }
+  .pg-title { font-size: 21px; font-weight: 700; color: #1e293b; margin-bottom: 4px; }
+  .pg-crumb { display: flex; align-items: center; gap: 5px; font-size: 13px; color: #64748b; }
+  .pg-crumb a { color: #64748b; text-decoration: none; }
+  .pg-crumb a:hover { color: #2563eb; }
+  .pg-crumb .sep { font-size: 10px; }
+
+  .pg-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .pa-btn {
+    width: 34px; height: 34px; background: #fff; border: 1px solid #e2e8f0; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all .12s;
+  }
+  .pa-btn:hover { background: #f0f4f8; }
+  .pa-new {
+    display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; height: 34px;
+    background: #2563eb; color: white; border: none; border-radius: 6px;
+    font-size: 13.5px; font-weight: 600; cursor: pointer; font-family: inherit; white-space: nowrap;
+    transition: background .12s; text-decoration: none;
+  }
+  .pa-new:hover { background: #1d4ed8; }
+  .pa-new svg { width: 14px; height: 14px; }
+
+  .tcard { background: #fff; border-radius: 10px; border: 1px solid #e2e8f0; overflow: hidden; }
+  .tcard-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 14px 20px; border-bottom: 1px solid #e2e8f0; flex-wrap: wrap;
+  }
+  .tc-total { font-size: 14.5px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .tc-pill { background: #ef4444; color: white; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 20px; }
+
+  .results table#result_list { width: 100%; border-collapse: collapse; }
+  .results thead tr { background: #f8fafc; }
+  .results th, .results td {
+    padding: 11px 18px; text-align: left; font-size: 13px; font-weight: 600;
+    color: #1e293b; border-bottom: 1px solid #e2e8f0; white-space: nowrap;
+  }
+  .results td { font-weight: 500; color: #1e293b; }
+  .results tbody tr { border-bottom: 1px solid #e2e8f0; transition: background .1s; }
+  .results tbody tr:last-child { border-bottom: none; }
+  .results tbody tr:hover { background: #f8fafc; }
+  .results .text a { color: inherit; text-decoration: none; }
+  .results .text a:hover { color: #2563eb; }
+  .results .sortoptions, .results .clear { display: none; }
+  .results .action-checkbox-column { width: 36px; }
+
+  .tcard-foot {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 12px 20px; border-top: 1px solid #e2e8f0; flex-wrap: wrap;
+  }
+  .foot-info { font-size: 13px; color: #64748b; }
+  .pg-nums { display: flex; gap: 3px; flex-wrap: wrap; }
+  .pg-n {
+    min-width: 30px; height: 30px; padding: 0 7px; border-radius: 6px;
+    background: none; border: 1px solid #e2e8f0; cursor: pointer;
+    font-size: 13px; font-weight: 500; color: #1e293b; font-family: inherit; transition: all .1s;
+  }
+  .pg-n:hover { background: #f0f4f8; }
+  .pg-n.cur { background: #2563eb; border-color: #2563eb; color: white; }
+  .pg-n:disabled { opacity: .5; cursor: not-allowed; }
+{% endblock %}
+
+{% block content %}
+  <div class="pg-head">
+    <div>
+      <div class="pg-title">{{ cl.opts.verbose_name_plural|capfirst }}</div>
+      <div class="pg-crumb">
+        <a href="{% url 'admin:index' %}">Home</a>
+        <span class="sep">&raquo;</span>
+        <span>{{ cl.opts.verbose_name_plural|capfirst }}</span>
+      </div>
+    </div>
+    <div class="pg-actions">
+      <button class="pa-btn" type="button" data-action="refresh" title="Actualizar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+      </button>
+      <button class="pa-btn" type="button" data-action="print" title="Imprimir">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+      </button>
+      {% if has_add_permission %}
+        <a class="pa-new" href="{% url cl.opts|admin_urlname:'add' %}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+          Nuevo
+        </a>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="tcard">
+    <div class="tcard-top">
+      <div class="tc-total">Total <span class="tc-pill">{{ cl.result_count }}</span></div>
+    </div>
+
+    <div class="results-wrap">
+      {% result_list cl %}
+    </div>
+
+    <div class="tcard-foot">
+      <div class="foot-info">Mostrando {{ cl.result_list|length }} de {{ cl.result_count }}</div>
+      {% if cl.paginator.num_pages > 1 %}
+        <div class="pg-nums">
+          <button class="pg-n" type="button" data-page="{{ cl.page_num|add:'-1' }}" {% if cl.page_num <= 0 %}disabled{% endif %}>&#8249;</button>
+          {% for page_num in cl.paginator.page_range %}
+            <button class="pg-n {% if page_num == cl.page_num|add:'1' %}cur{% endif %}" type="button" data-page="{{ page_num|add:'-1' }}">
+              {{ page_num }}
+            </button>
+          {% endfor %}
+          <button class="pg-n" type="button" data-page="{{ cl.page_num|add:'1' }}" {% if cl.page_num|add:'1' >= cl.paginator.num_pages %}disabled{% endif %}>&#8250;</button>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  (function () {
+    var clearBtn = document.querySelector('.sb-clear');
+    if (clearBtn) {
+      clearBtn.addEventListener('click', function () {
+        var params = new URLSearchParams(window.location.search);
+        params.delete('q');
+        params.delete('p');
+        window.location.search = params.toString();
+      });
+    }
+    document.querySelectorAll('[data-action="refresh"]').forEach(function (btn) {
+      btn.addEventListener('click', function () { window.location.reload(); });
+    });
+    document.querySelectorAll('[data-action="print"]').forEach(function (btn) {
+      btn.addEventListener('click', function () { window.print(); });
+    });
+    document.querySelectorAll('.pg-n[data-page]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        if (btn.disabled) return;
+        var params = new URLSearchParams(window.location.search);
+        params.set('p', btn.getAttribute('data-page'));
+        window.location.search = params.toString();
+      });
+    });
+  })();
+</script>
+{% endblock %}

@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Maquina de turnos</title>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=Source+Sans+3:wght@400;600;700&display=swap"
+    />
+    <style>
+      :root {
+        --bg: #f6f4ef;
+        --panel: #ffffff;
+        --ink: #1f1f1f;
+        --muted: #6b6b6b;
+        --accent: #0f766e;
+        --accent-dark: #0b5a54;
+        --border: #e3ded5;
+        --shadow: 0 12px 30px rgba(31, 31, 31, 0.1);
+        color-scheme: light;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: "Source Sans 3", sans-serif;
+        background: radial-gradient(circle at top right, #eff7f4, transparent 45%), var(--bg);
+        color: var(--ink);
+      }
+      .wrap {
+        max-width: 700px;
+        margin: 40px auto;
+        padding: 0 20px 40px;
+      }
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        padding: 24px;
+        box-shadow: var(--shadow);
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-family: "Playfair Display", serif;
+        font-size: 28px;
+      }
+      .muted { color: var(--muted); }
+      label {
+        display: block;
+        margin: 16px 0 6px;
+        font-weight: 600;
+      }
+      select, input {
+        width: 100%;
+        padding: 12px 14px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: #faf9f7;
+        font-size: 15px;
+        color: var(--ink);
+        color-scheme: light;
+        appearance: none;
+      }
+      option {
+        color: var(--ink);
+        background: #faf9f7;
+      }
+      .btn {
+        margin-top: 18px;
+        padding: 12px 16px;
+        border: 0;
+        border-radius: 12px;
+        background: var(--accent);
+        color: white;
+        font-weight: 700;
+        cursor: pointer;
+        width: 100%;
+        font-size: 16px;
+      }
+      .btn:hover { background: var(--accent-dark); }
+      .ticket {
+        margin-top: 18px;
+        padding: 16px;
+        border-radius: 12px;
+        background: #f1f7f6;
+        font-size: 20px;
+        font-weight: 700;
+        text-align: center;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="card">
+        <h1>Maquina de turnos</h1>
+        <div class="muted">Ingresa tu documento, selecciona el departamento y toma tu turno.</div>
+
+        <label>Documento</label>
+        <input id="identity-document" placeholder="Cedula o documento" />
+
+        <label>Departamento</label>
+        <select id="department">
+          {% for dept in departments %}
+            <option value="{{ dept.id }}">{{ dept.name }}</option>
+          {% endfor %}
+        </select>
+
+        <label>Tipo de admision</label>
+        <select id="admission-type">
+          <option value="EMERGENCY">Emergencias</option>
+          <option value="HOSPITALIZATION">Hospitalizacion</option>
+          <option value="OUTPATIENT">Consulta externa</option>
+        </select>
+
+        <button class="btn" id="take-ticket">Tomar turno</button>
+        <div id="result" class="ticket" style="display: none;"></div>
+        <div id="error" class="muted" style="margin-top: 10px;"></div>
+      </div>
+    </div>
+
+    <script>
+      function getCookie(name) {
+        const value = `; ${document.cookie}`;
+        const parts = value.split(`; ${name}=`);
+        if (parts.length === 2) return parts.pop().split(";").shift();
+      }
+
+      async function takeTicket() {
+        const identityDocument = document.getElementById("identity-document").value.trim();
+        const dept = document.getElementById("department").value;
+        const admission = document.getElementById("admission-type").value;
+        const result = document.getElementById("result");
+        const error = document.getElementById("error");
+        result.style.display = "none";
+        error.textContent = "";
+
+        if (!identityDocument) {
+          error.textContent = "Documento obligatorio.";
+          return;
+        }
+
+        try {
+          const res = await fetch("/api/reception/tickets/kiosk/", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-CSRFToken": getCookie("csrftoken")
+            },
+            body: JSON.stringify({
+              department: dept,
+              admission_type: admission,
+              identity_document: identityDocument
+            })
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            error.textContent = data.detail || "No se pudo generar el turno.";
+            return;
+          }
+          result.textContent = `Tu turno es ${data.ticket_label}`;
+          result.style.display = "block";
+        } catch (err) {
+          error.textContent = "Error generando el turno.";
+        }
+      }
+
+      document.getElementById("take-ticket").addEventListener("click", takeTicket);
+    </script>
+  </body>
+</html>

@@ -1,0 +1,790 @@
+{% extends "admin/base_ui.html" %}
+{% load i18n static settings_tags %}
+
+{% block title %}{{ title }}{% endblock %}
+{% block active_nav %}gestion_units{% endblock %}
+
+{% block extra_style %}
+  .content { padding-top: 18px; gap: 16px; }
+
+  .pg-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .pg-head-left { display: flex; align-items: center; gap: 12px; }
+  .pg-title { font-size: 21px; font-weight: 700; color: #1e293b; }
+
+  .back-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 34px; height: 34px; background: #f1f5f9; color: #475569;
+    border: none; border-radius: 6px; cursor: pointer; text-decoration: none;
+  }
+  .back-btn:hover { background: #e2e8f0; }
+  .back-btn svg { width: 18px; height: 18px; }
+
+  .pg-actions { display: flex; align-items: center; gap: 8px; }
+  .pa-btn {
+    display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; height: 34px;
+    background: #2563eb; color: white; border: none; border-radius: 6px;
+    font-size: 13.5px; font-weight: 600; cursor: pointer; font-family: inherit;
+  }
+  .pa-btn:hover { background: #1d4ed8; }
+  .pa-btn svg { width: 14px; height: 14px; }
+
+  /* Table card */
+  .tcard { background: #fff; border-radius: 10px; border: 1px solid #e2e8f0; overflow: hidden; }
+  .tcard-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 14px 20px; border-bottom: 1px solid #e2e8f0; background: #DAE1F3;
+  }
+  .tcard-left { display: flex; align-items: center; gap: 12px; }
+  .tcard-left > span { color: #1e293b; font-weight: 600; font-size: 14px; }
+
+  .table-wrapper { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; min-width: 800px; }
+  thead tr { background: #f8fafc; }
+  thead th {
+    padding: 12px 14px; text-align: left; font-size: 13px; font-weight: 700;
+    color: #1e293b; border-bottom: 1px solid #e2e8f0;
+  }
+  tbody tr { border-bottom: 1px solid #e2e8f0; transition: background .1s; cursor: pointer; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: #f8fafc; }
+  tbody td { padding: 14px; font-size: 13.5px; vertical-align: middle; color: #1e293b; }
+
+  .t-code { font-weight: 700; color: #1e293b; }
+  .t-name { color: #64748b; font-size: 12px; }
+  .t-muted { color: #64748b; }
+
+  .b-available { display: inline-block; padding: 3px 11px; background: #dbeafe; color: #2563eb; border-radius: 20px; font-size: 11.5px; font-weight: 600; }
+  .b-occupied { display: inline-block; padding: 3px 11px; background: #fef2f2; color: #dc2626; border-radius: 20px; font-size: 11.5px; font-weight: 600; }
+  .b-maintenance { display: inline-block; padding: 3px 11px; background: #fef3c7; color: #d97706; border-radius: 20px; font-size: 11.5px; font-weight: 600; }
+  .b-cleaning { display: inline-block; padding: 3px 11px; background: #e0e7ff; color: #6366f1; border-radius: 20px; font-size: 11.5px; font-weight: 600; }
+  .b-reserved { display: inline-block; padding: 3px 11px; background: #f3e8ff; color: #8b5cf6; border-radius: 20px; font-size: 11.5px; font-weight: 600; }
+
+  .equip-list { display: flex; gap: 4px; flex-wrap: wrap; }
+  .equip-badge {
+    display: inline-block; padding: 2px 6px; border-radius: 4px;
+    font-size: 10px; color: #475569;
+  }
+  .equip-badge.active { color: #1e293b; }
+
+  .nurse-info { display: flex; align-items: center; gap: 8px; }
+  .nurse-avatar {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: linear-gradient(135deg, #3b82f6, #2563eb);
+    display: flex; align-items: center; justify-content: center;
+    color: white; font-size: 10px; font-weight: 600;
+    position: relative;
+  }
+  .nurse-avatar.on-shift { background: linear-gradient(135deg, #3b82f6, #2563eb); }
+  .nurse-avatar.off-shift { background: linear-gradient(135deg, #94a3b8, #64748b); }
+  .shift-indicator {
+    position: absolute; bottom: -2px; right: -2px;
+    width: 10px; height: 10px; border-radius: 50%;
+    border: 2px solid white;
+  }
+  .shift-indicator.on { background: #3b82f6; }
+  .shift-indicator.off { background: #ef4444; }
+  .nurse-name { font-size: 13px; color: #1e293b; }
+  .nurse-status { font-size: 11px; display: block; }
+  .nurse-status.on { color: #2563eb; }
+  .nurse-status.off { color: #dc2626; }
+  .no-nurse { color: #94a3b8; font-style: italic; font-size: 13px; }
+
+  /* Patient info */
+  .patient-info { display: flex; align-items: center; gap: 8px; }
+  .patient-avatar {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: linear-gradient(135deg, #3b82f6, #2563eb);
+    display: flex; align-items: center; justify-content: center;
+    color: white; font-size: 11px; font-weight: 600;
+  }
+  .patient-name { font-size: 13px; color: #1e293b; font-weight: 500; }
+  .patient-surgery { font-size: 11px; color: #64748b; display: block; }
+  .no-patient { color: #94a3b8; font-style: italic; font-size: 13px; }
+  .btn-clinical {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 4px 10px; background: #dbeafe; color: #2563eb;
+    border: none; border-radius: 6px; font-size: 11px; font-weight: 600;
+    cursor: pointer; margin-top: 4px;
+  }
+  .btn-clinical:hover { background: #bfdbfe; }
+  .btn-clinical svg { width: 12px; height: 12px; }
+
+  .t-actions { display: flex; align-items: center; gap: 6px; }
+  .action-btn {
+    width: 30px; height: 30px; border-radius: 6px; border: none;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .action-btn svg { width: 14px; height: 14px; }
+  .action-edit { background: #eff6ff; color: #2563eb; }
+  .action-edit:hover { background: #2563eb; color: white; }
+  .action-clinical { background: #dbeafe; color: #2563eb; text-decoration: none; }
+  .action-clinical:hover { background: #2563eb; color: white; }
+  .action-nurse { background: #f0fdf4; color: #16a34a; }
+  .action-nurse:hover { background: #16a34a; color: white; }
+  .action-delete { background: #fef2f2; color: #ef4444; }
+  .action-delete:hover { background: #ef4444; color: white; }
+
+  .empty-row { text-align: center; color: #64748b; padding: 40px; }
+
+  /* Pagination footer */
+  .tcard-foot {
+    display: flex; align-items: center; justify-content: flex-end; gap: 20px;
+    padding: 12px 20px; border-top: 1px solid #e2e8f0;
+  }
+  .foot-per-page { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #64748b; }
+  .foot-info { font-size: 13px; color: #64748b; }
+  .pg-nav { display: flex; align-items: center; gap: 8px; }
+  .pg-arrow {
+    background: none; border: none; padding: 4px 8px;
+    cursor: pointer; color: #94a3b8; font-size: 18px; transition: color 0.15s;
+  }
+  .pg-arrow:hover:not(:disabled) { color: #1e293b; }
+  .pg-arrow:disabled { color: #e2e8f0; cursor: not-allowed; }
+
+  /* Modal */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(15,23,42,0.6);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 1000; opacity: 0; visibility: hidden; transition: all 0.2s;
+  }
+  .modal-overlay.show { opacity: 1; visibility: visible; }
+  .modal {
+    background: white; border-radius: 16px; width: 100%; max-width: 500px;
+    max-height: 90vh; overflow: hidden; transform: scale(0.95); transition: transform 0.2s;
+  }
+  .modal-overlay.show .modal { transform: scale(1); }
+  .modal-header {
+    padding: 20px 24px; border-bottom: 1px solid #e2e8f0;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .modal-header h2 { font-size: 18px; font-weight: 700; color: #1e293b; margin: 0; }
+  .modal-close { background: none; border: none; font-size: 24px; color: #94a3b8; cursor: pointer; }
+  .modal-body { padding: 20px 24px; overflow-y: auto; max-height: calc(90vh - 180px); }
+  .modal-footer {
+    padding: 16px 24px; border-top: 1px solid #e2e8f0;
+    display: flex; justify-content: flex-end; gap: 10px;
+  }
+
+  .form-group { margin-bottom: 16px; }
+  .form-label { display: block; font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 6px; }
+  .form-control {
+    width: 100%; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 8px;
+    font-size: 14px; color: #1e293b; background: white; box-sizing: border-box;
+  }
+  .form-control:focus { outline: none; border-color: #2563eb; }
+
+  .checkbox-group { display: flex; flex-wrap: wrap; gap: 12px; }
+  .checkbox-item {
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 12px; background: #f8fafc; border-radius: 6px;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .checkbox-item:hover { background: #f1f5f9; }
+  .checkbox-item input { width: 16px; height: 16px; }
+  .checkbox-item span { font-size: 13px; color: #374151; }
+
+  .equip-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .equip-tag {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 10px; background: #dbeafe; border-radius: 6px;
+    font-size: 13px; color: #1e40af;
+  }
+  .equip-tag-remove {
+    background: none; border: none; cursor: pointer; color: #3b82f6;
+    font-size: 18px; line-height: 1; padding: 0; margin-left: 2px;
+  }
+  .equip-tag-remove:hover { color: #dc2626; }
+  .equip-add-btn {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 6px 10px; background: #f1f5f9; border: 1px dashed #cbd5e1;
+    border-radius: 6px; font-size: 13px; color: #64748b; cursor: pointer;
+  }
+  .equip-add-btn:hover { background: #e2e8f0; color: #475569; }
+  .equip-dropdown {
+    position: absolute; top: 100%; left: 0; z-index: 100;
+    background: white; border: 1px solid #e2e8f0; border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15); min-width: 160px; padding: 6px 0;
+    display: none;
+  }
+  .equip-dropdown.show { display: block; }
+  .equip-dropdown-item {
+    display: block; width: 100%; padding: 8px 14px; border: none; background: none;
+    text-align: left; font-size: 13px; color: #374151; cursor: pointer;
+  }
+  .equip-dropdown-item:hover { background: #f1f5f9; }
+  .equip-dropdown-item.disabled { color: #9ca3af; cursor: not-allowed; }
+  .equip-dropdown-item.disabled:hover { background: transparent; }
+
+  .btn {
+    padding: 10px 20px; border-radius: 8px; font-size: 14px; font-weight: 600;
+    cursor: pointer; border: none; font-family: inherit;
+  }
+  .btn-cancel { background: #f1f5f9; color: #475569; }
+  .btn-cancel:hover { background: #e2e8f0; }
+  .btn-primary { background: #2563eb; color: white; }
+  .btn-primary:hover { background: #1d4ed8; }
+
+  .alert {
+    padding: 12px 16px; border-radius: 8px; margin-bottom: 16px;
+    font-size: 14px; display: flex; align-items: center; gap: 10px;
+  }
+  .alert-error { background: #fef2f2; color: #dc2626; }
+{% endblock %}
+
+{% block content %}
+<div class="pg-head">
+  <div class="pg-head-left">
+    <a href="{% url 'admin-gestion-units' %}" class="back-btn" title="Volver">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5"/><polyline points="12 19 5 12 12 5"/></svg>
+    </a>
+    <div class="pg-title">{{ unit.name }}</div>
+  </div>
+  <div class="pg-actions">
+    {% if unit.max_capacity and posts|length >= unit.max_capacity %}
+    <button class="pa-btn" disabled style="opacity:0.5;cursor:not-allowed;" title="Capacidad máxima alcanzada ({{ posts|length }}/{{ unit.max_capacity }})">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+      Capacidad Máxima
+    </button>
+    {% else %}
+    <button class="pa-btn" onclick="openModal()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+      Nuevo Puesto
+    </button>
+    {% endif %}
+  </div>
+</div>
+
+{% if error %}
+<div class="alert alert-error">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+  {{ error }}
+</div>
+{% endif %}
+
+<div class="tcard">
+  <div class="tcard-top">
+    <div class="tcard-left">
+      <span>Puestos{% if unit.max_capacity %} ({{ posts|length }}/{{ unit.max_capacity }}){% endif %}</span>
+    </div>
+  </div>
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:100px;">Codigo</th>
+          <th>Nombre</th>
+          <th style="width:110px;">Estado</th>
+          <th>Paciente</th>
+          <th>Equipamiento</th>
+          <th>Enfermera</th>
+          <th style="width:120px;">Acciones</th>
+        </tr>
+      </thead>
+      <tbody id="posts-tbody">
+        {% for post in posts %}
+        <tr data-pk="{{ post.pk }}">
+          <td>
+            <span class="t-code">{{ post.code }}</span>
+          </td>
+          <td>
+            <span class="t-name">{{ post.name|default:"Sin nombre" }}</span>
+          </td>
+          <td>
+            {% if post.status == 'AVAILABLE' %}
+            <span class="b-available">Disponible</span>
+            {% elif post.status == 'OCCUPIED' %}
+            <span class="b-occupied">Ocupado</span>
+            {% elif post.status == 'MAINTENANCE' %}
+            <span class="b-maintenance">Mantenimiento</span>
+            {% elif post.status == 'CLEANING' %}
+            <span class="b-cleaning">Limpieza</span>
+            {% elif post.status == 'RESERVED' %}
+            <span class="b-reserved">Reservado</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if post.current_patient %}
+            <div class="patient-info">
+              <div class="patient-avatar">
+                {{ post.current_patient.first_name|slice:":1" }}{{ post.current_patient.last_name|slice:":1" }}
+              </div>
+              <div>
+                <span class="patient-name">{{ post.current_patient.first_name }} {{ post.current_patient.last_name }}</span>
+                {% if post.current_surgery %}
+                <span class="patient-surgery">{{ post.current_surgery.procedure_type|default:"Cirugía" }}</span>
+                {% endif %}
+              </div>
+            </div>
+            {% else %}
+            <span class="no-patient">Sin paciente</span>
+            {% endif %}
+          </td>
+          <td>
+            <div class="equip-list">
+              {% if post.has_monitor %}<span class="equip-badge active">Monitor</span>{% endif %}
+              {% if post.has_oxygen %}<span class="equip-badge active">O2</span>{% endif %}
+              {% if post.has_suction %}<span class="equip-badge active">Asp</span>{% endif %}
+              {% if post.has_iv_pump %}<span class="equip-badge active">IV</span>{% endif %}
+              {% if post.has_ventilator %}<span class="equip-badge active">Vent</span>{% endif %}
+              {% for equip in post.equipment_notes|split_comma %}{% if equip %}<span class="equip-badge active">{{ equip }}</span>{% endif %}{% endfor %}
+            </div>
+          </td>
+          <td>
+            {% if post.assigned_nurse and post.nurse_on_shift %}
+            <div class="nurse-info">
+              <div class="nurse-avatar on-shift">
+                {{ post.assigned_nurse.user.first_name|slice:":1" }}{{ post.assigned_nurse.user.last_name|slice:":1" }}
+                <span class="shift-indicator on"></span>
+              </div>
+              <div>
+                <span class="nurse-name">{{ post.assigned_nurse.full_name }}</span>
+                <span class="nurse-status on">En turno</span>
+              </div>
+            </div>
+            {% else %}
+            <span class="no-nurse">Sin asignar</span>
+            {% endif %}
+          </td>
+          <td>
+            <div class="t-actions">
+              {% if post.current_patient %}
+              <a href="{% url 'admin-gestion-post-clinical' post.pk %}" class="action-btn action-clinical" title="Info Clínica" onclick="event.stopPropagation();">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+              </a>
+              {% endif %}
+              <button type="button" class="action-btn action-edit" title="Editar" onclick="event.stopPropagation();editPost({{ post.pk }})">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+              </button>
+              <button type="button" class="action-btn action-delete" title="Eliminar" onclick="event.stopPropagation();deletePost({{ post.pk }})">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>
+              </button>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="7" class="empty-row">No hay puestos registrados</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="tcard-foot">
+    <div class="foot-per-page">
+      <span>Elementos por página:</span>
+      <span>10</span>
+    </div>
+    <span class="foot-info">1 - {{ posts|length }} de {{ posts|length }}</span>
+    <div class="pg-nav">
+      <button class="pg-arrow" disabled>&lt;</button>
+      <button class="pg-arrow" disabled>&gt;</button>
+    </div>
+  </div>
+</div>
+
+<!-- Create/Edit Modal -->
+<div class="modal-overlay" id="post-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="modal-title">Nuevo Puesto</h2>
+      <button type="button" class="modal-close" onclick="closeModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="post-id" value="">
+      <input type="hidden" id="post-code" value="">
+
+      <div class="form-group">
+        <label class="form-label">Nombre</label>
+        <input type="text" class="form-control" id="post-name" placeholder="Ej: Puesto de Recuperacion 1">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Estado</label>
+        <select class="form-control" id="post-status">
+          {% for value, label in post_statuses %}
+          <option value="{{ value }}">{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Enfermera Asignada</label>
+        <select class="form-control" id="post-nurse">
+          <option value="">Sin asignar</option>
+          {% for nurse in nurses %}
+          {% if nurse.on_shift %}
+          <option value="{{ nurse.pk }}">{{ nurse.full_name }}</option>
+          {% endif %}
+          {% endfor %}
+        </select>
+        <small style="color:#64748b;font-size:11px;margin-top:4px;display:block;">Solo se muestran enfermeras en turno activo.</small>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Equipamiento</label>
+        <div id="equipment-tags" class="equip-tags"></div>
+        <div style="position:relative;display:inline-block;">
+          <button type="button" class="equip-add-btn" onclick="toggleEquipDropdown()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Agregar Equipo
+          </button>
+          <div id="equip-dropdown" class="equip-dropdown">
+            <button type="button" class="equip-dropdown-item" data-equip="monitor" onclick="addStandardEquip('monitor')">Monitor</button>
+            <button type="button" class="equip-dropdown-item" data-equip="oxygen" onclick="addStandardEquip('oxygen')">Oxígeno</button>
+            <button type="button" class="equip-dropdown-item" data-equip="suction" onclick="addStandardEquip('suction')">Aspiración</button>
+            <button type="button" class="equip-dropdown-item" data-equip="iv_pump" onclick="addStandardEquip('iv_pump')">Bomba IV</button>
+            <button type="button" class="equip-dropdown-item" data-equip="ventilator" onclick="addStandardEquip('ventilator')">Ventilador</button>
+            <div style="border-top:1px solid #e2e8f0;margin:6px 0;"></div>
+            <div style="padding:8px 14px;">
+              <input type="text" id="custom-equip-input" placeholder="Otro equipo..." style="width:100%;padding:6px 8px;border:1px solid #d1d5db;border-radius:4px;font-size:12px;" onkeypress="if(event.key==='Enter'){event.preventDefault();addCustomEquipFromDropdown();}">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-group" style="margin-top:20px;padding-top:16px;border-top:1px solid #e2e8f0;">
+        <label class="form-label">Estado del puesto</label>
+        <label class="checkbox-item" style="width:fit-content;">
+          <input type="checkbox" id="post-active" checked>
+          <span>Puesto activo</span>
+        </label>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-cancel" onclick="closeModal()">Cancelar</button>
+      <button type="button" class="btn btn-primary" onclick="savePost()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Assign Nurse Modal -->
+<div class="modal-overlay" id="nurse-modal">
+  <div class="modal" style="max-width:400px;">
+    <div class="modal-header">
+      <h2>Asignar Enfermera</h2>
+      <button type="button" class="modal-close" onclick="closeNurseModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="assign-post-id" value="">
+      <div class="form-group">
+        <label class="form-label">Seleccione Enfermera</label>
+        <select class="form-control" id="assign-nurse-id">
+          <option value="">Sin asignar</option>
+          {% for nurse in nurses %}
+          {% if nurse.on_shift %}
+          <option value="{{ nurse.pk }}">{{ nurse.full_name }}</option>
+          {% endif %}
+          {% endfor %}
+        </select>
+        <small style="color:#64748b;font-size:11px;margin-top:4px;display:block;">Solo se muestran enfermeras en turno activo.</small>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-cancel" onclick="closeNurseModal()">Cancelar</button>
+      <button type="button" class="btn btn-primary" onclick="confirmAssignNurse()">Asignar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal-overlay" id="delete-modal">
+  <div class="modal" style="max-width:400px;">
+    <div class="modal-header">
+      <h2 style="color:#dc2626;">Confirmar Eliminación</h2>
+      <button type="button" class="modal-close" onclick="closeDeleteModal()">&times;</button>
+    </div>
+    <div class="modal-body" style="text-align:center;padding:30px 24px;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2" style="width:48px;height:48px;margin-bottom:16px;"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+      <p style="font-size:15px;color:#374151;margin:0;">¿Está seguro de eliminar este puesto?</p>
+      <p style="font-size:13px;color:#6b7280;margin-top:8px;">Esta acción no se puede deshacer.</p>
+      <input type="hidden" id="delete-post-id" value="">
+    </div>
+    <div class="modal-footer" style="justify-content:center;">
+      <button type="button" class="btn btn-cancel" onclick="closeDeleteModal()">Cancelar</button>
+      <button type="button" class="btn" style="background:#dc2626;color:white;" onclick="confirmDelete()">Eliminar</button>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+var postsData = {
+  {% for post in posts %}
+  {{ post.pk }}: {
+    id: {{ post.pk }},
+    code: "{{ post.code }}",
+    name: "{{ post.name|default:'' }}",
+    status: "{{ post.status }}",
+    assigned_nurse: {% if post.assigned_nurse %}{{ post.assigned_nurse.pk }}{% else %}null{% endif %},
+    has_monitor: {{ post.has_monitor|yesno:"true,false" }},
+    has_oxygen: {{ post.has_oxygen|yesno:"true,false" }},
+    has_suction: {{ post.has_suction|yesno:"true,false" }},
+    has_iv_pump: {{ post.has_iv_pump|yesno:"true,false" }},
+    has_ventilator: {{ post.has_ventilator|yesno:"true,false" }},
+    is_active: {{ post.is_active|yesno:"true,false" }},
+    custom_equipment: "{{ post.equipment_notes|default:'' }}"
+  },
+  {% endfor %}
+};
+
+function openModal(postId) {
+  document.getElementById('post-modal').classList.add('show');
+  var customInput = document.getElementById('custom-equip-input');
+  if (customInput) customInput.value = '';
+  if (postId && postsData[postId]) {
+    var post = postsData[postId];
+    document.getElementById('modal-title').textContent = 'Editar Puesto';
+    document.getElementById('post-id').value = post.id;
+    document.getElementById('post-code').value = post.code;
+    document.getElementById('post-name').value = post.name;
+    document.getElementById('post-status').value = post.status;
+    document.getElementById('post-nurse').value = post.assigned_nurse || '';
+    // Set standard equipment
+    standardEquipments.monitor = post.has_monitor;
+    standardEquipments.oxygen = post.has_oxygen;
+    standardEquipments.suction = post.has_suction;
+    standardEquipments.iv_pump = post.has_iv_pump;
+    standardEquipments.ventilator = post.has_ventilator;
+    document.getElementById('post-active').checked = post.is_active;
+    customEquipments = post.custom_equipment ? post.custom_equipment.split(',').filter(function(e){return e;}) : [];
+    renderEquipmentTags();
+  } else {
+    document.getElementById('modal-title').textContent = 'Nuevo Puesto';
+    document.getElementById('post-id').value = '';
+    document.getElementById('post-code').value = '';
+    document.getElementById('post-name').value = '';
+    document.getElementById('post-status').value = 'AVAILABLE';
+    document.getElementById('post-nurse').value = '';
+    // Set default standard equipment for new post
+    standardEquipments.monitor = true;
+    standardEquipments.oxygen = true;
+    standardEquipments.suction = true;
+    standardEquipments.iv_pump = false;
+    standardEquipments.ventilator = false;
+    document.getElementById('post-active').checked = true;
+    customEquipments = [];
+    renderEquipmentTags();
+  }
+}
+
+function closeModal() {
+  document.getElementById('post-modal').classList.remove('show');
+}
+
+function editPost(postId) {
+  openModal(postId);
+}
+
+function savePost() {
+  var data = {
+    id: document.getElementById('post-id').value || null,
+    code: document.getElementById('post-code').value,
+    name: document.getElementById('post-name').value,
+    status: document.getElementById('post-status').value,
+    assigned_nurse: document.getElementById('post-nurse').value || null,
+    has_monitor: standardEquipments.monitor,
+    has_oxygen: standardEquipments.oxygen,
+    has_suction: standardEquipments.suction,
+    has_iv_pump: standardEquipments.iv_pump,
+    has_ventilator: standardEquipments.ventilator,
+    is_active: document.getElementById('post-active').checked,
+    custom_equipment: customEquipments.join(',')
+  };
+
+  fetch(window.location.href, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRFToken': '{{ csrf_token }}'
+    },
+    body: JSON.stringify(data)
+  })
+  .then(function(r) { return r.json(); })
+  .then(function(resp) {
+    if (resp.success) {
+      location.reload();
+    } else {
+      alert(resp.message || 'Error al guardar');
+    }
+  })
+  .catch(function(err) {
+    console.error(err);
+    alert('Error al guardar');
+  });
+}
+
+function deletePost(postId) {
+  document.getElementById('delete-post-id').value = postId;
+  document.getElementById('delete-modal').classList.add('show');
+}
+
+function closeDeleteModal() {
+  document.getElementById('delete-modal').classList.remove('show');
+}
+
+function confirmDelete() {
+  var postId = document.getElementById('delete-post-id').value;
+  fetch(window.location.href, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRFToken': '{{ csrf_token }}'
+    },
+    body: JSON.stringify({ action: 'delete', id: postId })
+  })
+  .then(function(r) { return r.json(); })
+  .then(function(resp) {
+    if (resp.success) {
+      location.reload();
+    } else {
+      alert(resp.message || 'Error al eliminar');
+    }
+  });
+}
+
+var customEquipments = [];
+var standardEquipments = {
+  monitor: false,
+  oxygen: false,
+  suction: false,
+  iv_pump: false,
+  ventilator: false
+};
+var equipLabels = {
+  monitor: 'Monitor',
+  oxygen: 'Oxígeno',
+  suction: 'Aspiración',
+  iv_pump: 'Bomba IV',
+  ventilator: 'Ventilador'
+};
+
+function toggleEquipDropdown() {
+  var dropdown = document.getElementById('equip-dropdown');
+  dropdown.classList.toggle('show');
+  updateDropdownState();
+}
+
+function updateDropdownState() {
+  Object.keys(standardEquipments).forEach(function(key) {
+    var btn = document.querySelector('.equip-dropdown-item[data-equip="' + key + '"]');
+    if (btn) {
+      if (standardEquipments[key]) {
+        btn.classList.add('disabled');
+        btn.textContent = equipLabels[key] + ' (agregado)';
+      } else {
+        btn.classList.remove('disabled');
+        btn.textContent = equipLabels[key];
+      }
+    }
+  });
+}
+
+function addStandardEquip(equipKey) {
+  if (!standardEquipments[equipKey]) {
+    standardEquipments[equipKey] = true;
+    renderEquipmentTags();
+    updateDropdownState();
+  }
+}
+
+function removeStandardEquip(equipKey) {
+  standardEquipments[equipKey] = false;
+  renderEquipmentTags();
+  updateDropdownState();
+}
+
+function addCustomEquipFromDropdown() {
+  var input = document.getElementById('custom-equip-input');
+  var value = input.value.trim();
+  if (value && !customEquipments.includes(value)) {
+    customEquipments.push(value);
+    renderEquipmentTags();
+    input.value = '';
+  }
+}
+
+function removeCustomEquip(index) {
+  customEquipments.splice(index, 1);
+  renderEquipmentTags();
+}
+
+function renderEquipmentTags() {
+  var container = document.getElementById('equipment-tags');
+  var html = '';
+
+  // Render standard equipment
+  Object.keys(standardEquipments).forEach(function(key) {
+    if (standardEquipments[key]) {
+      html += '<span class="equip-tag">' +
+        equipLabels[key] +
+        '<button type="button" class="equip-tag-remove" onclick="removeStandardEquip(\'' + key + '\')">&times;</button>' +
+        '</span>';
+    }
+  });
+
+  // Render custom equipment
+  customEquipments.forEach(function(equip, i) {
+    html += '<span class="equip-tag" style="background:#fef3c7;color:#92400e;">' +
+      equip +
+      '<button type="button" class="equip-tag-remove" style="color:#d97706;" onclick="removeCustomEquip(' + i + ')">&times;</button>' +
+      '</span>';
+  });
+
+  container.innerHTML = html;
+}
+
+// Close dropdown when clicking outside
+document.addEventListener('click', function(e) {
+  var dropdown = document.getElementById('equip-dropdown');
+  var addBtn = document.querySelector('.equip-add-btn');
+  if (dropdown && !dropdown.contains(e.target) && e.target !== addBtn && !addBtn.contains(e.target)) {
+    dropdown.classList.remove('show');
+  }
+});
+
+function assignNurse(postId) {
+  document.getElementById('assign-post-id').value = postId;
+  var post = postsData[postId];
+  if (post) {
+    document.getElementById('assign-nurse-id').value = post.assigned_nurse || '';
+  }
+  document.getElementById('nurse-modal').classList.add('show');
+}
+
+function closeNurseModal() {
+  document.getElementById('nurse-modal').classList.remove('show');
+}
+
+function confirmAssignNurse() {
+  var postId = document.getElementById('assign-post-id').value;
+  var nurseId = document.getElementById('assign-nurse-id').value;
+
+  fetch(window.location.href, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRFToken': '{{ csrf_token }}'
+    },
+    body: JSON.stringify({ action: 'assign_nurse', id: postId, nurse_id: nurseId || null })
+  })
+  .then(function(r) { return r.json(); })
+  .then(function(resp) {
+    if (resp.success) {
+      location.reload();
+    } else {
+      alert(resp.message || 'Error al asignar');
+    }
+  });
+}
+
+// Row click to edit
+document.querySelectorAll('#posts-tbody tr[data-pk]').forEach(function(row) {
+  row.addEventListener('click', function() {
+    editPost(this.dataset.pk);
+  });
+});
+</script>
+{% endblock %}

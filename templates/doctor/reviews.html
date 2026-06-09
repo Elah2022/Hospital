@@ -1,0 +1,813 @@
+{% extends "doctor/base.html" %}
+
+{% block title %}Resenas - Portal Medico{% endblock %}
+{% block page_title %}Resenas{% endblock %}
+{% block page_subtitle %}Resenas de tu departamento{% endblock %}
+
+{% block extra_style %}
+/* DOCTOR REVIEWS STYLES - LIGHT THEME */
+.reviews-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+.reviews-header-left h1 {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #1e293b;
+  margin: 0 0 4px 0;
+}
+.reviews-header-left p {
+  color: #64748b;
+  margin: 0;
+  font-size: 0.95rem;
+}
+.reviews-header-actions {
+  display: flex;
+  gap: 12px;
+}
+.btn-export {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  color: #1e293b;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-export:hover {
+  background: #f1f5f9;
+}
+.btn-export svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Tabs and Search Row */
+.tabs-search-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+.tabs-container {
+  display: flex;
+  gap: 4px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  padding: 4px;
+  border-radius: 10px;
+}
+.tab-btn-reviews {
+  padding: 10px 20px;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  color: #64748b;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.tab-btn-reviews:hover {
+  color: #1e293b;
+}
+.tab-btn-reviews.active {
+  background: #2563eb;
+  color: #fff;
+}
+.reviews-search-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 10px 14px;
+  min-width: 240px;
+}
+.reviews-search-box svg {
+  width: 16px;
+  height: 16px;
+  color: #64748b;
+}
+.reviews-search-box input {
+  background: transparent;
+  border: none;
+  outline: none;
+  color: #1e293b;
+  font-size: 0.9rem;
+  width: 100%;
+}
+.reviews-search-box input::placeholder {
+  color: #94a3b8;
+}
+
+/* Stats Card */
+.stats-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 24px;
+  margin-bottom: 24px;
+}
+.stats-card-title {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #1e293b;
+  margin-bottom: 4px;
+}
+.stats-card-subtitle {
+  color: #64748b;
+  font-size: 0.9rem;
+  margin-bottom: 24px;
+}
+.stats-content {
+  display: flex;
+  align-items: center;
+  gap: 60px;
+}
+.rating-big {
+  text-align: center;
+  min-width: 120px;
+}
+.rating-number {
+  font-size: 3.5rem;
+  font-weight: 700;
+  color: #1e293b;
+  line-height: 1;
+}
+.rating-stars {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  margin: 8px 0;
+}
+.rating-stars svg {
+  width: 18px;
+  height: 18px;
+  color: #eab308;
+  fill: #eab308;
+}
+.rating-stars svg.empty {
+  color: #e2e8f0;
+  fill: #e2e8f0;
+}
+.rating-count {
+  color: #64748b;
+  font-size: 0.85rem;
+}
+.rating-bars {
+  flex: 1;
+}
+.rating-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.rating-bar-row:last-child {
+  margin-bottom: 0;
+}
+.rating-bar-label {
+  width: 50px;
+  color: #64748b;
+  font-size: 0.85rem;
+}
+.rating-bar-track {
+  flex: 1;
+  height: 10px;
+  background: #e2e8f0;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.rating-bar-fill {
+  height: 100%;
+  background: #1e293b;
+  border-radius: 5px;
+}
+.rating-bar-percent {
+  width: 45px;
+  text-align: right;
+  color: #64748b;
+  font-size: 0.85rem;
+}
+
+/* Filter Bar */
+.filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.filter-label {
+  color: #64748b;
+  font-size: 0.9rem;
+}
+.filter-dropdown-container {
+  position: relative;
+  display: inline-block;
+}
+.filter-dropdown {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 8px 14px;
+  color: #1e293b;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.filter-dropdown svg {
+  width: 14px;
+  height: 14px;
+  color: #64748b;
+}
+.filter-dropdown-menu {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  min-width: 180px;
+  z-index: 100;
+  overflow: hidden;
+  margin-top: 4px;
+}
+.filter-dropdown-menu.active {
+  display: block;
+}
+.filter-dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  color: #1e293b;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.15s;
+  border: none;
+  background: transparent;
+  width: 100%;
+  text-align: left;
+}
+.filter-dropdown-item:hover {
+  background: #f1f5f9;
+}
+.filter-dropdown-item.selected {
+  background: #eff6ff;
+  color: #2563eb;
+}
+.filter-dropdown-item svg {
+  width: 14px;
+  height: 14px;
+  color: #2563eb;
+}
+.filter-right {
+  margin-left: auto;
+  color: #64748b;
+  font-size: 0.9rem;
+}
+
+/* Review Cards */
+.reviews-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.review-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 24px;
+}
+.review-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.review-card-header-left {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.reviewer-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+  color: #fff;
+  font-weight: 600;
+  font-size: 14px;
+}
+.reviewer-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.reviewer-avatar svg {
+  width: 24px;
+  height: 24px;
+  color: #fff;
+}
+.review-title {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #1e293b;
+  margin: 0 0 8px 0;
+}
+.review-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.review-stars {
+  display: flex;
+  gap: 2px;
+}
+.review-stars svg {
+  width: 14px;
+  height: 14px;
+  color: #eab308;
+  fill: #eab308;
+}
+.review-stars svg.empty {
+  color: #e2e8f0;
+  fill: #e2e8f0;
+}
+.review-date {
+  color: #64748b;
+  font-size: 0.85rem;
+}
+.verified-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  background: rgba(16, 185, 129, 0.15);
+  color: #10b981;
+}
+.menu-btn {
+  background: transparent;
+  border: none;
+  color: #64748b;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 4px;
+  position: relative;
+}
+.menu-btn:hover {
+  background: #f1f5f9;
+  color: #1e293b;
+}
+
+/* Dropdown Menu */
+.menu-container {
+  position: relative;
+  display: inline-block;
+}
+.dropdown-menu {
+  display: none;
+  position: absolute;
+  top: 100%;
+  right: 0;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  min-width: 180px;
+  z-index: 100;
+  overflow: hidden;
+  margin-top: 4px;
+}
+.dropdown-menu.active {
+  display: block;
+}
+.dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  color: #1e293b;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.15s;
+  border: none;
+  background: transparent;
+  width: 100%;
+  text-align: left;
+}
+.dropdown-item:hover {
+  background: #f1f5f9;
+}
+.dropdown-item svg {
+  width: 16px;
+  height: 16px;
+  color: #64748b;
+}
+.dropdown-divider {
+  height: 1px;
+  background: #e2e8f0;
+  margin: 4px 0;
+}
+.review-text {
+  color: #334155;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  margin-bottom: 16px;
+}
+
+/* Review Footer */
+.review-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.helpful-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: transparent;
+  border: none;
+  color: #64748b;
+  font-size: 0.85rem;
+  cursor: pointer;
+  padding: 0;
+}
+.helpful-btn:hover {
+  color: #1e293b;
+}
+.helpful-btn svg {
+  width: 16px;
+  height: 16px;
+}
+.review-department {
+  color: #64748b;
+  font-size: 0.85rem;
+}
+
+/* Toast Notifications */
+.toast-container {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 20px;
+  border-radius: 10px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+  animation: slideIn 0.3s ease;
+  min-width: 300px;
+}
+.toast.success { background: #059669; color: #fff; }
+.toast.warning { background: #d97706; color: #fff; }
+.toast.error { background: #dc2626; color: #fff; }
+.toast.info { background: #2563eb; color: #fff; }
+.toast svg { width: 20px; height: 20px; flex-shrink: 0; }
+.toast-message { flex: 1; font-size: 0.9rem; font-weight: 500; }
+.toast-close { background: none; border: none; color: inherit; opacity: 0.7; cursor: pointer; padding: 0; }
+.toast-close:hover { opacity: 1; }
+@keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+@keyframes slideOut { from { transform: translateX(0); opacity: 1; } to { transform: translateX(100%); opacity: 0; } }
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 768px) {
+  .tabs-search-row { flex-direction: column; align-items: stretch; gap: 12px; }
+  .tabs-container { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .tabs-container .tab-btn { white-space: nowrap; flex-shrink: 0; }
+  .reviews-search-box { min-width: 0; }
+  .stats-content { flex-direction: column; align-items: flex-start; gap: 20px; }
+  .filter-bar { flex-wrap: wrap; gap: 10px; }
+  .status-filters { flex-wrap: wrap; gap: 12px 20px; }
+}
+{% endblock %}
+
+{% block content %}
+<div class="pg-head" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+  <div class="pg-head-left" style="display:flex;align-items:center;gap:8px;">
+    <a href="{% url 'doctor-dashboard' %}" title="Inicio" style="color:var(--muted);">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    </a>
+    <div style="font-size:21px;font-weight:700;color:var(--text);">Resenas</div>
+  </div>
+</div>
+
+<!-- Header -->
+<div class="reviews-header">
+  <div class="reviews-header-left">
+    <p>Opiniones y comentarios de tus pacientes sobre tu atencion</p>
+  </div>
+  <div class="reviews-header-actions">
+    <button class="btn-export">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+      Exportar
+    </button>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- Tabs and Search -->
+<div class="tabs-search-row">
+  <div class="tabs-container">
+    <button class="tab-btn-reviews active" onclick="showTab('all')">Todas las Resenas</button>
+    <button class="tab-btn-reviews" onclick="showTab('positive')">Positivas</button>
+    <button class="tab-btn-reviews" onclick="showTab('negative')">Negativas</button>
+  </div>
+  <div class="reviews-search-box">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    <input type="text" placeholder="Buscar resenas..." id="searchInput" onkeyup="filterReviews()">
+  </div>
+</div>
+
+<!-- Review Statistics -->
+<div class="stats-card" id="stats-section">
+  <div class="stats-card-title">Estadisticas de Resenas</div>
+  <div class="stats-card-subtitle">Resumen de tus calificaciones y opiniones de pacientes</div>
+  <div class="stats-content">
+    <div class="rating-big">
+      <div class="rating-number">{{ avg_rating|default:"0.0"|floatformat:1 }}</div>
+      <div class="rating-stars">
+        {% for i in "12345" %}
+          {% if forloop.counter <= avg_rating|default:0 %}
+            <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          {% else %}
+            <svg viewBox="0 0 24 24" class="empty"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          {% endif %}
+        {% endfor %}
+      </div>
+      <div class="rating-count">Basado en {{ reviews|length }} resena{{ reviews|length|pluralize:"s" }}</div>
+    </div>
+    <div class="rating-bars">
+      <div class="rating-bar-row">
+        <span class="rating-bar-label">5 estrellas</span>
+        <div class="rating-bar-track"><div class="rating-bar-fill" style="width: {{ stats.five_star_pct|default:0 }}%;"></div></div>
+        <span class="rating-bar-percent">{{ stats.five_star_pct|default:0 }}%</span>
+      </div>
+      <div class="rating-bar-row">
+        <span class="rating-bar-label">4 estrellas</span>
+        <div class="rating-bar-track"><div class="rating-bar-fill" style="width: {{ stats.four_star_pct|default:0 }}%;"></div></div>
+        <span class="rating-bar-percent">{{ stats.four_star_pct|default:0 }}%</span>
+      </div>
+      <div class="rating-bar-row">
+        <span class="rating-bar-label">3 estrellas</span>
+        <div class="rating-bar-track"><div class="rating-bar-fill" style="width: {{ stats.three_star_pct|default:0 }}%;"></div></div>
+        <span class="rating-bar-percent">{{ stats.three_star_pct|default:0 }}%</span>
+      </div>
+      <div class="rating-bar-row">
+        <span class="rating-bar-label">2 estrellas</span>
+        <div class="rating-bar-track"><div class="rating-bar-fill" style="width: {{ stats.two_star_pct|default:0 }}%;"></div></div>
+        <span class="rating-bar-percent">{{ stats.two_star_pct|default:0 }}%</span>
+      </div>
+      <div class="rating-bar-row">
+        <span class="rating-bar-label">1 estrella</span>
+        <div class="rating-bar-track"><div class="rating-bar-fill" style="width: {{ stats.one_star_pct|default:0 }}%;"></div></div>
+        <span class="rating-bar-percent">{{ stats.one_star_pct|default:0 }}%</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Filter Bar -->
+<div class="filter-bar">
+  <span class="filter-label">Filtrar por:</span>
+  <div class="filter-dropdown-container">
+    <div class="filter-dropdown" onclick="toggleFilterDropdown(this)">
+      <span id="ratings-filter-text">Todas las Calificaciones</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+    </div>
+    <div class="filter-dropdown-menu" id="ratings-dropdown">
+      <div class="filter-dropdown-item selected" onclick="selectFilter('ratings', 'Todas las Calificaciones', 'all')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+        Todas las Calificaciones
+      </div>
+      <div class="filter-dropdown-item" onclick="selectFilter('ratings', '5 Estrellas', '5')">5 Estrellas</div>
+      <div class="filter-dropdown-item" onclick="selectFilter('ratings', '4 Estrellas', '4')">4 Estrellas</div>
+      <div class="filter-dropdown-item" onclick="selectFilter('ratings', '3 Estrellas', '3')">3 Estrellas</div>
+      <div class="filter-dropdown-item" onclick="selectFilter('ratings', '2 Estrellas', '2')">2 Estrellas</div>
+      <div class="filter-dropdown-item" onclick="selectFilter('ratings', '1 Estrella', '1')">1 Estrella</div>
+    </div>
+  </div>
+  <span class="filter-right">Mostrando {{ reviews|length }} resena{{ reviews|length|pluralize:"s" }}</span>
+</div>
+
+<!-- Reviews List -->
+<div class="reviews-list" id="reviews-container">
+  {% for review in reviews %}
+  <div class="review-card" data-rating="{{ review.rating }}" data-type="{% if review.rating >= 4 %}positive{% else %}negative{% endif %}">
+    <div class="review-card-header">
+      <div class="review-card-header-left">
+        <div class="reviewer-avatar" style="background: linear-gradient(135deg, #667eea, #764ba2);">{{ review.patient.first_name|slice:":1"|upper }}{{ review.patient.last_name|slice:":1"|upper }}</div>
+        <div>
+          <h3 class="review-title">{{ review.title|default:"Resena de paciente" }}</h3>
+          <div class="review-meta">
+            <div class="review-stars">
+              {% for i in "12345" %}
+                {% if forloop.counter <= review.rating %}
+                  <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                {% else %}
+                  <svg viewBox="0 0 24 24" class="empty"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                {% endif %}
+              {% endfor %}
+            </div>
+            <span class="review-date">{{ review.created_at|timesince }} atras</span>
+            <span class="verified-badge">Paciente Verificado</span>
+          </div>
+        </div>
+      </div>
+      <div class="menu-container">
+        <button class="menu-btn" onclick="toggleDropdown(this)">
+          <svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+        </button>
+        <div class="dropdown-menu">
+          <button class="dropdown-item" onclick="respondReview({{ review.id }})">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            Responder
+          </button>
+        </div>
+      </div>
+    </div>
+    <p class="review-text">{{ review.comment|default:"Sin comentario adicional." }}</p>
+    <div class="doctor-response" id="response-{{ review.id }}" style="{% if not review.response %}display:none;{% endif %} margin:10px 0; padding:10px 14px; background:#eff6ff; border-left:3px solid #2563eb; border-radius:8px;">
+      <strong style="color:#2563eb; font-size:13px;">Respuesta del doctor:</strong>
+      <div class="response-text" style="margin-top:4px; color:#1e293b; font-size:14px;">{{ review.response }}</div>
+    </div>
+    <div class="review-footer">
+      <button class="helpful-btn" onclick="markHelpful({{ review.id }}, this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>
+        <span class="helpful-label">Util ({{ review.helpful_count|default:0 }})</span>
+      </button>
+      <span class="review-department">{{ review.patient.first_name }} {{ review.patient.last_name }}</span>
+    </div>
+  </div>
+  {% empty %}
+  <div class="review-card" style="text-align: center; padding: 60px 20px;">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.5" style="width: 64px; height: 64px; margin-bottom: 16px;">
+      <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+    </svg>
+    <h4 style="font-size: 16px; font-weight: 600; color: #1e293b; margin-bottom: 8px;">No hay resenas todavia</h4>
+    <p style="color: #64748b; font-size: 14px;">Las resenas de tus pacientes apareceran aqui.</p>
+  </div>
+  {% endfor %}
+</div>
+
+<script>
+const REVIEW_CSRF = '{{ csrf_token }}';
+
+function respondReview(reviewId) {
+  const current = (document.querySelector(`#response-${reviewId} .response-text`)?.textContent || '').trim();
+  const text = prompt('Tu respuesta a esta resena:', current);
+  if (text === null) return;
+  if (!text.trim()) { showToast('Escribe una respuesta', 'info'); return; }
+  fetch(`/api/doctor/reviews/${reviewId}/respond/`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': REVIEW_CSRF },
+    body: JSON.stringify({ response: text.trim() }),
+  })
+  .then(r => r.json())
+  .then(d => {
+    if (d.success) {
+      const box = document.getElementById(`response-${reviewId}`);
+      if (box) { box.style.display = 'block'; box.querySelector('.response-text').textContent = d.response; }
+      showToast('Respuesta publicada');
+    } else { showToast(d.error || 'No se pudo responder', 'info'); }
+  })
+  .catch(() => showToast('Error de conexion', 'info'));
+}
+
+function markHelpful(reviewId, btn) {
+  fetch(`/api/doctor/reviews/${reviewId}/helpful/`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': REVIEW_CSRF },
+  })
+  .then(r => r.json())
+  .then(d => {
+    if (d.success) {
+      const lbl = btn.querySelector('.helpful-label');
+      if (lbl) lbl.textContent = `Util (${d.helpful_count})`;
+    }
+  })
+  .catch(() => {});
+}
+
+// Toast notification system
+function showToast(message, type = 'success') {
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+
+  let icon = '';
+  if (type === 'success') {
+    icon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>';
+  } else if (type === 'info') {
+    icon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>';
+  }
+
+  toast.innerHTML = `${icon}<span class="toast-message">${message}</span><button class="toast-close" onclick="this.parentElement.remove()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>`;
+  container.appendChild(toast);
+  setTimeout(() => { toast.style.animation = 'slideOut 0.3s ease forwards'; setTimeout(() => toast.remove(), 300); }, 4000);
+}
+
+function toggleDropdown(btn) {
+  document.querySelectorAll('.dropdown-menu.active').forEach(menu => {
+    if (menu !== btn.nextElementSibling) menu.classList.remove('active');
+  });
+  btn.nextElementSibling.classList.toggle('active');
+}
+
+document.addEventListener('click', function(e) {
+  if (!e.target.closest('.menu-container')) {
+    document.querySelectorAll('.dropdown-menu.active').forEach(menu => menu.classList.remove('active'));
+  }
+  if (!e.target.closest('.filter-dropdown-container')) {
+    document.querySelectorAll('.filter-dropdown-menu.active').forEach(menu => menu.classList.remove('active'));
+  }
+});
+
+function toggleFilterDropdown(el) {
+  document.querySelectorAll('.filter-dropdown-menu.active').forEach(menu => {
+    if (menu !== el.nextElementSibling) menu.classList.remove('active');
+  });
+  el.nextElementSibling.classList.toggle('active');
+}
+
+function selectFilter(type, text, value) {
+  if (type === 'ratings') {
+    document.getElementById('ratings-filter-text').textContent = text;
+    document.querySelectorAll('#ratings-dropdown .filter-dropdown-item').forEach(item => {
+      item.classList.remove('selected');
+      if (item.textContent.trim().includes(text)) item.classList.add('selected');
+    });
+
+    // Filter reviews by rating
+    const cards = document.querySelectorAll('.review-card');
+    cards.forEach(card => {
+      if (value === 'all' || card.dataset.rating === value) {
+        card.style.display = '';
+      } else {
+        card.style.display = 'none';
+      }
+    });
+  }
+  document.querySelectorAll('.filter-dropdown-menu.active').forEach(menu => menu.classList.remove('active'));
+}
+
+function showTab(tab) {
+  const tabs = document.querySelectorAll('.tab-btn-reviews');
+  tabs.forEach(t => t.classList.remove('active'));
+  event.target.classList.add('active');
+
+  const cards = document.querySelectorAll('.review-card');
+  cards.forEach(card => {
+    if (tab === 'all') {
+      card.style.display = '';
+    } else if (tab === 'positive') {
+      card.style.display = card.dataset.type === 'positive' ? '' : 'none';
+    } else if (tab === 'negative') {
+      card.style.display = card.dataset.type === 'negative' ? '' : 'none';
+    }
+  });
+
+  if (tab === 'negative') {
+    const negativeCards = document.querySelectorAll('.review-card[data-type="negative"]');
+    if (negativeCards.length === 0 || [...negativeCards].every(c => c.style.display === 'none')) {
+      showToast('No hay resenas negativas', 'info');
+    }
+  }
+}
+
+function filterReviews() {
+  const searchValue = document.getElementById('searchInput').value.toLowerCase();
+  document.querySelectorAll('.review-card').forEach(card => {
+    card.style.display = card.textContent.toLowerCase().includes(searchValue) ? '' : 'none';
+  });
+}
+</script>
+{% endblock %}

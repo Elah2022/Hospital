@@ -1,0 +1,321 @@
+{% extends "admin/base_ui.html" %}
+{% load i18n static %}
+
+{% block title %}Nueva Asignación{% endblock %}
+{% block active_nav %}rooms_allotments{% endblock %}
+
+{% block extra_style %}
+  .page-container { padding: 4px 24px; }
+
+  .breadcrumb { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; font-size: 14px; }
+  .breadcrumb a { color: var(--muted); text-decoration: none; display: flex; align-items: center; }
+  .breadcrumb a:hover { color: var(--text); }
+  .breadcrumb svg { width: 16px; height: 16px; }
+  .breadcrumb .sep { color: var(--muted); }
+  .breadcrumb .current { color: var(--text); font-weight: 500; }
+
+  .form-card {
+    background: white; border: 1px solid var(--border); border-radius: 12px;
+    width: 100%;
+  }
+  .form-card-header { padding: 20px 28px; border-bottom: 1px solid var(--border); }
+  .form-card-title { font-size: 18px; font-weight: 600; color: var(--text); margin: 0 0 6px 0; }
+  .form-card-subtitle { font-size: 13px; color: var(--muted); margin: 0; }
+
+  .form-body { padding: 24px 28px; }
+
+  .form-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+
+  .form-section { margin-bottom: 24px; }
+  .form-section:last-child { margin-bottom: 0; }
+  .section-title { font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+
+  .form-group { margin-bottom: 16px; }
+  .form-group:last-child { margin-bottom: 0; }
+  .form-label { display: block; font-size: 13px; font-weight: 500; color: var(--text); margin-bottom: 8px; }
+  .form-label .required { color: var(--accent4); }
+
+  .form-control {
+    width: 100%; padding: 12px 16px; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 8px; font-size: 14px; color: var(--text); font-family: inherit;
+  }
+  .form-control:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1); }
+  .form-control::placeholder { color: var(--muted); }
+
+  select.form-control {
+    appearance: none; cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 16px center;
+    padding-right: 40px;
+  }
+
+  textarea.form-control { min-height: 80px; resize: vertical; }
+
+  .form-hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+  .form-footer {
+    padding: 16px 28px; border-top: 1px solid var(--border);
+    display: flex; justify-content: flex-end; gap: 12px;
+  }
+
+  .btn {
+    padding: 12px 24px; border-radius: 8px; font-size: 14px; font-weight: 500;
+    cursor: pointer; font-family: inherit; border: none;
+  }
+  .btn-secondary { background: var(--bg); color: var(--text); border: 1px solid var(--border); }
+  .btn-secondary:hover { background: var(--border); }
+  .btn-primary { background: var(--accent); color: white; }
+  .btn-primary:hover { background: #1d4ed8; }
+
+  .alert {
+    padding: 12px 16px; border-radius: 8px; margin-bottom: 20px; font-size: 14px;
+  }
+  .alert-error { background: rgba(239, 68, 68, 0.1); color: var(--accent4); border: 1px solid rgba(239, 68, 68, 0.2); }
+  .alert-success { background: rgba(16, 185, 129, 0.1); color: var(--accent2); border: 1px solid rgba(16, 185, 129, 0.2); }
+
+  @media (max-width: 900px) {
+    .form-columns { grid-template-columns: 1fr; gap: 0; }
+  }
+{% endblock %}
+
+{% block content %}
+<div class="page-container">
+  <div class="breadcrumb">
+    <a href="{% url 'admin:index' %}" title="Inicio">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    </a>
+    <span class="current">Nueva Asignación</span>
+  </div>
+
+  <div class="form-card">
+    <div class="form-card-header">
+      <h2 class="form-card-title">Detalles de Asignación</h2>
+      <p class="form-card-subtitle">Asignar una habitación a un paciente. Complete toda la información requerida.</p>
+    </div>
+
+    <form id="allotment-form">
+      <div class="form-body">
+        <div id="alert-container"></div>
+
+        <div class="form-columns">
+          <!-- Left Column -->
+          <div class="form-column">
+            <div class="form-section">
+              <h3 class="section-title">Información del Paciente</h3>
+
+              <div class="form-group">
+                <label class="form-label">ID del Paciente <span class="required">*</span></label>
+                <select class="form-control" id="patient" name="patient" required>
+                  <option value="">Seleccionar paciente</option>
+                  {% for patient in patients %}
+                  <option value="{{ patient.id }}" data-name="{{ patient.first_name }} {{ patient.last_name }}">
+                    {{ patient.medical_record_number }}
+                  </option>
+                  {% endfor %}
+                </select>
+                <div class="form-hint">Ingrese el ID único del paciente</div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Nombre del Paciente</label>
+                <input type="text" class="form-control" id="patient_name" placeholder="Nombre del paciente" readonly>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Contacto de Emergencia</label>
+                <input type="text" class="form-control" id="emergency_contact" name="emergency_contact" placeholder="Ingrese contacto de emergencia">
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Médico Tratante</label>
+                <select class="form-control" id="attending_doctor" name="attending_doctor">
+                  <option value="">Sin médico tratante</option>
+                  {% for doctor in doctors %}
+                  <option value="{{ doctor.id }}">
+                    Dr. {{ doctor.user.first_name }} {{ doctor.user.last_name }} - {{ doctor.specialty|default:"General" }}
+                  </option>
+                  {% endfor %}
+                </select>
+                <div class="form-hint">Especialista responsable del tratamiento</div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Médico de Piso</label>
+                <select class="form-control" id="floor_doctor" name="floor_doctor">
+                  <option value="">Sin médico de piso</option>
+                  {% for doctor in floor_doctors %}
+                  <option value="{{ doctor.id }}">
+                    Dr. {{ doctor.user.first_name }} {{ doctor.user.last_name }} - {{ doctor.specialty|default:"General" }}
+                  </option>
+                  {% endfor %}
+                </select>
+                <div class="form-hint">Hospitalista encargado del seguimiento diario</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column -->
+          <div class="form-column">
+            <div class="form-section">
+              <h3 class="section-title">Información de la Habitación</h3>
+
+              <div class="form-group">
+                <label class="form-label">Número de Habitación <span class="required">*</span></label>
+                <select class="form-control" id="room" name="room" required>
+                  <option value="">Seleccionar habitación</option>
+                  {% for room in rooms %}
+                  <option value="{{ room.id }}" data-type="{{ room.room_type }}" data-dept="{{ room.department.id }}" data-price="{{ room.price_per_day }}">
+                    {{ room.room_number }} ({{ room.available_beds }} camas disponibles)
+                  </option>
+                  {% endfor %}
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Tipo de Habitación</label>
+                <select class="form-control" id="room_type" name="room_type" disabled>
+                  <option value="">Seleccionar tipo</option>
+                  <option value="GENERAL">General</option>
+                  <option value="PRIVATE">Privada</option>
+                  <option value="SEMI_PRIVATE">Semi-Privada</option>
+                  <option value="ICU">UCI</option>
+                  <option value="EMERGENCY">Emergencia</option>
+                  <option value="MATERNITY">Maternidad</option>
+                  <option value="PEDIATRIC">Pediatría</option>
+                  <option value="DELUXE">Deluxe</option>
+                  <option value="VIP">VIP</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Departamento <span class="required">*</span></label>
+                <select class="form-control" id="department" name="department" required>
+                  <option value="">Seleccionar departamento</option>
+                  {% for dept in departments %}
+                  <option value="{{ dept.id }}">{{ dept.name }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Requerimientos Especiales</label>
+                <textarea class="form-control" id="special_requirements" name="special_requirements" placeholder="Ingrese requerimientos especiales"></textarea>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <div class="form-footer">
+        <a href="{% url 'admin-rooms-allotments' %}" class="btn btn-secondary">Cancelar</a>
+        <button type="submit" class="btn btn-primary">Crear Asignación</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// Patient selection - auto-fill name
+document.getElementById('patient').addEventListener('change', function() {
+  var option = this.options[this.selectedIndex];
+  var nameField = document.getElementById('patient_name');
+  if (this.value && option.dataset.name) {
+    nameField.value = option.dataset.name;
+  } else {
+    nameField.value = '';
+  }
+});
+
+// Room selection - auto-fill type and department
+document.getElementById('room').addEventListener('change', function() {
+  var option = this.options[this.selectedIndex];
+  if (this.value) {
+    // Set room type
+    var roomType = option.dataset.type;
+    if (roomType) {
+      document.getElementById('room_type').value = roomType;
+    }
+    // Set department
+    var deptId = option.dataset.dept;
+    if (deptId) {
+      document.getElementById('department').value = deptId;
+    }
+  } else {
+    document.getElementById('room_type').value = '';
+  }
+});
+
+// Form submit
+document.getElementById('allotment-form').addEventListener('submit', function(e) {
+  e.preventDefault();
+
+  var alertContainer = document.getElementById('alert-container');
+  alertContainer.innerHTML = '';
+
+  // Format current date in local time to avoid UTC conversion
+  var now = new Date();
+  var allotmentDate = now.getFullYear() + '-' +
+                      String(now.getMonth() + 1).padStart(2, '0') + '-' +
+                      String(now.getDate()).padStart(2, '0') + 'T' +
+                      String(now.getHours()).padStart(2, '0') + ':' +
+                      String(now.getMinutes()).padStart(2, '0') + ':' +
+                      String(now.getSeconds()).padStart(2, '0');
+  var data = {
+    patient: document.getElementById('patient').value,
+    room: document.getElementById('room').value,
+    department: document.getElementById('department').value,
+    allotment_date: allotmentDate
+  };
+
+  // Médico Tratante
+  var attendingDoctorVal = document.getElementById('attending_doctor').value;
+  if (attendingDoctorVal) {
+    data.attending_doctor = attendingDoctorVal;
+  }
+
+  // Médico de Piso
+  var floorDoctorVal = document.getElementById('floor_doctor').value;
+  if (floorDoctorVal) {
+    data.floor_doctor = floorDoctorVal;
+  }
+
+  fetch('/api/rooms/allotments/', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRFToken': '{{ csrf_token }}'
+    },
+    body: JSON.stringify(data)
+  })
+  .then(function(r) {
+    if (r.ok) {
+      alertContainer.innerHTML = '<div class="alert alert-success">Asignación creada exitosamente. Redirigiendo...</div>';
+      setTimeout(function() {
+        window.location.href = '{% url "admin-rooms-allotments" %}';
+      }, 1500);
+    } else {
+      return r.json().then(function(err) { throw err; });
+    }
+  })
+  .catch(function(err) {
+    var msg = 'Error al crear la asignación';
+    if (typeof err === 'object') {
+      var messages = [];
+      for (var key in err) {
+        if (Array.isArray(err[key])) {
+          messages.push(key + ': ' + err[key].join(', '));
+        } else {
+          messages.push(key + ': ' + err[key]);
+        }
+      }
+      if (messages.length) msg = messages.join('<br>');
+    }
+    alertContainer.innerHTML = '<div class="alert alert-error">' + msg + '</div>';
+  });
+});
+</script>
+{% endblock %}

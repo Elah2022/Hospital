@@ -1,0 +1,682 @@
+{% extends "doctor/base.html" %}
+{% load static %}
+
+{% block title %}Mis Cirugías{% endblock %}
+{% block active_nav %}surgeries{% endblock %}
+
+{% block extra_style %}
+.content { padding-top: 18px; gap: 16px; }
+
+.pg-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.pg-head-left { display: flex; align-items: center; gap: 8px; }
+.pg-title { font-size: 21px; font-weight: 700; color: #1e293b; }
+
+.pg-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.pa-btn {
+  width: 34px; height: 34px; background: #fff; border: 1px solid #e2e8f0; border-radius: 6px;
+  display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all .12s;
+  text-decoration: none;
+}
+.pa-btn:hover { background: #f0f4f8; }
+.pa-btn svg { width: 16px; height: 16px; color: #64748b; }
+
+.stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 16px; }
+.stat-card {
+  background: white; border-radius: 10px; padding: 16px; border: 1px solid #e2e8f0;
+}
+.stat-card .stat-label { font-size: 13px; color: #64748b; margin-bottom: 6px; }
+.stat-card .stat-value { font-size: 28px; font-weight: 700; color: #1e293b; }
+
+/* Tabs */
+.tabs-nav {
+  display: flex; gap: 4px; margin-bottom: 16px; background: #f1f5f9;
+  padding: 4px; border-radius: 8px; width: fit-content;
+}
+.tab-btn {
+  padding: 10px 20px; border: none; background: transparent; border-radius: 6px;
+  font-size: 14px; font-weight: 500; color: #64748b; cursor: pointer;
+  font-family: inherit; transition: all .15s;
+}
+.tab-btn:hover { color: #1e293b; }
+.tab-btn.active { background: white; color: #1e293b; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+
+.tcard { background: #fff; border-radius: 10px; border: 1px solid #e2e8f0; max-width: 100%; overflow: hidden; }
+.tcard-top {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 14px 20px; border-bottom: 1px solid #e2e8f0;
+  background: #DAE1F3;
+}
+.tcard-left { display: flex; align-items: center; gap: 12px; }
+.tcard-right { display: flex; align-items: center; gap: 12px; }
+
+.table-search {
+  display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+  background: white; border: 1px solid #e2e8f0; border-radius: 6px; min-width: 200px;
+}
+.table-search svg { width: 16px; height: 16px; color: #64748b; flex-shrink: 0; }
+.table-search input {
+  border: none; outline: none; font-size: 13px; color: #1e293b;
+  background: transparent; width: 100%; font-family: inherit;
+}
+
+.filter-btn {
+  display: flex; align-items: center; gap: 6px; padding: 8px 12px;
+  background: white; border: 1px solid #e2e8f0; border-radius: 6px;
+  font-size: 13px; font-weight: 500; color: #1e293b; cursor: pointer; font-family: inherit;
+}
+.filter-btn:hover { background: #f8fafc; }
+
+.table-wrapper { overflow-x: auto; }
+
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+thead { position: sticky; top: 0; z-index: 10; }
+th {
+  text-align: left; padding: 12px 16px; background: #f8fafc;
+  font-weight: 600; color: #475569; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em;
+  border-bottom: 1px solid #e2e8f0; white-space: nowrap;
+}
+td {
+  padding: 14px 16px; border-bottom: 1px solid #e2e8f0; color: #334155;
+  vertical-align: middle;
+}
+tbody tr:hover { background: #f8fafc; }
+
+.badge {
+  display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 20px;
+  font-size: 12px; font-weight: 500; white-space: nowrap;
+}
+.badge-scheduled { background: #dbeafe; color: #1d4ed8; }
+.badge-preop { background: #fef3c7; color: #d97706; }
+.badge-in_or { background: #dcfce7; color: #16a34a; }
+.badge-recovery { background: #e0e7ff; color: #4f46e5; }
+.badge-completed { background: #f0fdf4; color: #15803d; }
+.badge-cancelled { background: #fef2f2; color: #dc2626; }
+.badge-postponed { background: #f1f5f9; color: #64748b; }
+
+.badge-elective { background: #dbeafe; color: #2563eb; }
+.badge-urgent { background: #fef3c7; color: #d97706; }
+.badge-emergency { background: #fef2f2; color: #dc2626; }
+.badge-ambulatory { background: #dcfce7; color: #16a34a; }
+
+.patient-cell { display: flex; align-items: center; gap: 10px; }
+.patient-avatar {
+  width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, #667eea, #764ba2);
+  display: flex; align-items: center; justify-content: center;
+  color: white; font-size: 13px; font-weight: 600; flex-shrink: 0;
+}
+.patient-name { font-weight: 600; color: #1e293b; }
+.patient-id { font-size: 12px; color: #64748b; }
+
+.action-btn {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px;
+  background: #2563eb; color: white; border-radius: 6px;
+  font-size: 12px; font-weight: 500; text-decoration: none;
+  transition: background .12s;
+}
+.action-btn:hover { background: #1d4ed8; }
+.action-btn svg { width: 14px; height: 14px; }
+
+/* Pagination footer */
+.tcard-foot {
+  display: flex; align-items: center; justify-content: flex-end; gap: 20px;
+  padding: 12px 20px; border-top: 1px solid #e2e8f0;
+}
+.foot-per-page { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #64748b; }
+.foot-per-page select {
+  padding: 4px 8px; border: 1px solid #e2e8f0; border-radius: 4px;
+  font-size: 13px; background: white; cursor: pointer;
+}
+.foot-info { font-size: 13px; color: #64748b; }
+.pg-nav { display: flex; align-items: center; gap: 8px; }
+.pg-arrow {
+  background: none; border: none; padding: 4px 8px;
+  cursor: pointer; color: #94a3b8; font-size: 18px; transition: color 0.15s;
+}
+.pg-arrow:hover:not(:disabled) { color: #1e293b; }
+.pg-arrow:disabled { color: #e2e8f0; cursor: not-allowed; }
+
+.empty-state {
+  text-align: center; padding: 60px 20px; color: #64748b;
+}
+.empty-state svg { width: 48px; height: 48px; margin-bottom: 12px; opacity: 0.5; }
+
+@media (max-width: 900px) {
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }
+}
+{% endblock %}
+
+{% block content %}
+<div class="pg-head">
+  <div class="pg-head-left">
+    <a href="{% url 'doctor-dashboard' %}" title="Inicio" style="color:#64748b;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    </a>
+    <span style="color:#94a3b8;font-size:16px;">/</span>
+    <h1 class="pg-title">Mis Cirugías</h1>
+  </div>
+  <div class="pg-actions">
+    <button type="button" onclick="location.reload()" class="pa-btn" title="Actualizar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+    </button>
+    <a href="{% url 'doctor-surgery-calendar' %}" class="pa-btn" title="Calendario">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+    </a>
+  </div>
+</div>
+
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-label">Cirugías Hoy</div>
+    <div class="stat-value" id="statToday">0</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Esta Semana</div>
+    <div class="stat-value" id="statWeek">0</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">En Progreso</div>
+    <div class="stat-value" id="statInProgress">0</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Completadas (Mes)</div>
+    <div class="stat-value" id="statCompleted">0</div>
+  </div>
+</div>
+
+<!-- Tabs -->
+<div class="tabs-nav">
+  <button class="tab-btn active" data-tab="all">Todas</button>
+  <button class="tab-btn" data-tab="today">Hoy</button>
+  <button class="tab-btn" data-tab="scheduled">Programadas</button>
+  <button class="tab-btn" data-tab="in_progress">En Curso</button>
+  <button class="tab-btn" data-tab="completed">Completadas</button>
+</div>
+
+<!-- Tab: Todas -->
+<div class="tab-content active" id="tab-all">
+  <div class="tcard">
+    <div class="tcard-top">
+      <div class="tcard-left">
+        <span style="font-weight:600;">Todas las Cirugías</span>
+      </div>
+      <div class="tcard-right">
+        <div class="table-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input type="text" class="search-input" data-table="all" placeholder="Buscar...">
+        </div>
+      </div>
+    </div>
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Fecha/Hora</th>
+            <th>Paciente</th>
+            <th>Procedimiento</th>
+            <th>Quirófano</th>
+            <th>Tipo</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="tbody-all"></tbody>
+      </table>
+    </div>
+    <div class="tcard-foot">
+      <div class="foot-per-page">
+        <span>Elementos por página:</span>
+        <select class="per-page-select" data-table="all">
+          <option value="10">10</option>
+          <option value="25">25</option>
+          <option value="50">50</option>
+        </select>
+      </div>
+      <span class="foot-info" id="info-all">0 - 0 de 0</span>
+      <div class="pg-nav">
+        <button class="pg-arrow" data-table="all" data-dir="prev" disabled>&lt;</button>
+        <button class="pg-arrow" data-table="all" data-dir="next" disabled>&gt;</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Tab: Hoy -->
+<div class="tab-content" id="tab-today">
+  <div class="tcard">
+    <div class="tcard-top">
+      <div class="tcard-left">
+        <span style="font-weight:600;">Cirugías de Hoy</span>
+      </div>
+      <div class="tcard-right">
+        <div class="table-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input type="text" class="search-input" data-table="today" placeholder="Buscar...">
+        </div>
+      </div>
+    </div>
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Fecha/Hora</th>
+            <th>Paciente</th>
+            <th>Procedimiento</th>
+            <th>Quirófano</th>
+            <th>Tipo</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="tbody-today"></tbody>
+      </table>
+    </div>
+    <div class="tcard-foot">
+      <div class="foot-per-page">
+        <span>Elementos por página:</span>
+        <select class="per-page-select" data-table="today">
+          <option value="10">10</option>
+          <option value="25">25</option>
+          <option value="50">50</option>
+        </select>
+      </div>
+      <span class="foot-info" id="info-today">0 - 0 de 0</span>
+      <div class="pg-nav">
+        <button class="pg-arrow" data-table="today" data-dir="prev" disabled>&lt;</button>
+        <button class="pg-arrow" data-table="today" data-dir="next" disabled>&gt;</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Tab: Programadas -->
+<div class="tab-content" id="tab-scheduled">
+  <div class="tcard">
+    <div class="tcard-top">
+      <div class="tcard-left">
+        <span style="font-weight:600;">Cirugías Programadas</span>
+      </div>
+      <div class="tcard-right">
+        <div class="table-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input type="text" class="search-input" data-table="scheduled" placeholder="Buscar...">
+        </div>
+      </div>
+    </div>
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Fecha/Hora</th>
+            <th>Paciente</th>
+            <th>Procedimiento</th>
+            <th>Quirófano</th>
+            <th>Tipo</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="tbody-scheduled"></tbody>
+      </table>
+    </div>
+    <div class="tcard-foot">
+      <div class="foot-per-page">
+        <span>Elementos por página:</span>
+        <select class="per-page-select" data-table="scheduled">
+          <option value="10">10</option>
+          <option value="25">25</option>
+          <option value="50">50</option>
+        </select>
+      </div>
+      <span class="foot-info" id="info-scheduled">0 - 0 de 0</span>
+      <div class="pg-nav">
+        <button class="pg-arrow" data-table="scheduled" data-dir="prev" disabled>&lt;</button>
+        <button class="pg-arrow" data-table="scheduled" data-dir="next" disabled>&gt;</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Tab: En Curso -->
+<div class="tab-content" id="tab-in_progress">
+  <div class="tcard">
+    <div class="tcard-top">
+      <div class="tcard-left">
+        <span style="font-weight:600;">Cirugías En Curso</span>
+      </div>
+      <div class="tcard-right">
+        <div class="table-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input type="text" class="search-input" data-table="in_progress" placeholder="Buscar...">
+        </div>
+      </div>
+    </div>
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Fecha/Hora</th>
+            <th>Paciente</th>
+            <th>Procedimiento</th>
+            <th>Quirófano</th>
+            <th>Tipo</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="tbody-in_progress"></tbody>
+      </table>
+    </div>
+    <div class="tcard-foot">
+      <div class="foot-per-page">
+        <span>Elementos por página:</span>
+        <select class="per-page-select" data-table="in_progress">
+          <option value="10">10</option>
+          <option value="25">25</option>
+          <option value="50">50</option>
+        </select>
+      </div>
+      <span class="foot-info" id="info-in_progress">0 - 0 de 0</span>
+      <div class="pg-nav">
+        <button class="pg-arrow" data-table="in_progress" data-dir="prev" disabled>&lt;</button>
+        <button class="pg-arrow" data-table="in_progress" data-dir="next" disabled>&gt;</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Tab: Completadas -->
+<div class="tab-content" id="tab-completed">
+  <div class="tcard">
+    <div class="tcard-top">
+      <div class="tcard-left">
+        <span style="font-weight:600;">Cirugías Completadas</span>
+      </div>
+      <div class="tcard-right">
+        <div class="table-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input type="text" class="search-input" data-table="completed" placeholder="Buscar...">
+        </div>
+      </div>
+    </div>
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Fecha/Hora</th>
+            <th>Paciente</th>
+            <th>Procedimiento</th>
+            <th>Quirófano</th>
+            <th>Tipo</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="tbody-completed"></tbody>
+      </table>
+    </div>
+    <div class="tcard-foot">
+      <div class="foot-per-page">
+        <span>Elementos por página:</span>
+        <select class="per-page-select" data-table="completed">
+          <option value="10">10</option>
+          <option value="25">25</option>
+          <option value="50">50</option>
+        </select>
+      </div>
+      <span class="foot-info" id="info-completed">0 - 0 de 0</span>
+      <div class="pg-nav">
+        <button class="pg-arrow" data-table="completed" data-dir="prev" disabled>&lt;</button>
+        <button class="pg-arrow" data-table="completed" data-dir="next" disabled>&gt;</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let allSurgeries = [];
+const tableState = {
+  all: { page: 1, perPage: 10, search: '', data: [] },
+  today: { page: 1, perPage: 10, search: '', data: [] },
+  scheduled: { page: 1, perPage: 10, search: '', data: [] },
+  in_progress: { page: 1, perPage: 10, search: '', data: [] },
+  completed: { page: 1, perPage: 10, search: '', data: [] }
+};
+
+// Tab switching
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', function() {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    this.classList.add('active');
+    document.getElementById('tab-' + this.dataset.tab).classList.add('active');
+  });
+});
+
+// Load surgeries
+async function loadSurgeries() {
+  try {
+    const response = await fetch('/api/surgery/surgeries/my_surgeries/');
+    const data = await response.json();
+    allSurgeries = data;
+    updateStats(data);
+    filterAndDistribute(data);
+  } catch (error) {
+    console.error('Error loading surgeries:', error);
+    ['all', 'today', 'scheduled', 'in_progress', 'completed'].forEach(tab => {
+      document.getElementById('tbody-' + tab).innerHTML = `
+        <tr><td colspan="8" class="empty-state">Error al cargar las cirugías</td></tr>
+      `;
+    });
+  }
+}
+
+// Update statistics
+function updateStats(surgeries) {
+  const today = new Date().toISOString().split('T')[0];
+  const weekStart = new Date();
+  weekStart.setDate(weekStart.getDate() - weekStart.getDay());
+  const weekEnd = new Date(weekStart);
+  weekEnd.setDate(weekEnd.getDate() + 6);
+  const monthStart = new Date();
+  monthStart.setDate(1);
+
+  const todaySurgeries = surgeries.filter(s => s.scheduled_date === today);
+  const weekSurgeries = surgeries.filter(s => {
+    const date = new Date(s.scheduled_date);
+    return date >= weekStart && date <= weekEnd;
+  });
+  const inProgress = surgeries.filter(s => ['PREOP', 'IN_OR', 'RECOVERY'].includes(s.status));
+  const completedMonth = surgeries.filter(s => {
+    const date = new Date(s.scheduled_date);
+    return date >= monthStart && s.status === 'COMPLETED';
+  });
+
+  document.getElementById('statToday').textContent = todaySurgeries.length;
+  document.getElementById('statWeek').textContent = weekSurgeries.length;
+  document.getElementById('statInProgress').textContent = inProgress.length;
+  document.getElementById('statCompleted').textContent = completedMonth.length;
+}
+
+// Filter and distribute surgeries to tabs
+function filterAndDistribute(surgeries) {
+  const today = new Date().toISOString().split('T')[0];
+
+  tableState.all.data = surgeries;
+  tableState.today.data = surgeries.filter(s => s.scheduled_date === today);
+  tableState.scheduled.data = surgeries.filter(s => s.status === 'SCHEDULED');
+  tableState.in_progress.data = surgeries.filter(s => ['PREOP', 'IN_OR', 'RECOVERY'].includes(s.status));
+  tableState.completed.data = surgeries.filter(s => s.status === 'COMPLETED');
+
+  ['all', 'today', 'scheduled', 'in_progress', 'completed'].forEach(tab => {
+    tableState[tab].page = 1;
+    renderTable(tab);
+  });
+}
+
+// Render table for a specific tab
+function renderTable(tab) {
+  const state = tableState[tab];
+  let filtered = state.data;
+
+  // Apply search filter
+  if (state.search) {
+    const search = state.search.toLowerCase();
+    filtered = filtered.filter(s =>
+      s.patient.full_name.toLowerCase().includes(search) ||
+      s.procedure_name.toLowerCase().includes(search)
+    );
+  }
+
+  // Pagination
+  const total = filtered.length;
+  const totalPages = Math.ceil(total / state.perPage);
+  const start = (state.page - 1) * state.perPage;
+  const end = Math.min(start + state.perPage, total);
+  const pageData = filtered.slice(start, end);
+
+  const tbody = document.getElementById('tbody-' + tab);
+
+  if (pageData.length === 0) {
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="8" class="empty-state">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <circle cx="12" cy="12" r="10"/>
+            <polyline points="12 6 12 12 16 14"/>
+          </svg>
+          <p>No hay cirugías para mostrar</p>
+        </td>
+      </tr>
+    `;
+  } else {
+    tbody.innerHTML = pageData.map(surgery => {
+      const statusLabels = {
+        'SCHEDULED': 'Programada',
+        'PREOP': 'En Preparación',
+        'IN_OR': 'En Quirófano',
+        'RECOVERY': 'Recuperación',
+        'COMPLETED': 'Completada',
+        'CANCELLED': 'Cancelada',
+        'POSTPONED': 'Pospuesta'
+      };
+      const typeLabels = {
+        'ELECTIVE': 'Electiva',
+        'URGENT': 'Urgente',
+        'EMERGENCY': 'Emergencia',
+        'AMBULATORY': 'Ambulatoria'
+      };
+      const initials = surgery.patient.full_name.split(' ').map(n => n[0]).join('').substring(0, 2);
+
+      return `
+        <tr>
+          <td><strong>CX-${String(surgery.id).padStart(4, '0')}</strong></td>
+          <td>
+            <div style="white-space:nowrap;">${formatDate(surgery.scheduled_date)}</div>
+            <div style="font-size:12px;color:#64748b;">${surgery.scheduled_start || '--:--'}</div>
+          </td>
+          <td>
+            <div class="patient-cell">
+              <div class="patient-avatar">
+                ${surgery.patient.photo ? `<img src="${surgery.patient.photo}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">` : initials}
+              </div>
+              <div>
+                <div class="patient-name">${surgery.patient.full_name}</div>
+                <div class="patient-id">${surgery.patient.document_number || ''}</div>
+              </div>
+            </div>
+          </td>
+          <td>
+            <div style="max-width:200px;">${surgery.procedure_name}</div>
+          </td>
+          <td>${surgery.operating_room?.name || surgery.operating_room?.code || '-'}</td>
+          <td>
+            <span class="badge badge-${(surgery.surgery_type || 'elective').toLowerCase()}">${typeLabels[surgery.surgery_type] || surgery.surgery_type || 'Electiva'}</span>
+          </td>
+          <td>
+            <span class="badge badge-${surgery.status.toLowerCase()}">${statusLabels[surgery.status] || surgery.status}</span>
+          </td>
+          <td>
+            <a href="/doctor/cirugias/${surgery.id}/" class="action-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              Ver
+            </a>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  // Update pagination info
+  document.getElementById('info-' + tab).textContent = total > 0
+    ? `${start + 1} - ${end} de ${total}`
+    : '0 - 0 de 0';
+
+  // Update pagination buttons
+  const prevBtn = document.querySelector(`.pg-arrow[data-table="${tab}"][data-dir="prev"]`);
+  const nextBtn = document.querySelector(`.pg-arrow[data-table="${tab}"][data-dir="next"]`);
+  if (prevBtn) prevBtn.disabled = state.page <= 1;
+  if (nextBtn) nextBtn.disabled = state.page >= totalPages || totalPages === 0;
+}
+
+// Format date
+function formatDate(dateStr) {
+  if (!dateStr) return '--/--/----';
+  const date = new Date(dateStr);
+  return date.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' });
+}
+
+// Search handlers
+document.querySelectorAll('.search-input').forEach(input => {
+  input.addEventListener('input', function() {
+    const tab = this.dataset.table;
+    tableState[tab].search = this.value;
+    tableState[tab].page = 1;
+    renderTable(tab);
+  });
+});
+
+// Per page handlers
+document.querySelectorAll('.per-page-select').forEach(select => {
+  select.addEventListener('change', function() {
+    const tab = this.dataset.table;
+    tableState[tab].perPage = parseInt(this.value);
+    tableState[tab].page = 1;
+    renderTable(tab);
+  });
+});
+
+// Pagination buttons
+document.querySelectorAll('.pg-arrow').forEach(btn => {
+  btn.addEventListener('click', function() {
+    const tab = this.dataset.table;
+    const dir = this.dataset.dir;
+    if (dir === 'prev' && tableState[tab].page > 1) {
+      tableState[tab].page--;
+      renderTable(tab);
+    } else if (dir === 'next') {
+      const filtered = tableState[tab].data.filter(s => {
+        if (!tableState[tab].search) return true;
+        const search = tableState[tab].search.toLowerCase();
+        return s.patient.full_name.toLowerCase().includes(search) || s.procedure_name.toLowerCase().includes(search);
+      });
+      const totalPages = Math.ceil(filtered.length / tableState[tab].perPage);
+      if (tableState[tab].page < totalPages) {
+        tableState[tab].page++;
+        renderTable(tab);
+      }
+    }
+  });
+});
+
+// Initial load
+loadSurgeries();
+</script>
+{% endblock %}

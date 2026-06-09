@@ -1,0 +1,1061 @@
+﻿{% extends "nurse/base.html" %}
+
+{% block title %}Emergencias{% endblock %}
+{% block page_title %}Emergencias{% endblock %}
+{% block page_subtitle %}{% if department %}{{ department.name }}{% else %}Sin departamento asignado{% endif %}{% endblock %}
+
+{% block extra_style %}
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.stat-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 20px;
+  text-align: center;
+}
+.stat-value { font-size: 32px; font-weight: 700; color: #1e293b; }
+.stat-label { font-size: 13px; color: #64748b; margin-top: 4px; }
+
+.action-bar {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.action-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px;
+  background: #2563eb;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.action-btn-primary:hover { background: #1d4ed8; }
+.action-btn-primary svg { width: 20px; height: 20px; }
+
+.visits-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+.visits-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid #e2e8f0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.visits-header h3 { font-size: 16px; font-weight: 600; color: #1e293b; }
+.filter-select {
+  padding: 8px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  font-size: 13px;
+  background: #fff;
+}
+
+.visits-list { padding: 0; }
+.visit-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 20px;
+  border-bottom: 1px solid #f1f5f9;
+  transition: background 0.15s;
+}
+.visit-row:hover { background: #f8fafc; }
+.visit-row:last-child { border-bottom: none; }
+
+.visit-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #2563eb;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-weight: 600;
+  font-size: 15px;
+  flex-shrink: 0;
+}
+.visit-info { flex: 1; min-width: 0; }
+.visit-info h4 { font-size: 14px; font-weight: 600; color: #1e293b; margin: 0; }
+.visit-info p { font-size: 12px; color: #64748b; margin: 2px 0 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.triage-badge {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 13px;
+  color: #fff;
+}
+.triage-badge.pending { background: #94a3b8; font-size: 10px; }
+.triage-1 { background: #dc2626; }
+.triage-2 { background: #f97316; }
+.triage-3 { background: #eab308; }
+.triage-4 { background: #22c55e; }
+.triage-5 { background: #3b82f6; }
+
+.status-badge {
+  padding: 5px 10px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+.status-badge.registered { background: #dbeafe; color: #2563eb; }
+.status-badge.waiting { background: #fef3c7; color: #d97706; }
+.status-badge.in_consultation { background: #d1fae5; color: #059669; }
+.status-badge.pending_pharmacy { background: #e9d5ff; color: #7c3aed; }
+
+.visit-time {
+  text-align: right;
+  min-width: 60px;
+}
+.visit-time .time { font-size: 16px; font-weight: 600; color: #1e293b; }
+.visit-time .date { font-size: 11px; color: #94a3b8; }
+
+.visit-actions { display: flex; gap: 6px; }
+.action-btn {
+  width: 34px;
+  height: 34px;
+  border: 1px solid #e2e8f0;
+  background: #fff;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: #64748b;
+  transition: all 0.15s;
+}
+.action-btn:hover { background: #f1f5f9; color: #1e293b; }
+.action-btn svg { width: 16px; height: 16px; }
+.action-btn.triage { background: #2563eb; color: #fff; border-color: #2563eb; }
+.action-btn.triage:hover { background: #1d4ed8; }
+.action-btn.hospitalize { background: #2563eb; color: #fff; border-color: #2563eb; }
+.action-btn.hospitalize:hover { background: #1d4ed8; }
+
+.empty-state {
+  text-align: center;
+  padding: 60px 20px;
+  color: #64748b;
+}
+.empty-state svg { width: 56px; height: 56px; opacity: 0.4; margin-bottom: 16px; }
+.empty-state h3 { font-size: 16px; color: #1e293b; margin-bottom: 6px; }
+.empty-state p { font-size: 13px; margin: 0; }
+
+/* Modal Styles */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0,0,0,0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  opacity: 0;
+  visibility: hidden;
+  transition: all 0.2s;
+}
+.modal-overlay.active { opacity: 1; visibility: visible; }
+.modal {
+  background: #fff;
+  border-radius: 16px;
+  width: 100%;
+  max-width: 600px;
+  max-height: 90vh;
+  overflow-y: auto;
+  transform: translateY(20px);
+  transition: transform 0.2s;
+}
+.modal-overlay.active .modal { transform: translateY(0); }
+.modal-header {
+  padding: 20px 24px;
+  border-bottom: 1px solid #e2e8f0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.modal-header h3 { font-size: 18px; font-weight: 700; color: #0f172a; margin: 0; }
+.modal-close {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  border: none;
+  background: #f1f5f9;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #64748b;
+}
+.modal-close:hover { background: #e2e8f0; color: #0f172a; }
+.modal-close svg { width: 20px; height: 20px; }
+.modal-body { padding: 24px; }
+.modal-footer {
+  padding: 16px 24px;
+  border-top: 1px solid #e2e8f0;
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+}
+
+/* Triage Form Styles */
+.patient-card {
+  background: #f8fafc;
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.patient-card-avatar {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: #2563eb;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 18px;
+  font-weight: 700;
+}
+.patient-card-info h4 { font-size: 16px; font-weight: 600; margin: 0 0 4px; }
+.patient-card-info p { font-size: 13px; color: #64748b; margin: 0; }
+
+.triage-levels {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+  margin-bottom: 24px;
+}
+.triage-level-btn {
+  padding: 16px 10px;
+  border: 2px solid #e2e8f0;
+  border-radius: 10px;
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.15s;
+  background: #fff;
+}
+.triage-level-btn:hover { border-color: #94a3b8; }
+.triage-level-btn.selected { border-width: 3px; }
+.triage-level-btn.level-1.selected { border-color: #dc2626; background: #fef2f2; }
+.triage-level-btn.level-2.selected { border-color: #f97316; background: #fff7ed; }
+.triage-level-btn.level-3.selected { border-color: #eab308; background: #fefce8; }
+.triage-level-btn.level-4.selected { border-color: #22c55e; background: #f0fdf4; }
+.triage-level-btn.level-5.selected { border-color: #3b82f6; background: #eff6ff; }
+.triage-level-num {
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 16px;
+  color: #fff;
+  margin: 0 auto 8px;
+}
+.triage-level-btn.level-1 .triage-level-num { background: #dc2626; }
+.triage-level-btn.level-2 .triage-level-num { background: #f97316; }
+.triage-level-btn.level-3 .triage-level-num { background: #eab308; }
+.triage-level-btn.level-4 .triage-level-num { background: #22c55e; }
+.triage-level-btn.level-5 .triage-level-num { background: #3b82f6; }
+.triage-level-label { font-size: 11px; font-weight: 600; color: #64748b; text-transform: uppercase; }
+.triage-level-time { font-size: 10px; color: #94a3b8; margin-top: 4px; }
+
+.form-section { margin-bottom: 20px; }
+.form-section h4 {
+  font-size: 13px;
+  font-weight: 600;
+  color: #475569;
+  margin-bottom: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.vitals-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.form-group { margin-bottom: 16px; }
+.form-group label {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: #374151;
+  margin-bottom: 6px;
+}
+.form-group input, .form-group textarea, .form-group select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  font-size: 14px;
+  transition: border-color 0.15s;
+}
+.form-group input:focus, .form-group textarea:focus, .form-group select:focus {
+  outline: none;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37,99,235,0.1);
+}
+.form-group textarea { resize: vertical; min-height: 80px; }
+.form-group .input-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.form-group .input-unit {
+  font-size: 13px;
+  color: #64748b;
+  white-space: nowrap;
+}
+
+.btn {
+  padding: 10px 18px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  border: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.btn svg { width: 16px; height: 16px; }
+.btn-secondary { background: #f1f5f9; color: #0f172a; }
+.btn-secondary:hover { background: #e2e8f0; }
+.btn-primary { background: #2563eb; color: #fff; }
+.btn-primary:hover { background: #1d4ed8; }
+.btn-primary:disabled { background: #93c5fd; color: #fff; cursor: not-allowed; }
+.btn-danger { background: #dc2626; color: #fff; }
+.btn-danger:hover { background: #b91c1c; }
+
+.assigned-unit {
+  background: #d1fae5;
+  border: 1px solid #10b981;
+  border-radius: 8px;
+  padding: 12px 16px;
+  margin-top: 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.assigned-unit svg { width: 20px; height: 20px; color: #059669; }
+.assigned-unit-text { font-size: 14px; color: #065f46; }
+.assigned-unit-text strong { font-weight: 600; }
+
+/* Admit Modal */
+.admit-form .form-group { margin-bottom: 16px; }
+
+@media (max-width: 768px) {
+  .stats-row { grid-template-columns: repeat(2, 1fr); }
+  .visit-row { flex-wrap: wrap; }
+  .visit-time { width: 100%; text-align: left; margin-top: 8px; display: flex; gap: 8px; }
+  .triage-levels { grid-template-columns: repeat(3, 1fr); }
+  .vitals-grid { grid-template-columns: repeat(2, 1fr); }
+  .visits-header { flex-wrap: wrap; gap: 10px; }
+  .filter-select { min-width: 0; flex: 1 1 140px; }
+}
+@media (max-width: 480px) {
+  .stats-row { grid-template-columns: 1fr; }
+  .triage-levels { grid-template-columns: repeat(2, 1fr); }
+  .vitals-grid { grid-template-columns: 1fr; }
+}
+{% endblock %}
+
+{% block content %}
+<div class="pg-head" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+  <div class="pg-head-left" style="display:flex;align-items:center;gap:8px;">
+    <a href="{% url 'nurse-dashboard' %}" title="Inicio" style="color:var(--muted);">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    </a>
+    <div style="font-size:21px;font-weight:700;color:var(--text);">Emergencias</div>
+  </div>
+</div>
+
+<!-- Action Bar -->
+<div class="action-bar">
+  <button class="action-btn-primary" onclick="openAdmitModal()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+    Admitir Paciente de Urgencia
+  </button>
+</div>
+
+<div class="stats-row">
+  <div class="stat-card">
+    <div class="stat-value">{{ stats.registered }}</div>
+    <div class="stat-label">Registrados</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value">{{ stats.waiting }}</div>
+    <div class="stat-label">En Espera (con Triage)</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value">{{ stats.in_consultation }}</div>
+    <div class="stat-label">En Consulta</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value">{{ stats.pending_pharmacy }}</div>
+    <div class="stat-label">Pend. Farmacia</div>
+  </div>
+</div>
+
+<!-- Triage Legend (Discrete) -->
+<div style="display: flex; align-items: center; gap: 16px; margin-bottom: 16px; padding: 8px 12px; background: #f8fafc; border-radius: 8px; font-size: 11px; color: #64748b;">
+  <span style="font-weight: 500;">Triage:</span>
+  <span style="display: inline-flex; align-items: center; gap: 4px;"><span class="triage-badge triage-1" style="width: 18px; height: 18px; font-size: 10px;">1</span> Inmediato</span>
+  <span style="display: inline-flex; align-items: center; gap: 4px;"><span class="triage-badge triage-2" style="width: 18px; height: 18px; font-size: 10px;">2</span> &lt;10m</span>
+  <span style="display: inline-flex; align-items: center; gap: 4px;"><span class="triage-badge triage-3" style="width: 18px; height: 18px; font-size: 10px;">3</span> &lt;30m</span>
+  <span style="display: inline-flex; align-items: center; gap: 4px;"><span class="triage-badge triage-4" style="width: 18px; height: 18px; font-size: 10px;">4</span> &lt;60m</span>
+  <span style="display: inline-flex; align-items: center; gap: 4px;"><span class="triage-badge triage-5" style="width: 18px; height: 18px; font-size: 10px;">5</span> &lt;120m</span>
+</div>
+
+<div class="visits-card">
+  <div class="visits-header">
+    <h3>Visitas Activas ({{ stats.total }})</h3>
+    <select class="filter-select" id="filterStatus">
+      <option value="">Todos los estados</option>
+      {% for status in statuses %}
+      <option value="{{ status.0 }}">{{ status.1 }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="visits-list">
+    {% if visits %}
+      {% for visit in visits %}
+      <div class="visit-row" data-status="{{ visit.status }}" data-visit-id="{{ visit.id }}">
+        <div class="visit-avatar">{{ visit.patient.first_name|slice:":1" }}{{ visit.patient.last_name|slice:":1" }}</div>
+        <div class="visit-info">
+          <h4>{{ visit.patient.first_name }} {{ visit.patient.last_name }}</h4>
+          <p>{{ visit.patient.identity_document|default:"--" }} - {{ visit.reason_for_visit|truncatewords:6 }}</p>
+        </div>
+        {% if visit.triage %}
+        <span class="triage-badge triage-{{ visit.triage.triage_level }}" title="Triage nivel {{ visit.triage.triage_level }}">{{ visit.triage.triage_level }}</span>
+        {% else %}
+        <span class="triage-badge pending" title="Sin triage">N/A</span>
+        {% endif %}
+        <span class="status-badge {{ visit.status|lower }}">{{ visit.get_status_display }}</span>
+        <div class="visit-time">
+          <div class="time">{{ visit.arrival_at|date:"H:i" }}</div>
+          <div class="date">{{ visit.arrival_at|date:"d/m" }}</div>
+        </div>
+        <div class="visit-actions">
+          {% if not visit.triage %}
+          <button class="action-btn triage" title="Registrar Triage" onclick="openTriageModal({{ visit.id }}, '{{ visit.patient.first_name }} {{ visit.patient.last_name }}', '{{ visit.patient.identity_document|default:"--" }}', '{{ visit.reason_for_visit|escapejs }}')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+          </button>
+          {% endif %}
+          <a href="{% url 'nurse-patient-detail' visit.patient.id %}" class="action-btn" title="Ver paciente">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </a>
+        </div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="empty-state">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+        <h3>No hay visitas activas</h3>
+        <p>{% if department %}Las emergencias de {{ department.name }} apareceran aqui{% else %}No tienes departamento asignado{% endif %}</p>
+      </div>
+    {% endif %}
+  </div>
+  {% if visits %}
+  <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-top:1px solid #e2e8f0;font-size:13px;color:#64748b;">
+    <div style="display:flex;align-items:center;gap:8px;">
+      Elementos por página:
+      <select id="visitPerPage" style="padding:4px 8px;border:1px solid #e2e8f0;border-radius:6px;font-size:13px;" onchange="visitRender()">
+        <option value="10">10</option>
+        <option value="25">25</option>
+        <option value="50">50</option>
+      </select>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <span id="visitInfo"></span>
+      <button onclick="visitPage(-1)" id="visitPrev" style="padding:4px 10px;border:1px solid #e2e8f0;border-radius:6px;background:#f8fafc;cursor:pointer;">&#8249;</button>
+      <button onclick="visitPage(1)" id="visitNext" style="padding:4px 10px;border:1px solid #e2e8f0;border-radius:6px;background:#f8fafc;cursor:pointer;">&#8250;</button>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Triage Modal -->
+<div class="modal-overlay" id="triageModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Registrar Triage</h3>
+      <button class="modal-close" onclick="closeTriageModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <!-- Patient Info -->
+      <div class="patient-card">
+        <div class="patient-card-avatar" id="triagePatientAvatar">?</div>
+        <div class="patient-card-info">
+          <h4 id="triagePatientName">Paciente</h4>
+          <p id="triagePatientDoc">Documento: --</p>
+          <p id="triagePatientReason" style="margin-top:4px; font-style:italic; color:#475569;"></p>
+        </div>
+      </div>
+
+      <form id="triageForm">
+        <input type="hidden" id="triageVisitId" name="visit" value="">
+
+        <!-- Triage Level Selection -->
+        <div class="form-section">
+          <h4>Nivel de Triage</h4>
+          <div class="triage-levels">
+            <div class="triage-level-btn level-1" onclick="selectTriageLevel(1)">
+              <div class="triage-level-num">1</div>
+              <div class="triage-level-label">Rojo</div>
+              <div class="triage-level-time">Inmediato</div>
+            </div>
+            <div class="triage-level-btn level-2" onclick="selectTriageLevel(2)">
+              <div class="triage-level-num">2</div>
+              <div class="triage-level-label">Naranja</div>
+              <div class="triage-level-time">&lt; 10 min</div>
+            </div>
+            <div class="triage-level-btn level-3" onclick="selectTriageLevel(3)">
+              <div class="triage-level-num">3</div>
+              <div class="triage-level-label">Amarillo</div>
+              <div class="triage-level-time">&lt; 30 min</div>
+            </div>
+            <div class="triage-level-btn level-4" onclick="selectTriageLevel(4)">
+              <div class="triage-level-num">4</div>
+              <div class="triage-level-label">Verde</div>
+              <div class="triage-level-time">&lt; 60 min</div>
+            </div>
+            <div class="triage-level-btn level-5" onclick="selectTriageLevel(5)">
+              <div class="triage-level-num">5</div>
+              <div class="triage-level-label">Azul</div>
+              <div class="triage-level-time">&lt; 120 min</div>
+            </div>
+          </div>
+          <input type="hidden" id="triageLevel" name="triage_level" value="">
+        </div>
+
+        <!-- Vital Signs -->
+        <div class="form-section">
+          <h4>Signos Vitales</h4>
+          <div class="vitals-grid">
+            <div class="form-group">
+              <label>Presion Arterial</label>
+              <input type="text" id="bloodPressure" name="blood_pressure" placeholder="120/80">
+            </div>
+            <div class="form-group">
+              <label>Frec. Cardiaca</label>
+              <div class="input-group">
+                <input type="number" id="heartRate" name="heart_rate" placeholder="80" min="30" max="250">
+                <span class="input-unit">bpm</span>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Frec. Respiratoria</label>
+              <div class="input-group">
+                <input type="number" id="respiratoryRate" name="respiratory_rate" placeholder="16" min="5" max="60">
+                <span class="input-unit">rpm</span>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Temperatura</label>
+              <div class="input-group">
+                <input type="number" step="0.1" id="temperature" name="temperature" placeholder="36.5" min="30" max="45">
+                <span class="input-unit">C</span>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Saturacion O2</label>
+              <div class="input-group">
+                <input type="number" id="oxygenSaturation" name="oxygen_saturation" placeholder="98" min="50" max="100">
+                <span class="input-unit">%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Observations -->
+        <div class="form-section">
+          <h4>Observaciones</h4>
+          <div class="form-group" style="margin-bottom:0;">
+            <textarea id="triageObservations" name="observations" placeholder="Sintomas principales, antecedentes relevantes, alergias..."></textarea>
+          </div>
+        </div>
+
+        <!-- Unit and Doctor Assignment -->
+        <div class="form-section">
+          <h4>Asignacion</h4>
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Consultorio / Sala <span style="color:#dc2626;">*</span></label>
+              <select id="triageUnit" name="unit_id" required>
+                <option value="">-- Seleccione consultorio/sala --</option>
+                {% for unit in units %}
+                <option value="{{ unit.id }}" data-type="{{ unit.unit_type }}">{{ unit.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Doctor Asignado <span style="color:#dc2626;">*</span></label>
+              <select id="triageDoctor" name="attending_doctor_id" required>
+                <option value="">-- Seleccione doctor --</option>
+                {% for doctor in available_doctors %}
+                <option value="{{ doctor.id }}" data-unit="{{ doctor.job_position.unit_id|default:'' }}">
+                  Dr. {{ doctor.user.first_name }} {{ doctor.user.last_name }}
+                  {% if doctor.job_position and doctor.job_position.unit %} ({{ doctor.job_position.unit.name }}){% endif %}
+                </option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+        </div>
+
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" onclick="closeTriageModal()">Cancelar</button>
+      <button type="button" class="btn btn-primary" id="btnSaveTriage" onclick="saveTriage()" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        Guardar Triage
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Admit Emergency Patient Modal -->
+<div class="modal-overlay" id="admitModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Admitir Paciente de Urgencia</h3>
+      <button class="modal-close" onclick="closeAdmitModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <form id="admitForm" class="admit-form">
+        <!-- Search Patient -->
+        <div class="form-group">
+          <label>Buscar Paciente (Cedula)</label>
+          <div style="display:flex; gap:8px;">
+            <input type="text" id="searchPatientDoc" placeholder="Ingrese numero de documento">
+            <button type="button" class="btn btn-secondary" onclick="searchPatient()">Buscar</button>
+          </div>
+        </div>
+
+        <!-- Search Results List -->
+        <div id="patientSearchResults" style="display:none; margin-bottom:16px;">
+          <div style="font-size:13px; color:#64748b; margin-bottom:8px;">Seleccione un paciente:</div>
+          <div id="patientResultsList" style="border:1px solid #e2e8f0; border-radius:8px; max-height:200px; overflow-y:auto;"></div>
+        </div>
+
+        <!-- Selected Patient -->
+        <div id="patientSearchResult" style="display:none;">
+          <div style="font-size:13px; color:#2563eb; margin-bottom:8px; font-weight:500;">Paciente seleccionado:</div>
+          <div class="patient-card" style="background:#eff6ff; border:1px solid #93c5fd;">
+            <div class="patient-card-avatar" id="admitPatientAvatar">?</div>
+            <div class="patient-card-info">
+              <h4 id="admitPatientName">Paciente</h4>
+              <p id="admitPatientDoc">Documento: --</p>
+            </div>
+            <button type="button" onclick="clearSelectedPatient()" style="margin-left:auto; background:#dbeafe; color:#2563eb; border:none; padding:6px 12px; border-radius:6px; font-size:12px; cursor:pointer;">Cambiar</button>
+          </div>
+          <input type="hidden" id="admitPatientId" name="patient">
+        </div>
+
+        <!-- Not Found -->
+        <div id="patientNotFound" style="display:none; background:#eff6ff; border:1px solid #93c5fd; border-radius:8px; padding:16px; margin-bottom:16px;">
+          <p style="margin:0 0 12px; color:#2563eb; font-weight:500;">Paciente no encontrado en el sistema.</p>
+          <a href="{% url 'nurse-patient-register' %}" class="btn btn-secondary" style="text-decoration:none;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Registrar Nuevo Paciente
+          </a>
+        </div>
+
+        <!-- Reason for Visit -->
+        <div class="form-group">
+          <label>Motivo de Consulta / Emergencia</label>
+          <textarea id="admitReason" name="reason_for_visit" placeholder="Describa el motivo de la emergencia..." required></textarea>
+          <div id="admitReasonWarning" style="display:none; color:#dc2626; font-size:13px; margin-top:6px; font-weight:500;">
+            Debe ingresar el motivo de la emergencia
+          </div>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" onclick="closeAdmitModal()">Cancelar</button>
+      <button type="button" class="btn btn-primary" id="btnAdmitPatient" onclick="admitPatient()" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+        Admitir a Urgencias
+      </button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const csrfToken = '{{ csrf_token }}';
+let currentTriageVisitId = null;
+let selectedTriageLevel = null;
+let currentAdmitPatientId = null;
+let visitCurrentPage = 1;
+let visitFilter = '';
+
+// Filter by status (resets to page 1)
+document.getElementById('filterStatus').addEventListener('change', function() {
+  visitFilter = this.value;
+  visitCurrentPage = 1;
+  visitRender();
+});
+
+function visitRender() {
+  const rows = Array.from(document.querySelectorAll('.visit-row'));
+  const matched = rows.filter(r => !visitFilter || r.dataset.status === visitFilter);
+  // Hide non-matching first
+  rows.forEach(r => { r.style.display = 'none'; });
+  const perPageEl = document.getElementById('visitPerPage');
+  const perPage = perPageEl ? parseInt(perPageEl.value) : 10;
+  const total = matched.length;
+  const totalPages = Math.max(1, Math.ceil(total / perPage));
+  if (visitCurrentPage > totalPages) visitCurrentPage = totalPages;
+  const start = (visitCurrentPage - 1) * perPage;
+  const end = start + perPage;
+  matched.forEach((r, i) => { r.style.display = (i >= start && i < end) ? '' : 'none'; });
+  const info = document.getElementById('visitInfo');
+  if (info) info.textContent = total === 0 ? '0 - 0 de 0' : (start + 1) + ' - ' + Math.min(end, total) + ' de ' + total;
+  const prev = document.getElementById('visitPrev'), next = document.getElementById('visitNext');
+  if (prev) { prev.disabled = visitCurrentPage <= 1; prev.style.opacity = visitCurrentPage <= 1 ? '0.4' : '1'; }
+  if (next) { next.disabled = visitCurrentPage >= totalPages; next.style.opacity = visitCurrentPage >= totalPages ? '0.4' : '1'; }
+}
+
+function visitPage(dir) {
+  visitCurrentPage += dir;
+  if (visitCurrentPage < 1) visitCurrentPage = 1;
+  visitRender();
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  if (document.getElementById('visitPerPage')) visitRender();
+});
+
+// Triage Modal Functions
+function openTriageModal(visitId, patientName, patientDoc, reason) {
+  currentTriageVisitId = visitId;
+  selectedTriageLevel = null;
+
+  document.getElementById('triageVisitId').value = visitId;
+  document.getElementById('triagePatientName').textContent = patientName;
+  document.getElementById('triagePatientDoc').textContent = 'Documento: ' + patientDoc;
+  document.getElementById('triagePatientReason').textContent = reason;
+
+  const initials = patientName.split(' ').map(n => n[0]).filter(Boolean).join('').substring(0,2).toUpperCase();
+  document.getElementById('triagePatientAvatar').textContent = initials || '?';
+
+  // Reset form
+  document.getElementById('triageForm').reset();
+  document.querySelectorAll('.triage-level-btn').forEach(btn => btn.classList.remove('selected'));
+  document.getElementById('btnSaveTriage').disabled = true;
+
+  document.getElementById('triageModal').classList.add('active');
+}
+
+function closeTriageModal() {
+  document.getElementById('triageModal').classList.remove('active');
+  currentTriageVisitId = null;
+}
+
+function selectTriageLevel(level) {
+  selectedTriageLevel = level;
+  document.getElementById('triageLevel').value = level;
+
+  // Update button states
+  document.querySelectorAll('.triage-level-btn').forEach(btn => btn.classList.remove('selected'));
+  document.querySelector('.triage-level-btn.level-' + level).classList.add('selected');
+
+  // Enable save button
+  document.getElementById('btnSaveTriage').disabled = false;
+}
+
+function saveTriage() {
+  if (!currentTriageVisitId || !selectedTriageLevel) {
+    showEmergToast('Por favor seleccione un nivel de triage', 'error');
+    return;
+  }
+
+  const unitSelect = document.getElementById('triageUnit');
+  const doctorSelect = document.getElementById('triageDoctor');
+
+  // El paciente no puede quedar sin lugar ni sin doctor asignado
+  if (!unitSelect.value) {
+    showEmergToast('Debe asignar un consultorio/sala (lugar donde estara el paciente)', 'error');
+    unitSelect.focus();
+    return;
+  }
+  if (!doctorSelect.value) {
+    showEmergToast('Debe asignar un doctor responsable del paciente', 'error');
+    doctorSelect.focus();
+    return;
+  }
+
+  const btn = document.getElementById('btnSaveTriage');
+  btn.disabled = true;
+  btn.innerHTML = 'Guardando...';
+
+  const formData = {
+    visit: currentTriageVisitId,
+    triage_level: selectedTriageLevel,
+    blood_pressure: document.getElementById('bloodPressure').value,
+    heart_rate: document.getElementById('heartRate').value || null,
+    respiratory_rate: document.getElementById('respiratoryRate').value || null,
+    temperature: document.getElementById('temperature').value || null,
+    oxygen_saturation: document.getElementById('oxygenSaturation').value || null,
+    observations: document.getElementById('triageObservations').value,
+    unit_id: unitSelect.value || null,
+    attending_doctor_id: doctorSelect.value || null
+  };
+
+  fetch('/api/emergencies/triage/', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRFToken': csrfToken
+    },
+    body: JSON.stringify(formData)
+  })
+  .then(safeParse)
+  .then(result => {
+    if (!result.ok) throw result.data;
+    closeTriageModal();
+    location.reload();
+  })
+  .catch(error => {
+    console.error('Error:', error);
+    showEmergToast(extractError(error, 'No se pudo guardar el triage'), 'error');
+    btn.disabled = false;
+    btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg> Guardar Triage';
+  });
+}
+
+// Safely parse a fetch Response: returns {ok, data} even if body is HTML
+function safeParse(response) {
+  return response.text().then(text => {
+    let data;
+    try { data = text ? JSON.parse(text) : {}; }
+    catch (e) { data = { detail: 'El servidor devolvio una respuesta inesperada. Intenta de nuevo.' }; }
+    return { ok: response.ok, data: data };
+  });
+}
+
+// Admit Modal Functions
+function openAdmitModal() {
+  currentAdmitPatientId = null;
+  document.getElementById('admitForm').reset();
+  document.getElementById('patientSearchResults').style.display = 'none';
+  document.getElementById('patientResultsList').innerHTML = '';
+  document.getElementById('patientSearchResult').style.display = 'none';
+  document.getElementById('patientNotFound').style.display = 'none';
+  document.getElementById('btnAdmitPatient').disabled = true;
+  // Limpiar warning
+  document.getElementById('admitReasonWarning').style.display = 'none';
+  document.getElementById('admitReason').style.borderColor = '#d1d5db';
+  document.getElementById('admitModal').classList.add('active');
+}
+
+// Limpiar warning cuando el usuario escribe
+document.getElementById('admitReason').addEventListener('input', function() {
+  document.getElementById('admitReasonWarning').style.display = 'none';
+  this.style.borderColor = '#d1d5db';
+});
+
+function closeAdmitModal() {
+  document.getElementById('admitModal').classList.remove('active');
+}
+
+function searchPatient() {
+  const doc = document.getElementById('searchPatientDoc').value.trim();
+  if (!doc) {
+    alert('Ingrese un numero de documento');
+    return;
+  }
+
+  // Search by identity_document (exact) and also by search query (partial)
+  fetch('/api/patients/?search=' + encodeURIComponent(doc))
+    .then(response => response.json())
+    .then(data => {
+      const results = data.results || data;
+      if (results && results.length > 0) {
+        // Show results list for user to select
+        const listContainer = document.getElementById('patientResultsList');
+        listContainer.innerHTML = results.map(patient => `
+          <div onclick="selectPatientFromList(${patient.id}, '${patient.first_name.replace(/'/g, "\\'")}', '${patient.last_name.replace(/'/g, "\\'")}', '${patient.identity_document}')"
+               style="padding:12px 16px; border-bottom:1px solid #f1f5f9; cursor:pointer; display:flex; align-items:center; gap:12px; transition:background 0.15s;"
+               onmouseover="this.style.background='#f8fafc'" onmouseout="this.style.background='transparent'">
+            <div style="width:36px; height:36px; border-radius:50%; background:#2563eb; display:flex; align-items:center; justify-content:center; color:#fff; font-weight:600; font-size:13px;">
+              ${(patient.first_name[0] + patient.last_name[0]).toUpperCase()}
+            </div>
+            <div>
+              <div style="font-weight:500; color:#1e293b;">${patient.first_name} ${patient.last_name}</div>
+              <div style="font-size:12px; color:#64748b;">Documento: ${patient.identity_document}</div>
+            </div>
+          </div>
+        `).join('');
+
+        document.getElementById('patientSearchResults').style.display = 'block';
+        document.getElementById('patientSearchResult').style.display = 'none';
+        document.getElementById('patientNotFound').style.display = 'none';
+        document.getElementById('btnAdmitPatient').disabled = true;
+        currentAdmitPatientId = null;
+      } else {
+        document.getElementById('patientSearchResults').style.display = 'none';
+        document.getElementById('patientSearchResult').style.display = 'none';
+        document.getElementById('patientNotFound').style.display = 'block';
+        document.getElementById('btnAdmitPatient').disabled = true;
+        currentAdmitPatientId = null;
+      }
+    })
+    .catch(error => {
+      console.error('Error:', error);
+      alert('Error al buscar paciente');
+    });
+}
+
+function selectPatientFromList(patientId, firstName, lastName, identityDocument) {
+  currentAdmitPatientId = patientId;
+  document.getElementById('admitPatientId').value = patientId;
+  document.getElementById('admitPatientName').textContent = firstName + ' ' + lastName;
+  document.getElementById('admitPatientDoc').textContent = 'Documento: ' + identityDocument;
+  const initials = (firstName[0] + lastName[0]).toUpperCase();
+  document.getElementById('admitPatientAvatar').textContent = initials;
+
+  document.getElementById('patientSearchResults').style.display = 'none';
+  document.getElementById('patientSearchResult').style.display = 'block';
+  document.getElementById('btnAdmitPatient').disabled = false;
+}
+
+function clearSelectedPatient() {
+  currentAdmitPatientId = null;
+  document.getElementById('admitPatientId').value = '';
+  document.getElementById('patientSearchResult').style.display = 'none';
+  document.getElementById('btnAdmitPatient').disabled = true;
+  // Re-show results if available
+  if (document.getElementById('patientResultsList').innerHTML.trim()) {
+    document.getElementById('patientSearchResults').style.display = 'block';
+  }
+}
+
+function admitPatient() {
+  const warningEl = document.getElementById('admitReasonWarning');
+  const reasonTextarea = document.getElementById('admitReason');
+
+  // Limpiar warning previo
+  warningEl.style.display = 'none';
+  reasonTextarea.style.borderColor = '#d1d5db';
+
+  if (!currentAdmitPatientId) {
+    alert('Debe seleccionar un paciente');
+    return;
+  }
+
+  const reason = reasonTextarea.value.trim();
+  if (!reason) {
+    // Mostrar warning en rojo
+    warningEl.style.display = 'block';
+    reasonTextarea.style.borderColor = '#dc2626';
+    reasonTextarea.focus();
+    return;
+  }
+
+  const btn = document.getElementById('btnAdmitPatient');
+  btn.disabled = true;
+  btn.innerHTML = 'Admitiendo...';
+
+  // Use the nurse's department directly from context
+  const departmentId = {{ department.id|default:"null" }};
+  if (!departmentId) {
+    alert('No tienes un departamento asignado');
+    btn.disabled = false;
+    btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg> Admitir a Urgencias';
+    return;
+  }
+
+  fetch('/api/emergencies/visits/', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRFToken': csrfToken
+    },
+    body: JSON.stringify({
+      patient: currentAdmitPatientId,
+      department: departmentId,
+      reason_for_visit: reason
+    })
+  })
+    .then(safeParse)
+    .then(result => {
+      if (!result.ok) throw result.data;
+      closeAdmitModal();
+      location.reload();
+    })
+    .catch(error => {
+      console.error('Error:', error);
+      showEmergToast(extractError(error, 'No se pudo admitir al paciente'), 'error');
+      btn.disabled = false;
+      btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg> Admitir a Urgencias';
+    });
+}
+
+// Extract a readable message from a DRF error object
+function extractError(error, fallback) {
+  if (!error) return fallback;
+  if (typeof error === 'string') return error;
+  if (error.detail) return error.detail;
+  if (error.message) return error.message;
+  // Take the first field error (e.g. {patient: ["..."]})
+  for (var key in error) {
+    var val = error[key];
+    if (Array.isArray(val)) return val.join(', ');
+    if (typeof val === 'string') return val;
+  }
+  return fallback;
+}
+
+// Lightweight toast (always blue)
+function showEmergToast(message, type) {
+  var t = document.createElement('div');
+  t.style.cssText = 'position:fixed;bottom:24px;right:24px;z-index:10000;padding:14px 18px;border-radius:10px;font-size:14px;color:white;max-width:380px;box-shadow:0 8px 24px rgba(0,0,0,.18);display:flex;align-items:flex-start;gap:10px;background:#2563eb;';
+  t.textContent = message;
+  document.body.appendChild(t);
+  setTimeout(function() { t.style.transition = 'opacity .3s'; t.style.opacity = '0'; setTimeout(function() { t.remove(); }, 300); }, 4000);
+}
+
+// Close modals on overlay click
+document.getElementById('triageModal').addEventListener('click', function(e) {
+  if (e.target === this) closeTriageModal();
+});
+document.getElementById('admitModal').addEventListener('click', function(e) {
+  if (e.target === this) closeAdmitModal();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,1227 @@
+{% extends "nurse/base.html" %}
+{% load i18n %}
+
+{% block title %}Respuestas de Encuesta{% endblock %}
+{% block page_title %}{% endblock %}
+{% block page_subtitle %}{% endblock %}
+
+{% block extra_style %}
+/* SURVEY RESPONSES STYLES - LIGHT THEME */
+.survey-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+.survey-header-left {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+.back-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  color: #1e293b;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-decoration: none;
+}
+.back-btn:hover {
+  background: #f1f5f9;
+}
+.back-btn svg {
+  width: 20px;
+  height: 20px;
+}
+.survey-header-left h1 {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #1e293b;
+  margin: 0 0 4px 0;
+}
+.survey-header-left p {
+  color: #64748b;
+  margin: 0;
+  font-size: 0.95rem;
+}
+.survey-header-actions {
+  display: flex;
+  gap: 12px;
+}
+.btn-export, .btn-details {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  color: #1e293b;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-decoration: none;
+}
+.btn-export:hover, .btn-details:hover {
+  background: #f1f5f9;
+}
+.btn-export svg, .btn-details svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Response Summary */
+.response-summary {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 24px;
+  margin-bottom: 24px;
+}
+.response-summary h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #1e293b;
+  margin: 0 0 4px 0;
+}
+.response-summary-subtitle {
+  color: #64748b;
+  font-size: 0.9rem;
+  margin-bottom: 24px;
+}
+.summary-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 32px;
+}
+.summary-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.summary-stat-label {
+  color: #64748b;
+  font-size: 0.9rem;
+}
+.summary-stat-value {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #1e293b;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.summary-stat-value .star {
+  width: 20px;
+  height: 20px;
+  color: #eab308;
+  fill: #eab308;
+}
+.summary-stat-sub {
+  color: #64748b;
+  font-size: 0.85rem;
+}
+
+/* Tabs */
+.tabs-container {
+  display: flex;
+  gap: 4px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  padding: 4px;
+  border-radius: 10px;
+  margin-bottom: 24px;
+  width: fit-content;
+}
+.tab-btn {
+  padding: 10px 20px;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  color: #64748b;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.tab-btn:hover {
+  color: #1e293b;
+}
+.tab-btn.active {
+  background: #2563eb;
+  color: #fff;
+}
+
+/* Filter Bar */
+.filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+  gap: 16px;
+}
+.filter-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.search-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 10px 14px;
+  min-width: 200px;
+}
+.search-input svg {
+  width: 16px;
+  height: 16px;
+  color: #64748b;
+}
+.search-input input {
+  background: transparent;
+  border: none;
+  outline: none;
+  color: #1e293b;
+  font-size: 0.9rem;
+  width: 100%;
+}
+.search-input input::placeholder {
+  color: #94a3b8;
+}
+
+/* Filter Dropdowns */
+.filter-dropdown-container {
+  position: relative;
+  display: inline-block;
+}
+.filter-dropdown {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 10px 14px;
+  color: #1e293b;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.filter-dropdown svg {
+  width: 14px;
+  height: 14px;
+  color: #64748b;
+}
+.filter-menu {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  min-width: 180px;
+  z-index: 100;
+  margin-top: 4px;
+  overflow: hidden;
+}
+.filter-menu.active {
+  display: block;
+}
+.filter-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  color: #1e293b;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.15s;
+  border: none;
+  background: transparent;
+  width: 100%;
+  text-align: left;
+}
+.filter-menu-item:hover {
+  background: #f1f5f9;
+}
+.filter-menu-item.selected {
+  background: #f1f5f9;
+  font-weight: 500;
+}
+.filter-right {
+  color: #64748b;
+  font-size: 0.9rem;
+}
+
+/* Responses Table */
+.responses-table-wrapper {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.responses-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.responses-table th {
+  text-align: left;
+  padding: 16px 20px;
+  color: #64748b;
+  font-size: 0.85rem;
+  font-weight: 500;
+  border-bottom: 1px solid #e2e8f0;
+  background: #f8fafc;
+}
+.responses-table td {
+  padding: 16px 20px;
+  color: #1e293b;
+  font-size: 0.9rem;
+  border-bottom: 1px solid #e2e8f0;
+}
+.responses-table tr:last-child td {
+  border-bottom: none;
+}
+.responses-table tr:hover td {
+  background: #f8fafc;
+}
+.rating-stars {
+  display: flex;
+  gap: 2px;
+}
+.rating-stars svg {
+  width: 16px;
+  height: 16px;
+}
+.rating-stars svg.filled {
+  color: #eab308;
+  fill: #eab308;
+}
+.rating-stars svg.empty {
+  color: #e2e8f0;
+  fill: #e2e8f0;
+}
+.recommendation-text {
+  color: #1e293b;
+}
+
+/* Actions Dropdown */
+.actions-container {
+  position: relative;
+  display: inline-block;
+}
+.actions-btn {
+  background: transparent;
+  border: none;
+  color: #64748b;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 4px;
+}
+.actions-btn:hover {
+  background: #f1f5f9;
+  color: #1e293b;
+}
+.actions-btn svg {
+  width: 20px;
+  height: 20px;
+}
+.actions-menu {
+  display: none;
+  position: absolute;
+  top: 100%;
+  right: 0;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  min-width: 180px;
+  z-index: 100;
+  margin-top: 4px;
+  overflow: hidden;
+}
+.actions-menu.active {
+  display: block;
+}
+.actions-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  color: #1e293b;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.15s;
+  border: none;
+  background: transparent;
+  width: 100%;
+  text-align: left;
+}
+.actions-item:hover {
+  background: #f1f5f9;
+}
+.actions-item svg {
+  width: 16px;
+  height: 16px;
+  color: #64748b;
+}
+
+/* Response Details Modal */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 1000;
+  align-items: center;
+  justify-content: center;
+}
+.modal-overlay.active {
+  display: flex;
+}
+.modal-content {
+  background: #fff;
+  border-radius: 12px;
+  width: 100%;
+  max-width: 600px;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 24px;
+  border-bottom: 1px solid #e2e8f0;
+}
+.modal-header h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #1e293b;
+  margin: 0;
+}
+.modal-close {
+  background: transparent;
+  border: none;
+  color: #64748b;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 4px;
+}
+.modal-close:hover {
+  background: #f1f5f9;
+  color: #1e293b;
+}
+.modal-close svg {
+  width: 20px;
+  height: 20px;
+}
+.modal-body {
+  padding: 24px;
+}
+.modal-info-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.modal-info-label {
+  color: #64748b;
+  font-size: 0.9rem;
+  min-width: 120px;
+}
+.modal-info-value {
+  color: #1e293b;
+  font-size: 0.9rem;
+  flex: 1;
+}
+.modal-rating {
+  display: flex;
+  gap: 2px;
+}
+.modal-rating svg {
+  width: 18px;
+  height: 18px;
+}
+.modal-rating svg.filled {
+  color: #eab308;
+  fill: #eab308;
+}
+.modal-rating svg.empty {
+  color: #e2e8f0;
+  fill: #e2e8f0;
+}
+.modal-feedback-section {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid #e2e8f0;
+}
+.modal-feedback-section h3 {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #1e293b;
+  margin: 0 0 12px 0;
+}
+.modal-feedback-text {
+  color: #334155;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  background: #f8fafc;
+  padding: 16px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+}
+.modal-reply-section {
+  margin-top: 20px;
+}
+.modal-reply-section label {
+  display: block;
+  color: #1e293b;
+  font-size: 0.9rem;
+  font-weight: 500;
+  margin-bottom: 8px;
+}
+.modal-reply-textarea {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  color: #1e293b;
+  resize: vertical;
+  min-height: 100px;
+}
+.modal-reply-textarea:focus {
+  outline: none;
+  border-color: #2563eb;
+}
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 16px 24px;
+  border-top: 1px solid #e2e8f0;
+}
+.modal-btn {
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.modal-btn-cancel {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  color: #1e293b;
+}
+.modal-btn-cancel:hover {
+  background: #f1f5f9;
+}
+.modal-btn-send {
+  background: #2563eb;
+  border: 1px solid #2563eb;
+  color: #fff;
+}
+.modal-btn-send:hover {
+  background: #1d4ed8;
+}
+.modal-btn-danger {
+  background: #dc2626;
+  border: 1px solid #dc2626;
+  color: #fff;
+}
+.modal-btn-danger:hover {
+  background: #b91c1c;
+}
+
+/* Tab Content */
+.tab-content {
+  display: none;
+}
+.tab-content.active {
+  display: block;
+}
+
+/* Individual Response Cards - Grid Layout - Light Theme */
+.individual-responses {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+}
+.response-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+}
+.response-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+.response-card-header h3 {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #1e293b;
+  margin: 0;
+}
+.response-card-header .rating-stars svg {
+  width: 16px;
+  height: 16px;
+}
+.response-card-header .rating-stars svg.filled {
+  color: #eab308;
+  fill: #eab308;
+}
+.response-card-header .rating-stars svg.empty {
+  color: #e2e8f0;
+  fill: #e2e8f0;
+}
+.response-card-meta {
+  color: #64748b;
+  font-size: 0.85rem;
+  margin-bottom: 20px;
+}
+.response-card-section {
+  margin-bottom: 16px;
+}
+.response-card-section-title {
+  color: #2563eb;
+  font-size: 0.8rem;
+  font-weight: 600;
+  margin-bottom: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.response-card-section-value {
+  color: #334155;
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+.response-card-footer {
+  margin-top: auto;
+  padding-top: 16px;
+  border-top: 1px solid #e2e8f0;
+  display: flex;
+  justify-content: flex-end;
+}
+.btn-view-details {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 16px;
+  background: transparent;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  color: #64748b;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-view-details:hover {
+  background: #f1f5f9;
+  color: #1e293b;
+  border-color: #cbd5e1;
+}
+.btn-view-details svg {
+  width: 16px;
+  height: 16px;
+}
+{% endblock %}
+
+{% block content %}
+<!-- Header -->
+<div class="survey-header">
+  <div class="survey-header-left">
+    <a href="{% url 'nurse-surveys' %}" class="back-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+    </a>
+    <div>
+      <h1>{% if hospital_settings.language == 'es' %}Encuesta de Satisfacción del Paciente - Respuestas{% else %}Patient Satisfaction Survey - Responses{% endif %}</h1>
+      <p>{% if hospital_settings.language == 'es' %}Ver y analizar retroalimentación de pacientes{% else %}View and analyze patient feedback{% endif %}</p>
+    </div>
+  </div>
+  <div class="survey-header-actions">
+    <button class="btn-export">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Export
+    </button>
+    <a href="{% url 'nurse-survey-detail' survey_id %}" class="btn-details">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+      {% if hospital_settings.language == 'es' %}Detalles de Encuesta{% else %}Survey Details{% endif %}
+    </a>
+  </div>
+</div>
+
+<!-- Response Summary -->
+<div class="response-summary">
+  <h2>{% if hospital_settings.language == 'es' %}Resumen de Respuestas - Mi Departamento{% else %}Response Summary - My Department{% endif %}</h2>
+  <p class="response-summary-subtitle">{% if hospital_settings.language == 'es' %}Respuestas de pacientes atendidos en tu departamento{% else %}Responses from patients attended in your department{% endif %}</p>
+  <div class="summary-stats">
+    <div class="summary-stat">
+      <span class="summary-stat-label">{% if hospital_settings.language == 'es' %}Total{% else %}Total{% endif %}</span>
+      <span class="summary-stat-value">4</span>
+    </div>
+    <div class="summary-stat">
+      <span class="summary-stat-label">{% if hospital_settings.language == 'es' %}Calificación{% else %}Rating{% endif %}</span>
+      <span class="summary-stat-value">4.8 <svg class="star" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>
+    </div>
+    <div class="summary-stat">
+      <span class="summary-stat-label">{% if hospital_settings.language == 'es' %}Positivas{% else %}Positive{% endif %}</span>
+      <span class="summary-stat-value">4</span>
+      <span class="summary-stat-sub">(100%)</span>
+    </div>
+    <div class="summary-stat">
+      <span class="summary-stat-label">{% if hospital_settings.language == 'es' %}Negativas{% else %}Negative{% endif %}</span>
+      <span class="summary-stat-value">0</span>
+      <span class="summary-stat-sub">(0%)</span>
+    </div>
+  </div>
+</div>
+
+<!-- Tabs -->
+<div class="tabs-container">
+  <button class="tab-btn active" onclick="showResponseTab('table')">{% if hospital_settings.language == 'es' %}Vista de Tabla{% else %}Table View{% endif %}</button>
+  <button class="tab-btn" onclick="showResponseTab('individual')">{% if hospital_settings.language == 'es' %}Respuestas Individuales{% else %}Individual Responses{% endif %}</button>
+</div>
+
+<!-- Filter Bar -->
+<div class="filter-bar">
+  <div class="filter-left">
+    <div class="search-input">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" placeholder="{% if hospital_settings.language == 'es' %}Buscar respuestas...{% else %}Search responses...{% endif %}" id="search-responses" oninput="searchResponses()">
+    </div>
+    <div class="filter-dropdown-container">
+      <div class="filter-dropdown" onclick="toggleFilterMenu('rating-filter')">
+        <span id="rating-filter-text">{% if hospital_settings.language == 'es' %}Todas las Calificaciones{% else %}All Ratings{% endif %}</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+      </div>
+      <div class="filter-menu" id="rating-filter">
+        <div class="filter-menu-item selected" onclick="filterByRating('all')">{% if hospital_settings.language == 'es' %}Todas las Calificaciones{% else %}All Ratings{% endif %}</div>
+        <div class="filter-menu-item" onclick="filterByRating('positive')">{% if hospital_settings.language == 'es' %}Positivo (4-5){% else %}Positive (4-5){% endif %}</div>
+        <div class="filter-menu-item" onclick="filterByRating('neutral')">{% if hospital_settings.language == 'es' %}Neutral (3){% else %}Neutral (3){% endif %}</div>
+        <div class="filter-menu-item" onclick="filterByRating('negative')">{% if hospital_settings.language == 'es' %}Negativo (1-2){% else %}Negative (1-2){% endif %}</div>
+      </div>
+    </div>
+  </div>
+  <div class="filter-right">
+    {% if hospital_settings.language == 'es' %}Mostrando 4 de 4 respuestas{% else %}Showing 4 of 4 responses{% endif %}
+  </div>
+</div>
+
+<!-- Table View Tab -->
+<div class="tab-content active" id="table-tab">
+  <div class="responses-table-wrapper">
+    <table class="responses-table">
+      <thead>
+        <tr>
+          <th>{% if hospital_settings.language == 'es' %}Paciente{% else %}Patient{% endif %}</th>
+          <th>{% if hospital_settings.language == 'es' %}Fecha{% else %}Date{% endif %}</th>
+          <th>{% if hospital_settings.language == 'es' %}Calificación{% else %}Rating{% endif %}</th>
+          <th>{% if hospital_settings.language == 'es' %}Recomendación{% else %}Recommendation{% endif %}</th>
+          <th>{% if hospital_settings.language == 'es' %}Tiempo de Espera{% else %}Wait Time{% endif %}</th>
+          <th>{% if hospital_settings.language == 'es' %}Acciones{% else %}Actions{% endif %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr data-rating="5" data-patient="Roberto García">
+          <td>Roberto García</td>
+          <td>4/15/2023</td>
+          <td>
+            <div class="rating-stars">
+              <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            </div>
+          </td>
+          <td><span class="recommendation-text">{% if hospital_settings.language == 'es' %}Definitivamente{% else %}Definitely{% endif %}</span></td>
+          <td>{% if hospital_settings.language == 'es' %}Menos de 15 minutos{% else %}Less than 15 minutes{% endif %}</td>
+          <td>
+            <div class="actions-container">
+              <button class="actions-btn" onclick="toggleActionsMenu(this)">
+                <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+              </button>
+              <div class="actions-menu">
+                <button class="actions-item" onclick="openResponseDetails('Roberto García', 'Cardiología', '4/15/2023, 2:30:00 PM', 5, 'Definitivamente', 'Menos de 15 minutos', 'El personal fue muy profesional y atento. Me sentí bien cuidado durante mi visita.', 'Nada, todo estuvo excelente!', 'Definitivamente')">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                  {% if hospital_settings.language == 'es' %}Ver Detalles{% else %}View Details{% endif %}
+                </button>
+                <button class="actions-item">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                  {% if hospital_settings.language == 'es' %}Historial del Paciente{% else %}View Patient History{% endif %}
+                </button>
+              </div>
+            </div>
+          </td>
+        </tr>
+        <tr data-rating="4" data-patient="María López">
+          <td>María López</td>
+          <td>4/14/2023</td>
+          <td>
+            <div class="rating-stars">
+              <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              <svg viewBox="0 0 24 24" class="empty"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            </div>
+          </td>
+          <td><span class="recommendation-text">{% if hospital_settings.language == 'es' %}Probablemente{% else %}Probably{% endif %}</span></td>
+          <td>15-30 {% if hospital_settings.language == 'es' %}minutos{% else %}minutes{% endif %}</td>
+          <td>
+            <div class="actions-container">
+              <button class="actions-btn" onclick="toggleActionsMenu(this)">
+                <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+              </button>
+              <div class="actions-menu">
+                <button class="actions-item" onclick="openResponseDetails('María López', 'Cardiología', '4/14/2023, 9:15:00 AM', 4, 'Probablemente', '15-30 minutos', 'La enfermera fue muy amable y explicó todo claramente.', 'El tiempo de espera fue un poco largo.', 'Probablemente')">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                  {% if hospital_settings.language == 'es' %}Ver Detalles{% else %}View Details{% endif %}
+                </button>
+                <button class="actions-item">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                  {% if hospital_settings.language == 'es' %}Historial del Paciente{% else %}View Patient History{% endif %}
+                </button>
+              </div>
+            </div>
+          </td>
+        </tr>
+        <tr data-rating="5" data-patient="Carlos Mendoza">
+          <td>Carlos Mendoza</td>
+          <td>4/13/2023</td>
+          <td>
+            <div class="rating-stars">
+              <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            </div>
+          </td>
+          <td><span class="recommendation-text">{% if hospital_settings.language == 'es' %}Definitivamente{% else %}Definitely{% endif %}</span></td>
+          <td>{% if hospital_settings.language == 'es' %}Menos de 15 minutos{% else %}Less than 15 minutes{% endif %}</td>
+          <td>
+            <div class="actions-container">
+              <button class="actions-btn" onclick="toggleActionsMenu(this)">
+                <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+              </button>
+              <div class="actions-menu">
+                <button class="actions-item" onclick="openResponseDetails('Carlos Mendoza', 'Cardiología', '4/13/2023, 4:45:00 PM', 5, 'Definitivamente', 'Menos de 15 minutos', 'Excelente atención, el equipo de enfermería fue muy profesional.', 'Todo perfecto, muy satisfecho.', 'Definitivamente')">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                  {% if hospital_settings.language == 'es' %}Ver Detalles{% else %}View Details{% endif %}
+                </button>
+                <button class="actions-item">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                  {% if hospital_settings.language == 'es' %}Historial del Paciente{% else %}View Patient History{% endif %}
+                </button>
+              </div>
+            </div>
+          </td>
+        </tr>
+        <tr data-rating="5" data-patient="Ana Rodríguez">
+          <td>Ana Rodríguez</td>
+          <td>4/12/2023</td>
+          <td>
+            <div class="rating-stars">
+              <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            </div>
+          </td>
+          <td><span class="recommendation-text">{% if hospital_settings.language == 'es' %}Definitivamente{% else %}Definitely{% endif %}</span></td>
+          <td>15-30 {% if hospital_settings.language == 'es' %}minutos{% else %}minutes{% endif %}</td>
+          <td>
+            <div class="actions-container">
+              <button class="actions-btn" onclick="toggleActionsMenu(this)">
+                <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+              </button>
+              <div class="actions-menu">
+                <button class="actions-item" onclick="openResponseDetails('Ana Rodríguez', 'Cardiología', '4/12/2023, 11:20:00 AM', 5, 'Definitivamente', '15-30 minutos', 'Muy buena experiencia, el personal fue muy cuidadoso y atento.', 'Nada que mejorar, muy satisfecha.', 'Definitivamente')">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                  {% if hospital_settings.language == 'es' %}Ver Detalles{% else %}View Details{% endif %}
+                </button>
+                <button class="actions-item">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                  {% if hospital_settings.language == 'es' %}Historial del Paciente{% else %}View Patient History{% endif %}
+                </button>
+              </div>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Individual Responses Tab -->
+<div class="tab-content" id="individual-tab">
+  <div class="individual-responses">
+    <!-- Card 1 -->
+    <div class="response-card" data-rating="5" data-patient="Roberto García">
+      <div class="response-card-header">
+        <h3>Roberto García</h3>
+        <div class="rating-stars">
+          <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        </div>
+      </div>
+      <div class="response-card-meta">4/15/2023, 2:30:00 PM</div>
+      <div class="response-card-section">
+        <div class="response-card-section-title">{% if hospital_settings.language == 'es' %}Tiempo de Espera{% else %}Wait Time{% endif %}</div>
+        <div class="response-card-section-value">{% if hospital_settings.language == 'es' %}Menos de 15 minutos{% else %}Less than 15 minutes{% endif %}</div>
+      </div>
+      <div class="response-card-section">
+        <div class="response-card-section-title">{% if hospital_settings.language == 'es' %}Lo que les gustó{% else %}What they liked{% endif %}</div>
+        <div class="response-card-section-value">{% if hospital_settings.language == 'es' %}El personal fue muy profesional y atento. Me sentí bien cuidado durante mi visita.{% else %}The staff was very professional and caring. I felt well taken care of during my visit.{% endif %}</div>
+      </div>
+      <div class="response-card-section">
+        <div class="response-card-section-title">{% if hospital_settings.language == 'es' %}Sugerencias{% else %}Improvement suggestions{% endif %}</div>
+        <div class="response-card-section-value">{% if hospital_settings.language == 'es' %}Nada, todo estuvo excelente!{% else %}Nothing, everything was great!{% endif %}</div>
+      </div>
+      <div class="response-card-section">
+        <div class="response-card-section-title">{% if hospital_settings.language == 'es' %}Recomendaría{% else %}Would recommend{% endif %}</div>
+        <div class="response-card-section-value">{% if hospital_settings.language == 'es' %}Definitivamente{% else %}Definitely{% endif %}</div>
+      </div>
+      <div class="response-card-footer">
+        <button class="btn-view-details" onclick="openResponseDetails('Roberto García', 'Cardiología', '4/15/2023, 2:30:00 PM', 5, 'Definitivamente', 'Menos de 15 minutos', 'El personal fue muy profesional y atento. Me sentí bien cuidado durante mi visita.', 'Nada, todo estuvo excelente!', 'Definitivamente')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          {% if hospital_settings.language == 'es' %}Ver Detalles{% else %}View Details{% endif %}
+        </button>
+      </div>
+    </div>
+
+    <!-- Card 2 -->
+    <div class="response-card" data-rating="4" data-patient="María López">
+      <div class="response-card-header">
+        <h3>María López</h3>
+        <div class="rating-stars">
+          <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <svg viewBox="0 0 24 24" class="empty"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        </div>
+      </div>
+      <div class="response-card-meta">4/14/2023, 9:15:00 AM</div>
+      <div class="response-card-section">
+        <div class="response-card-section-title">{% if hospital_settings.language == 'es' %}Tiempo de Espera{% else %}Wait Time{% endif %}</div>
+        <div class="response-card-section-value">15-30 {% if hospital_settings.language == 'es' %}minutos{% else %}minutes{% endif %}</div>
+      </div>
+      <div class="response-card-section">
+        <div class="response-card-section-title">{% if hospital_settings.language == 'es' %}Lo que les gustó{% else %}What they liked{% endif %}</div>
+        <div class="response-card-section-value">{% if hospital_settings.language == 'es' %}La enfermera fue muy amable y explicó todo claramente.{% else %}The nurse was very kind and explained everything clearly.{% endif %}</div>
+      </div>
+      <div class="response-card-section">
+        <div class="response-card-section-title">{% if hospital_settings.language == 'es' %}Sugerencias{% else %}Improvement suggestions{% endif %}</div>
+        <div class="response-card-section-value">{% if hospital_settings.language == 'es' %}El tiempo de espera fue un poco largo.{% else %}Wait time was a bit long.{% endif %}</div>
+      </div>
+      <div class="response-card-section">
+        <div class="response-card-section-title">{% if hospital_settings.language == 'es' %}Recomendaría{% else %}Would recommend{% endif %}</div>
+        <div class="response-card-section-value">{% if hospital_settings.language == 'es' %}Probablemente{% else %}Probably{% endif %}</div>
+      </div>
+      <div class="response-card-footer">
+        <button class="btn-view-details" onclick="openResponseDetails('María López', 'Cardiología', '4/14/2023, 9:15:00 AM', 4, 'Probablemente', '15-30 minutos', 'La enfermera fue muy amable y explicó todo claramente.', 'El tiempo de espera fue un poco largo.', 'Probablemente')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          {% if hospital_settings.language == 'es' %}Ver Detalles{% else %}View Details{% endif %}
+        </button>
+      </div>
+    </div>
+
+    <!-- Card 3 -->
+    <div class="response-card" data-rating="5" data-patient="Carlos Mendoza">
+      <div class="response-card-header">
+        <h3>Carlos Mendoza</h3>
+        <div class="rating-stars">
+          <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        </div>
+      </div>
+      <div class="response-card-meta">4/13/2023, 4:45:00 PM</div>
+      <div class="response-card-section">
+        <div class="response-card-section-title">{% if hospital_settings.language == 'es' %}Tiempo de Espera{% else %}Wait Time{% endif %}</div>
+        <div class="response-card-section-value">{% if hospital_settings.language == 'es' %}Menos de 15 minutos{% else %}Less than 15 minutes{% endif %}</div>
+      </div>
+      <div class="response-card-section">
+        <div class="response-card-section-title">{% if hospital_settings.language == 'es' %}Lo que les gustó{% else %}What they liked{% endif %}</div>
+        <div class="response-card-section-value">{% if hospital_settings.language == 'es' %}Excelente atención, el equipo de enfermería fue muy profesional.{% else %}Excellent care, the nursing team was very professional.{% endif %}</div>
+      </div>
+      <div class="response-card-section">
+        <div class="response-card-section-title">{% if hospital_settings.language == 'es' %}Sugerencias{% else %}Improvement suggestions{% endif %}</div>
+        <div class="response-card-section-value">{% if hospital_settings.language == 'es' %}Todo perfecto, muy satisfecho.{% else %}Everything perfect, very satisfied.{% endif %}</div>
+      </div>
+      <div class="response-card-section">
+        <div class="response-card-section-title">{% if hospital_settings.language == 'es' %}Recomendaría{% else %}Would recommend{% endif %}</div>
+        <div class="response-card-section-value">{% if hospital_settings.language == 'es' %}Definitivamente{% else %}Definitely{% endif %}</div>
+      </div>
+      <div class="response-card-footer">
+        <button class="btn-view-details" onclick="openResponseDetails('Carlos Mendoza', 'Cardiología', '4/13/2023, 4:45:00 PM', 5, 'Definitivamente', 'Menos de 15 minutos', 'Excelente atención, el equipo de enfermería fue muy profesional.', 'Todo perfecto, muy satisfecho.', 'Definitivamente')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          {% if hospital_settings.language == 'es' %}Ver Detalles{% else %}View Details{% endif %}
+        </button>
+      </div>
+    </div>
+
+    <!-- Card 4 -->
+    <div class="response-card" data-rating="5" data-patient="Ana Rodríguez">
+      <div class="response-card-header">
+        <h3>Ana Rodríguez</h3>
+        <div class="rating-stars">
+          <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        </div>
+      </div>
+      <div class="response-card-meta">4/12/2023, 11:20:00 AM</div>
+      <div class="response-card-section">
+        <div class="response-card-section-title">{% if hospital_settings.language == 'es' %}Tiempo de Espera{% else %}Wait Time{% endif %}</div>
+        <div class="response-card-section-value">15-30 {% if hospital_settings.language == 'es' %}minutos{% else %}minutes{% endif %}</div>
+      </div>
+      <div class="response-card-section">
+        <div class="response-card-section-title">{% if hospital_settings.language == 'es' %}Lo que les gustó{% else %}What they liked{% endif %}</div>
+        <div class="response-card-section-value">{% if hospital_settings.language == 'es' %}Muy buena experiencia, el personal fue muy cuidadoso y atento.{% else %}Very good experience, the staff was very caring and attentive.{% endif %}</div>
+      </div>
+      <div class="response-card-section">
+        <div class="response-card-section-title">{% if hospital_settings.language == 'es' %}Sugerencias{% else %}Improvement suggestions{% endif %}</div>
+        <div class="response-card-section-value">{% if hospital_settings.language == 'es' %}Nada que mejorar, muy satisfecha.{% else %}Nothing to improve, very satisfied.{% endif %}</div>
+      </div>
+      <div class="response-card-section">
+        <div class="response-card-section-title">{% if hospital_settings.language == 'es' %}Recomendaría{% else %}Would recommend{% endif %}</div>
+        <div class="response-card-section-value">{% if hospital_settings.language == 'es' %}Definitivamente{% else %}Definitely{% endif %}</div>
+      </div>
+      <div class="response-card-footer">
+        <button class="btn-view-details" onclick="openResponseDetails('Ana Rodríguez', 'Cardiología', '4/12/2023, 11:20:00 AM', 5, 'Definitivamente', '15-30 minutos', 'Muy buena experiencia, el personal fue muy cuidadoso y atento.', 'Nada que mejorar, muy satisfecha.', 'Definitivamente')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          {% if hospital_settings.language == 'es' %}Ver Detalles{% else %}View Details{% endif %}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Response Details Modal -->
+<div class="modal-overlay" id="response-modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h2>{% if hospital_settings.language == 'es' %}Detalles de Respuesta{% else %}Response Details{% endif %}</h2>
+      <button class="modal-close" onclick="closeResponseModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-info-row">
+        <span class="modal-info-label">{% if hospital_settings.language == 'es' %}Paciente{% else %}Patient{% endif %}</span>
+        <span class="modal-info-value" id="modal-patient">John Smith</span>
+      </div>
+      <div class="modal-info-row">
+        <span class="modal-info-label">{% if hospital_settings.language == 'es' %}Departamento{% else %}Department{% endif %}</span>
+        <span class="modal-info-value" id="modal-department">General Medicine</span>
+      </div>
+      <div class="modal-info-row">
+        <span class="modal-info-label">{% if hospital_settings.language == 'es' %}Fecha{% else %}Date{% endif %}</span>
+        <span class="modal-info-value" id="modal-date">4/15/2023</span>
+      </div>
+      <div class="modal-info-row">
+        <span class="modal-info-label">{% if hospital_settings.language == 'es' %}Calificación{% else %}Rating{% endif %}</span>
+        <span class="modal-info-value">
+          <div class="modal-rating" id="modal-rating"></div>
+        </span>
+      </div>
+      <div class="modal-info-row">
+        <span class="modal-info-label">{% if hospital_settings.language == 'es' %}Tiempo de Espera{% else %}Wait Time{% endif %}</span>
+        <span class="modal-info-value" id="modal-waittime">Less than 15 minutes</span>
+      </div>
+      <div class="modal-info-row">
+        <span class="modal-info-label">{% if hospital_settings.language == 'es' %}Recomendaría{% else %}Would Recommend{% endif %}</span>
+        <span class="modal-info-value" id="modal-recommendation">Definitely</span>
+      </div>
+      <div class="modal-feedback-section">
+        <h3>{% if hospital_settings.language == 'es' %}Lo que les gustó{% else %}What they liked{% endif %}</h3>
+        <p class="modal-feedback-text" id="modal-liked">The staff was very professional and caring.</p>
+      </div>
+      <div class="modal-feedback-section">
+        <h3>{% if hospital_settings.language == 'es' %}Sugerencias de mejora{% else %}Improvement suggestions{% endif %}</h3>
+        <p class="modal-feedback-text" id="modal-suggestions">Nothing, everything was great!</p>
+      </div>
+      <div class="modal-reply-section">
+        <label>{% if hospital_settings.language == 'es' %}Responder al Paciente{% else %}Reply to Patient{% endif %}</label>
+        <textarea class="modal-reply-textarea" placeholder="{% if hospital_settings.language == 'es' %}Escriba su respuesta aquí...{% else %}Write your reply here...{% endif %}"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="modal-btn modal-btn-cancel" onclick="closeResponseModal()">{% if hospital_settings.language == 'es' %}Cancelar{% else %}Cancel{% endif %}</button>
+      <button class="modal-btn modal-btn-send">{% if hospital_settings.language == 'es' %}Enviar Respuesta{% else %}Send Reply{% endif %}</button>
+    </div>
+  </div>
+</div>
+
+<script>
+function showResponseTab(tab) {
+  const tabs = document.querySelectorAll('.tab-btn');
+  tabs.forEach(t => t.classList.remove('active'));
+  event.target.classList.add('active');
+  document.querySelectorAll('.tab-content').forEach(content => {
+    content.classList.remove('active');
+  });
+  document.getElementById(tab + '-tab').classList.add('active');
+}
+
+function toggleActionsMenu(btn) {
+  event.stopPropagation();
+  document.querySelectorAll('.actions-menu.active').forEach(menu => {
+    if (menu !== btn.nextElementSibling) {
+      menu.classList.remove('active');
+    }
+  });
+  const menu = btn.nextElementSibling;
+  menu.classList.toggle('active');
+}
+
+function toggleFilterMenu(menuId) {
+  event.stopPropagation();
+  document.querySelectorAll('.filter-menu.active').forEach(menu => {
+    if (menu.id !== menuId) {
+      menu.classList.remove('active');
+    }
+  });
+  document.getElementById(menuId).classList.toggle('active');
+}
+
+function filterByRating(rating) {
+  const textMap = {
+    'all': '{% if hospital_settings.language == "es" %}Todas las Calificaciones{% else %}All Ratings{% endif %}',
+    'positive': '{% if hospital_settings.language == "es" %}Positivo (4-5){% else %}Positive (4-5){% endif %}',
+    'neutral': 'Neutral (3)',
+    'negative': '{% if hospital_settings.language == "es" %}Negativo (1-2){% else %}Negative (1-2){% endif %}'
+  };
+  document.getElementById('rating-filter-text').textContent = textMap[rating];
+
+  document.querySelectorAll('#rating-filter .filter-menu-item').forEach(item => {
+    item.classList.remove('selected');
+    if ((rating === 'all' && (item.textContent.includes('All') || item.textContent.includes('Todas'))) ||
+        item.textContent.trim() === textMap[rating]) {
+      item.classList.add('selected');
+    }
+  });
+
+  filterResponses();
+  document.getElementById('rating-filter').classList.remove('active');
+}
+
+function searchResponses() {
+  filterResponses();
+}
+
+function filterResponses() {
+  const searchTerm = document.getElementById('search-responses').value.toLowerCase();
+  const ratingText = document.getElementById('rating-filter-text').textContent;
+  const isAllRatings = ratingText.includes('All') || ratingText.includes('Todas');
+
+  // Filter table rows
+  document.querySelectorAll('.responses-table tbody tr').forEach(row => {
+    const patient = row.getAttribute('data-patient') || '';
+    const rating = parseInt(row.getAttribute('data-rating'));
+
+    let showSearch = searchTerm === '' || patient.toLowerCase().includes(searchTerm);
+    let showRating = isAllRatings;
+    if (!isAllRatings) {
+      if (ratingText.includes('Positivo') || ratingText.includes('Positive')) showRating = rating >= 4;
+      else if (ratingText.includes('Neutral')) showRating = rating === 3;
+      else if (ratingText.includes('Negativo') || ratingText.includes('Negative')) showRating = rating <= 2;
+    }
+    row.style.display = (showSearch && showRating) ? '' : 'none';
+  });
+
+  // Filter cards
+  document.querySelectorAll('.response-card').forEach(card => {
+    const patient = card.getAttribute('data-patient') || '';
+    const rating = parseInt(card.getAttribute('data-rating'));
+
+    let showSearch = searchTerm === '' || patient.toLowerCase().includes(searchTerm);
+    let showRating = isAllRatings;
+    if (!isAllRatings) {
+      if (ratingText.includes('Positivo') || ratingText.includes('Positive')) showRating = rating >= 4;
+      else if (ratingText.includes('Neutral')) showRating = rating === 3;
+      else if (ratingText.includes('Negativo') || ratingText.includes('Negative')) showRating = rating <= 2;
+    }
+    card.style.display = (showSearch && showRating) ? '' : 'none';
+  });
+}
+
+function openResponseDetails(patient, department, date, rating, recommendation, waitTime, liked, suggestions, wouldRecommend) {
+  event.stopPropagation();
+  document.querySelectorAll('.actions-menu.active').forEach(menu => {
+    menu.classList.remove('active');
+  });
+
+  document.getElementById('modal-patient').textContent = patient;
+  document.getElementById('modal-department').textContent = department;
+  document.getElementById('modal-date').textContent = date;
+  document.getElementById('modal-recommendation').textContent = wouldRecommend;
+  document.getElementById('modal-waittime').textContent = waitTime;
+  document.getElementById('modal-liked').textContent = liked;
+  document.getElementById('modal-suggestions').textContent = suggestions;
+
+  const ratingContainer = document.getElementById('modal-rating');
+  ratingContainer.innerHTML = '';
+  for (let i = 0; i < 5; i++) {
+    const star = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    star.setAttribute('viewBox', '0 0 24 24');
+    star.classList.add(i < rating ? 'filled' : 'empty');
+    star.innerHTML = '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>';
+    ratingContainer.appendChild(star);
+  }
+
+  document.getElementById('response-modal').classList.add('active');
+}
+
+function closeResponseModal() {
+  document.getElementById('response-modal').classList.remove('active');
+}
+
+document.addEventListener('click', function(e) {
+  if (!e.target.closest('.actions-container')) {
+    document.querySelectorAll('.actions-menu.active').forEach(menu => {
+      menu.classList.remove('active');
+    });
+  }
+  if (!e.target.closest('.filter-dropdown-container')) {
+    document.querySelectorAll('.filter-menu.active').forEach(menu => {
+      menu.classList.remove('active');
+    });
+  }
+  if (e.target.classList.contains('modal-overlay')) {
+    closeResponseModal();
+  }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,909 @@
+{% extends "admin/base_ui.html" %}
+{% load i18n static %}
+
+{% block title %}{% if room %}Editar{% else %}Nuevo{% endif %} Quirofano{% endblock %}
+{% block active_nav %}surgeries{% endblock %}
+
+{% block extra_style %}
+  .content { padding-top: 18px; gap: 16px; }
+
+  /* Page header */
+  .pg-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .pg-head-left { display: flex; align-items: center; gap: 8px; }
+  .pg-title { font-size: 21px; font-weight: 700; color: #1e293b; }
+
+  .pg-actions { display: flex; align-items: center; gap: 10px; }
+  .btn {
+    padding: 10px 20px; border-radius: 6px; font-size: 14px;
+    font-weight: 600; cursor: pointer; border: none; font-family: inherit;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn-secondary { background: #f1f5f9; color: #1e293b; text-decoration: none; }
+  .btn-secondary:hover { background: #e2e8f0; }
+  .btn-primary { background: #2563eb; color: white; }
+  .btn-primary:hover { background: #1d4ed8; }
+  .btn svg { width: 16px; height: 16px; }
+
+  /* Form container */
+  .form-container {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 20px;
+  }
+  @media (max-width: 1200px) {
+    .form-container { grid-template-columns: 1fr; }
+  }
+
+  /* Section cards */
+  .form-card {
+    background: #fff; border-radius: 10px; border: 1px solid #e2e8f0;
+    overflow: hidden;
+  }
+  .form-card-header {
+    padding: 16px 20px; border-bottom: 1px solid #e2e8f0;
+    background: #f8fafc; display: flex; align-items: center; gap: 10px;
+  }
+  .form-card-header h3 {
+    font-size: 14px; font-weight: 700; color: #1e293b; margin: 0;
+  }
+  .section-icon {
+    width: 28px; height: 28px; background: #eff6ff; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .section-icon svg { width: 16px; height: 16px; color: #2563eb; }
+  .form-card-body { padding: 20px; }
+
+  .form-group { margin-bottom: 14px; }
+  .form-group:last-child { margin-bottom: 0; }
+  .form-group label { display: block; font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 6px; }
+  .form-group input, .form-group select, .form-group textarea {
+    width: 100%; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 6px;
+    font-size: 14px; font-family: inherit; color: #1e293b;
+  }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+    outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,0.1);
+  }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .form-row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+
+  .help-text { font-size: 11px; color: #94a3b8; margin-top: 4px; }
+
+  /* Checkbox grid */
+  .checkbox-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px;
+  }
+  .form-check {
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 12px; background: #f8fafc; border-radius: 6px;
+    cursor: pointer; transition: all .12s; border: 1px solid transparent;
+  }
+  .form-check:hover { background: #f1f5f9; }
+  .form-check.selected { background: #eff6ff; border-color: #2563eb; }
+  .form-check input { width: 16px; height: 16px; cursor: pointer; }
+  .form-check label { margin: 0; font-weight: 500; font-size: 13px; cursor: pointer; flex: 1; }
+  .form-check .btn-remove-check {
+    display: flex; width: 22px; height: 22px; background: #fef2f2; border: none;
+    border-radius: 4px; color: #ef4444; cursor: pointer; padding: 0;
+    align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .form-check .btn-remove-check:hover { background: #fee2e2; }
+
+  /* Add item section with dropdown */
+  .add-item-section { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .add-item-dropdown select {
+    padding: 8px 12px; border: 1px solid #e2e8f0; border-radius: 6px;
+    font-size: 13px; min-width: 220px; font-family: inherit;
+  }
+  .add-item-dropdown select:focus { outline: none; border-color: #2563eb; }
+
+  /* Other items list (equipment, surgery types) */
+  .other-equipment-list, .other-surgery-list { display: flex; flex-direction: column; gap: 8px; }
+  .other-item {
+    display: flex; gap: 8px; align-items: center;
+  }
+  .other-item input {
+    flex: 1; padding: 8px 12px; border: 1px solid #e2e8f0; border-radius: 6px;
+    font-size: 13px;
+  }
+  .other-item input:focus { outline: none; border-color: #2563eb; }
+  .btn-remove-item {
+    width: 32px; height: 32px; background: #fef2f2; border: none; border-radius: 6px;
+    color: #ef4444; cursor: pointer; display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .btn-remove-item:hover { background: #fee2e2; }
+  .btn-add-item {
+    background: transparent; border: 1px dashed #cbd5e1; padding: 8px 12px; border-radius: 6px;
+    color: #64748b; font-weight: 500; font-size: 12px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px; margin-top: 8px;
+  }
+  .btn-add-item:hover { border-color: #2563eb; color: #2563eb; }
+
+  /* Staff team */
+  .staff-list { display: flex; flex-direction: column; gap: 10px; }
+  .staff-item {
+    display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px;
+    background: #f8fafc; padding: 12px; border-radius: 8px; align-items: end;
+  }
+  .staff-item .form-group { margin: 0; }
+  .btn-remove-staff {
+    width: 36px; height: 36px; background: #fef2f2; border: none; border-radius: 6px;
+    color: #ef4444; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  }
+  .btn-remove-staff:hover { background: #fee2e2; }
+  .btn-add-staff {
+    background: #f8fafc; border: 2px dashed #cbd5e1; padding: 12px; border-radius: 8px;
+    color: #64748b; font-weight: 600; font-size: 13px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .btn-add-staff:hover { border-color: #2563eb; color: #2563eb; background: #eff6ff; }
+
+  /* Toggle switch */
+  .toggle-row {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px;
+  }
+  .toggle-group { display: flex; align-items: center; gap: 10px; }
+  .toggle-switch {
+    position: relative; width: 44px; height: 24px; flex-shrink: 0;
+    background: #e2e8f0; border-radius: 12px; cursor: pointer;
+    transition: background .2s;
+  }
+  .toggle-switch.active { background: #2563eb; }
+  .toggle-switch::after {
+    content: ''; position: absolute; top: 2px; left: 2px;
+    width: 20px; height: 20px; background: white; border-radius: 50%;
+    transition: transform .2s;
+  }
+  .toggle-switch.active::after { transform: translateX(20px); }
+  .toggle-label { font-size: 13px; color: #374151; font-weight: 500; }
+
+  /* Full width card */
+  .form-card.full-width { grid-column: 1 / -1; }
+{% endblock %}
+
+{% block content %}
+<form id="room-form" onsubmit="return saveRoom(event)">
+<input type="hidden" id="room-id" value="{{ room.id|default:'' }}">
+
+<div class="pg-head">
+  <div class="pg-head-left">
+    <a href="{% url 'admin-operating-rooms' %}" title="Volver" style="color:#64748b;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><polyline points="15 18 9 12 15 6"/></svg>
+    </a>
+    <div class="pg-title">{% if room %}Editar Quirofano{% else %}Nuevo Quirofano{% endif %}</div>
+  </div>
+  <div class="pg-actions">
+    <a href="{% url 'admin-operating-rooms' %}" class="btn btn-secondary">Cancelar</a>
+    <button type="submit" class="btn btn-primary">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+      Guardar
+    </button>
+  </div>
+</div>
+
+<div class="form-container">
+  <!-- Informacion General -->
+  <div class="form-card">
+    <div class="form-card-header">
+      <div class="section-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+      </div>
+      <h3>Informacion General</h3>
+    </div>
+    <div class="form-card-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Nombre del Quirofano *</label>
+          <input type="text" id="f-name" value="{{ room.name|default:'' }}" placeholder="Ej: Quirofano 3" required>
+        </div>
+        <div class="form-group">
+          <label>Codigo Interno</label>
+          <input type="text" id="f-code" value="{{ room.code|default:next_code }}" readonly disabled style="background:#f1f5f9;color:#64748b;">
+          <div class="help-text">Generado automaticamente</div>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Tipo de Quirofano *</label>
+          <select id="f-room-type" required>
+            {% for value, label in room_types %}
+            <option value="{{ value }}" {% if room.room_type == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Departamento *</label>
+          <select id="f-department" required>
+            <option value="">Seleccionar...</option>
+            {% for dept in departments %}
+            <option value="{{ dept.id }}" {% if room.department_id == dept.id %}selected{% endif %}>{{ dept.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Ubicacion/Unidad</label>
+        <select id="f-unit">
+          <option value="">Seleccionar ubicacion...</option>
+          {% for unit in units %}
+          <option value="{{ unit.id }}" data-dept="{{ unit.department.id }}" {% if room.unit_id == unit.id %}selected{% endif %}>{{ unit.department.code }} - {{ unit.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-row-3">
+        <div class="form-group">
+          <label>Piso</label>
+          <input type="text" id="f-floor" value="{{ room.floor|default:'' }}" placeholder="Ej: 2">
+        </div>
+        <div class="form-group">
+          <label>Seccion/Ala</label>
+          <input type="text" id="f-section" value="{{ room.section|default:'' }}" placeholder="Ej: Ala Norte">
+        </div>
+        <div class="form-group">
+          <label>Centro de Costos</label>
+          <input type="text" id="f-cost-center" value="{{ room.cost_center|default:'' }}" placeholder="Ej: CC-QX-001">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Capacidad y Horarios -->
+  <div class="form-card">
+    <div class="form-card-header">
+      <div class="section-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      </div>
+      <h3>Capacidad y Horarios</h3>
+    </div>
+    <div class="form-card-body">
+      <div class="form-row-3">
+        <div class="form-group">
+          <label>Capacidad Max. (personas)</label>
+          <input type="number" id="f-max-capacity" value="{{ room.max_capacity|default:10 }}" min="1" max="30">
+        </div>
+        <div class="form-group">
+          <label>Tamano (m2)</label>
+          <input type="number" id="f-size" value="{{ room.size_sqm|default:'' }}" step="0.01" placeholder="Ej: 45.5">
+        </div>
+        <div class="form-group">
+          <label>Prioridad Emergencias</label>
+          <select id="f-emergency-priority">
+            {% for value, label in emergency_priorities %}
+            <option value="{{ value }}" {% if room.emergency_priority == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Horario Inicio</label>
+          <input type="time" id="f-schedule-start" value="{{ room.schedule_start|date:'H:i'|default:'06:00' }}">
+        </div>
+        <div class="form-group">
+          <label>Horario Fin</label>
+          <input type="time" id="f-schedule-end" value="{{ room.schedule_end|date:'H:i'|default:'20:00' }}">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Tiempo Limpieza (min)</label>
+          <input type="number" id="f-cleaning-time" value="{{ room.cleaning_time_minutes|default:30 }}" min="5" max="120">
+        </div>
+        <div class="form-group">
+          <label>Tiempo Turnover (min)</label>
+          <input type="number" id="f-turnover-time" value="{{ room.turnover_time_minutes|default:45 }}" min="10" max="180">
+          <div class="help-text">Tiempo total entre cirugias</div>
+        </div>
+      </div>
+      <div class="toggle-group" style="margin-top: 12px;">
+        <div class="toggle-switch {% if room.is_24_hours %}active{% endif %}" id="toggle-24h" onclick="toggleSwitch(this)"></div>
+        <span class="toggle-label">Disponible 24 Horas</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Equipamiento -->
+  <div class="form-card">
+    <div class="form-card-header">
+      <div class="section-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+      </div>
+      <h3>Equipamiento Disponible</h3>
+    </div>
+    <div class="form-card-body">
+      <div class="checkbox-grid" id="equipment-grid">
+        {% for value, label in equipment_types %}
+        {% if value != 'OTHER' %}
+        <div class="form-check {% if value in room_equipment %}selected{% endif %}" onclick="toggleCheck(this, event)">
+          <input type="checkbox" id="eq-{{ value }}" value="{{ value }}" {% if value in room_equipment %}checked{% endif %}>
+          <label for="eq-{{ value }}">{{ label }}</label>
+          <button type="button" class="btn-remove-check" onclick="removeCheck(this, event)" title="Quitar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+        {% endif %}
+        {% endfor %}
+      </div>
+      <div style="margin-top: 14px;" id="add-equipment-section" class="add-item-section">
+        <button type="button" class="btn-add-item" onclick="showAddEquipment()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Agregar equipamiento
+        </button>
+        <div class="add-item-dropdown" id="equipment-dropdown" style="display:none;">
+          <select id="equipment-select" onchange="addEquipmentFromSelect(this)">
+            <option value="">Seleccionar equipamiento...</option>
+          </select>
+        </div>
+      </div>
+      <div style="margin-top: 14px;">
+        <label style="display:block;font-size:13px;font-weight:600;color:#374151;margin-bottom:8px;">Otro equipamiento (personalizado)</label>
+        <div class="other-equipment-list" id="other-equipment-list">
+          {% for item in room.other_equipment_list %}
+          <div class="other-item">
+            <input type="text" class="other-eq-input" value="{{ item }}" placeholder="Ej: Laser CO2">
+            <button type="button" class="btn-remove-item" onclick="removeOtherItem(this, 'other-equipment-list')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+          {% empty %}
+          {% endfor %}
+        </div>
+        <button type="button" class="btn-add-item" onclick="addOtherEquipment()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Agregar otro equipo
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tipos de Cirugia -->
+  <div class="form-card">
+    <div class="form-card-header">
+      <div class="section-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+      </div>
+      <h3>Tipos de Cirugia Permitidos</h3>
+    </div>
+    <div class="form-card-body">
+      <div class="checkbox-grid" id="surgery-types-grid">
+        {% for value, label in surgery_classifications %}
+        <div class="form-check {% if not room or value in room_surgery_types %}selected{% endif %}" onclick="toggleCheck(this, event)">
+          <input type="checkbox" id="st-{{ value }}" value="{{ value }}" {% if not room or value in room_surgery_types %}checked{% endif %}>
+          <label for="st-{{ value }}">{{ label }}</label>
+          <button type="button" class="btn-remove-check" onclick="removeCheck(this, event)" title="Quitar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+        {% endfor %}
+      </div>
+      <div style="margin-top: 14px;" id="add-surgery-section" class="add-item-section">
+        <button type="button" class="btn-add-item" onclick="showAddSurgeryType()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Agregar tipo de cirugia
+        </button>
+        <div class="add-item-dropdown" id="surgery-dropdown" style="display:none;">
+          <select id="surgery-select" onchange="addSurgeryFromSelect(this)">
+            <option value="">Seleccionar tipo...</option>
+          </select>
+        </div>
+      </div>
+      <div style="margin-top: 14px;">
+        <label style="display:block;font-size:13px;font-weight:600;color:#374151;margin-bottom:8px;">Otros tipos de cirugia (personalizado)</label>
+        <div class="other-surgery-list" id="other-surgery-list">
+          {% for item in room.other_surgery_types_list %}
+          <div class="other-item">
+            <input type="text" class="other-surgery-input" value="{{ item }}" placeholder="Ej: Cirugia Robotica">
+            <button type="button" class="btn-remove-item" onclick="removeOtherItem(this, 'other-surgery-list')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+          {% empty %}
+          {% endfor %}
+        </div>
+        <button type="button" class="btn-add-item" onclick="addOtherSurgeryType()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Agregar otro tipo
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Restricciones y Configuracion -->
+  <div class="form-card">
+    <div class="form-card-header">
+      <div class="section-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      </div>
+      <h3>Restricciones y Configuracion</h3>
+    </div>
+    <div class="form-card-body">
+      <div class="toggle-row">
+        <div class="toggle-group">
+          <div class="toggle-switch {% if room.handles_isolation %}active{% endif %}" id="toggle-isolation" onclick="toggleSwitch(this)"></div>
+          <span class="toggle-label">Manejo de Aislamiento</span>
+        </div>
+        <div class="toggle-group">
+          <div class="toggle-switch {% if room.requires_positive_pressure %}active{% endif %}" id="toggle-pressure" onclick="toggleSwitch(this)"></div>
+          <span class="toggle-label">Requiere Presion Positiva</span>
+        </div>
+        <div class="toggle-group">
+          <div class="toggle-switch {% if room.allows_ambulatory or not room %}active{% endif %}" id="toggle-ambulatory" onclick="toggleSwitch(this)"></div>
+          <span class="toggle-label">Permite Cirugia Ambulatoria</span>
+        </div>
+        <div class="toggle-group">
+          <div class="toggle-switch {% if room.allow_scheduling or not room %}active{% endif %}" id="toggle-scheduling" onclick="toggleSwitch(this)"></div>
+          <span class="toggle-label">Permitir Programacion</span>
+        </div>
+        <div class="toggle-group">
+          <div class="toggle-switch {% if room.has_iot_devices %}active{% endif %}" id="toggle-iot" onclick="toggleSwitch(this)"></div>
+          <span class="toggle-label">Dispositivos IoT</span>
+        </div>
+        <div class="toggle-group">
+          <div class="toggle-switch {% if room.has_integrated_display %}active{% endif %}" id="toggle-display" onclick="toggleSwitch(this)"></div>
+          <span class="toggle-label">Pantalla Integrada</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Personal Asociado -->
+  <div class="form-card">
+    <div class="form-card-header">
+      <div class="section-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      </div>
+      <h3>Personal Asociado</h3>
+    </div>
+    <div class="form-card-body">
+      <p style="font-size:12px;color:#64748b;margin:0 0 14px 0;">Asigne el personal habitual de este quirofano con sus roles correspondientes.</p>
+      <div class="staff-list" id="staff-list">
+        {% for staff_member in room_staff %}
+        <div class="staff-item">
+          <div class="form-group">
+            <label>Personal</label>
+            <select class="staff-select">
+              <option value="">Seleccionar...</option>
+              {% for s in all_staff %}
+              <option value="{{ s.id }}" {% if staff_member.staff_id == s.id %}selected{% endif %}>{% if s.user %}{{ s.user.get_full_name }}{% else %}{{ s.first_name }} {{ s.last_name }}{% endif %}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Rol</label>
+            <select class="staff-role">
+              {% for value, label in staff_roles %}
+              <option value="{{ value }}" {% if staff_member.role == value %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <button type="button" class="btn-remove-staff" onclick="removeStaffItem(this)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+        {% empty %}
+        <div class="staff-item">
+          <div class="form-group">
+            <label>Personal</label>
+            <select class="staff-select">
+              <option value="">Seleccionar...</option>
+              {% for s in all_staff %}
+              <option value="{{ s.id }}">{% if s.user %}{{ s.user.get_full_name }}{% else %}{{ s.first_name }} {{ s.last_name }}{% endif %}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Rol</label>
+            <select class="staff-role">
+              {% for value, label in staff_roles %}
+              <option value="{{ value }}">{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <button type="button" class="btn-remove-staff" onclick="removeStaffItem(this)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+        {% endfor %}
+      </div>
+      <button type="button" class="btn-add-staff" onclick="addStaffItem()" style="margin-top: 10px;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Agregar Personal
+      </button>
+    </div>
+  </div>
+
+  <!-- Estado y Observaciones -->
+  <div class="form-card full-width">
+    <div class="form-card-header">
+      <div class="section-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      </div>
+      <h3>Estado y Observaciones</h3>
+    </div>
+    <div class="form-card-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Estado Actual</label>
+          <select id="f-status">
+            {% for value, label in room_statuses %}
+            <option value="{{ value }}" {% if room.status == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Observaciones</label>
+          <textarea id="f-description" rows="2" placeholder="Notas adicionales...">{{ room.description|default:'' }}</textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</form>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// Staff options template for new rows
+var staffOptions = `{% for s in all_staff %}<option value="{{ s.id }}">{% if s.user %}{{ s.user.get_full_name }}{% else %}{{ s.first_name }} {{ s.last_name }}{% endif %}</option>{% endfor %}`;
+var roleOptions = `{% for value, label in staff_roles %}<option value="{{ value }}">{{ label }}</option>{% endfor %}`;
+
+function toggleCheck(el, event) {
+  // Si el click fue en el checkbox o label, el checkbox ya cambió solo
+  if (event && (event.target.tagName === 'INPUT' || event.target.tagName === 'LABEL')) {
+    el.classList.toggle('selected', el.querySelector('input').checked);
+    return;
+  }
+  // Si el click fue en el botón X, no hacer nada aquí (removeCheck lo maneja)
+  if (event && event.target.closest('.btn-remove-check')) {
+    return;
+  }
+  var checkbox = el.querySelector('input');
+  checkbox.checked = !checkbox.checked;
+  el.classList.toggle('selected', checkbox.checked);
+}
+
+// Arrays para guardar items eliminados
+var removedEquipment = [];
+var removedSurgeryTypes = [];
+
+function removeCheck(btn, event) {
+  event.stopPropagation();
+  var parent = btn.closest('.form-check');
+  var checkbox = parent.querySelector('input');
+  var label = parent.querySelector('label').textContent;
+  var value = checkbox.value;
+
+  // Determinar si es equipamiento o tipo de cirugia
+  if (checkbox.id.startsWith('eq-')) {
+    removedEquipment.push({ value: value, label: label });
+    updateEquipmentDropdown();
+  } else if (checkbox.id.startsWith('st-')) {
+    removedSurgeryTypes.push({ value: value, label: label });
+    updateSurgeryDropdown();
+  }
+
+  parent.remove();
+}
+
+function toggleSwitch(el) {
+  el.classList.toggle('active');
+}
+
+function getToggle(id) {
+  return document.getElementById(id).classList.contains('active');
+}
+
+// Equipment dropdown functions
+function updateEquipmentDropdown() {
+  var select = document.getElementById('equipment-select');
+  select.innerHTML = '<option value="">Seleccionar equipamiento...</option>';
+  removedEquipment.forEach(function(item) {
+    var opt = document.createElement('option');
+    opt.value = item.value;
+    opt.textContent = item.label;
+    select.appendChild(opt);
+  });
+  // Mostrar/ocultar boton segun haya items
+  var dropdown = document.getElementById('equipment-dropdown');
+  var btn = document.querySelector('#add-equipment-section .btn-add-item');
+  if (removedEquipment.length > 0) {
+    btn.style.display = 'inline-flex';
+  } else {
+    btn.style.display = 'none';
+    dropdown.style.display = 'none';
+  }
+}
+
+function showAddEquipment() {
+  var dropdown = document.getElementById('equipment-dropdown');
+  dropdown.style.display = dropdown.style.display === 'none' ? 'block' : 'none';
+}
+
+function addEquipmentFromSelect(select) {
+  var value = select.value;
+  if (!value) return;
+
+  var item = removedEquipment.find(function(e) { return e.value === value; });
+  if (!item) return;
+
+  // Crear el elemento y agregarlo al grid
+  var grid = document.getElementById('equipment-grid');
+  var div = document.createElement('div');
+  div.className = 'form-check';
+  div.setAttribute('onclick', 'toggleCheck(this, event)');
+  div.innerHTML = `
+    <input type="checkbox" id="eq-${item.value}" value="${item.value}">
+    <label for="eq-${item.value}">${item.label}</label>
+    <button type="button" class="btn-remove-check" onclick="removeCheck(this, event)" title="Quitar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+  `;
+  grid.appendChild(div);
+
+  // Quitar de la lista de eliminados
+  removedEquipment = removedEquipment.filter(function(e) { return e.value !== value; });
+  updateEquipmentDropdown();
+  select.value = '';
+  document.getElementById('equipment-dropdown').style.display = 'none';
+}
+
+// Surgery type dropdown functions
+function updateSurgeryDropdown() {
+  var select = document.getElementById('surgery-select');
+  select.innerHTML = '<option value="">Seleccionar tipo...</option>';
+  removedSurgeryTypes.forEach(function(item) {
+    var opt = document.createElement('option');
+    opt.value = item.value;
+    opt.textContent = item.label;
+    select.appendChild(opt);
+  });
+  // Mostrar/ocultar boton segun haya items
+  var dropdown = document.getElementById('surgery-dropdown');
+  var btn = document.querySelector('#add-surgery-section .btn-add-item');
+  if (removedSurgeryTypes.length > 0) {
+    btn.style.display = 'inline-flex';
+  } else {
+    btn.style.display = 'none';
+    dropdown.style.display = 'none';
+  }
+}
+
+function showAddSurgeryType() {
+  var dropdown = document.getElementById('surgery-dropdown');
+  dropdown.style.display = dropdown.style.display === 'none' ? 'block' : 'none';
+}
+
+function addSurgeryFromSelect(select) {
+  var value = select.value;
+  if (!value) return;
+
+  var item = removedSurgeryTypes.find(function(e) { return e.value === value; });
+  if (!item) return;
+
+  // Crear el elemento y agregarlo al grid
+  var grid = document.getElementById('surgery-types-grid');
+  var div = document.createElement('div');
+  div.className = 'form-check';
+  div.setAttribute('onclick', 'toggleCheck(this, event)');
+  div.innerHTML = `
+    <input type="checkbox" id="st-${item.value}" value="${item.value}">
+    <label for="st-${item.value}">${item.label}</label>
+    <button type="button" class="btn-remove-check" onclick="removeCheck(this, event)" title="Quitar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+  `;
+  grid.appendChild(div);
+
+  // Quitar de la lista de eliminados
+  removedSurgeryTypes = removedSurgeryTypes.filter(function(e) { return e.value !== value; });
+  updateSurgeryDropdown();
+  select.value = '';
+  document.getElementById('surgery-dropdown').style.display = 'none';
+}
+
+// Inicializar - ocultar botones de agregar al inicio (no hay nada eliminado)
+document.addEventListener('DOMContentLoaded', function() {
+  document.querySelector('#add-equipment-section .btn-add-item').style.display = 'none';
+  document.querySelector('#add-surgery-section .btn-add-item').style.display = 'none';
+});
+
+// Other equipment (custom text) functions
+function addOtherEquipment() {
+  var list = document.getElementById('other-equipment-list');
+  var newItem = document.createElement('div');
+  newItem.className = 'other-item';
+  newItem.innerHTML = `
+    <input type="text" class="other-eq-input" value="" placeholder="Ej: Laser CO2">
+    <button type="button" class="btn-remove-item" onclick="removeOtherItem(this, 'other-equipment-list')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+  `;
+  list.appendChild(newItem);
+  newItem.querySelector('input').focus();
+}
+
+function addOtherSurgeryType() {
+  var list = document.getElementById('other-surgery-list');
+  var newItem = document.createElement('div');
+  newItem.className = 'other-item';
+  newItem.innerHTML = `
+    <input type="text" class="other-surgery-input" value="" placeholder="Ej: Cirugia Robotica">
+    <button type="button" class="btn-remove-item" onclick="removeOtherItem(this, 'other-surgery-list')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+  `;
+  list.appendChild(newItem);
+  newItem.querySelector('input').focus();
+}
+
+function removeOtherItem(btn, listId) {
+  btn.closest('.other-item').remove();
+}
+
+// Staff functions
+function addStaffItem() {
+  var staffList = document.getElementById('staff-list');
+  var newItem = document.createElement('div');
+  newItem.className = 'staff-item';
+  newItem.innerHTML = `
+    <div class="form-group">
+      <label>Personal</label>
+      <select class="staff-select">
+        <option value="">Seleccionar...</option>
+        ${staffOptions}
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Rol</label>
+      <select class="staff-role">
+        ${roleOptions}
+      </select>
+    </div>
+    <button type="button" class="btn-remove-staff" onclick="removeStaffItem(this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+  `;
+  staffList.appendChild(newItem);
+}
+
+function removeStaffItem(btn) {
+  var staffList = document.getElementById('staff-list');
+  if (staffList.children.length > 1) {
+    btn.closest('.staff-item').remove();
+  } else {
+    // Clear instead of remove if it's the last one
+    var item = btn.closest('.staff-item');
+    item.querySelector('.staff-select').value = '';
+  }
+}
+
+function saveRoom(e) {
+  e.preventDefault();
+
+  var name = document.getElementById('f-name').value.trim();
+  var department = document.getElementById('f-department').value;
+
+  if (!name || !department) {
+    alert('Por favor complete los campos requeridos');
+    return false;
+  }
+
+  // Collect equipment
+  var equipmentList = [];
+  document.querySelectorAll('#equipment-grid input:checked').forEach(function(cb) {
+    equipmentList.push(cb.value);
+  });
+
+  // Collect surgery types
+  var surgeryTypes = [];
+  document.querySelectorAll('#surgery-types-grid input:checked').forEach(function(cb) {
+    surgeryTypes.push(cb.value);
+  });
+
+  // Collect staff team
+  var staffTeam = [];
+  document.querySelectorAll('.staff-item').forEach(function(item) {
+    var staffId = item.querySelector('.staff-select').value;
+    var role = item.querySelector('.staff-role').value;
+    if (staffId) {
+      staffTeam.push({
+        staff: parseInt(staffId),
+        role: role
+      });
+    }
+  });
+
+  // Collect custom equipment (other)
+  var otherEquipmentItems = [];
+  document.querySelectorAll('#other-equipment-list .other-eq-input').forEach(function(input) {
+    var val = input.value.trim();
+    if (val) otherEquipmentItems.push(val);
+  });
+
+  // Collect custom surgery types (other)
+  var otherSurgeryItems = [];
+  document.querySelectorAll('#other-surgery-list .other-surgery-input').forEach(function(input) {
+    var val = input.value.trim();
+    if (val) otherSurgeryItems.push(val);
+  });
+
+  var data = {
+    name: name,
+    room_type: document.getElementById('f-room-type').value,
+    department: parseInt(department),
+    unit: document.getElementById('f-unit').value ? parseInt(document.getElementById('f-unit').value) : null,
+    floor: document.getElementById('f-floor').value,
+    section: document.getElementById('f-section').value,
+    cost_center: document.getElementById('f-cost-center').value,
+    max_capacity: parseInt(document.getElementById('f-max-capacity').value) || 10,
+    size_sqm: document.getElementById('f-size').value ? parseFloat(document.getElementById('f-size').value) : null,
+    emergency_priority: document.getElementById('f-emergency-priority').value,
+    schedule_start: document.getElementById('f-schedule-start').value,
+    schedule_end: document.getElementById('f-schedule-end').value,
+    cleaning_time_minutes: parseInt(document.getElementById('f-cleaning-time').value) || 30,
+    turnover_time_minutes: parseInt(document.getElementById('f-turnover-time').value) || 45,
+    status: document.getElementById('f-status').value,
+    description: document.getElementById('f-description').value,
+    is_24_hours: getToggle('toggle-24h'),
+    handles_isolation: getToggle('toggle-isolation'),
+    requires_positive_pressure: getToggle('toggle-pressure'),
+    allows_ambulatory: getToggle('toggle-ambulatory'),
+    allow_scheduling: getToggle('toggle-scheduling'),
+    has_iot_devices: getToggle('toggle-iot'),
+    has_integrated_display: getToggle('toggle-display'),
+    equipment_list: equipmentList,
+    other_equipment: otherEquipmentItems.join('|'),
+    surgery_types_allowed: surgeryTypes,
+    other_surgery_types: otherSurgeryItems.join('|'),
+    staff_team: staffTeam
+  };
+
+  var roomId = document.getElementById('room-id').value;
+  var url = '/api/surgery/operating-rooms/';
+  var method = 'POST';
+
+  if (roomId) {
+    url = '/api/surgery/operating-rooms/' + roomId + '/';
+    method = 'PUT';
+  }
+
+  fetch(url, {
+    method: method,
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRFToken': '{{ csrf_token }}'
+    },
+    body: JSON.stringify(data)
+  })
+  .then(function(response) {
+    if (response.ok) {
+      window.location.href = '{% url "admin-operating-rooms" %}';
+    } else {
+      return response.json().then(function(data) {
+        var msg = data.detail || data.error || Object.values(data).flat().join(', ') || 'Error al guardar';
+        alert(msg);
+      });
+    }
+  })
+  .catch(function(err) {
+    console.error('Error:', err);
+    alert('Error al guardar quirofano');
+  });
+
+  return false;
+}
+
+// Filter units by department
+document.getElementById('f-department').addEventListener('change', function() {
+  var deptId = this.value;
+  var unitSelect = document.getElementById('f-unit');
+  var options = unitSelect.querySelectorAll('option[data-dept]');
+
+  options.forEach(function(opt) {
+    if (!deptId || opt.dataset.dept === deptId) {
+      opt.style.display = '';
+    } else {
+      opt.style.display = 'none';
+    }
+  });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,360 @@
+{% extends "doctor/base.html" %}
+{% load i18n static %}
+
+{% block title %}Citas{% endblock %}
+{% block active_nav %}appointments{% endblock %}
+
+{% block extra_style %}
+<style>
+  .toast-container {
+    position: fixed; top: 20px; right: 20px; z-index: 9999;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .toast {
+    padding: 14px 20px; border-radius: 8px; font-size: 14px; font-weight: 500;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15); animation: slideIn 0.3s ease;
+    display: flex; align-items: center; gap: 10px; max-width: 400px;
+  }
+  .toast.error { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+  .toast.success { background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; }
+  .toast.warning { background: #fffbeb; color: #d97706; border: 1px solid #fde68a; }
+  .toast svg { width: 20px; height: 20px; flex-shrink: 0; }
+  .toast-close { margin-left: auto; cursor: pointer; opacity: 0.7; }
+  .toast-close:hover { opacity: 1; }
+  @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+  .content { padding-top: 18px; gap: 16px; }
+
+  .pg-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .pg-head-left h1 { font-size: 24px; font-weight: 700; color: var(--text); margin: 0; }
+  .pg-head-left p { color: var(--text-secondary); font-size: 14px; margin: 4px 0 0; }
+
+  .pg-actions { display: flex; align-items: center; gap: 10px; }
+  .btn-secondary {
+    display: inline-flex; align-items: center; gap: 6px; padding: 10px 16px;
+    background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 8px;
+    font-size: 13px; font-weight: 500; cursor: pointer; text-decoration: none;
+  }
+  .btn-secondary:hover { background: var(--bg); }
+  .btn-secondary svg { width: 16px; height: 16px; }
+  .btn-primary {
+    display: inline-flex; align-items: center; gap: 6px; padding: 10px 16px;
+    background: #2563eb; color: white; border: none; border-radius: 8px;
+    font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none;
+  }
+  .btn-primary:hover { background: #1d4ed8; }
+  .btn-primary svg { width: 16px; height: 16px; }
+
+  .tabs-row {
+    display: flex; gap: 4px; margin-bottom: 20px; background: var(--bg);
+    padding: 4px; border-radius: 8px; width: fit-content;
+  }
+  .tab {
+    padding: 8px 16px; border-radius: 6px; font-size: 13px; font-weight: 500;
+    color: var(--text-secondary); cursor: pointer; border: none; background: transparent;
+    text-decoration: none;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { background: var(--card); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+
+  .tcard { background: var(--card); border-radius: 10px; border: 1px solid var(--border); overflow: hidden; }
+  .tcard-top {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 20px; border-bottom: 1px solid var(--border);
+  }
+  .tcard-top h2 { font-size: 16px; font-weight: 600; color: var(--text); margin: 0; }
+  .tcard-top p { color: var(--text-secondary); font-size: 13px; margin: 4px 0 0; }
+
+  .search-row { display: flex; gap: 10px; align-items: center; }
+  .search-box {
+    display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px; width: 240px;
+  }
+  .search-box input {
+    background: transparent; border: none; outline: none; color: var(--text);
+    font-size: 13px; width: 100%;
+  }
+  .search-box input::placeholder { color: var(--text-secondary); }
+  .search-box svg { width: 16px; height: 16px; color: var(--text-secondary); }
+  .icon-btn {
+    width: 36px; height: 36px; display: flex; align-items: center; justify-content: center;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px; cursor: pointer;
+  }
+  .icon-btn:hover { background: var(--border); }
+  .icon-btn svg { width: 16px; height: 16px; color: var(--text-secondary); }
+
+  table { width: 100%; border-collapse: collapse; }
+  th {
+    text-align: left; padding: 12px 16px; font-size: 11px; font-weight: 600;
+    color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px;
+    background: var(--bg); border-bottom: 1px solid var(--border);
+  }
+  td { padding: 14px 16px; border-bottom: 1px solid var(--border); color: var(--text); font-size: 14px; }
+  tr:hover { background: var(--bg); }
+
+  .patient-cell { display: flex; align-items: center; gap: 10px; }
+  .patient-avatar {
+    width: 36px; height: 36px; border-radius: 50%; background: #e0e7ff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 600; color: #4f46e5;
+  }
+  .patient-name { font-weight: 500; }
+  .doctor-name { color: var(--text-secondary); }
+
+  .datetime-cell .date-main { font-weight: 500; }
+  .datetime-cell .time-sub { color: var(--text-secondary); font-size: 12px; }
+
+  .status-badge {
+    display: inline-block; padding: 4px 10px; border-radius: 20px;
+    font-size: 12px; font-weight: 500;
+  }
+  .status-badge.confirmed { background: #d1fae5; color: #059669; }
+  .status-badge.pending { background: #fef3c7; color: #d97706; }
+  .status-badge.attended { background: #dbeafe; color: #2563eb; }
+  .status-badge.cancelled { background: #fee2e2; color: #dc2626; }
+
+  .type-text { color: var(--text-secondary); }
+  .duration-text { color: var(--text-secondary); }
+
+  .actions-cell { text-align: center; }
+  .action-menu-btn {
+    width: 32px; height: 32px; border-radius: 6px; border: none;
+    background: transparent; cursor: pointer; color: var(--text-secondary);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .action-menu-btn:hover { background: var(--bg); color: var(--text); }
+
+  .dropdown { position: relative; display: inline-block; }
+  .dropdown-menu {
+    position: absolute; right: 0; top: 100%; min-width: 160px;
+    background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1); z-index: 100;
+    display: none; overflow: hidden;
+  }
+  .dropdown-menu.open { display: block; }
+  .dropdown-item {
+    display: flex; align-items: center; gap: 8px; padding: 10px 14px;
+    color: var(--text); font-size: 13px; cursor: pointer; border: none;
+    background: transparent; width: 100%; text-align: left;
+  }
+  .dropdown-item:hover { background: var(--bg); }
+  .dropdown-item.danger { color: #dc2626; }
+  .dropdown-item.success { color: #059669; }
+  .dropdown-item svg { width: 16px; height: 16px; }
+
+  .empty-state {
+    text-align: center; padding: 60px 20px; color: var(--text-secondary);
+  }
+  .empty-state svg { width: 48px; height: 48px; margin-bottom: 16px; color: var(--border); }
+  .empty-state h3 { color: var(--text-secondary); margin: 0 0 8px; font-weight: 500; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="pg-head">
+  <div class="pg-head-left">
+    <h1>Citas</h1>
+    <p>Gestiona tus citas y horarios.</p>
+  </div>
+  <div class="pg-actions">
+    <a href="{% url 'doctor-calendar' %}" class="btn-secondary">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      Vista Calendario
+    </a>
+    <a href="{% url 'doctor-appointment-new' %}" class="btn-primary">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Nueva Cita
+    </a>
+  </div>
+</div>
+
+<div class="tabs-row">
+  <a href="?status=all" class="tab {% if current_filter == 'all' %}active{% endif %}">Todas las Citas</a>
+  <a href="?status=upcoming" class="tab {% if current_filter == 'upcoming' %}active{% endif %}">Proximas</a>
+  <a href="?status=today" class="tab {% if current_filter == 'today' %}active{% endif %}">Hoy</a>
+  <a href="?status=completed" class="tab {% if current_filter == 'completed' %}active{% endif %}">Completadas</a>
+  <a href="?status=cancelled" class="tab {% if current_filter == 'cancelled' %}active{% endif %}">Canceladas</a>
+</div>
+
+<div class="tcard">
+  <div class="tcard-top">
+    <div>
+      <h2>{% if current_filter == 'all' %}Todas las Citas{% elif current_filter == 'upcoming' %}Proximas{% elif current_filter == 'today' %}Hoy{% elif current_filter == 'completed' %}Completadas{% elif current_filter == 'cancelled' %}Canceladas{% endif %}</h2>
+      <p>Ver y gestionar todas tus citas programadas.</p>
+    </div>
+    <div class="search-row">
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input type="text" id="search-input" placeholder="Buscar citas...">
+      </div>
+      <button class="icon-btn" title="Filtrar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+      </button>
+      <button class="icon-btn" title="Exportar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <table id="appointments-table">
+    <thead>
+      <tr>
+        <th>Paciente</th>
+        <th>Fecha y Hora</th>
+        <th>Estado</th>
+        <th>Tipo</th>
+        <th>Duracion</th>
+        <th>Acciones</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for appointment in appointments %}
+      <tr data-id="{{ appointment.id }}">
+        <td>
+          <div class="patient-cell">
+            <div class="patient-avatar">{{ appointment.patient.first_name|slice:":1" }}{{ appointment.patient.last_name|slice:":1" }}</div>
+            <span class="patient-name">{{ appointment.patient.first_name }} {{ appointment.patient.last_name }}</span>
+          </div>
+        </td>
+        <td class="datetime-cell">
+          <div class="date-main">{{ appointment.start_at|date:"Y-m-d" }}</div>
+          <div class="time-sub">{{ appointment.start_at|time:"H:i" }}</div>
+        </td>
+        <td>
+          <span class="status-badge {% if appointment.status == 'CONFIRMED' %}confirmed{% elif appointment.status == 'PENDING' %}pending{% elif appointment.status == 'ATTENDED' %}attended{% elif appointment.status == 'CANCELLED' %}cancelled{% endif %}">
+            {{ appointment.get_status_display }}
+          </span>
+        </td>
+        <td class="type-text">{{ appointment.reason|default:"Consulta"|truncatewords:2 }}</td>
+        <td class="duration-text">30 min</td>
+        <td class="actions-cell">
+          <div class="dropdown">
+            <button class="action-menu-btn" onclick="toggleDropdown(this)">
+              <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg>
+            </button>
+            <div class="dropdown-menu">
+              {% if appointment.status == 'PENDING' %}
+              <button class="dropdown-item success" onclick="confirmAppointment({{ appointment.id }})">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+                Confirmar
+              </button>
+              {% endif %}
+              {% if appointment.status == 'CONFIRMED' %}
+              <button class="dropdown-item success" onclick="attendAppointment({{ appointment.id }})">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                Marcar atendida
+              </button>
+              {% endif %}
+              {% if appointment.status != 'CANCELLED' and appointment.status != 'ATTENDED' %}
+              <button class="dropdown-item danger" onclick="cancelAppointment({{ appointment.id }})">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+                Cancelar
+              </button>
+              {% endif %}
+            </div>
+          </div>
+        </td>
+      </tr>
+      {% empty %}
+      <tr>
+        <td colspan="6">
+          <div class="empty-state">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            <h3>No hay citas</h3>
+            <p>No se encontraron citas en esta categoria.</p>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="toast-container" id="toast-container"></div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function() {
+  function showToast(message, type) {
+    var container = document.getElementById('toast-container');
+    var toast = document.createElement('div');
+    toast.className = 'toast ' + (type || 'success');
+    var icons = {
+      success: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>',
+      error: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>',
+      warning: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>'
+    };
+    toast.innerHTML = (icons[type] || icons.success) + '<span>' + message + '</span>';
+    container.appendChild(toast);
+    setTimeout(function() { toast.remove(); }, 4000);
+  }
+
+  document.getElementById('search-input').addEventListener('input', function() {
+    var query = this.value.toLowerCase();
+    document.querySelectorAll('#appointments-table tbody tr').forEach(function(row) {
+      var text = row.textContent.toLowerCase();
+      row.style.display = text.includes(query) ? '' : 'none';
+    });
+  });
+
+  window.toggleDropdown = function(btn) {
+    var menu = btn.nextElementSibling;
+    document.querySelectorAll('.dropdown-menu.open').forEach(function(m) {
+      if (m !== menu) m.classList.remove('open');
+    });
+    menu.classList.toggle('open');
+  };
+
+  document.addEventListener('click', function(e) {
+    if (!e.target.closest('.dropdown')) {
+      document.querySelectorAll('.dropdown-menu.open').forEach(function(m) {
+        m.classList.remove('open');
+      });
+    }
+  });
+
+  window.confirmAppointment = function(id) {
+    fetch('/api/appointments/' + id + '/confirm/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' }
+    })
+    .then(function(r) {
+      if (r.ok) {
+        showToast('Cita confirmada', 'success');
+        setTimeout(function() { location.reload(); }, 1000);
+      } else { showToast('Error al confirmar', 'error'); }
+    });
+  };
+
+  window.attendAppointment = function(id) {
+    fetch('/api/appointments/' + id + '/attend/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' }
+    })
+    .then(function(r) {
+      if (r.ok) {
+        showToast('Cita marcada como atendida', 'success');
+        setTimeout(function() { location.reload(); }, 1000);
+      } else { showToast('Error', 'error'); }
+    });
+  };
+
+  window.cancelAppointment = function(id) {
+    var reason = prompt('Motivo de cancelacion:');
+    if (reason === null) return;
+    fetch('/api/appointments/' + id + '/cancel/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' },
+      body: JSON.stringify({ reason: reason })
+    })
+    .then(function(r) {
+      if (r.ok) {
+        showToast('Cita cancelada', 'success');
+        setTimeout(function() { location.reload(); }, 1000);
+      } else { showToast('Error al cancelar', 'error'); }
+    });
+  };
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,250 @@
+{% extends "doctor/base.html" %}
+{% load i18n static %}
+
+{% block title %}Notificaciones - Doctor{% endblock %}
+{% block page_title %}Notificaciones{% endblock %}
+{% block page_subtitle %}Administra todas tus notificaciones y alertas{% endblock %}
+
+{% block extra_style %}
+.notifications-page { display:flex; flex-direction:column; gap:24px; }
+.notifications-header { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; }
+.notifications-header h1 { font-size:22px; font-weight:600; color:var(--text); }
+.notifications-header p { font-size:14px; color:var(--muted); margin-top:4px; }
+.header-actions { display:flex; gap:12px; }
+.btn-action { display:flex; align-items:center; gap:8px; padding:10px 16px; border-radius:10px; font-size:14px; font-weight:500; cursor:pointer; transition:all .2s; border:none; text-decoration:none; }
+.btn-action.primary { background:#2563eb; color:white; }
+.btn-action.primary:hover { background:#1d4ed8; }
+.btn-action.secondary { background:#f8fafc; color:var(--text); border:1px solid #e2e8f0; }
+.btn-action.secondary:hover { background:#e2e8f0; }
+.btn-action svg { width:18px; height:18px; }
+.filter-tabs { display:flex; gap:4px; background:white; padding:4px; border-radius:12px; width:fit-content; box-shadow:0 1px 3px rgba(0,0,0,.08); }
+.filter-tab { padding:10px 20px; border-radius:8px; font-size:14px; font-weight:500; color:#64748b; cursor:pointer; transition:all .2s; display:flex; align-items:center; gap:8px; border:none; background:transparent; }
+.filter-tab:hover { color:var(--text); }
+.filter-tab.active { background:#2563eb; color:white; }
+.filter-tab .badge { padding:2px 8px; border-radius:10px; font-size:11px; font-weight:600; background:rgba(0,0,0,.1); }
+.filter-tab.active .badge { background:rgba(255,255,255,.2); }
+.notifications-list { background:white; border-radius:16px; box-shadow:0 1px 3px rgba(0,0,0,.08); overflow:hidden; }
+.notification-group { border-bottom:1px solid #e2e8f0; }
+.notification-group:last-child { border-bottom:none; }
+.notification-group-header { padding:16px 24px; background:#f8fafc; font-size:13px; font-weight:600; color:#64748b; display:flex; align-items:center; gap:8px; cursor:pointer; user-select:none; transition:background .15s; }
+.notification-group-header:hover { background:#e2e8f0; }
+.notification-group-header svg { width:16px; height:16px; }
+.notification-group-header .collapse-icon { margin-left:auto; transition:transform .2s; }
+.notification-group.collapsed .collapse-icon { transform:rotate(-90deg); }
+.notification-group-items { max-height:2000px; overflow:hidden; transition:max-height .3s ease-out; }
+.notification-group.collapsed .notification-group-items { max-height:0; }
+.notification-item { display:flex; align-items:flex-start; gap:16px; padding:20px 24px 20px 32px; border-bottom:1px solid #e2e8f0; cursor:pointer; transition:background .15s; color:inherit; position:relative; }
+.notification-item:last-child { border-bottom:none; }
+.notification-item:hover { background:#f8fafc; }
+.notification-item.unread { background:rgba(37,99,235,.03); }
+.notification-item.unread::before { content:''; position:absolute; left:12px; top:50%; transform:translateY(-50%); width:8px; height:8px; background:#2563eb; border-radius:50%; }
+.notif-icon-lg { width:44px; height:44px; border-radius:12px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.notif-icon-lg svg { width:22px; height:22px; }
+.notif-icon-lg.blue { background:rgba(59,130,246,.15); color:#3b82f6; }
+.notif-icon-lg.red { background:rgba(239,68,68,.15); color:#ef4444; }
+.notif-icon-lg.yellow { background:rgba(245,158,11,.15); color:#f59e0b; }
+.notif-icon-lg.green { background:rgba(16,185,129,.15); color:#10b981; }
+.notif-icon-lg.purple { background:rgba(139,92,246,.15); color:#8b5cf6; }
+.notif-content-lg { flex:1; min-width:0; }
+.notif-content-lg h4 { font-size:15px; font-weight:600; color:#1e293b; margin-bottom:4px; }
+.notif-content-lg p { font-size:14px; color:#64748b; line-height:1.5; margin-bottom:8px; }
+.notif-meta-lg { display:flex; align-items:center; gap:16px; }
+.notif-meta-lg span { font-size:12px; color:#64748b; display:flex; align-items:center; gap:4px; }
+.notif-meta-lg svg { width:14px; height:14px; }
+.empty-state { text-align:center; padding:60px 24px; }
+.empty-state svg { width:64px; height:64px; color:#94a3b8; margin-bottom:16px; }
+.empty-state h3 { font-size:18px; font-weight:600; color:#1e293b; margin-bottom:8px; }
+.empty-state p { font-size:14px; color:#64748b; }
+.toast-notif { position:fixed; bottom:24px; right:24px; background:#2563eb; color:white; padding:14px 20px; border-radius:10px; font-size:14px; box-shadow:0 10px 40px rgba(0,0,0,.2); z-index:9999; display:flex; align-items:center; gap:10px; animation:slideInN .3s ease; }
+@keyframes slideInN { from { transform:translateX(100%); opacity:0; } to { transform:translateX(0); opacity:1; } }
+@keyframes slideOutN { from { transform:translateX(0); opacity:1; } to { transform:translateX(100%); opacity:0; } }
+{% endblock %}
+
+{% block content %}
+<div class="notifications-page">
+  <div class="notifications-header">
+    <div>
+      <h1>Notificaciones</h1>
+      <p>Administra todas tus notificaciones y alertas</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn-action secondary" onclick="markAllAsRead()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+        Marcar todo como leído
+      </button>
+      <button class="btn-action primary" onclick="clearAllNotifications()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        Vaciar notificaciones
+      </button>
+    </div>
+  </div>
+
+  <div class="filter-tabs">
+    <button class="filter-tab active" data-filter="all">
+      Todas <span class="badge" id="badge-all">0</span>
+    </button>
+    <button class="filter-tab" data-filter="unread">
+      Sin leer <span class="badge" id="badge-unread">0</span>
+    </button>
+  </div>
+
+  <div class="notifications-list" id="pageNotifContainer">
+    <div class="empty-state">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      <h3>Cargando...</h3>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const csrfToken = '{{ csrf_token }}';
+let currentFilter = 'all';
+
+document.addEventListener('DOMContentLoaded', function() {
+  loadNotifications();
+  setInterval(loadNotifications, 15000);
+  document.querySelectorAll('.filter-tab').forEach(tab => {
+    tab.addEventListener('click', function() {
+      document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+      this.classList.add('active');
+      currentFilter = this.dataset.filter;
+      applyFilter();
+    });
+  });
+});
+
+function loadNotifications() {
+  fetch('/api/notifications/list/', {credentials:'same-origin', headers:{'X-Requested-With':'XMLHttpRequest'}})
+  .then(r => r.json())
+  .then(data => {
+    renderNotifications(data);
+    updateBadgeCounts(data);
+    applyFilter();
+  })
+  .catch(err => console.error(err));
+}
+
+function getIconColor(type) {
+  return {alert:'red', inventory:'yellow', payment:'green', appointment:'purple', message:'blue'}[type] || 'blue';
+}
+
+function renderNotifications(data) {
+  const container = document.getElementById('pageNotifContainer');
+  const unread = data.unread || [], today = data.today || [], earlier = data.earlier || [];
+  if (!unread.length && !today.length && !earlier.length) {
+    container.innerHTML = '<div class="empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><h3>No hay notificaciones</h3><p>Cuando tengas nuevas notificaciones aparecerán aquí</p></div>';
+    return;
+  }
+  let html = '';
+  if (unread.length) html += renderGroup('Sin leer', unread, true);
+  if (today.length) html += renderGroup('Hoy', today, false);
+  if (earlier.length) html += renderGroup('Anteriores', earlier, false);
+  container.innerHTML = html;
+
+  container.querySelectorAll('.notification-group-header').forEach(h => {
+    h.addEventListener('click', function() { this.closest('.notification-group').classList.toggle('collapsed'); });
+  });
+  container.querySelectorAll('.notification-item').forEach(item => {
+    item.addEventListener('click', function() {
+      const id = this.dataset.id, link = this.dataset.link;
+      const isUnread = this.classList.contains('unread');
+      if (isUnread) {
+        fetch('/api/notifications/' + id + '/read/', {method:'POST', headers:{'X-CSRFToken':csrfToken}, credentials:'same-origin'})
+        .then(() => { this.classList.remove('unread'); if (link && link !== 'None' && link.trim()) window.location.href = link; })
+        .catch(() => { if (link && link !== 'None' && link.trim()) window.location.href = link; });
+      } else if (link && link !== 'None' && link.trim()) {
+        window.location.href = link;
+      }
+    });
+  });
+}
+
+function renderGroup(title, notifs, isUnread) {
+  const icon = isUnread
+    ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>'
+    : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>';
+  let html = `<div class="notification-group" data-group="${isUnread ? 'unread' : 'read'}">
+    <div class="notification-group-header">${icon} ${title} (${notifs.length})
+      <svg class="collapse-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><polyline points="6 9 12 15 18 9"/></svg>
+    </div>
+    <div class="notification-group-items">`;
+  notifs.forEach(n => {
+    const color = getIconColor(n.notification_type);
+    html += `<div class="notification-item ${n.is_read ? '' : 'unread'}" data-id="${n.id}" data-link="${n.link || ''}">
+      <div class="notif-icon-lg ${color}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      </div>
+      <div class="notif-content-lg">
+        <h4>${esc(n.title)}</h4>
+        <p>${esc(n.message)}</p>
+        <div class="notif-meta-lg">
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>${esc(n.time_ago)}</span>
+        </div>
+      </div>
+    </div>`;
+  });
+  html += '</div></div>';
+  return html;
+}
+
+function updateBadgeCounts(data) {
+  const all = [...(data.unread||[]), ...(data.today||[]), ...(data.earlier||[])];
+  document.getElementById('badge-all').textContent = all.length;
+  document.getElementById('badge-unread').textContent = (data.unread||[]).length;
+}
+
+function applyFilter() {
+  document.querySelectorAll('#pageNotifContainer .notification-item').forEach(item => {
+    item.style.display = currentFilter === 'unread' ? (item.classList.contains('unread') ? 'flex' : 'none') : 'flex';
+  });
+  document.querySelectorAll('#pageNotifContainer .notification-group').forEach(group => {
+    const hasVisible = Array.from(group.querySelectorAll('.notification-item')).some(i => i.style.display !== 'none');
+    group.style.display = hasVisible ? 'block' : 'none';
+  });
+}
+
+function markAllAsRead() {
+  fetch('/api/notifications/read-all/', {method:'POST', headers:{'Content-Type':'application/json','X-CSRFToken':csrfToken}, credentials:'same-origin'})
+  .then(r => r.json())
+  .then(data => {
+    if (data.success) { loadNotifications(); showToast('Todas las notificaciones marcadas como leídas'); }
+  });
+}
+
+function clearAllNotifications() {
+  showConfirm('¿Eliminar todas las notificaciones?', function() {
+    fetch('/api/notifications/clear-all/', {method:'POST', headers:{'X-CSRFToken':csrfToken,'Content-Type':'application/json'}, credentials:'same-origin'})
+    .then(r => r.json())
+    .then(data => { if (data.success) { loadNotifications(); showToast('Notificaciones eliminadas'); } });
+  });
+}
+
+function showConfirm(message, onConfirm) {
+  let overlay = document.getElementById('confirmOverlay');
+  if (!overlay) {
+    overlay = document.createElement('div');
+    overlay.id = 'confirmOverlay';
+    overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.4);z-index:9998;display:flex;align-items:center;justify-content:center;';
+    overlay.innerHTML = '<div style="background:white;border-radius:14px;padding:28px 28px 20px;max-width:360px;width:90%;box-shadow:0 20px 60px rgba(0,0,0,.2);text-align:center;"><div style="font-size:15px;font-weight:500;color:#1e293b;margin-bottom:20px;" id="confirmMsg"></div><div style="display:flex;gap:10px;justify-content:center;"><button id="confirmNo" style="padding:9px 20px;border:1px solid #e2e8f0;border-radius:8px;background:#f8fafc;color:#475569;font-size:14px;cursor:pointer;">Cancelar</button><button id="confirmYes" style="padding:9px 20px;border:none;border-radius:8px;background:#2563eb;color:white;font-size:14px;font-weight:500;cursor:pointer;">Eliminar</button></div></div>';
+    document.body.appendChild(overlay);
+  }
+  document.getElementById('confirmMsg').textContent = message;
+  overlay.style.display = 'flex';
+  document.getElementById('confirmYes').onclick = function() { overlay.style.display = 'none'; onConfirm(); };
+  document.getElementById('confirmNo').onclick = function() { overlay.style.display = 'none'; };
+  overlay.onclick = function(e) { if (e.target === overlay) overlay.style.display = 'none'; };
+}
+
+function showToast(msg) {
+  const t = document.createElement('div');
+  t.className = 'toast-notif';
+  t.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;flex-shrink:0;"><polyline points="20 6 9 17 4 12"/></svg>' + msg;
+  document.body.appendChild(t);
+  setTimeout(() => { t.style.animation = 'slideOutN .3s ease forwards'; setTimeout(() => t.remove(), 300); }, 3000);
+}
+
+function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+</script>
+{% endblock %}

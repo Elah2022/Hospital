@@ -1,0 +1,946 @@
+{% extends "doctor/base.html" %}
+{% load i18n static %}
+
+{% block title %}Calendario de Citas{% endblock %}
+{% block page_title %}Calendario{% endblock %}
+
+{% block extra_style %}
+<style>
+  .content { padding-top: 10px !important; }
+  .pg-head { display: flex; align-items: center; gap: 16px; margin-bottom: 12px; }
+  .pg-head-left h1 { font-size: 24px; font-weight: 700; color: var(--text); margin: 0; }
+  .pg-head-left p { color: var(--muted); font-size: 14px; margin: 4px 0 0; }
+
+  .calendar-card { background: var(--card); border-radius: 10px; padding: 20px; border: 1px solid var(--border); }
+  .calendar-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px; }
+  .calendar-title { font-size: 18px; font-weight: 600; color: var(--text); margin: 0; }
+  .calendar-nav { display: flex; align-items: center; gap: 10px; }
+  .nav-btn {
+    padding: 8px 14px; background: var(--card); border: 1px solid var(--border); border-radius: 6px;
+    color: var(--text); font-size: 13px; font-weight: 500; cursor: pointer;
+  }
+  .nav-btn:hover { background: var(--bg); }
+  .nav-btn.arrow { width: 34px; height: 34px; padding: 0; display: flex; align-items: center; justify-content: center; }
+  .nav-btn.arrow svg { width: 16px; height: 16px; }
+  .current-date { color: var(--text); font-size: 15px; font-weight: 500; min-width: 180px; text-align: center; }
+  .calendar-controls { display: flex; align-items: center; gap: 12px; }
+  .view-tabs { display: flex; background: var(--bg); border-radius: 6px; padding: 3px; }
+  .view-tab {
+    padding: 6px 12px; border: none; background: transparent; border-radius: 4px;
+    color: var(--muted); font-size: 13px; font-weight: 500; cursor: pointer;
+  }
+  .view-tab:hover { color: var(--text); }
+  .view-tab.active { background: var(--card); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+  .btn-new {
+    display: flex; align-items: center; gap: 6px; padding: 8px 14px;
+    background: #2563eb; border: none; border-radius: 6px;
+    color: white; font-size: 13px; font-weight: 500; cursor: pointer; text-decoration: none;
+  }
+  .btn-new:hover { background: #1d4ed8; }
+  .btn-new svg { width: 14px; height: 14px; }
+
+  /* Day View */
+  .day-view { display: flex; flex-direction: column; }
+  .time-row { display: flex; min-height: 70px; border-bottom: 1px solid var(--border); }
+  .time-label { width: 70px; padding: 8px; color: var(--muted); font-size: 12px; font-weight: 500; flex-shrink: 0; }
+  .time-content { flex: 1; padding: 4px; }
+
+  /* Week View */
+  .week-view { display: grid; grid-template-columns: repeat(7, 1fr); gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .week-header { background: var(--bg); padding: 12px 8px; text-align: center; font-weight: 600; font-size: 13px; color: var(--muted); }
+  .week-header .day-name { font-size: 12px; text-transform: uppercase; }
+  .week-header .day-num { font-size: 18px; color: var(--text); margin-top: 4px; }
+  .week-header.today { background: #eff6ff; }
+  .week-header.today .day-num { color: #2563eb; }
+  .week-day { background: var(--card); min-height: 120px; padding: 8px; display: flex; flex-direction: column; gap: 4px; }
+  .week-day.today { background: #fafbff; }
+
+  /* Month View */
+  .month-view { display: grid; grid-template-columns: repeat(7, 1fr); gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .month-header { background: var(--bg); padding: 10px 8px; text-align: center; font-weight: 600; font-size: 12px; color: var(--muted); text-transform: uppercase; }
+  .month-day { background: var(--card); min-height: 100px; padding: 6px; }
+  .month-day.other-month { background: var(--bg); }
+  .month-day.today { background: #eff6ff; }
+  .month-day-num { font-size: 13px; font-weight: 500; color: var(--muted); margin-bottom: 4px; text-align: right; }
+  .month-day.today .month-day-num { color: #2563eb; font-weight: 700; }
+  .month-day.other-month .month-day-num { color: #cbd5e1; }
+  .month-appts { display: flex; flex-direction: column; gap: 2px; max-height: 70px; overflow: hidden; }
+
+  /* Appointment blocks */
+  .appt-block {
+    background: #eff6ff; border-radius: 4px; padding: 6px 8px; cursor: pointer;
+    border-left: 3px solid #2563eb; font-size: 12px;
+  }
+  .appt-block:hover { background: #dbeafe; }
+  .appt-block.confirmed { border-left-color: #2563eb; }
+  .appt-block.pending { border-left-color: #d97706; background: #fffbeb; }
+  .appt-block.in_progress { border-left-color: #d97706; background: #fffbeb; }
+  .appt-block.attended { border-left-color: #16a34a; background: #f0fdf4; }
+  .appt-block.cancelled { border-left-color: #dc2626; background: #fef2f2; opacity: 0.7; }
+  .appt-block-time { color: var(--muted); font-size: 11px; }
+  .appt-block-name { color: var(--text); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .appt-block-info { color: var(--muted); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* Day view full blocks */
+  .appt-block-full {
+    background: #eff6ff; border-radius: 8px; padding: 12px; margin-bottom: 4px;
+    cursor: pointer; border: 2px solid #2563eb; position: relative;
+  }
+  .appt-block-full:hover { background: #dbeafe; }
+  .appt-block-full.confirmed { border-color: #2563eb; }
+  .appt-block-full.pending { border-color: #d97706; }
+  .appt-block-full.attended { border-color: #16a34a; background: #f0fdf4; }
+  .appt-block-full.cancelled { border-color: #dc2626; opacity: 0.6; }
+  .appt-header { display: flex; align-items: center; gap: 10px; }
+  .appt-avatar {
+    width: 32px; height: 32px; border-radius: 50%; background: #2563eb;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 600; color: white;
+  }
+  .appt-name { color: var(--text); font-size: 14px; font-weight: 500; }
+  .appt-time { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .appt-right { position: absolute; top: 12px; right: 12px; text-align: right; }
+  .appt-status {
+    display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 11px; font-weight: 500;
+  }
+  .appt-status.confirmed { background: #dbeafe; color: #2563eb; border: 1px solid #2563eb; }
+  .appt-status.pending { background: #fef3c7; color: #d97706; border: 1px solid #d97706; }
+  .appt-status.cancelled { background: #fee2e2; color: #dc2626; border: 1px solid #dc2626; }
+  .appt-status.attended { background: #dcfce7; color: #16a34a; border: 1px solid #bbf7d0; }
+  .appt-type { color: var(--muted); font-size: 12px; margin-top: 6px; }
+
+  .no-appts { color: var(--muted); font-size: 12px; text-align: center; padding: 20px; }
+
+  /* Detail Modal */
+  .detail-overlay {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.5); z-index: 1000;
+    opacity: 0; visibility: hidden; transition: all 0.3s;
+    display: flex; align-items: flex-start; justify-content: center;
+    padding: 40px 20px; overflow-y: auto;
+  }
+  .detail-overlay.open { opacity: 1; visibility: visible; }
+  .detail-modal {
+    background: var(--bg); border-radius: 16px; width: 100%; max-width: 900px;
+    box-shadow: 0 25px 50px rgba(0,0,0,0.25); transform: scale(0.95);
+    opacity: 0; transition: all 0.3s;
+  }
+  .detail-overlay.open .detail-modal { transform: scale(1); opacity: 1; }
+  .detail-modal-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 20px 24px; background: var(--card); border-radius: 16px 16px 0 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .detail-modal-header-left { display: flex; align-items: center; gap: 16px; }
+  .detail-back {
+    width: 40px; height: 40px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--card); cursor: pointer; display: flex; align-items: center;
+    justify-content: center; color: var(--muted);
+  }
+  .detail-back:hover { background: var(--bg); color: var(--text); }
+  .detail-back svg { width: 20px; height: 20px; }
+  .detail-modal-header h2 { font-size: 20px; font-weight: 700; color: var(--text); margin: 0; }
+  .detail-modal-header-actions { display: flex; gap: 10px; }
+  .detail-header-btn {
+    display: flex; align-items: center; gap: 8px; padding: 10px 16px;
+    border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer; border: none;
+  }
+  .detail-header-btn svg { width: 18px; height: 18px; }
+  .detail-header-btn.secondary { background: var(--card); color: var(--text); border: 1px solid var(--border); }
+  .detail-header-btn.secondary:hover { background: var(--bg); }
+  .detail-header-btn.primary { background: var(--text); color: white; }
+  .detail-header-btn.primary:hover { background: #0f172a; }
+  .detail-modal-body { display: grid; grid-template-columns: 1fr 320px; gap: 20px; padding: 24px; }
+  @media (max-width: 800px) { .detail-modal-body { grid-template-columns: 1fr; } }
+
+  .detail-card-left { background: var(--card); border-radius: 12px; padding: 24px; border: 1px solid var(--border); }
+  .detail-card-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 8px; }
+  .detail-type-row { display: flex; align-items: center; gap: 10px; }
+  .detail-type-icon { width: 28px; height: 28px; border-radius: 50%; background: #eff6ff; display: flex; align-items: center; justify-content: center; }
+  .detail-type-icon svg { width: 16px; height: 16px; color: #2563eb; }
+  .detail-type-name { font-size: 20px; font-weight: 600; color: var(--text); }
+  .detail-status-badge { padding: 6px 14px; border-radius: 20px; font-size: 13px; font-weight: 500; }
+  .detail-status-badge.confirmed { background: #dbeafe; color: #2563eb; border: 1px solid #93c5fd; }
+  .detail-status-badge.pending { background: #fef3c7; color: #d97706; border: 1px solid #fcd34d; }
+  .detail-status-badge.cancelled { background: #fee2e2; color: #dc2626; border: 1px solid #fca5a5; }
+  .detail-status-badge.attended { background: #dcfce7; color: #16a34a; border: 1px solid #bbf7d0; }
+  .detail-meta { font-size: 13px; color: var(--muted); margin-bottom: 24px; }
+  .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .detail-col { display: flex; flex-direction: column; gap: 20px; }
+  .detail-item { display: flex; align-items: flex-start; gap: 12px; }
+  .detail-item-icon { color: var(--muted); flex-shrink: 0; margin-top: 2px; }
+  .detail-item-icon svg { width: 18px; height: 18px; }
+  .detail-item-content { flex: 1; }
+  .detail-item-label { font-size: 12px; color: var(--muted); font-weight: 500; margin-bottom: 4px; }
+  .detail-item-value { font-size: 14px; color: var(--text); }
+
+  .detail-card-right { background: var(--card); border-radius: 12px; padding: 24px; border: 1px solid var(--border); }
+  .detail-card-right h3 { font-size: 16px; font-weight: 600; color: var(--text); margin: 0 0 20px; }
+  .detail-patient-header { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
+  .detail-patient-avatar { width: 52px; height: 52px; border-radius: 50%; background: #e0e7ff; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 600; color: #4f46e5; }
+  .detail-patient-name { font-size: 16px; font-weight: 600; color: var(--text); }
+  .detail-patient-sub { font-size: 13px; color: var(--muted); }
+  .detail-patient-info-list { display: flex; flex-direction: column; gap: 14px; margin-bottom: 20px; }
+  .detail-patient-info-item { display: flex; align-items: center; gap: 12px; font-size: 14px; color: var(--text); }
+  .detail-patient-info-item svg { width: 18px; height: 18px; color: var(--muted); flex-shrink: 0; }
+  .detail-view-history { width: 100%; padding: 12px; background: #2563eb; color: white; border: none; border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer; }
+  .detail-view-history:hover { background: #1d4ed8; }
+
+  /* Header Actions */
+  .header-actions { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+  .search-input-wrap {
+    display: flex; align-items: center; gap: 8px; background: var(--card); border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px 14px; flex: 1; max-width: 300px;
+  }
+  .search-input-wrap svg { width: 18px; height: 18px; color: var(--muted); flex-shrink: 0; }
+  .search-input-wrap input { border: none; background: none; outline: none; font-size: 14px; color: var(--text); width: 100%; }
+  .search-input-wrap input::placeholder { color: var(--muted); }
+  .btn-filter, .btn-add-event {
+    display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 8px;
+    font-size: 14px; font-weight: 500; cursor: pointer; border: 1px solid var(--border); background: var(--card); color: var(--text);
+  }
+  .btn-filter:hover { background: var(--bg); }
+  .btn-filter svg, .btn-add-event svg { width: 18px; height: 18px; }
+  .btn-add-event { background: #2563eb; color: white; border: none; }
+  .btn-add-event:hover { background: #1d4ed8; }
+
+  /* Legend */
+  .calendar-legend {
+    display: flex; align-items: center; gap: 24px; padding: 12px 20px;
+    background: var(--card); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 16px; flex-wrap: wrap;
+  }
+  .legend-item { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text); }
+  .legend-dot { width: 12px; height: 12px; border-radius: 3px; }
+  .legend-dot.citas { background: #2563eb; }
+  .legend-dot.horarios { background: #8b5cf6; }
+  .legend-dot.reuniones { background: #10b981; }
+  .legend-dot.tareas { background: #f59e0b; }
+
+  /* Filter Dropdown */
+  .filter-dropdown-wrap { position: relative; }
+  .filter-dropdown {
+    position: absolute; top: calc(100% + 8px); left: 0; background: var(--card); border: 1px solid var(--border);
+    border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,0.12); padding: 16px; min-width: 220px; z-index: 100;
+    display: none;
+  }
+  .filter-dropdown.open { display: block; }
+  .filter-dropdown h4 { font-size: 14px; font-weight: 600; color: var(--text); margin: 0 0 12px; }
+  .filter-checkbox { display: flex; align-items: center; gap: 10px; padding: 8px 0; cursor: pointer; }
+  .filter-checkbox input { width: 18px; height: 18px; accent-color: #2563eb; cursor: pointer; }
+  .filter-checkbox span { font-size: 14px; color: var(--text); display: flex; align-items: center; gap: 8px; }
+
+  /* Event Modal */
+  .event-modal-overlay {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 1001;
+    display: none; align-items: center; justify-content: center; padding: 20px;
+  }
+  .event-modal-overlay.open { display: flex; }
+  .event-modal { background: var(--card); border-radius: 12px; width: 100%; max-width: 480px; overflow: hidden; }
+  .event-modal-header {
+    display: flex; align-items: center; justify-content: space-between; padding: 18px 20px; border-bottom: 1px solid var(--border);
+  }
+  .event-modal-header h3 { font-size: 18px; font-weight: 600; color: var(--text); margin: 0; }
+  .event-modal-close { background: none; border: none; cursor: pointer; color: var(--muted); padding: 4px; }
+  .event-modal-close:hover { color: var(--text); }
+  .event-modal-close svg { width: 20px; height: 20px; }
+  .event-modal-body { padding: 20px; }
+  .form-group { margin-bottom: 16px; }
+  .form-group label { display: block; font-size: 13px; font-weight: 500; color: var(--text); margin-bottom: 6px; }
+  .form-group input, .form-group select, .form-group textarea {
+    width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px;
+    font-size: 14px; color: var(--text); background: var(--card);
+  }
+  .form-group textarea { resize: vertical; min-height: 80px; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .event-modal-footer { display: flex; justify-content: flex-end; gap: 10px; padding: 16px 20px; border-top: 1px solid var(--border); }
+  .btn-modal-cancel { padding: 10px 20px; background: var(--card); border: 1px solid var(--border); border-radius: 8px; font-size: 14px; cursor: pointer; color: var(--text); }
+  .btn-modal-save { padding: 10px 20px; background: #2563eb; border: none; border-radius: 8px; font-size: 14px; cursor: pointer; color: white; font-weight: 500; }
+  .btn-modal-save:hover { background: #1d4ed8; }
+
+  /* Responsive: calendario de 7 columnas deslizable */
+  @media (max-width: 768px) {
+    #calendar-container { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .week-view, .month-view { min-width: 640px; }
+    .calendar-controls { flex-wrap: wrap; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="pg-head" style="display:flex;align-items:center;gap:8px;margin-bottom:20px;">
+  <a href="{% url 'doctor-dashboard' %}" title="Inicio" style="color:var(--muted);">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+  </a>
+  <div style="font-size:21px;font-weight:700;color:var(--text);">Calendario de Citas</div>
+</div>
+
+<!-- Header Actions: Search, Filter, Add Event -->
+<div class="header-actions">
+  <div class="search-input-wrap">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+    <input type="text" id="calendarSearch" placeholder="Buscar eventos...">
+  </div>
+  <div class="filter-dropdown-wrap">
+    <button class="btn-filter" id="filterBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+      Filtrar
+    </button>
+    <div class="filter-dropdown" id="filterDropdown">
+      <h4>Filtrar por estado</h4>
+      <label class="filter-checkbox">
+        <input type="checkbox" checked data-filter="confirmed">
+        <span><span class="legend-dot" style="background:#2563eb;"></span> Confirmadas</span>
+      </label>
+      <label class="filter-checkbox">
+        <input type="checkbox" checked data-filter="pending">
+        <span><span class="legend-dot" style="background:#d97706;"></span> Pendientes</span>
+      </label>
+      <label class="filter-checkbox">
+        <input type="checkbox" checked data-filter="attended">
+        <span><span class="legend-dot" style="background:#16a34a;"></span> Atendidas</span>
+      </label>
+      <label class="filter-checkbox">
+        <input type="checkbox" checked data-filter="cancelled">
+        <span><span class="legend-dot" style="background:#dc2626;"></span> Canceladas</span>
+      </label>
+    </div>
+  </div>
+  <button class="btn-add-event" id="addEventBtn">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+    Agregar Evento
+  </button>
+</div>
+
+<!-- Legend -->
+<div class="calendar-legend">
+  <div class="legend-item"><span class="legend-dot" style="background:#2563eb;"></span> Confirmadas</div>
+  <div class="legend-item"><span class="legend-dot" style="background:#d97706;"></span> Pendientes</div>
+  <div class="legend-item"><span class="legend-dot" style="background:#16a34a;"></span> Atendidas</div>
+  <div class="legend-item"><span class="legend-dot" style="background:#dc2626;"></span> Canceladas</div>
+</div>
+
+<div class="calendar-card">
+  <div class="calendar-header">
+    <h2 class="calendar-title">Mis Citas</h2>
+    <div class="calendar-nav">
+      <button class="nav-btn" id="today-btn">Hoy</button>
+      <button class="nav-btn arrow" id="prev-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <button class="nav-btn arrow" id="next-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>
+      <span class="current-date" id="current-date"></span>
+    </div>
+    <div class="calendar-controls">
+      <div class="view-tabs">
+        <button class="view-tab active" data-view="day">Dia</button>
+        <button class="view-tab" data-view="week">Semana</button>
+        <button class="view-tab" data-view="month">Mes</button>
+      </div>
+    </div>
+  </div>
+  <div id="calendar-container"></div>
+</div>
+
+<!-- Detail Modal -->
+<div class="detail-overlay" id="detailOverlay">
+  <div class="detail-modal">
+    <div class="detail-modal-header">
+      <div class="detail-modal-header-left">
+        <button class="detail-back" onclick="closeDetailModal()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <h2>Detalles de la cita</h2>
+      </div>
+      <div class="detail-modal-header-actions" id="detailActions">
+        <button class="detail-header-btn secondary" id="detailMarkAttendedBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          Marcar Atendida
+        </button>
+        <button class="detail-header-btn primary" id="detailCancelBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+          Cancelar cita
+        </button>
+      </div>
+    </div>
+    <div class="detail-modal-body">
+      <div class="detail-card-left">
+        <div class="detail-card-top">
+          <div class="detail-type-row">
+            <div class="detail-type-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            </div>
+            <span class="detail-type-name" id="detailType">Consulta</span>
+          </div>
+          <span class="detail-status-badge" id="detailStatus">Confirmado</span>
+        </div>
+        <div class="detail-meta" id="detailMeta">Cita n.° 1</div>
+        <div class="detail-grid">
+          <div class="detail-col">
+            <div class="detail-item">
+              <div class="detail-item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>
+              <div class="detail-item-content">
+                <div class="detail-item-label">Fecha</div>
+                <div class="detail-item-value" id="detailDate">-</div>
+              </div>
+            </div>
+            <div class="detail-item">
+              <div class="detail-item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+              <div class="detail-item-content">
+                <div class="detail-item-label">Hora</div>
+                <div class="detail-item-value" id="detailTime">-</div>
+              </div>
+            </div>
+          </div>
+          <div class="detail-col">
+            <div class="detail-item">
+              <div class="detail-item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
+              <div class="detail-item-content">
+                <div class="detail-item-label">Motivo</div>
+                <div class="detail-item-value" id="detailReason">-</div>
+              </div>
+            </div>
+            <div class="detail-item">
+              <div class="detail-item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></div>
+              <div class="detail-item-content">
+                <div class="detail-item-label">Notas</div>
+                <div class="detail-item-value" id="detailNotes">Sin notas</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="detail-card-right">
+        <h3>Informacion del paciente</h3>
+        <div class="detail-patient-header">
+          <div class="detail-patient-avatar" id="detailPatientAvatar">--</div>
+          <div>
+            <div class="detail-patient-name" id="detailPatientName">-</div>
+            <div class="detail-patient-sub" id="detailPatientId">-</div>
+          </div>
+        </div>
+        <div class="detail-patient-info-list">
+          <div class="detail-patient-info-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+            <span id="detailPatientPhone">-</span>
+          </div>
+          <div class="detail-patient-info-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+            <span id="detailPatientEmail">-</span>
+          </div>
+        </div>
+        <button class="detail-view-history" id="detailViewHistoryBtn">Ver historial del paciente</button>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- Add Event Modal -->
+<div class="event-modal-overlay" id="eventModalOverlay">
+  <div class="event-modal">
+    <div class="event-modal-header">
+      <h3>Agregar Evento</h3>
+      <button class="event-modal-close" onclick="closeEventModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="event-modal-body">
+      <div class="form-group">
+        <label>Titulo</label>
+        <input type="text" id="eventTitle" placeholder="Titulo del evento">
+      </div>
+      <div class="form-group">
+        <label>Tipo</label>
+        <select id="eventType">
+          <option value="cita">Cita</option>
+          <option value="horario">Horario</option>
+          <option value="reunion">Reunion</option>
+          <option value="tarea">Tarea</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Fecha</label>
+          <input type="date" id="eventDate">
+        </div>
+        <div class="form-group">
+          <label>Hora</label>
+          <input type="time" id="eventTime">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Descripcion (opcional)</label>
+        <textarea id="eventDescription" placeholder="Descripcion del evento..."></textarea>
+      </div>
+    </div>
+    <div class="event-modal-footer">
+      <button class="btn-modal-cancel" onclick="closeEventModal()">Cancelar</button>
+      <button class="btn-modal-save" onclick="saveEvent()">Guardar</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function() {
+  // Parse URL parameters
+  var urlParams = new URLSearchParams(window.location.search);
+  var dateParam = urlParams.get('date');
+  var appointmentParam = urlParams.get('appointment');
+
+  var currentDate = dateParam ? new Date(dateParam + 'T12:00:00') : new Date();
+  var currentView = 'day';
+  var appointments = [];
+  var container = document.getElementById('calendar-container');
+  var currentDateEl = document.getElementById('current-date');
+  var openHour = {{ hospital_settings.appointments_open_hour|default:8 }};
+  var closeHour = {{ hospital_settings.appointments_close_hour|default:18 }};
+  var dayNames = ['Dom', 'Lun', 'Mar', 'Mie', 'Jue', 'Vie', 'Sab'];
+  var monthNames = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+  var pendingAppointmentOpen = appointmentParam ? parseInt(appointmentParam) : null;
+
+  function formatDateISO(d) {
+    var year = d.getFullYear();
+    var month = String(d.getMonth() + 1).padStart(2, '0');
+    var day = String(d.getDate()).padStart(2, '0');
+    return year + '-' + month + '-' + day;
+  }
+  function isSameDay(d1, d2) { return formatDateISO(d1) === formatDateISO(d2); }
+  function isToday(d) { return isSameDay(d, new Date()); }
+
+  function updateDateDisplay() {
+    if (currentView === 'day') {
+      currentDateEl.textContent = monthNames[currentDate.getMonth()] + ' ' + currentDate.getDate() + ', ' + currentDate.getFullYear();
+    } else if (currentView === 'week') {
+      var start = getWeekStart(currentDate);
+      var end = new Date(start); end.setDate(end.getDate() + 6);
+      currentDateEl.textContent = monthNames[start.getMonth()] + ' ' + start.getDate() + ' - ' + monthNames[end.getMonth()] + ' ' + end.getDate() + ', ' + end.getFullYear();
+    } else {
+      currentDateEl.textContent = monthNames[currentDate.getMonth()] + ' ' + currentDate.getFullYear();
+    }
+  }
+
+  function getWeekStart(d) {
+    var date = new Date(d);
+    var day = date.getDay();
+    date.setDate(date.getDate() - day);
+    return date;
+  }
+
+  function loadAppointments() {
+    var startDate, endDate;
+    if (currentView === 'day') {
+      startDate = endDate = formatDateISO(currentDate);
+    } else if (currentView === 'week') {
+      var ws = getWeekStart(currentDate);
+      startDate = formatDateISO(ws);
+      var we = new Date(ws); we.setDate(we.getDate() + 6);
+      endDate = formatDateISO(we);
+    } else {
+      var ms = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
+      var me = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0);
+      startDate = formatDateISO(ms);
+      endDate = formatDateISO(me);
+    }
+
+    // Fetch only this doctor's appointments
+    var url = '/api/appointments/?start_at__date__gte=' + startDate + '&start_at__date__lte=' + endDate + '&page_size=500&ordering=start_at&doctor={{ doctor.id|default:0 }}';
+
+    fetch(url, { headers: { 'Accept': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' } })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      appointments = data.results || data || [];
+      render();
+      // Auto-open appointment detail if specified in URL
+      if (pendingAppointmentOpen) {
+        var apptId = pendingAppointmentOpen;
+        pendingAppointmentOpen = null; // Only open once
+        setTimeout(function() { showDetailModal(apptId); }, 300);
+      }
+    })
+    .catch(function() { container.innerHTML = '<div class="no-appts">Error al cargar citas</div>'; });
+  }
+
+  function getApptsByDate(dateStr) {
+    return appointments.filter(function(a) {
+      if (!a.start_at) return false;
+      return a.start_at.slice(0, 10) === dateStr;
+    });
+  }
+
+  function renderApptBlock(a, full) {
+    var startTime = new Date(a.start_at);
+    var timeStr = startTime.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
+    var name = a.patient_name || 'Paciente';
+    var statusClass = (a.status || '').toLowerCase().replace(' ', '_');
+
+    if (full) {
+      var endTime = new Date(a.end_at);
+      var endStr = endTime.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
+      var initials = name.split(' ').map(function(n) { return n[0]; }).join('').substring(0, 2).toUpperCase();
+      var statusLabels = { 'confirmed': 'Confirmado', 'pending': 'Pendiente', 'in_progress': 'En curso', 'attended': 'Atendida', 'cancelled': 'Cancelado' };
+      return '<div class="appt-block-full ' + statusClass + '" data-id="' + a.id + '" onclick="showDetailModal(' + a.id + ')">' +
+        '<div class="appt-header"><div class="appt-avatar">' + initials + '</div><div>' +
+        '<div class="appt-name">' + name + '</div>' +
+        '<div class="appt-time">' + timeStr + ' - ' + endStr + '</div></div></div>' +
+        '<div class="appt-right"><span class="appt-status ' + statusClass + '">' + (statusLabels[statusClass] || a.status) + '</span>' +
+        '<div class="appt-type">' + (a.reason || 'Consulta') + '</div></div></div>';
+    } else {
+      return '<div class="appt-block ' + statusClass + '" data-id="' + a.id + '" onclick="showDetailModal(' + a.id + ')">' +
+        '<div class="appt-block-time">' + timeStr + '</div>' +
+        '<div class="appt-block-name">' + name + '</div>' +
+        '<div class="appt-block-info">' + (a.reason || 'Consulta') + '</div></div>';
+    }
+  }
+
+  function renderDayView() {
+    var html = '<div class="day-view">';
+    var dateStr = formatDateISO(currentDate);
+    for (var h = openHour; h <= closeHour; h++) {
+      var timeLabel = (h < 12 ? h + ':00 AM' : (h === 12 ? '12:00 PM' : (h - 12) + ':00 PM'));
+      var hourAppts = appointments.filter(function(a) {
+        if (!a.start_at) return false;
+        var apptDate = a.start_at.slice(0, 10);
+        var apptHour = parseInt(a.start_at.slice(11, 13), 10);
+        return apptDate === dateStr && apptHour === h;
+      });
+      html += '<div class="time-row"><div class="time-label">' + timeLabel + '</div><div class="time-content">';
+      hourAppts.forEach(function(a) { html += renderApptBlock(a, true); });
+      html += '</div></div>';
+    }
+    html += '</div>';
+    container.innerHTML = html;
+  }
+
+  function renderWeekView() {
+    var ws = getWeekStart(currentDate);
+    var html = '<div class="week-view">';
+    for (var i = 0; i < 7; i++) {
+      var d = new Date(ws.getFullYear(), ws.getMonth(), ws.getDate() + i);
+      var todayClass = isToday(d) ? ' today' : '';
+      html += '<div class="week-header' + todayClass + '"><div class="day-name">' + dayNames[i] + '</div><div class="day-num">' + d.getDate() + '</div></div>';
+    }
+    for (var i = 0; i < 7; i++) {
+      var d = new Date(ws.getFullYear(), ws.getMonth(), ws.getDate() + i);
+      var dateStr = formatDateISO(d);
+      var dayAppts = getApptsByDate(dateStr);
+      var todayClass = isToday(d) ? ' today' : '';
+      html += '<div class="week-day' + todayClass + '">';
+      if (dayAppts.length === 0) {
+        html += '<div class="no-appts">Sin citas</div>';
+      } else {
+        dayAppts.forEach(function(a) { html += renderApptBlock(a, false); });
+      }
+      html += '</div>';
+    }
+    html += '</div>';
+    container.innerHTML = html;
+  }
+
+  function renderMonthView() {
+    var year = currentDate.getFullYear();
+    var month = currentDate.getMonth();
+    var firstDay = new Date(year, month, 1);
+    var lastDay = new Date(year, month + 1, 0);
+    var startDayOfWeek = firstDay.getDay();
+    var daysInMonth = lastDay.getDate();
+
+    var html = '<div class="month-view">';
+    dayNames.forEach(function(dn) { html += '<div class="month-header">' + dn + '</div>'; });
+    var prevMonth = new Date(year, month, 0);
+    var prevDays = prevMonth.getDate();
+    for (var i = startDayOfWeek - 1; i >= 0; i--) {
+      var d = prevDays - i;
+      html += '<div class="month-day other-month"><div class="month-day-num">' + d + '</div></div>';
+    }
+    for (var d = 1; d <= daysInMonth; d++) {
+      var date = new Date(year, month, d);
+      var dateStr = formatDateISO(date);
+      var dayAppts = getApptsByDate(dateStr);
+      var todayClass = isToday(date) ? ' today' : '';
+      html += '<div class="month-day' + todayClass + '"><div class="month-day-num">' + d + '</div><div class="month-appts">';
+      dayAppts.slice(0, 3).forEach(function(a) {
+        var t = new Date(a.start_at);
+        var timeStr = t.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
+        var name = (a.patient_name || 'Paciente').split(' ')[0];
+        var sc = (a.status || '').toLowerCase().replace(' ', '_');
+        html += '<div class="appt-block ' + sc + '" data-id="' + a.id + '" onclick="showDetailModal(' + a.id + ')" style="padding:3px 6px;"><span style="font-size:10px;">' + timeStr + ' - ' + name + '</span></div>';
+      });
+      if (dayAppts.length > 3) html += '<div style="font-size:10px;color:var(--muted);text-align:center;">+' + (dayAppts.length - 3) + ' mas</div>';
+      html += '</div></div>';
+    }
+    var totalCells = startDayOfWeek + daysInMonth;
+    var remaining = (7 - (totalCells % 7)) % 7;
+    for (var d = 1; d <= remaining; d++) {
+      html += '<div class="month-day other-month"><div class="month-day-num">' + d + '</div></div>';
+    }
+    html += '</div>';
+    container.innerHTML = html;
+  }
+
+  function render() {
+    if (currentView === 'day') renderDayView();
+    else if (currentView === 'week') renderWeekView();
+    else renderMonthView();
+  }
+
+  function navigate(dir) {
+    if (currentView === 'day') currentDate.setDate(currentDate.getDate() + dir);
+    else if (currentView === 'week') currentDate.setDate(currentDate.getDate() + (dir * 7));
+    else currentDate.setMonth(currentDate.getMonth() + dir);
+    updateDateDisplay();
+    loadAppointments();
+  }
+
+  document.getElementById('today-btn').addEventListener('click', function() {
+    currentDate = new Date(); updateDateDisplay(); loadAppointments();
+  });
+  document.getElementById('prev-btn').addEventListener('click', function() { navigate(-1); });
+  document.getElementById('next-btn').addEventListener('click', function() { navigate(1); });
+  document.querySelectorAll('.view-tab').forEach(function(tab) {
+    tab.addEventListener('click', function() {
+      document.querySelectorAll('.view-tab').forEach(function(t) { t.classList.remove('active'); });
+      this.classList.add('active');
+      currentView = this.dataset.view;
+      updateDateDisplay();
+      loadAppointments();
+    });
+  });
+
+  updateDateDisplay();
+  render();
+  loadAppointments();
+})();
+
+// Detail Modal Functions
+var currentDetailId = null;
+
+function showDetailModal(appointmentId) {
+  currentDetailId = appointmentId;
+  var overlay = document.getElementById('detailOverlay');
+  overlay.classList.add('open');
+  document.body.style.overflow = 'hidden';
+
+  fetch('/api/appointments/' + appointmentId + '/', {
+    headers: { 'Accept': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' }
+  })
+  .then(function(r) { return r.json(); })
+  .then(function(data) {
+    populateDetailModal(data);
+  })
+  .catch(function(err) {
+    console.error('Error fetching appointment:', err);
+    closeDetailModal();
+  });
+}
+
+function closeDetailModal() {
+  var overlay = document.getElementById('detailOverlay');
+  overlay.classList.remove('open');
+  document.body.style.overflow = '';
+  currentDetailId = null;
+}
+
+function populateDetailModal(data) {
+  var statusLabels = { 'CONFIRMED': 'Confirmado', 'PENDING': 'Pendiente', 'ATTENDED': 'Atendida', 'CANCELLED': 'Cancelado' };
+  var statusClass = (data.status || '').toLowerCase();
+
+  document.getElementById('detailType').textContent = data.reason || 'Consulta';
+  var statusBadge = document.getElementById('detailStatus');
+  statusBadge.textContent = statusLabels[data.status] || data.status;
+  statusBadge.className = 'detail-status-badge ' + statusClass;
+
+  document.getElementById('detailMeta').textContent = 'Cita n.° ' + data.id;
+
+  if (data.start_at) {
+    var startDate = new Date(data.start_at);
+    var dayNames = ['Domingo', 'Lunes', 'Martes', 'Miercoles', 'Jueves', 'Viernes', 'Sabado'];
+    var monthNames = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+    var dateStr = dayNames[startDate.getDay()] + ', ' + startDate.getDate() + ' de ' + monthNames[startDate.getMonth()] + ' de ' + startDate.getFullYear();
+    document.getElementById('detailDate').textContent = dateStr;
+
+    var timeStr = startDate.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
+    if (data.end_at) {
+      var endDate = new Date(data.end_at);
+      timeStr += ' - ' + endDate.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
+    }
+    document.getElementById('detailTime').textContent = timeStr;
+  }
+
+  document.getElementById('detailReason').textContent = data.reason || 'Consulta general';
+  document.getElementById('detailNotes').textContent = data.cancellation_reason || 'Sin notas adicionales';
+
+  var patientName = data.patient_name || 'Paciente';
+  document.getElementById('detailPatientName').textContent = patientName;
+  var initials = patientName.split(' ').map(function(n) { return n[0]; }).join('').substring(0, 2).toUpperCase();
+  document.getElementById('detailPatientAvatar').textContent = initials;
+  document.getElementById('detailPatientId').textContent = 'ID: ' + (data.patient || '-');
+  document.getElementById('detailPatientPhone').textContent = data.patient_phone || 'No registrado';
+  document.getElementById('detailPatientEmail').textContent = data.patient_email || 'No registrado';
+
+  var actionsDiv = document.getElementById('detailActions');
+  if (data.status === 'CANCELLED' || data.status === 'ATTENDED') {
+    actionsDiv.style.display = 'none';
+  } else {
+    actionsDiv.style.display = 'flex';
+  }
+
+  var historyBtn = document.getElementById('detailViewHistoryBtn');
+  if (data.patient) {
+    historyBtn.onclick = function() {
+      window.location.href = '/doctor/pacientes/' + data.patient + '/';
+    };
+  }
+}
+
+document.getElementById('detailOverlay').addEventListener('click', function(e) {
+  if (e.target === this) closeDetailModal();
+});
+
+document.getElementById('detailMarkAttendedBtn').addEventListener('click', function() {
+  if (!currentDetailId) return;
+  fetch('/api/appointments/' + currentDetailId + '/mark-attended/', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRFToken': '{{ csrf_token }}'
+    }
+  })
+  .then(function(r) {
+    if (r.ok) {
+      closeDetailModal();
+      location.reload();
+    } else {
+      alert('Error al marcar como atendida');
+    }
+  })
+  .catch(function() {
+    alert('Error al marcar como atendida');
+  });
+});
+
+document.getElementById('detailCancelBtn').addEventListener('click', function() {
+  if (!currentDetailId) return;
+  if (confirm('¿Estas seguro de que deseas cancelar esta cita?')) {
+    fetch('/api/appointments/' + currentDetailId + '/cancel/', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': '{{ csrf_token }}'
+      },
+      body: JSON.stringify({ reason: 'Cancelada por doctor' })
+    })
+    .then(function(r) {
+      if (r.ok) {
+        closeDetailModal();
+        location.reload();
+      } else {
+        alert('Error al cancelar la cita');
+      }
+    })
+    .catch(function() {
+      alert('Error al cancelar la cita');
+    });
+  }
+});
+
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') {
+    closeDetailModal();
+    closeEventModal();
+  }
+});
+
+// Filter dropdown toggle
+document.getElementById('filterBtn').addEventListener('click', function(e) {
+  e.stopPropagation();
+  document.getElementById('filterDropdown').classList.toggle('open');
+});
+
+document.addEventListener('click', function(e) {
+  var dropdown = document.getElementById('filterDropdown');
+  if (!dropdown.contains(e.target) && e.target.id !== 'filterBtn') {
+    dropdown.classList.remove('open');
+  }
+});
+
+// Filter functionality
+document.querySelectorAll('#filterDropdown input[type="checkbox"]').forEach(function(checkbox) {
+  checkbox.addEventListener('change', applyFilters);
+});
+
+function applyFilters() {
+  var activeFilters = [];
+  document.querySelectorAll('#filterDropdown input[type="checkbox"]:checked').forEach(function(cb) {
+    activeFilters.push(cb.dataset.filter);
+  });
+
+  var blocks = document.querySelectorAll('.appt-block, .appt-block-full');
+  blocks.forEach(function(block) {
+    var status = '';
+    if (block.classList.contains('confirmed')) status = 'confirmed';
+    else if (block.classList.contains('pending')) status = 'pending';
+    else if (block.classList.contains('attended')) status = 'attended';
+    else if (block.classList.contains('cancelled')) status = 'cancelled';
+    else if (block.classList.contains('in_progress')) status = 'pending';
+
+    if (activeFilters.length === 0 || activeFilters.includes(status)) {
+      block.style.display = '';
+    } else {
+      block.style.display = 'none';
+    }
+  });
+}
+
+// Search functionality
+document.getElementById('calendarSearch').addEventListener('input', function(e) {
+  var searchTerm = e.target.value.toLowerCase();
+  var blocks = document.querySelectorAll('.appt-block, .appt-block-full');
+  blocks.forEach(function(block) {
+    var text = block.textContent.toLowerCase();
+    block.style.display = text.includes(searchTerm) || searchTerm === '' ? '' : 'none';
+  });
+});
+
+// Add Event Modal
+function openEventModal() {
+  document.getElementById('eventModalOverlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+  // Set default date to today
+  var today = new Date().toISOString().split('T')[0];
+  document.getElementById('eventDate').value = today;
+}
+
+function closeEventModal() {
+  document.getElementById('eventModalOverlay').classList.remove('open');
+  document.body.style.overflow = '';
+  // Clear form
+  document.getElementById('eventTitle').value = '';
+  document.getElementById('eventDescription').value = '';
+}
+
+function saveEvent() {
+  var title = document.getElementById('eventTitle').value;
+  var type = document.getElementById('eventType').value;
+  var date = document.getElementById('eventDate').value;
+  var time = document.getElementById('eventTime').value;
+  var description = document.getElementById('eventDescription').value;
+
+  if (!title || !date || !time) {
+    alert('Por favor completa los campos requeridos');
+    return;
+  }
+
+  // Here you would normally save to the backend
+  alert('Evento "' + title + '" guardado correctamente.\n(Funcionalidad de guardado pendiente de implementar)');
+  closeEventModal();
+}
+
+document.getElementById('addEventBtn').addEventListener('click', openEventModal);
+
+document.getElementById('eventModalOverlay').addEventListener('click', function(e) {
+  if (e.target === this) closeEventModal();
+});
+</script>
+{% endblock %}

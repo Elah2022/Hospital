@@ -1,0 +1,1487 @@
+{% extends "admin/base_ui.html" %}
+{% load i18n %}
+
+{% block title %}MediCore EMR — {% if hospital_settings.language == 'es' %}Reseñas de Doctores{% else %}Doctor Reviews{% endif %}{% endblock %}
+{% block active_nav %}reviews_doctors{% endblock %}
+
+{% block extra_style %}
+/* DOCTOR REVIEWS STYLES - LIGHT THEME */
+.reviews-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+.reviews-header-left h1 {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #1e293b;
+  margin: 0 0 4px 0;
+}
+.reviews-header-left p {
+  color: #64748b;
+  margin: 0;
+  font-size: 0.95rem;
+}
+.reviews-header-actions {
+  display: flex;
+  gap: 12px;
+}
+.btn-export {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  color: #1e293b;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-export:hover {
+  background: #f1f5f9;
+}
+.btn-export svg {
+  width: 16px;
+  height: 16px;
+}
+.btn-primary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  background: #2563eb;
+  border: 1px solid #2563eb;
+  border-radius: 8px;
+  color: #fff;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-primary:hover {
+  background: #1d4ed8;
+}
+.btn-primary svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Tabs and Search Row */
+.tabs-search-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+.tabs-container {
+  display: flex;
+  gap: 4px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  padding: 4px;
+  border-radius: 10px;
+}
+.tab-btn {
+  padding: 10px 20px;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  color: #64748b;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.tab-btn:hover {
+  color: #1e293b;
+}
+.tab-btn.active {
+  background: #2563eb;
+  color: #fff;
+}
+.reviews-search-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 10px 14px;
+  min-width: 240px;
+}
+.reviews-search-box svg {
+  width: 16px;
+  height: 16px;
+  color: #64748b;
+}
+.reviews-search-box input {
+  background: transparent;
+  border: none;
+  outline: none;
+  color: #1e293b;
+  font-size: 0.9rem;
+  width: 100%;
+}
+.reviews-search-box input::placeholder {
+  color: #94a3b8;
+}
+
+/* Stats Card */
+.stats-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 24px;
+  margin-bottom: 24px;
+}
+.stats-card-title {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #1e293b;
+  margin-bottom: 4px;
+}
+.stats-card-subtitle {
+  color: #64748b;
+  font-size: 0.9rem;
+  margin-bottom: 24px;
+}
+.stats-content {
+  display: flex;
+  align-items: center;
+  gap: 60px;
+}
+.rating-big {
+  text-align: center;
+  min-width: 120px;
+}
+.rating-number {
+  font-size: 3.5rem;
+  font-weight: 700;
+  color: #1e293b;
+  line-height: 1;
+}
+.rating-stars {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  margin: 8px 0;
+}
+.rating-stars svg {
+  width: 18px;
+  height: 18px;
+  color: #eab308;
+  fill: #eab308;
+}
+.rating-stars svg.empty {
+  color: #e2e8f0;
+  fill: #e2e8f0;
+}
+.rating-count {
+  color: #64748b;
+  font-size: 0.85rem;
+}
+.rating-bars {
+  flex: 1;
+}
+.rating-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.rating-bar-row:last-child {
+  margin-bottom: 0;
+}
+.rating-bar-label {
+  width: 50px;
+  color: #64748b;
+  font-size: 0.85rem;
+}
+.rating-bar-track {
+  flex: 1;
+  height: 10px;
+  background: #e2e8f0;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.rating-bar-fill {
+  height: 100%;
+  background: #1e293b;
+  border-radius: 5px;
+}
+.rating-bar-percent {
+  width: 45px;
+  text-align: right;
+  color: #64748b;
+  font-size: 0.85rem;
+}
+
+/* Filter Bar */
+.filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.filter-label {
+  color: #64748b;
+  font-size: 0.9rem;
+}
+.filter-dropdown-container {
+  position: relative;
+  display: inline-block;
+}
+.filter-dropdown {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 8px 14px;
+  color: #1e293b;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.filter-dropdown svg {
+  width: 14px;
+  height: 14px;
+  color: #64748b;
+}
+.filter-dropdown-menu {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  min-width: 180px;
+  z-index: 100;
+  overflow: hidden;
+  margin-top: 4px;
+}
+.filter-dropdown-menu.active {
+  display: block;
+}
+.filter-dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  color: #1e293b;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.15s;
+  border: none;
+  background: transparent;
+  width: 100%;
+  text-align: left;
+}
+.filter-dropdown-item:hover {
+  background: #f1f5f9;
+}
+.filter-dropdown-item.selected {
+  background: #eff6ff;
+  color: #2563eb;
+}
+.filter-dropdown-item svg {
+  width: 14px;
+  height: 14px;
+  color: #2563eb;
+}
+.filter-right {
+  margin-left: auto;
+  color: #64748b;
+  font-size: 0.9rem;
+}
+
+/* Review Cards */
+.reviews-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.review-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 24px;
+}
+.review-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.review-card-header-left {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.reviewer-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.reviewer-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.reviewer-avatar svg {
+  width: 24px;
+  height: 24px;
+  color: #fff;
+}
+.review-title {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #1e293b;
+  margin: 0 0 8px 0;
+}
+.review-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.review-stars {
+  display: flex;
+  gap: 2px;
+}
+.review-stars svg {
+  width: 14px;
+  height: 14px;
+  color: #eab308;
+  fill: #eab308;
+}
+.review-stars svg.empty {
+  color: #e2e8f0;
+  fill: #e2e8f0;
+}
+.review-date {
+  color: #64748b;
+  font-size: 0.85rem;
+}
+.verified-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  background: rgba(16, 185, 129, 0.15);
+  color: #10b981;
+}
+.menu-btn {
+  background: transparent;
+  border: none;
+  color: #64748b;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 4px;
+  position: relative;
+}
+.menu-btn:hover {
+  background: #f1f5f9;
+  color: #1e293b;
+}
+
+/* Dropdown Menu */
+.menu-container {
+  position: relative;
+  display: inline-block;
+}
+.dropdown-menu {
+  display: none;
+  position: absolute;
+  top: 100%;
+  right: 0;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  min-width: 180px;
+  z-index: 100;
+  overflow: hidden;
+  margin-top: 4px;
+}
+.dropdown-menu.active {
+  display: block;
+}
+.dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  color: #1e293b;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.15s;
+  border: none;
+  background: transparent;
+  width: 100%;
+  text-align: left;
+}
+.dropdown-item:hover {
+  background: #f1f5f9;
+}
+.dropdown-item svg {
+  width: 16px;
+  height: 16px;
+  color: #64748b;
+}
+.dropdown-item.danger {
+  color: #dc2626;
+}
+.dropdown-item.danger svg {
+  color: #dc2626;
+}
+.dropdown-item.success {
+  color: #059669;
+}
+.dropdown-item.success svg {
+  color: #059669;
+}
+.dropdown-divider {
+  height: 1px;
+  background: #e2e8f0;
+  margin: 4px 0;
+}
+.review-for {
+  color: #64748b;
+  font-size: 0.9rem;
+  margin-bottom: 12px;
+}
+.review-for strong {
+  color: #1e293b;
+}
+.review-text {
+  color: #334155;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  margin-bottom: 16px;
+}
+
+/* Doctor Response */
+.doctor-response {
+  background: #f0f9ff;
+  border-left: 3px solid #06b6d4;
+  padding: 16px;
+  margin-bottom: 16px;
+  border-radius: 0 8px 8px 0;
+}
+.doctor-response-header {
+  font-weight: 600;
+  color: #1e293b;
+  font-size: 0.9rem;
+  margin-bottom: 8px;
+}
+.doctor-response-text {
+  color: #64748b;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  margin: 0;
+}
+
+/* Review Footer */
+.review-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.helpful-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: transparent;
+  border: none;
+  color: #64748b;
+  font-size: 0.85rem;
+  cursor: pointer;
+  padding: 0;
+}
+.helpful-btn:hover {
+  color: #1e293b;
+}
+.helpful-btn svg {
+  width: 16px;
+  height: 16px;
+}
+.review-department {
+  color: #64748b;
+  font-size: 0.85rem;
+}
+
+/* Toast Notifications */
+.toast-container {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 20px;
+  border-radius: 10px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+  animation: slideIn 0.3s ease;
+  min-width: 300px;
+}
+.toast.success { background: #059669; color: #fff; }
+.toast.warning { background: #d97706; color: #fff; }
+.toast.error { background: #dc2626; color: #fff; }
+.toast.info { background: #2563eb; color: #fff; }
+.toast svg { width: 20px; height: 20px; flex-shrink: 0; }
+.toast-message { flex: 1; font-size: 0.9rem; font-weight: 500; }
+.toast-close { background: none; border: none; color: inherit; opacity: 0.7; cursor: pointer; padding: 0; }
+.toast-close:hover { opacity: 1; }
+@keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+@keyframes slideOut { from { transform: translateX(0); opacity: 1; } to { transform: translateX(100%); opacity: 0; } }
+
+/* Status badge for hidden */
+.status-hidden {
+  background: rgba(100, 116, 139, 0.15);
+  border: 1px solid rgba(100, 116, 139, 0.3);
+  color: #64748b;
+}
+
+/* Modal */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 1000;
+  align-items: center;
+  justify-content: center;
+}
+.modal-overlay.active {
+  display: flex;
+}
+.modal-content {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  width: 90%;
+  max-width: 700px;
+  max-height: 85vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 24px;
+  border-bottom: 1px solid #e2e8f0;
+}
+.modal-header h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #1e293b;
+  margin: 0;
+}
+.modal-close {
+  background: transparent;
+  border: none;
+  color: #64748b;
+  cursor: pointer;
+  padding: 4px;
+}
+.modal-close:hover {
+  color: #1e293b;
+}
+.modal-body {
+  padding: 24px;
+  overflow-y: auto;
+  flex: 1;
+}
+.pending-review-item {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 16px;
+}
+.pending-review-item:last-child {
+  margin-bottom: 0;
+}
+.pending-review-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.pending-review-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pending-review-avatar svg {
+  width: 20px;
+  height: 20px;
+  color: #fff;
+}
+.pending-review-info h4 {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #1e293b;
+  margin: 0 0 4px 0;
+}
+.pending-review-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #64748b;
+  font-size: 0.8rem;
+}
+.pending-review-text {
+  color: #334155;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  margin-bottom: 16px;
+}
+.response-textarea {
+  width: 100%;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 12px;
+  color: #1e293b;
+  font-size: 0.9rem;
+  resize: vertical;
+  min-height: 80px;
+  margin-bottom: 12px;
+}
+.response-textarea:focus {
+  outline: none;
+  border-color: #2563eb;
+}
+.response-textarea::placeholder {
+  color: #94a3b8;
+}
+.response-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.response-btn {
+  padding: 8px 16px;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.response-btn-outline {
+  background: transparent;
+  border: 1px solid #e2e8f0;
+  color: #1e293b;
+}
+.response-btn-outline:hover {
+  background: #f1f5f9;
+}
+.response-btn-primary {
+  background: #2563eb;
+  border: 1px solid #2563eb;
+  color: #fff;
+}
+.response-btn-primary:hover {
+  background: #1d4ed8;
+}
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 768px) {
+  .tabs-search-row { flex-direction: column; align-items: stretch; gap: 12px; }
+  .tabs-container { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .tabs-container .tab-btn { white-space: nowrap; flex-shrink: 0; }
+  .reviews-search-box { min-width: 0; }
+  .stats-content { flex-direction: column; align-items: flex-start; gap: 20px; }
+  .filter-bar { flex-wrap: wrap; gap: 10px; }
+}
+{% endblock %}
+
+{% block content %}
+<!-- Header -->
+<div class="reviews-header">
+  <div class="reviews-header-left">
+    <h1>{% if hospital_settings.language == 'es' %}Reseñas de Doctores{% else %}Doctor Reviews{% endif %}</h1>
+    <p>{% if hospital_settings.language == 'es' %}Administrar y responder a las reseñas de pacientes sobre doctores{% else %}Manage and respond to patient reviews of doctors{% endif %}</p>
+  </div>
+  <div class="reviews-header-actions">
+    <button class="btn-export">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+      Export
+    </button>
+    <button class="btn-primary" onclick="openRespondModal()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      {% if hospital_settings.language == 'es' %}Responder Reseñas{% else %}Respond to Reviews{% endif %}
+    </button>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- Tabs and Search -->
+<div class="tabs-search-row">
+  <div class="tabs-container">
+    <button class="tab-btn active" onclick="showTab('all')">{% if hospital_settings.language == 'es' %}Todas las Reseñas{% else %}All Reviews{% endif %}</button>
+    <button class="tab-btn" onclick="showTab('pending')">{% if hospital_settings.language == 'es' %}Pendiente Respuesta{% else %}Pending Response{% endif %}</button>
+    <button class="tab-btn" onclick="showTab('flagged')">{% if hospital_settings.language == 'es' %}Marcadas{% else %}Flagged{% endif %}</button>
+    <button class="tab-btn" onclick="showTab('hidden')">{% if hospital_settings.language == 'es' %}Ocultas{% else %}Hidden{% endif %}</button>
+  </div>
+  <div class="reviews-search-box">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    <input type="text" placeholder="{% if hospital_settings.language == 'es' %}Buscar reseñas...{% else %}Search reviews...{% endif %}" id="searchInput" onkeyup="filterReviews()">
+  </div>
+</div>
+
+<!-- Review Statistics -->
+<div class="stats-card" id="stats-section">
+  <div class="stats-card-title">{% if hospital_settings.language == 'es' %}Estadísticas de Reseñas{% else %}Review Statistics{% endif %}</div>
+  <div class="stats-card-subtitle">{% if hospital_settings.language == 'es' %}Resumen de reseñas y calificaciones de doctores{% else %}Overview of doctor reviews and ratings{% endif %}</div>
+  <div class="stats-content">
+    <div class="rating-big">
+      <div class="rating-number">{{ avg_rating }}</div>
+      <div class="rating-stars">
+        {% for i in "12345" %}
+          {% if forloop.counter <= avg_rating|floatformat:0|add:"0" %}
+            <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          {% else %}
+            <svg viewBox="0 0 24 24" class="empty"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          {% endif %}
+        {% endfor %}
+      </div>
+      <div class="rating-count">{% if hospital_settings.language == 'es' %}Basado en {{ total_reviews }} reseñas{% else %}Based on {{ total_reviews }} reviews{% endif %}</div>
+    </div>
+    <div class="rating-bars">
+      <div class="rating-bar-row">
+        <span class="rating-bar-label">5 stars</span>
+        <div class="rating-bar-track"><div class="rating-bar-fill" style="width: {{ rating_percentages.5|default:0 }}%;"></div></div>
+        <span class="rating-bar-percent">{{ rating_percentages.5|default:0 }}%</span>
+      </div>
+      <div class="rating-bar-row">
+        <span class="rating-bar-label">4 stars</span>
+        <div class="rating-bar-track"><div class="rating-bar-fill" style="width: {{ rating_percentages.4|default:0 }}%;"></div></div>
+        <span class="rating-bar-percent">{{ rating_percentages.4|default:0 }}%</span>
+      </div>
+      <div class="rating-bar-row">
+        <span class="rating-bar-label">3 stars</span>
+        <div class="rating-bar-track"><div class="rating-bar-fill" style="width: {{ rating_percentages.3|default:0 }}%;"></div></div>
+        <span class="rating-bar-percent">{{ rating_percentages.3|default:0 }}%</span>
+      </div>
+      <div class="rating-bar-row">
+        <span class="rating-bar-label">2 stars</span>
+        <div class="rating-bar-track"><div class="rating-bar-fill" style="width: {{ rating_percentages.2|default:0 }}%;"></div></div>
+        <span class="rating-bar-percent">{{ rating_percentages.2|default:0 }}%</span>
+      </div>
+      <div class="rating-bar-row">
+        <span class="rating-bar-label">1 star</span>
+        <div class="rating-bar-track"><div class="rating-bar-fill" style="width: {{ rating_percentages.1|default:0 }}%;"></div></div>
+        <span class="rating-bar-percent">{{ rating_percentages.1|default:0 }}%</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Filter Bar -->
+<div class="filter-bar">
+  <span class="filter-label">Filter by:</span>
+  <div class="filter-dropdown-container">
+    <div class="filter-dropdown" onclick="toggleFilterDropdown(this)">
+      <span id="ratings-filter-text">{% if hospital_settings.language == 'es' %}Todas las Calificaciones{% else %}All Ratings{% endif %}</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+    </div>
+    <div class="filter-dropdown-menu" id="ratings-dropdown">
+      <div class="filter-dropdown-item selected" onclick="selectFilter('ratings', '{% if hospital_settings.language == 'es' %}Todas las Calificaciones{% else %}All Ratings{% endif %}', 'all')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+        {% if hospital_settings.language == 'es' %}Todas las Calificaciones{% else %}All Ratings{% endif %}
+      </div>
+      <div class="filter-dropdown-item" onclick="selectFilter('ratings', '5 Stars', '5')">5 Stars</div>
+      <div class="filter-dropdown-item" onclick="selectFilter('ratings', '4 Stars', '4')">4 Stars</div>
+      <div class="filter-dropdown-item" onclick="selectFilter('ratings', '3 Stars', '3')">3 Stars</div>
+      <div class="filter-dropdown-item" onclick="selectFilter('ratings', '2 Stars', '2')">2 Stars</div>
+      <div class="filter-dropdown-item" onclick="selectFilter('ratings', '1 Star', '1')">1 Star</div>
+    </div>
+  </div>
+  <div class="filter-dropdown-container">
+    <div class="filter-dropdown" onclick="toggleFilterDropdown(this)">
+      <span id="dept-filter-text">{% if hospital_settings.language == 'es' %}Todos los Departamentos{% else %}All Departments{% endif %}</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+    </div>
+    <div class="filter-dropdown-menu" id="dept-dropdown">
+      <div class="filter-dropdown-item selected" onclick="selectFilter('dept', '{% if hospital_settings.language == 'es' %}Todos los Departamentos{% else %}All Departments{% endif %}', 'all')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+        {% if hospital_settings.language == 'es' %}Todos los Departamentos{% else %}All Departments{% endif %}
+      </div>
+      {% for dept in departments %}
+      <div class="filter-dropdown-item" onclick="selectFilter('dept', '{{ dept.name }}', '{{ dept.id }}')">{{ dept.name }}</div>
+      {% endfor %}
+    </div>
+  </div>
+  <span class="filter-right" id="filter-count">{% if hospital_settings.language == 'es' %}Mostrando {{ total_reviews }} de {{ total_reviews }} reseñas{% else %}Showing {{ total_reviews }} of {{ total_reviews }} reviews{% endif %}</span>
+</div>
+
+<!-- Reviews List -->
+<div class="reviews-list" id="reviews-container">
+  {% for review in reviews %}
+  <div class="review-card" data-id="{{ review.id }}" data-status="{{ review.status }}" data-has-response="{{ review.has_response|yesno:'true,false' }}" data-rating="{{ review.rating }}" data-dept="{{ review.doctor.job_position.department_id|default:'' }}">
+    <div class="review-card-header">
+      <div class="review-card-header-left">
+        <div class="reviewer-avatar">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+        </div>
+        <div>
+          <h3 class="review-title">{{ review.title }}</h3>
+          <div class="review-meta">
+            <div class="review-stars">
+              {% for i in "12345" %}
+                {% if forloop.counter <= review.rating %}
+                  <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                {% else %}
+                  <svg viewBox="0 0 24 24" class="empty"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                {% endif %}
+              {% endfor %}
+            </div>
+            <span class="review-date">{{ review.created_at|date:"d/m/Y" }}</span>
+            {% if review.is_verified_patient %}
+            <span class="verified-badge">{% if hospital_settings.language == 'es' %}Paciente Verificado{% else %}Verified Patient{% endif %}</span>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      <div class="menu-container">
+        <button class="menu-btn" onclick="toggleDropdown(this)">
+          <svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+        </button>
+        <div class="dropdown-menu">
+          {% if review.status == 'PENDING' or review.status == 'FLAGGED' %}
+          <button class="dropdown-item success" onclick="approveReview({{ review.id }})">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+            {% if hospital_settings.language == 'es' %}Aprobar{% else %}Approve{% endif %}
+          </button>
+          {% endif %}
+          <button class="dropdown-item" onclick="openRespondModalForReview({{ review.id }})">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            {% if hospital_settings.language == 'es' %}Responder{% else %}Respond{% endif %}
+          </button>
+          {% if review.status == 'FLAGGED' %}
+          <button class="dropdown-item" onclick="unflagReview({{ review.id }})">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+            {% if hospital_settings.language == 'es' %}Desmarcar{% else %}Unflag{% endif %}
+          </button>
+          {% else %}
+          <button class="dropdown-item" onclick="flagReview({{ review.id }})">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+            {% if hospital_settings.language == 'es' %}Marcar{% else %}Flag{% endif %}
+          </button>
+          {% endif %}
+          <div class="dropdown-divider"></div>
+          {% if review.status == 'HIDDEN' %}
+          <button class="dropdown-item success" onclick="unhideReview({{ review.id }})">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            {% if hospital_settings.language == 'es' %}Mostrar{% else %}Show{% endif %}
+          </button>
+          {% else %}
+          <button class="dropdown-item danger" onclick="hideReview({{ review.id }})">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+            {% if hospital_settings.language == 'es' %}Ocultar{% else %}Hide{% endif %}
+          </button>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    <p class="review-for">{% if hospital_settings.language == 'es' %}Reseña para{% else %}Review for{% endif %} <strong>Dr. {{ review.doctor.user.first_name }} {{ review.doctor.user.last_name }}</strong> ({{ review.doctor.specialty|default:"N/A" }}) {% if hospital_settings.language == 'es' %}por{% else %}by{% endif %} {{ review.reviewer_display_name }}</p>
+    <p class="review-text">{{ review.comment }}</p>
+
+    {% if review.response %}
+    <div class="doctor-response">
+      <div class="doctor-response-header">{% if hospital_settings.language == 'es' %}Respuesta del Dr. {{ review.doctor.user.first_name }} {{ review.doctor.user.last_name }}{% else %}Response from Dr. {{ review.doctor.user.first_name }} {{ review.doctor.user.last_name }}{% endif %}</div>
+      <p class="doctor-response-text">{{ review.response }}</p>
+    </div>
+    {% endif %}
+
+    <div class="review-footer">
+      <button class="helpful-btn" onclick="markHelpful({{ review.id }})">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>
+        <span class="helpful-count">{% if hospital_settings.language == 'es' %}Útil{% else %}Helpful{% endif %} ({{ review.helpful_count }})</span>
+      </button>
+      <span class="review-department">{% if hospital_settings.language == 'es' %}Departamento{% else %}Department{% endif %}: {{ review.doctor.job_position.department.name|default:"N/A" }}</span>
+    </div>
+  </div>
+  {% empty %}
+  <div class="empty-state" style="text-align:center;padding:60px;color:#64748b;">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:48px;height:48px;margin:0 auto 16px;opacity:0.5;"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+    <h3>{% if hospital_settings.language == 'es' %}No hay reseñas{% else %}No reviews yet{% endif %}</h3>
+    <p>{% if hospital_settings.language == 'es' %}Las reseñas de doctores aparecerán aquí{% else %}Doctor reviews will appear here{% endif %}</p>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Modal Respond to Reviews -->
+<div class="modal-overlay" id="respondModal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h2>{% if hospital_settings.language == 'es' %}Responder a Reseñas{% else %}Respond to Reviews{% endif %}</h2>
+      <button class="modal-close" onclick="closeRespondModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div style="text-align:center;padding:40px;color:#64748b;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:32px;height:32px;margin:0 auto 12px;opacity:0.5;animation: spin 1s linear infinite;">
+          <circle cx="12" cy="12" r="10" stroke-dasharray="32" stroke-dashoffset="12"/>
+        </svg>
+        <p>{% if hospital_settings.language == 'es' %}Cargando...{% else %}Loading...{% endif %}</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const csrfToken = '{{ csrf_token }}';
+const API_BASE = '/api/reviews';
+
+// Toast notification system
+function showToast(message, type = 'success') {
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+
+  let icon = '';
+  if (type === 'success') {
+    icon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>';
+  } else if (type === 'warning') {
+    icon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+  } else if (type === 'error') {
+    icon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>';
+  } else {
+    icon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>';
+  }
+
+  toast.innerHTML = `${icon}<span class="toast-message">${message}</span><button class="toast-close" onclick="this.parentElement.remove()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>`;
+  container.appendChild(toast);
+  setTimeout(() => { toast.style.animation = 'slideOut 0.3s ease forwards'; setTimeout(() => toast.remove(), 300); }, 4000);
+}
+
+function toggleDropdown(btn) {
+  document.querySelectorAll('.dropdown-menu.active').forEach(menu => {
+    if (menu !== btn.nextElementSibling) menu.classList.remove('active');
+  });
+  btn.nextElementSibling.classList.toggle('active');
+}
+
+document.addEventListener('click', function(e) {
+  if (!e.target.closest('.menu-container')) {
+    document.querySelectorAll('.dropdown-menu.active').forEach(menu => menu.classList.remove('active'));
+  }
+  if (!e.target.closest('.filter-dropdown-container')) {
+    document.querySelectorAll('.filter-dropdown-menu.active').forEach(menu => menu.classList.remove('active'));
+  }
+});
+
+function toggleFilterDropdown(el) {
+  document.querySelectorAll('.filter-dropdown-menu.active').forEach(menu => {
+    if (menu !== el.nextElementSibling) menu.classList.remove('active');
+  });
+  el.nextElementSibling.classList.toggle('active');
+}
+
+let currentRatingFilter = 'all';
+let currentDeptFilter = 'all';
+
+function selectFilter(type, text, value) {
+  if (type === 'ratings') {
+    currentRatingFilter = value;
+    document.getElementById('ratings-filter-text').textContent = text;
+    document.querySelectorAll('#ratings-dropdown .filter-dropdown-item').forEach(item => {
+      item.classList.remove('selected');
+      if (item.textContent.trim().includes(text)) item.classList.add('selected');
+    });
+  } else if (type === 'dept') {
+    currentDeptFilter = value;
+    document.getElementById('dept-filter-text').textContent = text;
+    document.querySelectorAll('#dept-dropdown .filter-dropdown-item').forEach(item => {
+      item.classList.remove('selected');
+      if (item.textContent.trim().includes(text)) item.classList.add('selected');
+    });
+  }
+  document.querySelectorAll('.filter-dropdown-menu.active').forEach(menu => menu.classList.remove('active'));
+  applyFilters();
+}
+
+function applyFilters() {
+  const searchValue = document.getElementById('searchInput').value.toLowerCase();
+  let visibleCount = 0;
+  const total = document.querySelectorAll('.review-card').length;
+
+  document.querySelectorAll('.review-card').forEach(card => {
+    let show = true;
+
+    // Search filter
+    if (searchValue && !card.textContent.toLowerCase().includes(searchValue)) {
+      show = false;
+    }
+
+    // Rating filter
+    if (currentRatingFilter !== 'all' && card.dataset.rating !== currentRatingFilter) {
+      show = false;
+    }
+
+    // Department filter
+    if (currentDeptFilter !== 'all' && card.dataset.dept !== currentDeptFilter) {
+      show = false;
+    }
+
+    card.style.display = show ? 'block' : 'none';
+    if (show) visibleCount++;
+  });
+
+  document.getElementById('filter-count').textContent = '{% if hospital_settings.language == "es" %}Mostrando{% else %}Showing{% endif %} ' + visibleCount + ' {% if hospital_settings.language == "es" %}de{% else %}of{% endif %} ' + total + ' {% if hospital_settings.language == "es" %}reseñas{% else %}reviews{% endif %}';
+}
+
+function showTab(tab) {
+  const tabs = document.querySelectorAll('.tab-btn');
+  tabs.forEach(t => t.classList.remove('active'));
+  event.target.classList.add('active');
+
+  const statsSection = document.getElementById('stats-section');
+  statsSection.style.display = (tab === 'all') ? 'block' : 'none';
+
+  const cards = document.querySelectorAll('.review-card');
+  let visibleCount = 0;
+  cards.forEach(card => {
+    let show = false;
+    if (tab === 'all') {
+      show = card.dataset.status !== 'HIDDEN';
+    } else if (tab === 'pending') {
+      show = card.dataset.hasResponse === 'false' && card.dataset.status !== 'HIDDEN';
+    } else if (tab === 'flagged') {
+      show = card.dataset.status === 'FLAGGED';
+    } else if (tab === 'hidden') {
+      show = card.dataset.status === 'HIDDEN';
+    }
+    card.style.display = show ? 'block' : 'none';
+    if (show) visibleCount++;
+  });
+}
+
+function filterReviews() {
+  applyFilters();
+}
+
+// API Functions
+async function approveReview(reviewId) {
+  try {
+    const response = await fetch(`${API_BASE}/${reviewId}/approve/`, {
+      method: 'POST',
+      headers: {
+        'X-CSRFToken': csrfToken,
+        'Content-Type': 'application/json'
+      }
+    });
+    if (response.ok) {
+      const card = document.querySelector(`.review-card[data-id="${reviewId}"]`);
+      if (card) {
+        card.dataset.status = 'APPROVED';
+        updateCardButtons(card);
+      }
+      showToast('{% if hospital_settings.language == "es" %}Reseña aprobada{% else %}Review approved{% endif %}', 'success');
+    } else {
+      showToast('{% if hospital_settings.language == "es" %}Error al aprobar{% else %}Error approving{% endif %}', 'error');
+    }
+  } catch (error) {
+    console.error('Error:', error);
+    showToast('{% if hospital_settings.language == "es" %}Error de conexión{% else %}Connection error{% endif %}', 'error');
+  }
+  closeDropdowns();
+}
+
+async function flagReview(reviewId) {
+  try {
+    const response = await fetch(`${API_BASE}/${reviewId}/flag/`, {
+      method: 'POST',
+      headers: {
+        'X-CSRFToken': csrfToken,
+        'Content-Type': 'application/json'
+      }
+    });
+    if (response.ok) {
+      const card = document.querySelector(`.review-card[data-id="${reviewId}"]`);
+      if (card) {
+        card.dataset.status = 'FLAGGED';
+        updateCardButtons(card);
+      }
+      showToast('{% if hospital_settings.language == "es" %}Reseña marcada{% else %}Review flagged{% endif %}', 'warning');
+    } else {
+      showToast('{% if hospital_settings.language == "es" %}Error al marcar{% else %}Error flagging{% endif %}', 'error');
+    }
+  } catch (error) {
+    console.error('Error:', error);
+    showToast('{% if hospital_settings.language == "es" %}Error de conexión{% else %}Connection error{% endif %}', 'error');
+  }
+  closeDropdowns();
+}
+
+async function unflagReview(reviewId) {
+  try {
+    const response = await fetch(`${API_BASE}/${reviewId}/unflag/`, {
+      method: 'POST',
+      headers: {
+        'X-CSRFToken': csrfToken,
+        'Content-Type': 'application/json'
+      }
+    });
+    if (response.ok) {
+      const card = document.querySelector(`.review-card[data-id="${reviewId}"]`);
+      if (card) {
+        card.dataset.status = 'APPROVED';
+        updateCardButtons(card);
+      }
+      showToast('{% if hospital_settings.language == "es" %}Reseña desmarcada{% else %}Review unflagged{% endif %}', 'success');
+    } else {
+      showToast('{% if hospital_settings.language == "es" %}Error al desmarcar{% else %}Error unflagging{% endif %}', 'error');
+    }
+  } catch (error) {
+    console.error('Error:', error);
+    showToast('{% if hospital_settings.language == "es" %}Error de conexión{% else %}Connection error{% endif %}', 'error');
+  }
+  closeDropdowns();
+}
+
+async function hideReview(reviewId) {
+  try {
+    const response = await fetch(`${API_BASE}/${reviewId}/hide/`, {
+      method: 'POST',
+      headers: {
+        'X-CSRFToken': csrfToken,
+        'Content-Type': 'application/json'
+      }
+    });
+    if (response.ok) {
+      const card = document.querySelector(`.review-card[data-id="${reviewId}"]`);
+      if (card) {
+        card.dataset.status = 'HIDDEN';
+        card.style.display = 'none';
+        updateCardButtons(card);
+      }
+      showToast('{% if hospital_settings.language == "es" %}Reseña ocultada{% else %}Review hidden{% endif %}', 'success');
+    } else {
+      showToast('{% if hospital_settings.language == "es" %}Error al ocultar{% else %}Error hiding{% endif %}', 'error');
+    }
+  } catch (error) {
+    console.error('Error:', error);
+    showToast('{% if hospital_settings.language == "es" %}Error de conexión{% else %}Connection error{% endif %}', 'error');
+  }
+  closeDropdowns();
+}
+
+async function unhideReview(reviewId) {
+  try {
+    const response = await fetch(`${API_BASE}/${reviewId}/unhide/`, {
+      method: 'POST',
+      headers: {
+        'X-CSRFToken': csrfToken,
+        'Content-Type': 'application/json'
+      }
+    });
+    if (response.ok) {
+      const card = document.querySelector(`.review-card[data-id="${reviewId}"]`);
+      if (card) {
+        card.dataset.status = 'APPROVED';
+        updateCardButtons(card);
+      }
+      showToast('{% if hospital_settings.language == "es" %}Reseña mostrada{% else %}Review shown{% endif %}', 'success');
+    } else {
+      showToast('{% if hospital_settings.language == "es" %}Error al mostrar{% else %}Error showing{% endif %}', 'error');
+    }
+  } catch (error) {
+    console.error('Error:', error);
+    showToast('{% if hospital_settings.language == "es" %}Error de conexión{% else %}Connection error{% endif %}', 'error');
+  }
+  closeDropdowns();
+}
+
+async function markHelpful(reviewId) {
+  try {
+    const response = await fetch(`${API_BASE}/${reviewId}/helpful/`, {
+      method: 'POST',
+      headers: {
+        'X-CSRFToken': csrfToken,
+        'Content-Type': 'application/json'
+      }
+    });
+    if (response.ok) {
+      const data = await response.json();
+      const card = document.querySelector(`.review-card[data-id="${reviewId}"]`);
+      if (card) {
+        const helpfulSpan = card.querySelector('.helpful-count');
+        if (helpfulSpan) {
+          helpfulSpan.textContent = '{% if hospital_settings.language == "es" %}Útil{% else %}Helpful{% endif %} (' + data.helpful_count + ')';
+        }
+      }
+      showToast('{% if hospital_settings.language == "es" %}Gracias por tu feedback{% else %}Thanks for your feedback{% endif %}', 'success');
+    }
+  } catch (error) {
+    console.error('Error:', error);
+  }
+}
+
+async function sendResponse(reviewId, responseText) {
+  try {
+    const response = await fetch(`${API_BASE}/${reviewId}/respond/`, {
+      method: 'POST',
+      headers: {
+        'X-CSRFToken': csrfToken,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ response: responseText })
+    });
+    if (response.ok) {
+      const data = await response.json();
+      const card = document.querySelector(`.review-card[data-id="${reviewId}"]`);
+      if (card) {
+        card.dataset.hasResponse = 'true';
+        // Add response block if not exists
+        let responseBlock = card.querySelector('.doctor-response');
+        if (!responseBlock) {
+          responseBlock = document.createElement('div');
+          responseBlock.className = 'doctor-response';
+          const reviewText = card.querySelector('.review-text');
+          if (reviewText) {
+            reviewText.insertAdjacentElement('afterend', responseBlock);
+          }
+        }
+        responseBlock.innerHTML = `
+          <div class="doctor-response-header">{% if hospital_settings.language == "es" %}Respuesta{% else %}Response{% endif %}</div>
+          <p class="doctor-response-text">${responseText}</p>
+        `;
+      }
+      showToast('{% if hospital_settings.language == "es" %}Respuesta enviada{% else %}Response sent{% endif %}', 'success');
+      return true;
+    } else {
+      const errorData = await response.json();
+      showToast(errorData.error || '{% if hospital_settings.language == "es" %}Error al enviar{% else %}Error sending{% endif %}', 'error');
+      return false;
+    }
+  } catch (error) {
+    console.error('Error:', error);
+    showToast('{% if hospital_settings.language == "es" %}Error de conexión{% else %}Connection error{% endif %}', 'error');
+    return false;
+  }
+}
+
+function updateCardButtons(card) {
+  // Reload the page to refresh button states
+  // In a more complex implementation, we'd update the DOM directly
+  location.reload();
+}
+
+function closeDropdowns() {
+  document.querySelectorAll('.dropdown-menu.active').forEach(menu => menu.classList.remove('active'));
+}
+
+// Modal functions
+let pendingReviews = [];
+let currentRespondingReviewId = null;
+
+async function loadPendingReviews() {
+  try {
+    const response = await fetch(`${API_BASE}/pending/`, {
+      headers: {
+        'X-CSRFToken': csrfToken,
+        'Content-Type': 'application/json'
+      }
+    });
+    if (response.ok) {
+      pendingReviews = await response.json();
+      renderPendingReviews();
+    }
+  } catch (error) {
+    console.error('Error loading pending reviews:', error);
+  }
+}
+
+function renderPendingReviews() {
+  const modalBody = document.querySelector('#respondModal .modal-body');
+  if (pendingReviews.length === 0) {
+    modalBody.innerHTML = `
+      <div style="text-align:center;padding:40px;color:#64748b;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:48px;height:48px;margin:0 auto 16px;opacity:0.5;"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        <h3>{% if hospital_settings.language == "es" %}No hay reseñas pendientes{% else %}No pending reviews{% endif %}</h3>
+        <p>{% if hospital_settings.language == "es" %}Todas las reseñas han sido respondidas{% else %}All reviews have been responded{% endif %}</p>
+      </div>
+    `;
+    return;
+  }
+
+  let html = `<p style="color: #94a3b8; margin-bottom: 20px;">{% if hospital_settings.language == "es" %}Reseñas pendientes de respuesta (${pendingReviews.length}){% else %}Reviews pending response (${pendingReviews.length}){% endif %}</p>`;
+
+  pendingReviews.forEach(review => {
+    const stars = Array(5).fill(0).map((_, i) =>
+      i < review.rating
+        ? '<svg viewBox="0 0 24 24" style="width:14px;height:14px;color:#eab308;fill:#eab308;"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>'
+        : '<svg viewBox="0 0 24 24" style="width:14px;height:14px;color:#e2e8f0;fill:#e2e8f0;"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>'
+    ).join('');
+
+    html += `
+      <div class="pending-review-item" data-review-id="${review.id}">
+        <div class="pending-review-header">
+          <div class="pending-review-avatar">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+          </div>
+          <div class="pending-review-info">
+            <h4>${review.title}</h4>
+            <div class="pending-review-meta">
+              <span>${review.reviewer_name}</span>
+              <span>•</span>
+              <span>${review.doctor_name}</span>
+              <span>•</span>
+              <span>${stars}</span>
+            </div>
+          </div>
+        </div>
+        <p class="pending-review-text">${review.comment}</p>
+        <textarea class="response-textarea" placeholder="{% if hospital_settings.language == "es" %}Escriba su respuesta aquí...{% else %}Write your response here...{% endif %}"></textarea>
+        <div class="response-actions">
+          <button class="response-btn response-btn-outline" onclick="skipPendingReview(${review.id})">{% if hospital_settings.language == "es" %}Omitir{% else %}Skip{% endif %}</button>
+          <button class="response-btn response-btn-primary" onclick="submitPendingResponse(${review.id})">{% if hospital_settings.language == "es" %}Enviar Respuesta{% else %}Send Response{% endif %}</button>
+        </div>
+      </div>
+    `;
+  });
+
+  modalBody.innerHTML = html;
+}
+
+function skipPendingReview(reviewId) {
+  const item = document.querySelector(`.pending-review-item[data-review-id="${reviewId}"]`);
+  if (item) {
+    item.style.display = 'none';
+    pendingReviews = pendingReviews.filter(r => r.id !== reviewId);
+    if (pendingReviews.length === 0) {
+      renderPendingReviews();
+    }
+  }
+}
+
+async function submitPendingResponse(reviewId) {
+  const item = document.querySelector(`.pending-review-item[data-review-id="${reviewId}"]`);
+  if (!item) return;
+
+  const textarea = item.querySelector('.response-textarea');
+  const responseText = textarea.value.trim();
+
+  if (!responseText) {
+    showToast('{% if hospital_settings.language == "es" %}Por favor escribe una respuesta{% else %}Please write a response{% endif %}', 'warning');
+    return;
+  }
+
+  const success = await sendResponse(reviewId, responseText);
+  if (success) {
+    item.style.display = 'none';
+    pendingReviews = pendingReviews.filter(r => r.id !== reviewId);
+    if (pendingReviews.length === 0) {
+      renderPendingReviews();
+    }
+  }
+}
+
+function openRespondModal() {
+  loadPendingReviews();
+  document.getElementById('respondModal').classList.add('active');
+  document.body.style.overflow = 'hidden';
+}
+
+function openRespondModalForReview(reviewId) {
+  currentRespondingReviewId = reviewId;
+  const card = document.querySelector(`.review-card[data-id="${reviewId}"]`);
+  if (!card) return;
+
+  const title = card.querySelector('.review-title')?.textContent || '';
+  const comment = card.querySelector('.review-text')?.textContent || '';
+  const reviewFor = card.querySelector('.review-for')?.textContent || '';
+
+  const modalBody = document.querySelector('#respondModal .modal-body');
+  modalBody.innerHTML = `
+    <p style="color: #94a3b8; margin-bottom: 20px;">{% if hospital_settings.language == "es" %}Responder a reseña{% else %}Respond to review{% endif %}</p>
+    <div class="pending-review-item" data-review-id="${reviewId}">
+      <div class="pending-review-header">
+        <div class="pending-review-avatar">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+        </div>
+        <div class="pending-review-info">
+          <h4>${title}</h4>
+          <div class="pending-review-meta">
+            <span>${reviewFor}</span>
+          </div>
+        </div>
+      </div>
+      <p class="pending-review-text">${comment}</p>
+      <textarea class="response-textarea" placeholder="{% if hospital_settings.language == "es" %}Escriba su respuesta aquí...{% else %}Write your response here...{% endif %}"></textarea>
+      <div class="response-actions">
+        <button class="response-btn response-btn-outline" onclick="closeRespondModal()">{% if hospital_settings.language == "es" %}Cancelar{% else %}Cancel{% endif %}</button>
+        <button class="response-btn response-btn-primary" onclick="submitSingleResponse(${reviewId})">{% if hospital_settings.language == "es" %}Enviar Respuesta{% else %}Send Response{% endif %}</button>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('respondModal').classList.add('active');
+  document.body.style.overflow = 'hidden';
+  closeDropdowns();
+}
+
+async function submitSingleResponse(reviewId) {
+  const item = document.querySelector(`.pending-review-item[data-review-id="${reviewId}"]`);
+  if (!item) return;
+
+  const textarea = item.querySelector('.response-textarea');
+  const responseText = textarea.value.trim();
+
+  if (!responseText) {
+    showToast('{% if hospital_settings.language == "es" %}Por favor escribe una respuesta{% else %}Please write a response{% endif %}', 'warning');
+    return;
+  }
+
+  const success = await sendResponse(reviewId, responseText);
+  if (success) {
+    closeRespondModal();
+  }
+}
+
+function closeRespondModal() {
+  document.getElementById('respondModal').classList.remove('active');
+  document.body.style.overflow = '';
+  currentRespondingReviewId = null;
+}
+
+document.getElementById('respondModal').addEventListener('click', function(e) {
+  if (e.target === this) closeRespondModal();
+});
+</script>
+{% endblock %}

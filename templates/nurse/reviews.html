@@ -1,0 +1,690 @@
+﻿{% extends "nurse/base.html" %}
+{% load i18n %}
+
+{% block title %}Mis Reseñas{% endblock %}
+{% block page_title %}{% endblock %}
+{% block page_subtitle %}{% endblock %}
+
+{% block extra_style %}
+<style>
+/* NURSE REVIEWS - READ ONLY */
+.reviews-header {
+  margin-bottom: 24px;
+}
+.reviews-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+.reviews-title-row h1 {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #1e293b;
+  margin: 0;
+}
+.reviews-header > p {
+  color: #64748b;
+  margin: 0;
+  font-size: 0.95rem;
+}
+.btn-export {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  color: #1e293b;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-export:hover { background: #f1f5f9; }
+.btn-export svg { width: 16px; height: 16px; }
+
+/* Tabs */
+.tabs-search-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.tabs-container {
+  display: flex;
+  gap: 4px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  padding: 4px;
+  border-radius: 10px;
+}
+.tab-btn {
+  padding: 10px 20px;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  color: #64748b;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.tab-btn:hover { color: #1e293b; }
+.tab-btn.active { background: #2563eb; color: #fff; }
+.reviews-search-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 10px 14px;
+  min-width: 240px;
+}
+.reviews-search-box svg { width: 16px; height: 16px; color: #64748b; }
+.reviews-search-box input {
+  background: transparent;
+  border: none;
+  outline: none;
+  color: #1e293b;
+  font-size: 0.9rem;
+  width: 100%;
+}
+.reviews-search-box input::placeholder { color: #94a3b8; }
+
+/* Stats */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.stat-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 20px;
+  text-align: center;
+}
+.stat-value {
+  font-size: 2rem;
+  font-weight: 700;
+  color: #1e293b;
+}
+.stat-label {
+  font-size: 0.85rem;
+  color: #64748b;
+  margin-top: 4px;
+}
+.stat-stars {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 8px;
+}
+.stat-stars svg { width: 18px; height: 18px; color: #eab308; fill: #eab308; }
+.stat-stars svg.empty { color: #e2e8f0; fill: #e2e8f0; }
+
+/* Content Layout */
+.reviews-content {
+  display: grid;
+  grid-template-columns: 1fr 320px;
+  gap: 24px;
+}
+.reviews-list {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+.reviews-list-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid #e2e8f0;
+}
+.reviews-list-header h3 {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #1e293b;
+  margin: 0;
+}
+.filter-select {
+  padding: 8px 32px 8px 12px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  background: white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") no-repeat right 10px center;
+  font-size: 13px;
+  color: #1e293b;
+  cursor: pointer;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  min-width: 140px;
+}
+.filter-select:focus { outline: none; border-color: #2563eb; }
+
+/* Review Items */
+.review-item {
+  padding: 20px;
+  border-bottom: 1px solid #e2e8f0;
+}
+.review-item:last-child { border-bottom: none; }
+.review-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.review-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-weight: 600;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+.review-info { flex: 1; }
+.review-name { font-size: 15px; font-weight: 600; color: #1e293b; }
+.review-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  flex-wrap: wrap;
+}
+.review-stars { display: flex; gap: 2px; }
+.review-stars svg { width: 14px; height: 14px; color: #eab308; fill: #eab308; }
+.review-stars svg.empty { color: #e2e8f0; fill: #e2e8f0; }
+.review-date { font-size: 12px; color: #64748b; }
+.review-badge {
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 500;
+  background: #d1fae5;
+  color: #065f46;
+}
+.review-text {
+  font-size: 14px;
+  color: #334155;
+  line-height: 1.6;
+  margin-bottom: 12px;
+}
+.review-for {
+  font-size: 13px;
+  color: #64748b;
+  margin-bottom: 8px;
+}
+.review-for strong { color: #1e293b; }
+.review-helpful {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: #64748b;
+}
+.review-helpful svg { width: 14px; height: 14px; }
+
+/* Sidebar */
+.reviews-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.sidebar-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 20px;
+}
+.sidebar-card h4 {
+  font-size: 14px;
+  font-weight: 600;
+  color: #1e293b;
+  margin: 0 0 16px 0;
+}
+.rating-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.rating-bar:last-child { margin-bottom: 0; }
+.rating-bar-label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 40px;
+  font-size: 13px;
+  color: #64748b;
+}
+.rating-bar-label svg { width: 14px; height: 14px; color: #eab308; fill: #eab308; }
+.rating-bar-track {
+  flex: 1;
+  height: 8px;
+  background: #e2e8f0;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.rating-bar-fill {
+  height: 100%;
+  background: #eab308;
+  border-radius: 4px;
+}
+.rating-bar-count {
+  width: 30px;
+  font-size: 12px;
+  color: #64748b;
+  text-align: right;
+}
+.quick-stat-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid #e2e8f0;
+}
+.quick-stat-item:last-child { border-bottom: none; }
+.quick-stat-label { font-size: 13px; color: #64748b; }
+.quick-stat-value { font-size: 14px; font-weight: 600; color: #1e293b; }
+
+/* Tab Content */
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+
+/* Empty State */
+.empty-reviews {
+  padding: 60px 20px;
+  text-align: center;
+}
+.empty-reviews svg {
+  width: 64px;
+  height: 64px;
+  color: #94a3b8;
+  opacity: 0.5;
+  margin-bottom: 16px;
+}
+.empty-reviews h3 {
+  font-size: 16px;
+  color: #1e293b;
+  margin-bottom: 8px;
+}
+.empty-reviews p {
+  font-size: 14px;
+  color: #64748b;
+}
+
+@media (max-width: 1100px) {
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  .reviews-content { grid-template-columns: 1fr; }
+}
+@media (max-width: 768px) {
+  .reviews-title-row { flex-wrap: wrap; gap: 12px; }
+  .tabs-search-row { flex-direction: column; align-items: stretch; }
+  .tabs-container { width: 100%; justify-content: center; }
+  .reviews-search-box { min-width: auto; }
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Page Header -->
+<div class="pg-head" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+  <div class="pg-head-left" style="display:flex;align-items:center;gap:8px;">
+    <a href="{% url 'nurse-dashboard' %}" title="Inicio" style="color:var(--muted);">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    </a>
+    <div style="font-size:21px;font-weight:700;color:var(--text);">Resenas</div>
+  </div>
+  <button class="btn-export" onclick="window.print()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+    Exportar
+  </button>
+</div>
+
+<!-- Header -->
+<div class="reviews-header">
+  <p>Resenas de pacientes sobre mi atencion y mi departamento</p>
+</div>
+
+<!-- Tabs and Search -->
+<div class="tabs-search-row">
+  <div class="tabs-container">
+    <button class="tab-btn active" onclick="showTabContent('profile')">Mi Perfil</button>
+    <button class="tab-btn" onclick="showTabContent('department')">Mi Departamento</button>
+  </div>
+  <div class="reviews-search-box">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    <input type="text" placeholder="Buscar resenas..." id="searchInput" onkeyup="filterReviews()">
+  </div>
+</div>
+
+<!-- My Profile Tab -->
+<div class="tab-content active" id="profile-tab">
+  <!-- Stats -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-value">{{ profile_stats.avg_rating }}</div>
+      <div class="stat-label">Calificacion promedio</div>
+      <div class="stat-stars">
+        {% with rating=profile_stats.avg_rating %}
+        {% for i in "12345" %}
+          {% if forloop.counter <= rating %}
+          <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          {% else %}
+          <svg viewBox="0 0 24 24" class="empty"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          {% endif %}
+        {% endfor %}
+        {% endwith %}
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">{{ profile_stats.total_reviews }}</div>
+      <div class="stat-label">Total de resenas</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">{{ profile_stats.this_month }}</div>
+      <div class="stat-label">Este mes</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">{{ profile_stats.recommendation_rate }}%</div>
+      <div class="stat-label">Recomendaciones</div>
+    </div>
+  </div>
+
+  <div class="reviews-content">
+    <!-- Reviews List -->
+    <div class="reviews-list">
+      <div class="reviews-list-header">
+        <h3>Resenas sobre mi</h3>
+        <select class="filter-select" id="profile-filter" onchange="filterByStars(this, 'profile')">
+          <option value="all">Todas</option>
+          <option value="5">5 estrellas</option>
+          <option value="4">4 estrellas</option>
+          <option value="3">3 estrellas</option>
+          <option value="2">2 estrellas</option>
+          <option value="1">1 estrella</option>
+        </select>
+      </div>
+
+      {% for review in profile_reviews %}
+      <div class="review-item" data-rating="{{ review.rating }}">
+        <div class="review-header">
+          <div class="review-avatar" style="background: linear-gradient(135deg, #667eea, #764ba2);">
+            {% if review.patient %}
+              {{ review.patient.first_name|slice:":1"|upper }}{{ review.patient.last_name|slice:":1"|upper }}
+            {% elif review.reviewer_name %}
+              {{ review.reviewer_name|slice:":1"|upper }}
+            {% else %}
+              AN
+            {% endif %}
+          </div>
+          <div class="review-info">
+            <div class="review-name">
+              {% if review.patient %}
+                {{ review.patient.first_name }} {{ review.patient.last_name }}
+              {% elif review.reviewer_name %}
+                {{ review.reviewer_name }}
+              {% else %}
+                Anonimo
+              {% endif %}
+            </div>
+            <div class="review-meta">
+              <div class="review-stars">
+                {% for i in "12345" %}
+                  {% if forloop.counter <= review.rating %}
+                  <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                  {% else %}
+                  <svg viewBox="0 0 24 24" class="empty"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                  {% endif %}
+                {% endfor %}
+              </div>
+              <span class="review-date">{{ review.created_at|timesince }}</span>
+              <span class="review-badge">Verificado</span>
+            </div>
+          </div>
+        </div>
+        <div class="review-text">{{ review.comment }}</div>
+      </div>
+      {% empty %}
+      <div class="empty-reviews">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+        </svg>
+        <h3>Sin resenas aun</h3>
+        <p>Cuando los pacientes dejen resenas sobre tu atencion, apareceran aqui.</p>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- Sidebar -->
+    <div class="reviews-sidebar">
+      <div class="sidebar-card">
+        <h4>Desglose de calificaciones</h4>
+        {% with total=profile_stats.total_reviews %}
+        <div class="rating-bar">
+          <div class="rating-bar-label">5 <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
+          <div class="rating-bar-track"><div class="rating-bar-fill" style="width: {% if total > 0 %}{{ profile_stats.five_star|floatformat:0 }}{% else %}0{% endif %}%;"></div></div>
+          <div class="rating-bar-count">{{ profile_stats.five_star }}</div>
+        </div>
+        <div class="rating-bar">
+          <div class="rating-bar-label">4 <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
+          <div class="rating-bar-track"><div class="rating-bar-fill" style="width: {% if total > 0 %}{% widthratio profile_stats.four_star total 100 %}{% else %}0{% endif %}%;"></div></div>
+          <div class="rating-bar-count">{{ profile_stats.four_star }}</div>
+        </div>
+        <div class="rating-bar">
+          <div class="rating-bar-label">3 <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
+          <div class="rating-bar-track"><div class="rating-bar-fill" style="width: {% if total > 0 %}{% widthratio profile_stats.three_star total 100 %}{% else %}0{% endif %}%;"></div></div>
+          <div class="rating-bar-count">{{ profile_stats.three_star }}</div>
+        </div>
+        <div class="rating-bar">
+          <div class="rating-bar-label">2 <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
+          <div class="rating-bar-track"><div class="rating-bar-fill" style="width: {% if total > 0 %}{% widthratio profile_stats.two_star total 100 %}{% else %}0{% endif %}%;"></div></div>
+          <div class="rating-bar-count">{{ profile_stats.two_star }}</div>
+        </div>
+        <div class="rating-bar">
+          <div class="rating-bar-label">1 <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
+          <div class="rating-bar-track"><div class="rating-bar-fill" style="width: {% if total > 0 %}{% widthratio profile_stats.one_star total 100 %}{% else %}0{% endif %}%;"></div></div>
+          <div class="rating-bar-count">{{ profile_stats.one_star }}</div>
+        </div>
+        {% endwith %}
+      </div>
+
+      <div class="sidebar-card">
+        <h4>Estadisticas</h4>
+        <div class="quick-stat-item">
+          <span class="quick-stat-label">Este mes</span>
+          <span class="quick-stat-value">{{ profile_stats.this_month }}</span>
+        </div>
+        <div class="quick-stat-item">
+          <span class="quick-stat-label">Recomendaciones</span>
+          <span class="quick-stat-value">{{ profile_stats.recommendation_rate }}%</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Department Tab -->
+<div class="tab-content" id="department-tab">
+  <!-- Department Stats -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-value">{{ dept_stats.avg_rating }}</div>
+      <div class="stat-label">Calificacion del departamento</div>
+      <div class="stat-stars">
+        {% with rating=dept_stats.avg_rating %}
+        {% for i in "12345" %}
+          {% if forloop.counter <= rating %}
+          <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          {% else %}
+          <svg viewBox="0 0 24 24" class="empty"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          {% endif %}
+        {% endfor %}
+        {% endwith %}
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">{{ dept_stats.total_reviews }}</div>
+      <div class="stat-label">Total de resenas</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">{{ dept_stats.this_month }}</div>
+      <div class="stat-label">Este mes</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">{{ dept_stats.satisfaction_rate }}%</div>
+      <div class="stat-label">Satisfaccion</div>
+    </div>
+  </div>
+
+  <div class="reviews-content">
+    <!-- Department Reviews List -->
+    <div class="reviews-list">
+      <div class="reviews-list-header">
+        <h3>Resenas de {{ nurse_department.name|default:"Mi Departamento" }}</h3>
+        <select class="filter-select" id="dept-filter" onchange="filterByStars(this, 'department')">
+          <option value="all">Todas</option>
+          <option value="5">5 estrellas</option>
+          <option value="4">4 estrellas</option>
+          <option value="3">3 estrellas</option>
+          <option value="2">2 estrellas</option>
+          <option value="1">1 estrella</option>
+        </select>
+      </div>
+
+      {% for review in dept_reviews %}
+      <div class="review-item" data-rating="{{ review.rating }}">
+        <div class="review-header">
+          <div class="review-avatar" style="background: linear-gradient(135deg, #10b981, #059669);">
+            {% if review.patient %}
+              {{ review.patient.first_name|slice:":1"|upper }}{{ review.patient.last_name|slice:":1"|upper }}
+            {% elif review.reviewer_name %}
+              {{ review.reviewer_name|slice:":1"|upper }}
+            {% else %}
+              AN
+            {% endif %}
+          </div>
+          <div class="review-info">
+            <div class="review-name">
+              {% if review.patient %}
+                {{ review.patient.first_name }} {{ review.patient.last_name }}
+              {% elif review.reviewer_name %}
+                {{ review.reviewer_name }}
+              {% else %}
+                Anonimo
+              {% endif %}
+            </div>
+            <div class="review-meta">
+              <div class="review-stars">
+                {% for i in "12345" %}
+                  {% if forloop.counter <= review.rating %}
+                  <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                  {% else %}
+                  <svg viewBox="0 0 24 24" class="empty"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                  {% endif %}
+                {% endfor %}
+              </div>
+              <span class="review-date">{{ review.created_at|timesince }}</span>
+              <span class="review-badge">Verificado</span>
+            </div>
+          </div>
+        </div>
+        <div class="review-for">Sobre <strong>{% if review.nurse %}{{ review.nurse.first_name }} {{ review.nurse.last_name }}{% else %}Personal del departamento{% endif %}</strong></div>
+        <div class="review-text">{{ review.comment }}</div>
+      </div>
+      {% empty %}
+      <div class="empty-reviews">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+        </svg>
+        <h3>Sin resenas del departamento</h3>
+        <p>{% if nurse_department %}Cuando los pacientes dejen resenas sobre {{ nurse_department.name }}, apareceran aqui.{% else %}No tienes un departamento asignado.{% endif %}</p>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- Sidebar -->
+    <div class="reviews-sidebar">
+      <div class="sidebar-card">
+        <h4>Desglose del departamento</h4>
+        {% with total=dept_stats.total_reviews %}
+        <div class="rating-bar">
+          <div class="rating-bar-label">5 <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
+          <div class="rating-bar-track"><div class="rating-bar-fill" style="width: {% if total > 0 %}{% widthratio dept_stats.five_star total 100 %}{% else %}0{% endif %}%;"></div></div>
+          <div class="rating-bar-count">{{ dept_stats.five_star }}</div>
+        </div>
+        <div class="rating-bar">
+          <div class="rating-bar-label">4 <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
+          <div class="rating-bar-track"><div class="rating-bar-fill" style="width: {% if total > 0 %}{% widthratio dept_stats.four_star total 100 %}{% else %}0{% endif %}%;"></div></div>
+          <div class="rating-bar-count">{{ dept_stats.four_star }}</div>
+        </div>
+        <div class="rating-bar">
+          <div class="rating-bar-label">3 <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
+          <div class="rating-bar-track"><div class="rating-bar-fill" style="width: {% if total > 0 %}{% widthratio dept_stats.three_star total 100 %}{% else %}0{% endif %}%;"></div></div>
+          <div class="rating-bar-count">{{ dept_stats.three_star }}</div>
+        </div>
+        <div class="rating-bar">
+          <div class="rating-bar-label">2 <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
+          <div class="rating-bar-track"><div class="rating-bar-fill" style="width: {% if total > 0 %}{% widthratio dept_stats.two_star total 100 %}{% else %}0{% endif %}%;"></div></div>
+          <div class="rating-bar-count">{{ dept_stats.two_star }}</div>
+        </div>
+        <div class="rating-bar">
+          <div class="rating-bar-label">1 <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
+          <div class="rating-bar-track"><div class="rating-bar-fill" style="width: {% if total > 0 %}{% widthratio dept_stats.one_star total 100 %}{% else %}0{% endif %}%;"></div></div>
+          <div class="rating-bar-count">{{ dept_stats.one_star }}</div>
+        </div>
+        {% endwith %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function showTabContent(tab) {
+  const tabs = document.querySelectorAll('.tab-btn');
+  tabs.forEach(t => t.classList.remove('active'));
+  event.target.classList.add('active');
+
+  document.querySelectorAll('.tab-content').forEach(content => {
+    content.classList.remove('active');
+  });
+  document.getElementById(tab + '-tab').classList.add('active');
+}
+
+function filterReviews() {
+  const searchValue = document.getElementById('searchInput').value.toLowerCase();
+  document.querySelectorAll('.review-item').forEach(item => {
+    item.style.display = item.textContent.toLowerCase().includes(searchValue) ? 'block' : 'none';
+  });
+}
+
+function filterByStars(select, tabType) {
+  const value = select.value;
+  const tabId = tabType + '-tab';
+  const tab = document.getElementById(tabId);
+  if (!tab) return;
+
+  const items = tab.querySelectorAll('.review-item');
+
+  items.forEach(item => {
+    if (value === 'all') {
+      item.style.display = 'block';
+    } else {
+      const rating = item.dataset.rating;
+      item.style.display = rating == value ? 'block' : 'none';
+    }
+  });
+}
+</script>
+{% endblock %}

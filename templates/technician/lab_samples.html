@@ -1,0 +1,306 @@
+{% extends "technician/base.html" %}
+{% load i18n static %}
+
+{% block title %}Muestras - Orden #{{ order.order_number }}{% endblock %}
+{% block page_title %}{% endblock %}
+
+{% block extra_style %}
+<style>
+  .order-doc {
+    background: white; border-radius: 12px; overflow: hidden;
+    border: 1px solid #e2e8f0; box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  }
+
+  /* Info rows */
+  .info-row {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .info-row.two-cols { grid-template-columns: repeat(2, 1fr); }
+  .info-row.four-cols { grid-template-columns: repeat(4, 1fr); }
+  .info-cell {
+    padding: 12px 20px; border-right: 1px solid #e2e8f0;
+  }
+  .info-cell:last-child { border-right: none; }
+  .info-cell .label {
+    font-size: 10px; color: #64748b; text-transform: uppercase; font-weight: 600;
+    letter-spacing: 0.3px; margin-bottom: 4px;
+  }
+  .info-cell .value { font-size: 14px; color: #1e293b; font-weight: 500; }
+
+  /* Ticket alert azul */
+  .ticket-alert {
+    padding: 12px 20px; background: #dbeafe; border-bottom: 1px solid #93c5fd;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .ticket-alert svg { width: 18px; height: 18px; color: #2563eb; }
+  .ticket-alert .ticket-text { font-size: 13px; color: #1e40af; font-weight: 500; }
+
+  .warning-alert {
+    padding: 12px 20px; background: #fef3c7; border-bottom: 1px solid #fcd34d;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .warning-alert svg { width: 18px; height: 18px; color: #b45309; }
+  .warning-alert .warning-text { font-size: 13px; color: #92400e; font-weight: 500; }
+
+  /* Examenes section */
+  .exams-section {
+    padding: 16px 20px; background: #f8fafc;
+  }
+  .exams-section .section-title {
+    font-size: 10px; color: #64748b; text-transform: uppercase; font-weight: 600;
+    letter-spacing: 0.3px; margin-bottom: 12px;
+  }
+  .exam-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 14px; background: white; border: 1px solid #e2e8f0;
+    border-radius: 6px; margin-bottom: 8px;
+  }
+  .exam-item:last-child { margin-bottom: 0; }
+  .exam-item .exam-name { font-size: 14px; font-weight: 500; color: #1e293b; }
+  .exam-item .exam-code { font-size: 12px; color: #64748b; margin-left: 8px; }
+  .exam-item .exam-sample { font-size: 11px; color: #64748b; }
+  .exam-item .exam-actions { display: flex; align-items: center; gap: 8px; }
+
+  .status-pill {
+    padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: 500;
+  }
+  .status-pill.pending { background: #f1f5f9; color: #64748b; }
+  .status-pill.done { background: #dbeafe; color: #1e40af; }
+
+  .btn-take {
+    padding: 6px 12px; border-radius: 5px; font-size: 12px; font-weight: 500;
+    background: #2563eb; color: white; border: none; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 4px;
+  }
+  .btn-take:hover { background: #1d4ed8; }
+  .btn-take:disabled { background: #cbd5e1; cursor: not-allowed; }
+  .btn-take svg { width: 14px; height: 14px; }
+
+  .btn-redo {
+    padding: 5px 10px; border-radius: 4px; font-size: 11px; font-weight: 500;
+    background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; cursor: pointer;
+  }
+  .btn-redo:hover { background: #e2e8f0; }
+
+  /* Parameters inline */
+  .params-inline {
+    background: #fafafa; padding: 12px 20px; border-bottom: 1px solid #e2e8f0;
+  }
+  .params-grid {
+    display: flex; flex-wrap: wrap; gap: 10px;
+  }
+  .param-field {
+    background: white; border: 1px solid #e2e8f0; border-radius: 6px;
+    padding: 8px 12px; min-width: 150px;
+  }
+  .param-field label {
+    display: block; font-size: 10px; color: #64748b; text-transform: uppercase;
+    font-weight: 600; margin-bottom: 4px;
+  }
+  .param-field input {
+    width: 100%; padding: 6px 8px; border: 1px solid #e2e8f0; border-radius: 4px;
+    font-size: 13px;
+  }
+  .param-field input:focus { outline: none; border-color: #2563eb; }
+  .params-save {
+    display: flex; justify-content: flex-end; margin-top: 10px;
+  }
+  .btn-save {
+    padding: 8px 16px; border-radius: 5px; font-size: 12px; font-weight: 600;
+    background: #2563eb; color: white; border: none; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn-save:hover { background: #1d4ed8; }
+  .btn-save.saved {
+    background: #16a34a;
+  }
+  .btn-save.saved:hover { background: #15803d; }
+
+  .alert-box {
+    padding: 14px 16px; border-radius: 8px;
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 16px; font-size: 13px;
+  }
+  .alert-box svg { width: 18px; height: 18px; flex-shrink: 0; }
+  .alert-box.info {
+    background: #dbeafe; border: 1px solid #93c5fd; color: #1e40af;
+  }
+
+  /* Toast */
+  .toast-container { position: fixed; top: 20px; right: 20px; z-index: 9999; }
+  .toast {
+    padding: 12px 18px; border-radius: 8px; font-size: 13px; font-weight: 500;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15); margin-bottom: 8px;
+    display: flex; align-items: center; gap: 8px; animation: slideIn 0.3s ease;
+  }
+  .toast.success { background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; }
+  .toast.error { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+  .toast.info { background: #dbeafe; color: #1e40af; border: 1px solid #93c5fd; }
+  @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Toast messages -->
+<div class="toast-container">
+{% for message in messages %}
+<div class="toast {% if message.tags %}{{ message.tags }}{% else %}success{% endif %}">
+  {% if 'success' in message.tags %}
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+  {% elif 'info' in message.tags %}
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+  {% else %}
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+  {% endif %}
+  {{ message }}
+</div>
+{% endfor %}
+</div>
+
+{% if error %}
+<div class="alert-box info">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+  {{ error }}
+</div>
+{% else %}
+
+<div class="order-doc">
+  <!-- Info Orden -->
+  <div class="info-row four-cols">
+    <div class="info-cell">
+      <div class="label">Orden</div>
+      <div class="value">#{{ order.order_number }}</div>
+    </div>
+    <div class="info-cell">
+      <div class="label">Fecha de Orden</div>
+      <div class="value">{{ order.ordered_at|date:"d/m/Y H:i" }}</div>
+    </div>
+    <div class="info-cell">
+      <div class="label">Vencimiento</div>
+      <div class="value" style="{% if order.is_expired %}color:#dc2626;{% elif order.days_until_expiry <= 3 %}color:#d97706;{% endif %}">
+        {% if order.expires_at %}{{ order.expires_at|date:"d/m/Y" }}{% if order.is_expired %} (Vencida){% elif order.days_until_expiry <= 3 %} ({{ order.days_until_expiry }} días){% endif %}{% else %}Sin vencimiento{% endif %}
+      </div>
+    </div>
+    <div class="info-cell">
+      <div class="label">Prioridad</div>
+      <div class="value">{% if order.priority == "URGENT" %}Urgente{% elif order.priority == "STAT" %}STAT{% else %}Normal{% endif %}</div>
+    </div>
+  </div>
+
+  <!-- Info Paciente -->
+  <div class="info-row">
+    <div class="info-cell">
+      <div class="label">Paciente</div>
+      <div class="value">{% if order.patient %}{{ order.patient.first_name }} {{ order.patient.last_name }}{% else %}{{ order.patient_name }}{% endif %}</div>
+    </div>
+    <div class="info-cell">
+      <div class="label">Identificación</div>
+      <div class="value">{% if order.patient %}{{ order.patient.identity_document }}{% else %}--{% endif %}</div>
+    </div>
+    <div class="info-cell">
+      <div class="label">Médico Solicitante</div>
+      <div class="value">{% if order.created_by %}Dr(a). {{ order.created_by.first_name }} {{ order.created_by.last_name }}{% else %}--{% endif %}</div>
+    </div>
+  </div>
+
+  <!-- Turno Alert -->
+  {% if attending_ticket %}
+  <div class="ticket-alert">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+    <span class="ticket-text">Turno L-{{ attending_ticket.ticket_number }} - Paciente en atención</span>
+  </div>
+  {% elif not can_collect %}
+  <div class="warning-alert">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+    <span class="warning-text">Sin turno activo - Llame al paciente desde Sala de Espera</span>
+  </div>
+  {% endif %}
+
+  <!-- Examenes -->
+  <div class="exams-section">
+    <div class="section-title">Exámenes Solicitados</div>
+    {% for exam_item in order_exams %}
+    <div class="exam-item">
+      <div>
+        <span class="exam-name">{{ exam_item.exam.name }}</span>
+        <span class="exam-code">({{ exam_item.exam.code|default:"--" }})</span>
+        {% if exam_item.exam.sample_type %}
+        <div class="exam-sample">{{ exam_item.exam.get_sample_type_display }}</div>
+        {% endif %}
+      </div>
+      <div class="exam-actions">
+        {% if exam_item.sample_collected %}
+        <span class="status-pill done">Tomada {{ exam_item.collected_at|date:"H:i" }}</span>
+        {% if can_collect %}
+        <form method="post" style="display:inline;">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="collect_sample">
+          <input type="hidden" name="exam_id" value="{{ exam_item.id|default_if_none:'' }}">
+          <button type="submit" class="btn-redo">Retomar</button>
+        </form>
+        {% endif %}
+        {% else %}
+        <span class="status-pill pending">Pendiente</span>
+        <form method="post" style="display:inline;">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="collect_sample">
+          <input type="hidden" name="exam_id" value="{{ exam_item.id|default_if_none:'' }}">
+          <button type="submit" class="btn-take" {% if not can_collect %}disabled{% endif %}>
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 2v2h1v14c0 2.21 1.79 4 4 4s4-1.79 4-4V4h1V2H7zm6 16c0 1.1-.9 2-2 2s-2-.9-2-2V4h4v14z"/></svg>
+            Tomar
+          </button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if exam_item.sample_collected and exam_item.parameters %}
+    <div class="params-inline">
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="save_values">
+        <div class="params-grid">
+          {% for p in exam_item.parameters %}
+          <div class="param-field">
+            <label>{{ p.parameter.name }}{% if p.parameter.unit %} ({{ p.parameter.unit }}){% endif %}</label>
+            <input type="text" name="param_{{ p.parameter.id }}" value="{{ p.value }}" placeholder="{{ p.parameter.reference_range|default:'' }}">
+          </div>
+          {% endfor %}
+        </div>
+        <div class="params-save">
+          <button type="submit" class="btn-save{% if exam_item.all_values_saved %} saved{% endif %}">
+            {% if exam_item.all_values_saved %}
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            Guardado
+            {% else %}
+            Guardar
+            {% endif %}
+          </button>
+        </div>
+      </form>
+    </div>
+    {% endif %}
+    {% empty %}
+    <div style="padding: 20px; text-align: center; color: #94a3b8;">
+      No hay exámenes en esta orden
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// Auto-hide toasts
+document.querySelectorAll('.toast').forEach(toast => {
+  setTimeout(() => {
+    toast.style.opacity = '0';
+    toast.style.transform = 'translateX(100%)';
+    setTimeout(() => toast.remove(), 300);
+  }, 4000);
+});
+</script>
+{% endblock %}

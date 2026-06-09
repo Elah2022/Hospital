@@ -1,0 +1,1291 @@
+{% extends "doctor/base.html" %}
+
+{% block title %}Consulta Activa - {{ patient.first_name }} {{ patient.last_name }}{% endblock %}
+{% block page_title %}Consulta Activa{% endblock %}
+
+{% block extra_style %}
+<style>
+  .consultation-page {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  /* Patient Header */
+  .patient-header {
+    background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+    border-radius: 16px;
+    padding: 24px;
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 20px;
+  }
+  .patient-info {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+  .patient-avatar {
+    width: 72px;
+    height: 72px;
+    border-radius: 16px;
+    background: rgba(255,255,255,0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    font-weight: 700;
+  }
+  .patient-details h2 {
+    font-size: 22px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .patient-details .meta {
+    font-size: 14px;
+    opacity: 0.9;
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .consultation-timer {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(255,255,255,0.15);
+    padding: 12px 20px;
+    border-radius: 12px;
+  }
+  .timer-label { font-size: 13px; opacity: 0.9; }
+  .timer-value { font-size: 24px; font-weight: 700; }
+
+  /* Main Layout */
+  .consultation-layout {
+    display: grid;
+    grid-template-columns: 1fr 400px;
+    gap: 24px;
+  }
+  @media (max-width: 1200px) {
+    .consultation-layout {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  /* Cards */
+  .card {
+    background: white;
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+  .card-header {
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+    background: #f8fafc;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .card-header h3 {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .card-header h3 svg { width: 20px; height: 20px; color: var(--accent); }
+  .card-body { padding: 24px; }
+
+  /* Form Styles */
+  .form-group {
+    margin-bottom: 20px;
+  }
+  .form-group label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 8px;
+  }
+  .form-group label .required {
+    color: #ef4444;
+  }
+  .form-group textarea,
+  .form-group input,
+  .form-group select {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-size: 14px;
+    color: var(--text);
+    background: #f8fafc;
+    transition: all 0.2s;
+    font-family: inherit;
+  }
+  .form-group textarea {
+    resize: vertical;
+    min-height: 80px;
+  }
+  .form-group textarea:focus,
+  .form-group input:focus,
+  .form-group select:focus {
+    outline: none;
+    border-color: #2563eb;
+    background: white;
+    box-shadow: 0 0 0 3px rgba(37,99,235,0.1);
+  }
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  @media (max-width: 768px) {
+    .form-row { grid-template-columns: 1fr; }
+  }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    gap: 8px;
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    background: white;
+  }
+  .tab {
+    padding: 14px 20px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--muted);
+    border: none;
+    background: none;
+    cursor: pointer;
+    position: relative;
+    transition: all 0.2s;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active {
+    color: #2563eb;
+    font-weight: 600;
+  }
+  .tab.active::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: #2563eb;
+    border-radius: 3px 3px 0 0;
+  }
+  .tab-content {
+    display: none;
+  }
+  .tab-content.active {
+    display: block;
+  }
+
+  /* Exam Catalog */
+  .exam-category {
+    margin-bottom: 20px;
+  }
+  .exam-category-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .exam-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .exam-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    background: #f8fafc;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .exam-item:hover {
+    background: #f1f5f9;
+  }
+  .exam-item.selected {
+    background: rgba(37,99,235,0.1);
+    border: 1px solid #2563eb;
+  }
+  .exam-checkbox {
+    width: 20px;
+    height: 20px;
+    border: 2px solid var(--border);
+    border-radius: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    flex-shrink: 0;
+  }
+  .exam-item.selected .exam-checkbox {
+    background: #2563eb;
+    border-color: #2563eb;
+    color: white;
+  }
+  .exam-checkbox svg { width: 14px; height: 14px; }
+  .exam-info { flex: 1; }
+  .exam-name { font-size: 14px; font-weight: 500; color: var(--text); }
+  .exam-code { font-size: 12px; color: var(--muted); }
+  .exam-price {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  /* Orders/Prescriptions List */
+  .item-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-height: 300px;
+    overflow-y: auto;
+  }
+  .item-card {
+    padding: 14px;
+    background: #f8fafc;
+    border-radius: 10px;
+    border-left: 4px solid #2563eb;
+  }
+  .item-card.lab { border-left-color: #f59e0b; }
+  .item-card.imaging { border-left-color: #8b5cf6; }
+  .item-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .item-type {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: 4px;
+    background: #dbeafe;
+    color: #2563eb;
+  }
+  .item-type.lab { background: #fef3c7; color: #d97706; }
+  .item-type.imaging { background: #f3e8ff; color: #8b5cf6; }
+  .item-title { font-size: 14px; font-weight: 600; color: var(--text); }
+  .item-details { font-size: 13px; color: var(--muted); }
+
+  /* Action Buttons */
+  .action-buttons {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 20px;
+  }
+  .btn {
+    padding: 12px 24px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.2s;
+  }
+  .btn svg { width: 18px; height: 18px; }
+  .btn-primary {
+    background: linear-gradient(135deg, #2563eb, #3b82f6);
+    color: white;
+  }
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(37,99,235,0.35);
+  }
+  .btn-success {
+    background: linear-gradient(135deg, #10b981, #059669);
+    color: white;
+  }
+  .btn-success:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(16,185,129,0.35);
+  }
+  .btn-warning {
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    color: white;
+  }
+  .btn-danger {
+    background: linear-gradient(135deg, #ef4444, #dc2626);
+    color: white;
+  }
+  .btn-secondary {
+    background: white;
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-secondary:hover {
+    background: #f8fafc;
+  }
+  .btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none !important;
+  }
+
+  /* History Preview */
+  .history-item {
+    padding: 12px;
+    background: #f8fafc;
+    border-radius: 8px;
+    margin-bottom: 10px;
+  }
+  .history-date {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .history-diagnosis {
+    font-size: 14px;
+    color: var(--text);
+  }
+
+  /* Status Badge */
+  .status-badge {
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .status-open { background: #dbeafe; color: #2563eb; }
+  .status-closed { background: #f1f5f9; color: #64748b; }
+
+  /* Empty State */
+  .empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--muted);
+  }
+  .empty-state svg {
+    width: 48px;
+    height: 48px;
+    opacity: 0.5;
+    margin-bottom: 12px;
+  }
+  .empty-state p { font-size: 14px; }
+
+  /* Sticky sidebar */
+  .sidebar-sticky {
+    position: sticky;
+    top: 100px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  /* Spin animation for loading */
+  @keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="pg-head" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+  <div class="pg-head-left" style="display:flex;align-items:center;gap:8px;">
+    <a href="{% url 'doctor-dashboard' %}" title="Inicio" style="color:var(--muted);">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    </a>
+    <div style="font-size:21px;font-weight:700;color:var(--text);">Consulta Activa</div>
+  </div>
+</div>
+
+<div class="consultation-page">
+  <!-- Patient Header -->
+  <div class="patient-header">
+    <div class="patient-info">
+      <div class="patient-avatar">
+        {{ patient.first_name|slice:":1" }}{{ patient.last_name|slice:":1" }}
+      </div>
+      <div class="patient-details">
+        <h2>{{ patient.first_name }} {{ patient.last_name }}</h2>
+        <div class="meta">
+          <span>Turno: {{ active_ticket.doctor_ticket_number|default:active_ticket.ticket_number }}</span>
+          <span>Cédula: {{ patient.identity_document|default:"N/A" }}</span>
+          <span>Edad: {{ patient.age|default:"N/A" }} años</span>
+          {% if patient.blood_type %}<span>Sangre: {{ patient.blood_type }}</span>{% endif %}
+        </div>
+      </div>
+    </div>
+    <div class="consultation-timer">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+      <div>
+        <div class="timer-label">Duración</div>
+        <div class="timer-value" id="timerValue">{{ duration_minutes|default:0 }} min</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="consultation-layout">
+    <!-- Main Content -->
+    <div class="main-content">
+      <div class="card">
+        <div class="tabs">
+          <button class="tab active" data-tab="historia">Historia Clínica</button>
+        </div>
+
+        <!-- Tab: Historia Clínica -->
+        <div class="tab-content active" id="tab-historia">
+          <div class="card-body">
+            <form id="medicalRecordForm">
+              <div class="form-group">
+                <label>Motivo de Consulta <span class="required">*</span></label>
+                <textarea name="chief_complaint" id="chief_complaint" placeholder="¿Por qué acude el paciente a consulta?">{{ medical_record.chief_complaint }}</textarea>
+              </div>
+
+              <div class="form-group">
+                <label>Síntomas</label>
+                <textarea name="symptoms" id="symptoms" placeholder="Describa los síntomas que presenta el paciente...">{{ medical_record.symptoms }}</textarea>
+              </div>
+
+              <div class="form-group">
+                <label>Examen Físico</label>
+                <textarea name="physical_exam" id="physical_exam" placeholder="Hallazgos del examen físico...">{{ medical_record.physical_exam }}</textarea>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Diagnóstico <span class="required">*</span></label>
+                  <textarea name="diagnosis" id="diagnosis" placeholder="Diagnóstico médico...">{{ medical_record.diagnosis }}</textarea>
+                </div>
+                <div class="form-group">
+                  <label>Tratamiento</label>
+                  <textarea name="treatment" id="treatment" placeholder="Plan de tratamiento...">{{ medical_record.treatment }}</textarea>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label>Notas Clínicas</label>
+                <textarea name="clinical_notes" id="clinical_notes" placeholder="Observaciones adicionales...">{{ medical_record.clinical_notes }}</textarea>
+              </div>
+
+              <div class="action-buttons">
+                <button type="button" class="btn btn-primary" onclick="saveRecord()">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                  Guardar Cambios
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="sidebar-sticky">
+      <!-- Record Status -->
+      <div class="card">
+        <div class="card-header">
+          <h3>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg>
+            Estado de Historia
+          </h3>
+          <span class="status-badge {% if is_record_open %}status-open{% else %}status-closed{% endif %}">
+            {% if is_record_open %}Abierta{% else %}Cerrada{% endif %}
+          </span>
+        </div>
+        <div class="card-body">
+          {% if is_record_open %}
+          <p style="font-size: 14px; color: var(--muted); margin-bottom: 16px;">
+            Debe cerrar la historia clínica antes de finalizar la consulta.
+          </p>
+          <button type="button" class="btn btn-primary" onclick="closeRecord()" style="width: 100%;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="10"/></svg>
+            Cerrar Historia Clínica
+          </button>
+          {% else %}
+          <p style="font-size: 14px; color: var(--muted); margin-bottom: 16px;">
+            La historia clínica está cerrada. Puede finalizar la consulta.
+          </p>
+          <button type="button" class="btn btn-primary" onclick="showEndConsultationModal()" style="width: 100%;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="10"/></svg>
+            Finalizar Consulta
+          </button>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Quick Actions -->
+      <div class="card">
+        <div class="card-header">
+          <h3>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+            Acciones Rápidas
+          </h3>
+        </div>
+        <div class="card-body" style="display:flex;flex-direction:column;gap:10px;">
+          <a href="{% url 'doctor-orders' %}?patient={{ patient.id }}" class="btn btn-secondary {% if not is_record_open %}disabled{% endif %}" style="width:100%;justify-content:center;{% if not is_record_open %}pointer-events:none;opacity:0.5;{% endif %}" {% if not is_record_open %}title="La historia clínica está cerrada"{% endif %}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"/><path d="M12 8v8M8 12h8"/></svg>
+            Crear Orden Médica
+          </a>
+          <a href="{% url 'doctor-prescription-create' %}?patient={{ patient.id }}" class="btn btn-secondary {% if not is_record_open %}disabled{% endif %}" style="width:100%;justify-content:center;{% if not is_record_open %}pointer-events:none;opacity:0.5;{% endif %}" {% if not is_record_open %}title="La historia clínica está cerrada"{% endif %}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 11v6M9 14h6"/></svg>
+            Crear Prescripción
+          </a>
+          {% if not is_record_open %}
+          <p style="font-size:12px;color:var(--muted);text-align:center;margin-top:4px;">
+            La historia clínica está cerrada. No se pueden crear nuevas órdenes ni prescripciones.
+          </p>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Orders & Prescriptions for this consultation -->
+      <div class="card">
+        <div class="card-header">
+          <h3>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h6"/></svg>
+            Documentos de esta Consulta
+          </h3>
+          <span class="status-badge status-open">{{ lab_orders|length|add:prescriptions|length }}</span>
+        </div>
+        <div class="card-body" style="max-height: 300px; overflow-y: auto; padding: 16px;">
+          {% if lab_orders or prescriptions %}
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+            {% for order in lab_orders %}
+              <div onclick="showLabOrderDetail({{ order.id }})" style="display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: #f8fafc; border-radius: 8px; cursor: pointer; transition: background 0.15s;" onmouseover="this.style.background='#f1f5f9'" onmouseout="this.style.background='#f8fafc'">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" style="width: 18px; height: 18px;"><path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"/></svg>
+                  <div>
+                    <div style="font-size: 13px; font-weight: 600; color: var(--text);">{{ order.order_number }}</div>
+                    <div style="font-size: 11px; color: var(--muted);">
+                      {% for item in order.items.all %}{{ item.exam.name }}{% if not forloop.last %}, {% endif %}{% empty %}{{ order.exam.name|default:"Exámenes" }}{% endfor %}
+                    </div>
+                  </div>
+                </div>
+                <div style="display: flex; align-items: center; gap: 6px;">
+                  <span style="font-size: 11px; color: var(--muted);">{{ order.ordered_at|date:"H:i" }}</span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 14px; height: 14px; color: var(--muted);"><polyline points="9 18 15 12 9 6"/></svg>
+                </div>
+              </div>
+            {% endfor %}
+            {% for prescription in prescriptions %}
+              <div onclick="showPrescriptionDetail({{ prescription.id }})" style="display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: #f8fafc; border-radius: 8px; cursor: pointer; transition: background 0.15s;" onmouseover="this.style.background='#f1f5f9'" onmouseout="this.style.background='#f8fafc'">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2" style="width: 18px; height: 18px;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 11v6M9 14h6"/></svg>
+                  <div>
+                    <div style="font-size: 13px; font-weight: 600; color: var(--text);">{{ prescription.prescription_number|default:"Prescripción" }}</div>
+                    <div style="font-size: 11px; color: var(--muted);">
+                      {% for med in prescription.medications.all %}{{ med.medication_name }}{% if not forloop.last %}, {% endif %}{% empty %}Medicamentos{% endfor %}
+                    </div>
+                  </div>
+                </div>
+                <div style="display: flex; align-items: center; gap: 6px;">
+                  <span style="font-size: 11px; color: var(--muted);">{{ prescription.created_at|date:"H:i" }}</span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 14px; height: 14px; color: var(--muted);"><polyline points="9 18 15 12 9 6"/></svg>
+                </div>
+              </div>
+            {% endfor %}
+            </div>
+          {% else %}
+            <div class="empty-state" style="padding: 20px;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg>
+              <p>No hay órdenes ni prescripciones en esta consulta</p>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Patient History -->
+      <div class="card">
+        <div class="card-header">
+          <h3>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 8v4l3 3"/><circle cx="12" cy="12" r="10"/></svg>
+            Historial Previo
+          </h3>
+        </div>
+        <div class="card-body">
+          {% for record in patient_history %}
+          <div class="history-item">
+            <div class="history-date">{{ record.created_at|date:"d/m/Y" }} - Dr. {{ record.doctor.user.last_name }}</div>
+            <div class="history-diagnosis">{{ record.diagnosis|truncatechars:80 }}</div>
+          </div>
+          {% empty %}
+          <div class="empty-state" style="padding: 20px;">
+            <p>Sin historial previo</p>
+          </div>
+          {% endfor %}
+          {% if patient_history %}
+          <a href="{% url 'doctor-patient-detail' patient.id %}" style="display: block; text-align: center; font-size: 13px; color: #2563eb; margin-top: 12px;">
+            Ver historial completo
+          </a>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Patient Allergies -->
+      {% if patient.allergy_notes %}
+      <div class="card" style="border-color: #fecaca;">
+        <div class="card-header" style="background: #fef2f2;">
+          <h3 style="color: #dc2626;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            Alergias
+          </h3>
+        </div>
+        <div class="card-body">
+          <p style="font-size: 14px; color: #dc2626;">{{ patient.allergy_notes }}</p>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Modal de confirmación para cerrar historia -->
+<div id="confirm-modal" style="display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.6); z-index:1100; align-items:center; justify-content:center;">
+  <div style="background:#fff; border-radius:16px; max-width:420px; width:90%; margin:auto; position:relative; top:50%; transform:translateY(-50%); box-shadow: 0 25px 50px -12px rgba(0,0,0,0.4); overflow:hidden;">
+    <div style="padding: 24px 24px 20px; text-align: center;">
+      <div style="width:56px; height:56px; border-radius:50%; background: linear-gradient(135deg, #dbeafe, #bfdbfe); display:flex; align-items:center; justify-content:center; margin: 0 auto 16px;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" style="width:28px; height:28px;"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="10"/></svg>
+      </div>
+      <h3 style="font-size: 18px; font-weight: 700; color: #1e293b; margin-bottom: 8px;">Cerrar Historia Clínica</h3>
+      <p style="font-size: 14px; color: #64748b; line-height: 1.5;">¿Está seguro de cerrar la historia clínica? Una vez cerrada no podrá modificarla.</p>
+    </div>
+    <div style="display: flex; gap: 12px; padding: 16px 24px 24px; justify-content: center;">
+      <button id="cancel-close-btn" onclick="hideConfirmModal()" style="padding: 12px 24px; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; background: #f1f5f9; color: #64748b; border: none; transition: all 0.2s;">Cancelar</button>
+      <button id="confirm-close-btn" onclick="confirmCloseRecord()" style="padding: 12px 24px; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; background: linear-gradient(135deg, #2563eb, #3b82f6); color: white; border: none; transition: all 0.2s; box-shadow: 0 4px 14px rgba(37,99,235,0.4); display: flex; align-items: center; gap: 6px;">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal de confirmación para finalizar consulta -->
+<div id="end-consultation-modal" style="display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.6); z-index:1100; align-items:center; justify-content:center;">
+  <div style="background:#fff; border-radius:16px; max-width:420px; width:90%; margin:auto; position:relative; top:50%; transform:translateY(-50%); box-shadow: 0 25px 50px -12px rgba(0,0,0,0.4); overflow:hidden;">
+    <div style="padding: 24px 24px 20px; text-align: center;">
+      <div style="width:56px; height:56px; border-radius:50%; background: linear-gradient(135deg, #dbeafe, #bfdbfe); display:flex; align-items:center; justify-content:center; margin: 0 auto 16px;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" style="width:28px; height:28px;"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="10"/></svg>
+      </div>
+      <h3 style="font-size: 18px; font-weight: 700; color: #1e293b; margin-bottom: 8px;">Finalizar Consulta</h3>
+      <p style="font-size: 14px; color: #64748b; line-height: 1.5;">¿Está seguro de finalizar esta consulta? El paciente será liberado de la sala de espera.</p>
+    </div>
+    <div style="display: flex; gap: 12px; padding: 16px 24px 24px; justify-content: center;">
+      <button id="cancel-end-btn" onclick="hideEndConsultationModal()" style="padding: 12px 24px; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; background: #f1f5f9; color: #64748b; border: none; transition: all 0.2s;">Cancelar</button>
+      <button id="confirm-end-btn" onclick="confirmEndConsultation()" style="padding: 12px 24px; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; background: linear-gradient(135deg, #2563eb, #3b82f6); color: white; border: none; transition: all 0.2s; box-shadow: 0 4px 14px rgba(37,99,235,0.4); display: flex; align-items: center; gap: 6px;">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal para ver detalle de documento -->
+<div id="document-modal" style="display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.6); z-index:1000; align-items:center; justify-content:center;">
+  <div style="background:#fff; border-radius:8px; max-width:850px; width:95%; max-height:90vh; overflow-y:auto; margin:auto; position:relative; top:50%; transform:translateY(-50%); box-shadow: 0 25px 50px -12px rgba(0,0,0,0.4);">
+    <div id="document-modal-content">Cargando...</div>
+    <button onclick="closeDocumentModal()" style="position:absolute; top:10px; right:10px; background:rgba(255,255,255,0.9); border:none; cursor:pointer; padding:6px; border-radius:50%; color:#64748b; box-shadow: 0 2px 8px rgba(0,0,0,0.15);" onmouseover="this.style.background='#fff';this.style.color='#1e293b'" onmouseout="this.style.background='rgba(255,255,255,0.9)';this.style.color='#64748b'">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px; height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+  </div>
+</div>
+
+<!-- Datos de documentos -->
+<script type="application/json" id="documents-data">
+{
+  "clinic": {
+    "name": "{{ clinic_settings.hospital_name|default:'Hospital'|escapejs }}",
+    "address": "{{ clinic_settings.address|default:''|escapejs }}"
+  },
+  "doctor": {
+    "name": "{{ doctor.first_name }} {{ doctor.last_name }}",
+    "document_id": "{{ doctor.document_id|default:'' }}",
+    "license": "{{ doctor.license_number|default:'' }}",
+    "specialty": "{{ doctor.specialty|default:'Medicina General' }}"
+  },
+  "patient": {
+    "name": "{{ patient.first_name }} {{ patient.last_name }}",
+    "id": "{{ patient.identity_document|default:'' }}",
+    "gender": "{{ patient.gender|default:'' }}",
+    "age": "{{ patient.age|default:'' }}",
+    "blood_type": "{{ patient.blood_type|default:'' }}"
+  },
+  "lab_orders": [
+    {% for order in lab_orders %}
+    {
+      "id": {{ order.id }},
+      "order_number": "{{ order.order_number }}",
+      "type": "{% if order.category == 'IMAGENES' %}Imagenes{% else %}Laboratorio{% endif %}",
+      "date": "{{ order.ordered_at|date:'d/m/Y H:i' }}",
+      "status": "{{ order.get_status_display }}",
+      "diagnosis": "{{ order.diagnosis|default:''|escapejs }}",
+      "notes": "{{ order.notes|default:''|escapejs }}",
+      "exams": [
+        {% for item in order.items.all %}
+        {"name": "{{ item.exam.name|escapejs }}", "code": "{{ item.exam.code|default:'' }}"}{% if not forloop.last %},{% endif %}
+        {% empty %}
+        {% if order.exam %}{"name": "{{ order.exam.name|escapejs }}", "code": "{{ order.exam.code|default:'' }}"}{% endif %}
+        {% endfor %}
+      ]
+    }{% if not forloop.last %},{% endif %}
+    {% endfor %}
+  ],
+  "prescriptions": [
+    {% for prescription in prescriptions %}
+    {
+      "id": {{ prescription.id }},
+      "number": "{{ prescription.prescription_number|default:''|escapejs }}",
+      "date": "{{ prescription.date|date:'d/m/Y' }}",
+      "diagnosis": "{{ prescription.diagnosis|default:''|escapejs }}",
+      "medications": [
+        {% for med in prescription.medications.all %}
+        {
+          "name": "{{ med.name|escapejs }}",
+          "dosage": "{{ med.dosage|default:''|escapejs }}",
+          "frequency": "{{ med.get_frequency_display|default:med.frequency|escapejs }}",
+          "route": "{{ med.route|default:'Oral'|escapejs }}",
+          "duration": "{{ med.duration_value|default:'7' }} {{ med.get_duration_unit_display|default:'días' }}",
+          "instructions": "{{ med.special_instructions|default:''|escapejs }}"
+        }{% if not forloop.last %},{% endif %}
+        {% endfor %}
+      ]
+    }{% if not forloop.last %},{% endif %}
+    {% endfor %}
+  ]
+}
+</script>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const csrfToken = '{{ csrf_token }}';
+const recordId = {{ medical_record.id }};
+const patientId = {{ patient.id }};
+const ticketId = {{ active_ticket.id }};
+let selectedExams = [];
+let consultationStartTime = new Date();
+let initialMinutes = {{ duration_minutes|default:0 }};
+
+// Timer update
+function updateTimer() {
+  const now = new Date();
+  const elapsed = Math.floor((now - consultationStartTime) / 60000) + initialMinutes;
+  document.getElementById('timerValue').textContent = elapsed + ' min';
+}
+setInterval(updateTimer, 60000);
+
+// Tab switching
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', function() {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    this.classList.add('active');
+    document.getElementById('tab-' + this.dataset.tab).classList.add('active');
+  });
+});
+
+// Exam search
+document.getElementById('examSearch').addEventListener('input', function() {
+  const search = this.value.toLowerCase();
+  document.querySelectorAll('.exam-item').forEach(item => {
+    const name = item.dataset.examName;
+    item.style.display = name.includes(search) ? 'flex' : 'none';
+  });
+});
+
+// Toggle exam selection
+function toggleExam(element, examId) {
+  element.classList.toggle('selected');
+  const checkbox = element.querySelector('.exam-checkbox svg');
+
+  if (element.classList.contains('selected')) {
+    checkbox.style.display = 'block';
+    if (!selectedExams.includes(examId)) {
+      selectedExams.push(examId);
+    }
+  } else {
+    checkbox.style.display = 'none';
+    selectedExams = selectedExams.filter(id => id !== examId);
+  }
+}
+
+// Save medical record
+async function saveRecord(showMessage = true) {
+  const data = {
+    chief_complaint: document.getElementById('chief_complaint').value,
+    symptoms: document.getElementById('symptoms').value,
+    physical_exam: document.getElementById('physical_exam').value,
+    diagnosis: document.getElementById('diagnosis').value,
+    treatment: document.getElementById('treatment').value,
+    clinical_notes: document.getElementById('clinical_notes').value
+  };
+
+  try {
+    const response = await fetch(`/api/doctor/medical-record/${recordId}/save/`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': csrfToken
+      },
+      body: JSON.stringify(data)
+    });
+    const result = await response.json();
+    if (result.success) {
+      if (showMessage) showToast('Historia clínica guardada', 'success');
+      return true;
+    } else {
+      showToast(result.error || 'Error al guardar', 'error');
+      return false;
+    }
+  } catch (error) {
+    showToast('Error de conexión', 'error');
+    return false;
+  }
+}
+
+// Close medical record
+async function closeRecord() {
+  // Validar campos requeridos antes de intentar cerrar
+  const chiefComplaint = document.getElementById('chief_complaint').value.trim();
+  const diagnosis = document.getElementById('diagnosis').value.trim();
+
+  if (!chiefComplaint) {
+    showToast('Debe ingresar el motivo de consulta antes de cerrar la historia', 'error');
+    document.getElementById('chief_complaint').focus();
+    return;
+  }
+
+  if (!diagnosis) {
+    showToast('Debe ingresar un diagnóstico antes de cerrar la historia', 'error');
+    document.getElementById('diagnosis').focus();
+    return;
+  }
+
+  // First save the record
+  const saved = await saveRecord(false);
+  if (!saved) {
+    return;
+  }
+
+  // Mostrar modal de confirmación
+  showConfirmModal();
+}
+
+// Funciones para el modal de confirmación
+function showConfirmModal() {
+  document.getElementById('confirm-modal').style.display = 'flex';
+}
+
+function hideConfirmModal() {
+  document.getElementById('confirm-modal').style.display = 'none';
+}
+
+// Cerrar modal si se hace clic fuera de él (solo si no está procesando)
+document.getElementById('confirm-modal').addEventListener('click', function(e) {
+  const confirmBtn = document.getElementById('confirm-close-btn');
+  if (e.target === this && !confirmBtn.disabled) hideConfirmModal();
+});
+
+// Confirmar cierre de historia
+async function confirmCloseRecord() {
+  const confirmBtn = document.getElementById('confirm-close-btn');
+  const cancelBtn = document.getElementById('cancel-close-btn');
+
+  // Deshabilitar botones y mostrar estado de carga
+  confirmBtn.disabled = true;
+  cancelBtn.disabled = true;
+  const originalText = confirmBtn.innerHTML;
+  confirmBtn.innerHTML = '<svg style="width:16px;height:16px;animation:spin 1s linear infinite;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg> Cerrando...';
+
+  try {
+    const response = await fetch(`/api/doctor/medical-record/${recordId}/close/`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': csrfToken
+      }
+    });
+    const result = await response.json();
+    if (result.success) {
+      // Mostrar estado de éxito en el modal antes de recargar
+      const modalContent = document.querySelector('#confirm-modal > div');
+      modalContent.innerHTML = `
+        <div style="padding: 40px 24px; text-align: center;">
+          <div style="width:64px; height:64px; border-radius:50%; background: linear-gradient(135deg, #d1fae5, #a7f3d0); display:flex; align-items:center; justify-content:center; margin: 0 auto 20px;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" style="width:32px; height:32px;"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="10"/></svg>
+          </div>
+          <h3 style="font-size: 20px; font-weight: 700; color: #059669; margin-bottom: 8px;">¡Historia Cerrada!</h3>
+          <p style="font-size: 14px; color: #64748b;">La historia clínica ha sido cerrada exitosamente.</p>
+          <p style="font-size: 13px; color: #94a3b8; margin-top: 12px;">Redirigiendo...</p>
+        </div>
+      `;
+      setTimeout(() => window.location.reload(), 1500);
+    } else {
+      // Re-habilitar botones en caso de error
+      confirmBtn.disabled = false;
+      cancelBtn.disabled = false;
+      confirmBtn.innerHTML = originalText;
+      showToast(result.error || 'Error al cerrar historia', 'error');
+    }
+  } catch (error) {
+    // Re-habilitar botones en caso de error de conexión
+    confirmBtn.disabled = false;
+    cancelBtn.disabled = false;
+    confirmBtn.innerHTML = originalText;
+    showToast('Error de conexión', 'error');
+  }
+}
+
+// Create lab order
+async function createLabOrder() {
+  if (selectedExams.length === 0) {
+    showToast('Seleccione al menos un examen', 'error');
+    return;
+  }
+
+  const data = {
+    patient_id: patientId,
+    exam_ids: selectedExams,
+    priority: document.getElementById('orderPriority').value,
+    notes: document.getElementById('orderNotes').value
+  };
+
+  try {
+    const response = await fetch('/api/doctor/lab-order/create/', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': csrfToken
+      },
+      body: JSON.stringify(data)
+    });
+    const result = await response.json();
+    if (result.success) {
+      showToast(`Orden ${result.order_number} creada con ${result.exam_count} examen(es)`, 'success');
+      // Reset selection
+      selectedExams = [];
+      document.querySelectorAll('.exam-item.selected').forEach(item => {
+        item.classList.remove('selected');
+        item.querySelector('.exam-checkbox svg').style.display = 'none';
+      });
+      document.getElementById('orderNotes').value = '';
+      // Reload to show new order
+      setTimeout(() => window.location.reload(), 1500);
+    } else {
+      showToast(result.error || 'Error al crear orden', 'error');
+    }
+  } catch (error) {
+    showToast('Error de conexión', 'error');
+  }
+}
+
+// End consultation modal functions
+function showEndConsultationModal() {
+  document.getElementById('end-consultation-modal').style.display = 'flex';
+}
+
+function hideEndConsultationModal() {
+  document.getElementById('end-consultation-modal').style.display = 'none';
+}
+
+// Cerrar modal si se hace clic fuera de él
+document.getElementById('end-consultation-modal').addEventListener('click', function(e) {
+  const confirmBtn = document.getElementById('confirm-end-btn');
+  if (e.target === this && !confirmBtn.disabled) hideEndConsultationModal();
+});
+
+async function confirmEndConsultation() {
+  const confirmBtn = document.getElementById('confirm-end-btn');
+  const cancelBtn = document.getElementById('cancel-end-btn');
+
+  // Deshabilitar botones y mostrar estado de carga
+  confirmBtn.disabled = true;
+  cancelBtn.disabled = true;
+  const originalText = confirmBtn.innerHTML;
+  confirmBtn.innerHTML = '<svg style="width:16px;height:16px;animation:spin 1s linear infinite;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg> Finalizando...';
+
+  try {
+    const response = await fetch(`/api/doctor/consultation/${ticketId}/end/`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': csrfToken
+      }
+    });
+    const result = await response.json();
+    if (result.success) {
+      hideEndConsultationModal();
+      showToast(`Consulta finalizada. Duración: ${result.duration_minutes} minutos`, 'success');
+      setTimeout(() => {
+        window.location.href = '{% url "doctor-waiting-room" %}';
+      }, 1500);
+    } else {
+      confirmBtn.disabled = false;
+      cancelBtn.disabled = false;
+      confirmBtn.innerHTML = originalText;
+      showToast(result.error || 'Error al finalizar consulta', 'error');
+    }
+  } catch (error) {
+    confirmBtn.disabled = false;
+    cancelBtn.disabled = false;
+    confirmBtn.innerHTML = originalText;
+    showToast('Error de conexión', 'error');
+  }
+}
+
+// ===== Funciones para mostrar detalles de documentos =====
+
+function getDocumentsData() {
+  try {
+    return JSON.parse(document.getElementById('documents-data').textContent);
+  } catch (e) {
+    return null;
+  }
+}
+
+function closeDocumentModal() {
+  document.getElementById('document-modal').style.display = 'none';
+}
+
+document.getElementById('document-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeDocumentModal();
+});
+
+function showLabOrderDetail(orderId) {
+  const data = getDocumentsData();
+  if (!data) return;
+
+  const order = data.lab_orders.find(o => o.id === orderId);
+  if (!order) return;
+
+  const modal = document.getElementById('document-modal');
+  const content = document.getElementById('document-modal-content');
+  modal.style.display = 'flex';
+
+  // Build exams table
+  let examsRows = '';
+  if (order.exams && order.exams.length > 0) {
+    order.exams.forEach((exam, idx) => {
+      examsRows += `
+        <tr style="border-bottom:1px solid #bfdbfe;">
+          <td style="padding:12px 14px; font-family: ui-monospace, monospace; font-size:12px; color:#0369a1;">${exam.code || (idx + 1)}</td>
+          <td style="padding:12px 14px; font-size:14px; font-weight:600; color:#1e3a8a;">${exam.name}</td>
+          <td style="padding:12px 14px; font-size:12px; color:#0369a1; text-align:center;">1</td>
+        </tr>
+      `;
+    });
+  }
+
+  content.innerHTML = `
+    <!-- Header -->
+    <div style="background: linear-gradient(135deg, #0369a1 0%, #0284c7 100%); color: #fff; padding: 18px 24px;">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+        <div>
+          <div style="font-size: 11px; text-transform: uppercase; opacity: 0.9; letter-spacing: 1px;">${data.clinic.name}</div>
+          <div style="font-size: 24px; font-weight: 700; margin-top: 4px;">Orden de ${order.type}</div>
+          <div style="font-size: 12px; opacity: 0.85; margin-top: 4px;">${data.clinic.address}</div>
+        </div>
+        <div style="text-align: right;">
+          <div style="font-size: 11px; opacity: 0.85;">Fecha</div>
+          <div style="font-size: 18px; font-weight: 700;">${order.date}</div>
+          <div style="font-size: 11px; opacity: 0.8; margin-top: 4px;">Orden #${order.order_number}</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Datos paciente -->
+    <div style="display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid #e2e8f0;">
+      <div style="padding: 12px 16px; border-right: 1px solid #e2e8f0;">
+        <div style="font-size: 10px; color: #0369a1; text-transform: uppercase; font-weight: 600;">Paciente</div>
+        <div style="font-size: 14px; color: #1e293b; font-weight: 600; margin-top: 2px;">${data.patient.name}</div>
+      </div>
+      <div style="padding: 12px 16px; border-right: 1px solid #e2e8f0;">
+        <div style="font-size: 10px; color: #0369a1; text-transform: uppercase; font-weight: 600;">Identificación</div>
+        <div style="font-size: 14px; color: #1e293b; font-weight: 500; margin-top: 2px;">CC ${data.patient.id || '-'}</div>
+      </div>
+      <div style="padding: 12px 16px; border-right: 1px solid #e2e8f0;">
+        <div style="font-size: 10px; color: #0369a1; text-transform: uppercase; font-weight: 600;">Edad / Sexo</div>
+        <div style="font-size: 14px; color: #1e293b; font-weight: 500; margin-top: 2px;">${data.patient.age || '-'} / ${data.patient.gender === 'M' ? 'Masculino' : data.patient.gender === 'F' ? 'Femenino' : '-'}</div>
+      </div>
+      <div style="padding: 12px 16px;">
+        <div style="font-size: 10px; color: #0369a1; text-transform: uppercase; font-weight: 600;">Grupo Sanguíneo</div>
+        <div style="font-size: 14px; color: #1e293b; font-weight: 500; margin-top: 2px;">${data.patient.blood_type || '-'}</div>
+      </div>
+    </div>
+
+    <!-- Médico -->
+    <div style="display: grid; grid-template-columns: repeat(2, 1fr); border-bottom: 1px solid #e2e8f0; background: #eff6ff;">
+      <div style="padding: 10px 16px; border-right: 1px solid #bfdbfe;">
+        <div style="font-size: 10px; color: #0369a1; text-transform: uppercase; font-weight: 600;">Médico Solicitante</div>
+        <div style="font-size: 13px; color: #1e3a8a; font-weight: 500; margin-top: 2px;">Dr(a). ${data.doctor.name}</div>
+      </div>
+      <div style="padding: 10px 16px;">
+        <div style="font-size: 10px; color: #0369a1; text-transform: uppercase; font-weight: 600;">Especialidad</div>
+        <div style="font-size: 13px; color: #1e3a8a; font-weight: 500; margin-top: 2px;">${data.doctor.specialty}</div>
+      </div>
+    </div>
+
+    ${order.diagnosis ? `
+    <div style="background: #dbeafe; border-left: 4px solid #0369a1; padding: 12px 20px;">
+      <div style="font-size: 10px; color: #0369a1; text-transform: uppercase; font-weight: 700;">Diagnóstico</div>
+      <div style="font-size: 14px; color: #1e3a8a; margin-top: 4px;">${order.diagnosis}</div>
+    </div>
+    ` : ''}
+
+    <!-- Exámenes -->
+    <div style="padding: 16px 20px;">
+      <div style="font-size: 13px; font-weight: 700; color: #0369a1; margin-bottom: 12px; text-transform: uppercase;">Exámenes Solicitados</div>
+      ${examsRows ? `
+      <table style="width: 100%; border-collapse: collapse; border: 2px solid #bfdbfe; border-radius: 8px; overflow: hidden;">
+        <thead>
+          <tr style="background: linear-gradient(135deg, #dbeafe, #bfdbfe);">
+            <th style="padding: 10px 14px; text-align: left; font-size: 11px; color: #0369a1; text-transform: uppercase; font-weight: 700; width: 100px;">Código</th>
+            <th style="padding: 10px 14px; text-align: left; font-size: 11px; color: #0369a1; text-transform: uppercase; font-weight: 700;">Examen</th>
+            <th style="padding: 10px 14px; text-align: center; font-size: 11px; color: #0369a1; text-transform: uppercase; font-weight: 700; width: 80px;">Cant.</th>
+          </tr>
+        </thead>
+        <tbody style="background: #eff6ff;">${examsRows}</tbody>
+      </table>
+      ` : '<p style="color:#94a3b8; text-align:center;">Sin exámenes especificados</p>'}
+    </div>
+
+    <!-- Footer -->
+    <div style="background: linear-gradient(135deg, #dbeafe, #bfdbfe); padding: 16px 20px; display: flex; justify-content: space-between; align-items: flex-end; border-top: 2px solid #0284c7;">
+      <div>
+        <div style="font-size: 11px; color: #0369a1;">Firmado electrónicamente por:</div>
+        <div style="font-size: 15px; font-weight: 700; color: #1e3a8a;">Dr(a). ${data.doctor.name}</div>
+        <div style="font-size: 12px; color: #0369a1;">CC ${data.doctor.document_id || '-'} · RM ${data.doctor.license || '-'}</div>
+      </div>
+      <button onclick="window.print()" style="background: #0369a1; color: #fff; border: none; padding: 10px 18px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;">Imprimir</button>
+    </div>
+  `;
+}
+
+function showPrescriptionDetail(prescriptionId) {
+  const data = getDocumentsData();
+  if (!data) return;
+
+  const prescription = data.prescriptions.find(p => p.id === prescriptionId);
+  if (!prescription) return;
+
+  const modal = document.getElementById('document-modal');
+  const content = document.getElementById('document-modal-content');
+  modal.style.display = 'flex';
+
+  // Build medications table
+  let medsRows = '';
+  if (prescription.medications && prescription.medications.length > 0) {
+    prescription.medications.forEach((med, idx) => {
+      medsRows += `
+        <tr style="border-bottom:1px solid #e2e8f0;">
+          <td style="padding:10px 12px; font-size:12px; color:#64748b;">${idx + 1}</td>
+          <td style="padding:10px 12px; font-size:13px; font-weight:600; color:#1e293b;">${med.name}${med.dosage ? ' ' + med.dosage : ''}</td>
+          <td style="padding:10px 12px; font-size:12px; color:#1e293b; font-weight:500;">${med.route}</td>
+          <td style="padding:10px 12px; font-size:12px; color:#1e293b;">${med.frequency}</td>
+          <td style="padding:10px 12px; font-size:12px; color:#64748b; text-align:center;">${med.duration}</td>
+          <td style="padding:10px 12px; font-size:11px; color:#64748b;">${med.instructions || '-'}</td>
+        </tr>
+      `;
+    });
+  }
+
+  content.innerHTML = `
+    <!-- Header -->
+    <div style="background: linear-gradient(135deg, #0369a1 0%, #0284c7 100%); color: #fff; padding: 18px 24px;">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+        <div>
+          <div style="font-size: 11px; text-transform: uppercase; opacity: 0.9; letter-spacing: 1px;">${data.clinic.name}</div>
+          <div style="font-size: 24px; font-weight: 700; margin-top: 4px;">Fórmula Médica</div>
+          <div style="font-size: 12px; opacity: 0.85; margin-top: 4px;">${data.clinic.address}</div>
+        </div>
+        <div style="text-align: right;">
+          <div style="font-size: 11px; opacity: 0.85;">Fecha</div>
+          <div style="font-size: 18px; font-weight: 700;">${prescription.date}</div>
+          <div style="font-size: 11px; opacity: 0.8; margin-top: 4px;">Receta #${prescription.number || prescription.id}</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Datos paciente -->
+    <div style="display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid #e2e8f0;">
+      <div style="padding: 12px 16px; border-right: 1px solid #e2e8f0;">
+        <div style="font-size: 10px; color: #0369a1; text-transform: uppercase; font-weight: 600;">Paciente</div>
+        <div style="font-size: 14px; color: #1e293b; font-weight: 600; margin-top: 2px;">${data.patient.name}</div>
+      </div>
+      <div style="padding: 12px 16px; border-right: 1px solid #e2e8f0;">
+        <div style="font-size: 10px; color: #0369a1; text-transform: uppercase; font-weight: 600;">Identificación</div>
+        <div style="font-size: 14px; color: #1e293b; font-weight: 500; margin-top: 2px;">CC ${data.patient.id || '-'}</div>
+      </div>
+      <div style="padding: 12px 16px; border-right: 1px solid #e2e8f0;">
+        <div style="font-size: 10px; color: #0369a1; text-transform: uppercase; font-weight: 600;">Sexo</div>
+        <div style="font-size: 14px; color: #1e293b; font-weight: 500; margin-top: 2px;">${data.patient.gender === 'M' ? 'Masculino' : data.patient.gender === 'F' ? 'Femenino' : '-'}</div>
+      </div>
+      <div style="padding: 12px 16px;">
+        <div style="font-size: 10px; color: #0369a1; text-transform: uppercase; font-weight: 600;">Grupo Sanguíneo</div>
+        <div style="font-size: 14px; color: #1e293b; font-weight: 500; margin-top: 2px;">${data.patient.blood_type || '-'}</div>
+      </div>
+    </div>
+
+    <!-- Médico -->
+    <div style="display: grid; grid-template-columns: repeat(2, 1fr); border-bottom: 1px solid #e2e8f0; background: #f8fafc;">
+      <div style="padding: 10px 16px; border-right: 1px solid #e2e8f0;">
+        <div style="font-size: 10px; color: #64748b; text-transform: uppercase; font-weight: 600;">Médico Prescriptor</div>
+        <div style="font-size: 13px; color: #1e293b; font-weight: 500; margin-top: 2px;">Dr(a). ${data.doctor.name}</div>
+      </div>
+      <div style="padding: 10px 16px;">
+        <div style="font-size: 10px; color: #64748b; text-transform: uppercase; font-weight: 600;">Especialidad</div>
+        <div style="font-size: 13px; color: #1e293b; font-weight: 500; margin-top: 2px;">${data.doctor.specialty}</div>
+      </div>
+    </div>
+
+    ${prescription.diagnosis ? `
+    <div style="background: #f0fdf4; border-left: 4px solid #10b981; padding: 12px 20px;">
+      <div style="font-size: 10px; color: #059669; text-transform: uppercase; font-weight: 700;">Diagnóstico</div>
+      <div style="font-size: 14px; color: #166534; margin-top: 4px;">${prescription.diagnosis}</div>
+    </div>
+    ` : ''}
+
+    <!-- Medicamentos -->
+    <div style="padding: 16px 20px; border-bottom: 1px solid #e2e8f0;">
+      <div style="font-size: 13px; font-weight: 600; color: #1e293b; margin-bottom: 12px;">Medicamentos Prescritos</div>
+      ${medsRows ? `
+      <div style="overflow-x: auto;">
+        <table style="width: 100%; border-collapse: collapse; min-width: 600px;">
+          <thead>
+            <tr style="background: #f1f5f9;">
+              <th style="padding: 8px 12px; text-align: left; font-size: 10px; color: #64748b; text-transform: uppercase; font-weight: 600; width: 40px;">#</th>
+              <th style="padding: 8px 12px; text-align: left; font-size: 10px; color: #64748b; text-transform: uppercase; font-weight: 600;">Medicamento</th>
+              <th style="padding: 8px 12px; text-align: left; font-size: 10px; color: #64748b; text-transform: uppercase; font-weight: 600; width: 60px;">Vía</th>
+              <th style="padding: 8px 12px; text-align: left; font-size: 10px; color: #64748b; text-transform: uppercase; font-weight: 600;">Dosificación</th>
+              <th style="padding: 8px 12px; text-align: center; font-size: 10px; color: #64748b; text-transform: uppercase; font-weight: 600; width: 80px;">Duración</th>
+              <th style="padding: 8px 12px; text-align: left; font-size: 10px; color: #64748b; text-transform: uppercase; font-weight: 600;">Indicaciones</th>
+            </tr>
+          </thead>
+          <tbody>${medsRows}</tbody>
+        </table>
+      </div>
+      ` : '<p style="color:#94a3b8; text-align:center; padding:20px;">Sin medicamentos</p>'}
+    </div>
+
+    <!-- Footer -->
+    <div style="background: linear-gradient(135deg, #dbeafe, #bfdbfe); padding: 16px 20px; display: flex; justify-content: space-between; align-items: flex-end; border-top: 2px solid #0284c7;">
+      <div>
+        <div style="font-size: 11px; color: #0369a1;">Firmado electrónicamente por:</div>
+        <div style="font-size: 15px; font-weight: 700; color: #1e3a8a;">Dr(a). ${data.doctor.name}</div>
+        <div style="font-size: 12px; color: #0369a1;">CC ${data.doctor.document_id || '-'} · RM ${data.doctor.license || '-'}</div>
+      </div>
+      <button onclick="window.print()" style="background: #0369a1; color: #fff; border: none; padding: 10px 18px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;">Imprimir</button>
+    </div>
+  `;
+}
+</script>
+{% endblock %}

@@ -1,0 +1,693 @@
+{% extends "admin/base_ui.html" %}
+{% load i18n static %}
+
+{% block title %}Nueva Cita{% endblock %}
+{% block active_nav %}appointments{% endblock %}
+
+{% block extra_style %}
+  .toast-container { position: fixed; top: 20px; right: 20px; z-index: 9999; }
+  .toast {
+    padding: 14px 20px; border-radius: 8px; font-size: 14px; font-weight: 500;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15); animation: slideIn 0.3s ease;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .toast.error { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+  .toast.success { background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; }
+  .toast svg { width: 20px; height: 20px; }
+  @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+  .pg-head { display: flex; align-items: center; gap: 16px; margin-bottom: 8px; }
+  .back-btn {
+    width: 40px; height: 40px; display: flex; align-items: center; justify-content: center;
+    background: white; border: 1px solid #e2e8f0; border-radius: 8px;
+    color: #64748b; cursor: pointer; text-decoration: none;
+  }
+  .back-btn:hover { background: #f8fafc; color: #1e293b; }
+  .back-btn svg { width: 20px; height: 20px; }
+  .pg-head-left h1 { font-size: 24px; font-weight: 700; color: #1e293b; margin: 0; }
+  .pg-head-left p { color: #64748b; font-size: 14px; margin: 4px 0 0; }
+
+  .form-layout { display: grid; grid-template-columns: 1fr 360px; gap: 16px; }
+  @media (max-width: 1024px) { .form-layout { grid-template-columns: 1fr; } }
+
+  .form-card {
+    background: white; border-radius: 10px; padding: 20px; border: 1px solid #e2e8f0;
+  }
+  .card-title { font-size: 16px; font-weight: 600; color: #1e293b; margin: 0 0 4px; }
+  .card-subtitle { color: #64748b; font-size: 13px; margin-bottom: 16px; }
+
+  .form-group { margin-bottom: 14px; }
+  .form-label { display: block; color: #1e293b; font-size: 13px; font-weight: 500; margin-bottom: 6px; }
+  .form-control {
+    width: 100%; padding: 10px 12px; background: white; border: 1px solid #e2e8f0;
+    border-radius: 8px; font-size: 14px; color: #1e293b; box-sizing: border-box;
+  }
+  .form-control:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,0.1); }
+  .form-control::placeholder { color: #94a3b8; }
+  textarea.form-control { resize: vertical; min-height: 80px; }
+  .form-control.error { border-color: #dc2626; }
+
+  .divider { border-top: 1px solid #e2e8f0; margin: 20px 0; }
+
+  .radio-group { display: flex; flex-direction: column; gap: 10px; }
+  .radio-option { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+  .radio-option input[type="radio"] { width: 16px; height: 16px; accent-color: #2563eb; }
+  .radio-label { color: #1e293b; font-size: 14px; }
+
+  .search-container { position: relative; }
+  .search-container .form-control { padding-right: 36px; }
+  .search-icon {
+    position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+    color: #94a3b8; pointer-events: none;
+  }
+  .search-icon svg { width: 16px; height: 16px; }
+
+  .patient-results {
+    position: absolute; top: 100%; left: 0; right: 0; max-height: 200px;
+    overflow-y: auto; background: white; border: 1px solid #e2e8f0;
+    border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); z-index: 100;
+    display: none; margin-top: 4px;
+  }
+  .patient-results.open { display: block; }
+  .patient-option {
+    display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+    cursor: pointer; border-bottom: 1px solid #f1f5f9;
+  }
+  .patient-option:last-child { border-bottom: none; }
+  .patient-option:hover { background: #f8fafc; }
+  .patient-avatar {
+    width: 32px; height: 32px; border-radius: 50%; background: #e0e7ff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 600; color: #4f46e5;
+  }
+  .patient-info { flex: 1; }
+  .patient-name { color: #1e293b; font-size: 13px; font-weight: 500; }
+  .patient-doc { color: #64748b; font-size: 12px; }
+
+  .selected-patient, .selected-doctor {
+    display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+    background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; margin-top: 10px;
+  }
+  .selected-patient .remove-btn, .selected-doctor .remove-btn {
+    margin-left: auto; color: #dc2626; cursor: pointer; background: none; border: none; padding: 4px;
+  }
+
+  .doctor-results {
+    position: absolute; top: 100%; left: 0; right: 0; max-height: 220px;
+    overflow-y: auto; background: white; border: 1px solid #e2e8f0;
+    border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); z-index: 100;
+    display: none; margin-top: 4px;
+  }
+  .doctor-results.open { display: block; }
+  .doctor-option {
+    display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+    cursor: pointer; border-bottom: 1px solid #f1f5f9;
+  }
+  .doctor-option:last-child { border-bottom: none; }
+  .doctor-option:hover { background: #f8fafc; }
+  .doctor-avatar {
+    width: 32px; height: 32px; border-radius: 50%; background: #dbeafe;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 600; color: #2563eb;
+  }
+  .doctor-info { flex: 1; }
+  .doctor-name { color: #1e293b; font-size: 13px; font-weight: 500; }
+  .doctor-specialty { color: #64748b; font-size: 12px; }
+
+  .specialty-filter { margin-bottom: 12px; }
+  .specialty-filter select { width: 100%; }
+
+  .btn-outline {
+    width: 100%; padding: 10px; background: white; border: 1px solid #e2e8f0;
+    border-radius: 8px; color: #1e293b; font-size: 13px; font-weight: 500;
+    cursor: pointer; margin-top: 12px;
+  }
+  .btn-outline:hover { background: #f8fafc; }
+
+  .footer-actions {
+    display: flex; justify-content: center; gap: 12px; padding: 20px 0;
+    border-top: 1px solid #e2e8f0; margin-top: 20px;
+  }
+  .btn-cancel {
+    padding: 10px 20px; background: white; border: 1px solid #e2e8f0; border-radius: 8px;
+    color: #64748b; font-size: 14px; font-weight: 500; cursor: pointer; text-decoration: none;
+  }
+  .btn-cancel:hover { background: #f8fafc; }
+  .btn-submit {
+    padding: 10px 20px; background: #2563eb; border: none; border-radius: 8px;
+    color: white; font-size: 14px; font-weight: 600; cursor: pointer;
+  }
+  .btn-submit:hover { background: #1d4ed8; }
+{% endblock %}
+
+{% block content %}
+<div class="pg-head">
+  <a href="{% url 'admin-citas' %}" class="back-btn">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+  </a>
+  <div class="pg-head-left">
+    <h1>Nueva Cita</h1>
+    <p>Programar una nueva cita para un paciente.</p>
+  </div>
+</div>
+
+<form id="appointment-form">
+  <div class="form-layout">
+    <div class="form-card">
+      <h2 class="card-title">Detalles de la Cita</h2>
+      <p class="card-subtitle">Ingrese los detalles de la nueva cita.</p>
+
+      <div class="form-group">
+        <label class="form-label">Tipo de Cita</label>
+        <select class="form-control" id="appointment-type" name="type">
+          <option value="">Seleccionar tipo de cita</option>
+          {% for value, label in appointment_types %}
+          <option value="{{ value }}">{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Fecha</label>
+        <input type="date" class="form-control" id="appointment-date" name="date">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Hora</label>
+        <input type="time" class="form-control" id="appointment-time" name="time"
+          min="{{ time_slots.0|default:'08:00' }}" max="{{ time_slots|last|default:'18:00' }}" step="1800">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Motivo de la Consulta</label>
+        <textarea class="form-control" id="appointment-reason" name="reason" placeholder="Ingrese el motivo de la cita"></textarea>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="form-group">
+        <label class="form-label">Estado de la Cita</label>
+        <div class="radio-group">
+          <label class="radio-option">
+            <input type="radio" name="status" value="CONFIRMED" checked>
+            <span class="radio-label">Confirmada</span>
+          </label>
+          <label class="radio-option">
+            <input type="radio" name="status" value="PENDING">
+            <span class="radio-label">Pendiente de Confirmación</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="form-group">
+        <label class="form-label">Notas para el Personal</label>
+        <textarea class="form-control" id="appointment-notes" name="notes" placeholder="Ingrese notas adicionales para el personal" rows="3"></textarea>
+      </div>
+    </div>
+
+    <div>
+      <div class="form-card" style="margin-bottom: 20px;">
+        <h2 class="card-title">Seleccionar Paciente</h2>
+        <p class="card-subtitle">Busque y seleccione un paciente para esta cita.</p>
+
+        <div class="search-container">
+          <input type="text" class="form-control" id="patient-search" placeholder="Buscar pacientes..." autocomplete="off">
+          <span class="search-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          </span>
+          <div class="patient-results" id="patient-results"></div>
+        </div>
+
+        <input type="hidden" id="patient-id" name="patient_id">
+        <div id="selected-patient-container"></div>
+
+        <a href="{% url 'admin-pacientes-nuevo' %}" class="btn-outline" style="display: block; text-align: center; text-decoration: none;">Registrar Nuevo Paciente</a>
+      </div>
+
+      <div class="form-card">
+        <h2 class="card-title">Seleccionar Doctor</h2>
+        <p class="card-subtitle">Busque por nombre o filtre por departamento.</p>
+
+        <div class="specialty-filter">
+          <label class="form-label">Filtrar por Departamento</label>
+          <select class="form-control" id="department-filter">
+            <option value="">Todos los departamentos</option>
+            {% for dept in departments %}
+            <option value="{{ dept.id }}">{{ dept.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="search-container">
+          <input type="text" class="form-control" id="doctor-search" placeholder="Buscar doctor por nombre..." autocomplete="off">
+          <span class="search-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          </span>
+          <div class="doctor-results" id="doctor-results"></div>
+        </div>
+
+        <input type="hidden" id="doctor-id" name="doctor_id">
+        <div id="selected-doctor-container"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer-actions">
+    <a href="{% url 'admin-citas' %}" class="btn-cancel">Cancelar</a>
+    <button type="submit" class="btn-submit">Programar Cita</button>
+  </div>
+</form>
+
+<div class="toast-container" id="toast-container"></div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function() {
+  // Cargar pacientes desde Django directamente
+  var allPatients = [
+    {% for patient in patients %}
+    { id: {{ patient.id }}, name: "{{ patient.first_name|escapejs }} {{ patient.last_name|escapejs }}", doc: "{{ patient.identity_document|escapejs }}" }{% if not forloop.last %},{% endif %}
+    {% endfor %}
+  ];
+
+  var patientSearch = document.getElementById('patient-search');
+  var patientResults = document.getElementById('patient-results');
+  var patientIdInput = document.getElementById('patient-id');
+  var selectedContainer = document.getElementById('selected-patient-container');
+
+  function showToast(message, type) {
+    var container = document.getElementById('toast-container');
+    var toast = document.createElement('div');
+    toast.className = 'toast ' + (type || 'success');
+    var icons = {
+      success: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>',
+      error: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>'
+    };
+    toast.innerHTML = (icons[type] || icons.success) + '<span>' + message + '</span>';
+    container.appendChild(toast);
+    setTimeout(function() { toast.remove(); }, 4000);
+  }
+
+  function escapeHtml(text) {
+    var div = document.createElement('div');
+    div.textContent = text || '';
+    return div.innerHTML;
+  }
+
+  function searchPatients(query) {
+    if (!query || query.length < 1) {
+      patientResults.classList.remove('open');
+      return;
+    }
+
+    var queryLower = query.toLowerCase();
+    var matches = allPatients.filter(function(p) {
+      return p.name.toLowerCase().indexOf(queryLower) !== -1 ||
+             p.doc.toLowerCase().indexOf(queryLower) !== -1;
+    }).slice(0, 10);
+
+    if (matches.length > 0) {
+      patientResults.innerHTML = matches.map(function(p) {
+        var nameParts = p.name.trim().split(' ').filter(function(n) { return n.length > 0; });
+        var initials = nameParts.map(function(n) { return n[0]; }).join('').substring(0, 2).toUpperCase();
+        return '<div class="patient-option" data-id="' + p.id + '" data-name="' + escapeHtml(p.name) + '" data-doc="' + escapeHtml(p.doc) + '">' +
+          '<div class="patient-avatar">' + escapeHtml(initials) + '</div>' +
+          '<div class="patient-info"><div class="patient-name">' + escapeHtml(p.name) + '</div><div class="patient-doc">' + escapeHtml(p.doc) + '</div></div></div>';
+      }).join('');
+      patientResults.classList.add('open');
+    } else {
+      patientResults.innerHTML = '<div class="patient-option" style="pointer-events:none;color:#64748b;"><div class="patient-info"><div class="patient-name">No se encontraron pacientes</div></div></div>';
+      patientResults.classList.add('open');
+    }
+  }
+
+  patientSearch.addEventListener('input', function() {
+    var query = this.value.trim();
+    if (query.length < 1) {
+      patientResults.classList.remove('open');
+      return;
+    }
+    searchPatients(query);
+  });
+
+  patientSearch.addEventListener('focus', function() {
+    if (this.value.trim().length >= 1) {
+      searchPatients(this.value.trim());
+    }
+  });
+
+  patientResults.addEventListener('click', function(e) {
+    var option = e.target.closest('.patient-option');
+    if (option && option.dataset.id) {
+      selectPatient(option.dataset.id, option.dataset.name, option.dataset.doc);
+    }
+  });
+
+  function selectPatient(id, name, doc) {
+    patientIdInput.value = id;
+    patientSearch.value = '';
+    patientResults.classList.remove('open');
+    var nameParts = (name || '').split(' ').filter(function(n) { return n.length > 0; });
+    var initials = nameParts.map(function(n) { return n[0]; }).join('').substring(0, 2).toUpperCase();
+    selectedContainer.innerHTML = '<div class="selected-patient">' +
+      '<div class="patient-avatar">' + escapeHtml(initials) + '</div>' +
+      '<div class="patient-info"><div class="patient-name">' + escapeHtml(name) + '</div><div class="patient-doc">' + escapeHtml(doc) + '</div></div>' +
+      '<button type="button" class="remove-btn" onclick="clearPatient()"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>';
+  }
+
+  window.clearPatient = function() {
+    patientIdInput.value = '';
+    selectedContainer.innerHTML = '';
+  };
+
+  document.addEventListener('click', function(e) {
+    if (!e.target.closest('.search-container')) {
+      patientResults.classList.remove('open');
+    }
+  });
+
+  console.log('Pacientes cargados:', allPatients.length);
+
+  // Doctor search functionality
+  var allDoctors = [
+    {% for doctor in doctors %}
+    { id: {{ doctor.id }}, name: "Dr. {{ doctor.user.first_name|escapejs }} {{ doctor.user.last_name|escapejs }}", departmentId: {% if doctor.job_position and doctor.job_position.department %}{{ doctor.job_position.department.id }}{% else %}0{% endif %}, departmentName: "{% if doctor.job_position and doctor.job_position.department %}{{ doctor.job_position.department.name|escapejs }}{% else %}Sin departamento{% endif %}" }{% if not forloop.last %},{% endif %}
+    {% endfor %}
+  ];
+
+  var doctorSearch = document.getElementById('doctor-search');
+  var doctorResults = document.getElementById('doctor-results');
+  var doctorIdInput = document.getElementById('doctor-id');
+  var selectedDoctorContainer = document.getElementById('selected-doctor-container');
+  var departmentFilter = document.getElementById('department-filter');
+
+  function searchDoctors(query) {
+    var queryLower = (query || '').toLowerCase();
+    var selectedDept = departmentFilter.value;
+
+    var matches = allDoctors.filter(function(d) {
+      var matchesName = queryLower === '' || d.name.toLowerCase().indexOf(queryLower) !== -1;
+      var matchesDept = selectedDept === '' || d.departmentId == selectedDept;
+      return matchesName && matchesDept;
+    }).slice(0, 10);
+
+    if (matches.length > 0) {
+      doctorResults.innerHTML = matches.map(function(d) {
+        var nameParts = d.name.replace('Dr. ', '').trim().split(' ').filter(function(n) { return n.length > 0; });
+        var initials = nameParts.map(function(n) { return n[0]; }).join('').substring(0, 2).toUpperCase();
+        return '<div class="doctor-option" data-id="' + d.id + '" data-name="' + escapeHtml(d.name) + '" data-department="' + escapeHtml(d.departmentName) + '">' +
+          '<div class="doctor-avatar">' + escapeHtml(initials) + '</div>' +
+          '<div class="doctor-info"><div class="doctor-name">' + escapeHtml(d.name) + '</div><div class="doctor-specialty">' + escapeHtml(d.departmentName) + '</div></div></div>';
+      }).join('');
+      doctorResults.classList.add('open');
+    } else {
+      doctorResults.innerHTML = '<div class="doctor-option" style="pointer-events:none;color:#64748b;"><div class="doctor-info"><div class="doctor-name">No se encontraron doctores</div></div></div>';
+      doctorResults.classList.add('open');
+    }
+  }
+
+  doctorSearch.addEventListener('input', function() {
+    searchDoctors(this.value.trim());
+  });
+
+  doctorSearch.addEventListener('focus', function() {
+    searchDoctors(this.value.trim());
+  });
+
+  departmentFilter.addEventListener('change', function() {
+    searchDoctors(doctorSearch.value.trim());
+  });
+
+  doctorResults.addEventListener('click', function(e) {
+    var option = e.target.closest('.doctor-option');
+    if (option && option.dataset.id) {
+      selectDoctor(option.dataset.id, option.dataset.name, option.dataset.department);
+    }
+  });
+
+  function selectDoctor(id, name, department) {
+    doctorIdInput.value = id;
+    doctorSearch.value = '';
+    doctorResults.classList.remove('open');
+    var nameParts = (name || '').replace('Dr. ', '').split(' ').filter(function(n) { return n.length > 0; });
+    var initials = nameParts.map(function(n) { return n[0]; }).join('').substring(0, 2).toUpperCase();
+    selectedDoctorContainer.innerHTML = '<div class="selected-doctor">' +
+      '<div class="doctor-avatar">' + escapeHtml(initials) + '</div>' +
+      '<div class="doctor-info"><div class="doctor-name">' + escapeHtml(name) + '</div><div class="doctor-specialty">' + escapeHtml(department) + '</div></div>' +
+      '<button type="button" class="remove-btn" onclick="clearDoctor()"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>';
+  }
+
+  window.clearDoctor = function() {
+    doctorIdInput.value = '';
+    selectedDoctorContainer.innerHTML = '';
+  };
+
+  document.addEventListener('click', function(e) {
+    if (!e.target.closest('#doctor-search') && !e.target.closest('#doctor-results') && !e.target.closest('#department-filter')) {
+      doctorResults.classList.remove('open');
+    }
+  });
+
+  console.log('Doctores cargados:', allDoctors.length);
+
+  // Function to pre-fill appointment form
+  function prefillAppointmentForm(data) {
+    console.log('Appointment data:', data);
+
+    // Pre-fill patient (compare as integers)
+    if (data.patient) {
+      var patientId = parseInt(data.patient);
+      var patient = allPatients.find(function(p) { return parseInt(p.id) === patientId; });
+      if (patient) {
+        selectPatient(patient.id, patient.name, patient.doc);
+      } else {
+        var patientName = data.patient_name || 'Paciente';
+        var initials = patientName.split(' ').map(function(n) { return n[0]; }).join('').substring(0, 2).toUpperCase();
+        patientIdInput.value = patientId;
+        selectedContainer.innerHTML = '<div class="selected-patient">' +
+          '<div class="patient-avatar">' + initials + '</div>' +
+          '<div class="patient-info"><div class="patient-name">' + patientName + '</div><div class="patient-doc">ID: ' + patientId + '</div></div>' +
+          '<button type="button" class="remove-btn" onclick="clearPatient()"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>';
+      }
+    }
+
+    // Pre-fill doctor (compare as integers)
+    if (data.doctor) {
+      var doctorId = parseInt(data.doctor);
+      var doctor = allDoctors.find(function(d) { return parseInt(d.id) === doctorId; });
+      if (doctor) {
+        selectDoctor(doctor.id, doctor.name, doctor.departmentName);
+      } else {
+        var doctorName = data.doctor_name || 'Doctor';
+        var initials = doctorName.replace('Dr. ', '').split(' ').map(function(n) { return n[0]; }).join('').substring(0, 2).toUpperCase();
+        doctorIdInput.value = doctorId;
+        selectedDoctorContainer.innerHTML = '<div class="selected-doctor">' +
+          '<div class="doctor-avatar">' + initials + '</div>' +
+          '<div class="doctor-info"><div class="doctor-name">' + doctorName + '</div><div class="doctor-specialty">-</div></div>' +
+          '<button type="button" class="remove-btn" onclick="clearDoctor()"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>';
+      }
+    }
+
+    // Pre-fill date from start_at
+    if (data.start_at) {
+      var startDate = new Date(data.start_at);
+      var dateStr = startDate.getFullYear() + '-' +
+                    String(startDate.getMonth() + 1).padStart(2, '0') + '-' +
+                    String(startDate.getDate()).padStart(2, '0');
+      document.getElementById('appointment-date').value = dateStr;
+
+      // Pre-fill time from start_at
+      var timeStr = String(startDate.getHours()).padStart(2, '0') + ':' +
+                    String(startDate.getMinutes()).padStart(2, '0');
+      document.getElementById('appointment-time').value = timeStr;
+    }
+
+    // Pre-fill reason/motivo
+    if (data.reason) {
+      document.getElementById('appointment-reason').value = data.reason;
+    }
+
+    // Pre-fill status radio button
+    if (data.status) {
+      var statusRadios = document.querySelectorAll('input[name="status"]');
+      statusRadios.forEach(function(radio) {
+        if (radio.value === data.status) {
+          radio.checked = true;
+        }
+      });
+    }
+
+    // Pre-fill notes
+    if (data.notes) {
+      document.getElementById('appointment-notes').value = data.notes;
+    }
+
+    // Pre-fill appointment type
+    var typeSelect = document.getElementById('appointment-type');
+    if (typeSelect && data.appointment_type) {
+      typeSelect.value = data.appointment_type;
+    }
+  }
+
+  // Check for reschedule or edit parameter
+  var urlParams = new URLSearchParams(window.location.search);
+  var rescheduleId = urlParams.get('reschedule');
+  var editId = urlParams.get('edit');
+
+  if (editId) {
+    // Update page title for edit mode
+    document.querySelector('.pg-head-left h1').textContent = 'Editar Cita';
+    document.querySelector('.pg-head-left p').textContent = 'Modifique los detalles de la cita.';
+    document.querySelector('.btn-submit').textContent = 'Guardar Cambios';
+
+    // Fetch and pre-fill appointment data
+    fetch('/api/appointments/' + editId + '/', {
+      headers: { 'Accept': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' }
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      prefillAppointmentForm(data);
+    })
+    .catch(function(err) {
+      console.error('Error loading appointment:', err);
+    });
+  } else if (rescheduleId) {
+    // Update page title immediately
+    document.querySelector('.pg-head-left h1').textContent = 'Reprogramar Cita';
+    document.querySelector('.pg-head-left p').textContent = 'Seleccione una nueva fecha y hora para la cita.';
+    document.querySelector('.btn-submit').textContent = 'Reprogramar Cita';
+
+    // Fetch and pre-fill appointment data
+    fetch('/api/appointments/' + rescheduleId + '/', {
+      headers: { 'Accept': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' }
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      prefillAppointmentForm(data);
+    })
+    .catch(function(err) {
+      console.error('Error loading appointment:', err);
+    });
+  }
+
+  document.getElementById('appointment-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+
+    var patientId = document.getElementById('patient-id').value;
+    var doctorId = document.getElementById('doctor-id').value;
+    var date = document.getElementById('appointment-date').value;
+    var time = document.getElementById('appointment-time').value;
+    var duration = 30; // Fixed 30 minutes duration
+    var reason = document.getElementById('appointment-reason').value;
+    var appointmentType = document.getElementById('appointment-type').value;
+    var notes = document.getElementById('appointment-notes').value;
+    var appointmentStatus = document.querySelector('input[name="status"]:checked').value;
+
+    if (!patientId || !doctorId || !date || !time) {
+      showToast('Complete los campos requeridos', 'error');
+      return;
+    }
+
+    // Fechas simples sin zona horaria (USE_TZ=False en Django)
+    var startAt = date + 'T' + time + ':00';
+    var startDate = new Date(startAt);
+    var endDate = new Date(startDate.getTime() + duration * 60000);
+    var endAt = endDate.getFullYear() + '-' +
+                String(endDate.getMonth() + 1).padStart(2, '0') + '-' +
+                String(endDate.getDate()).padStart(2, '0') + 'T' +
+                String(endDate.getHours()).padStart(2, '0') + ':' +
+                String(endDate.getMinutes()).padStart(2, '0') + ':00';
+
+    var data = {
+      patient: parseInt(patientId),
+      doctor: parseInt(doctorId),
+      start_at: startAt,
+      end_at: endAt,
+      reason: reason,
+      notes: notes,
+      appointment_type: appointmentType,
+      status: appointmentStatus
+    };
+
+    // Handle different submit modes: edit, reschedule, or create
+    var submitPromise;
+    var successMessage;
+
+    if (editId) {
+      // Edit mode: Update existing appointment with PUT
+      successMessage = 'Cita actualizada correctamente';
+      submitPromise = fetch('/api/appointments/' + editId + '/', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' },
+        body: JSON.stringify(data)
+      });
+    } else if (rescheduleId) {
+      // Reschedule mode: Cancel old appointment and create new one, notify patient
+      successMessage = 'Cita reprogramada. Se ha notificado al paciente.';
+      submitPromise = fetch('/api/appointments/' + rescheduleId + '/cancel/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' },
+        body: JSON.stringify({ reason: 'Reprogramada' })
+      }).then(function() {
+        return fetch('/api/appointments/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' },
+          body: JSON.stringify(data)
+        });
+      });
+    } else {
+      // Create mode: Create new appointment
+      successMessage = 'Cita creada correctamente';
+      submitPromise = fetch('/api/appointments/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' },
+        body: JSON.stringify(data)
+      });
+    }
+
+    console.log('Enviando datos:', data);
+
+    submitPromise
+    .then(function(r) {
+      console.log('Response status:', r.status);
+      if (r.ok) {
+        showToast(successMessage, 'success');
+        setTimeout(function() { window.location.href = '{% url "admin-citas" %}'; }, 1500);
+      } else {
+        return r.text().then(function(text) {
+          console.error('Error response text:', text);
+          try {
+            var err = JSON.parse(text);
+            throw err;
+          } catch(e) {
+            if (typeof e === 'object' && e.non_field_errors) throw e;
+            throw { detail: text || 'Error desconocido del servidor' };
+          }
+        });
+      }
+    })
+    .catch(function(err) {
+      console.error('Error completo:', err);
+      var msg = 'Error al procesar cita';
+      if (err.non_field_errors) {
+        msg = err.non_field_errors[0];
+      } else if (err.detail) {
+        msg = err.detail;
+      } else if (typeof err === 'object') {
+        // Mostrar el primer error de campo encontrado
+        var keys = Object.keys(err);
+        if (keys.length > 0) {
+          var firstKey = keys[0];
+          var firstError = Array.isArray(err[firstKey]) ? err[firstKey][0] : err[firstKey];
+          msg = firstKey + ': ' + firstError;
+        }
+      }
+      showToast(msg, 'error');
+    });
+  });
+})();
+</script>
+{% endblock %}

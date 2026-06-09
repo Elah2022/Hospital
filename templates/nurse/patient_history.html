@@ -1,0 +1,465 @@
+{% extends "nurse/base.html" %}
+{% load i18n %}
+
+{% block title %}Historial de Pacientes{% endblock %}
+{% block page_title %}Historial de Pacientes{% endblock %}
+{% block page_subtitle %}Consulta basica del historial de pacientes{% endblock %}
+
+{% block extra_style %}
+<style>
+  .history-search-section {
+    background: var(--card);
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    padding: 24px;
+    margin-bottom: 24px;
+  }
+  .history-search-section h3 {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 16px;
+  }
+  .search-form {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr auto;
+    gap: 16px;
+    align-items: end;
+  }
+  .search-group label {
+    display: block;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .search-group input,
+  .search-group select {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 14px;
+    color: var(--text);
+    background: white;
+  }
+  .search-group input:focus,
+  .search-group select:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  .search-btn {
+    padding: 10px 24px;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: background 0.2s;
+  }
+  .search-btn:hover { background: #059669; }
+  .search-btn svg { width: 18px; height: 18px; }
+  .history-results {
+    background: var(--card);
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+  .results-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .results-header h3 {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .results-count {
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .patient-history-item {
+    display: flex;
+    gap: 20px;
+    padding: 20px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .patient-history-item:hover { background: var(--bg); }
+  .patient-history-item:last-child { border-bottom: none; }
+  .patient-avatar {
+    width: 56px;
+    height: 56px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-weight: 600;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  .patient-info { flex: 1; }
+  .patient-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+  .patient-name {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .patient-id {
+    font-size: 12px;
+    color: var(--muted);
+    background: var(--bg);
+    padding: 2px 8px;
+    border-radius: 4px;
+  }
+  .patient-details {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 12px;
+  }
+  .patient-detail {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .patient-detail svg { width: 14px; height: 14px; }
+  .patient-tags {
+    display: flex;
+    gap: 8px;
+  }
+  .patient-tag {
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 500;
+  }
+  .patient-tag.active { background: #d1fae5; color: #065f46; }
+  .patient-tag.inactive { background: var(--bg); color: var(--muted); }
+  .patient-tag.insurance { background: #dbeafe; color: #1e40af; }
+  .patient-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .action-btn-history {
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.2s;
+    text-decoration: none;
+  }
+  .action-btn-history svg { width: 16px; height: 16px; }
+  .action-btn-history.primary {
+    background: var(--accent);
+    color: white;
+    border: none;
+  }
+  .action-btn-history.primary:hover { background: #059669; }
+  .action-btn-history.secondary {
+    background: white;
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .action-btn-history.secondary:hover { background: var(--bg); }
+  .visit-history {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+  }
+  .visit-history h4 {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 12px;
+  }
+  .visit-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .visit-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    background: var(--bg);
+    border-radius: 8px;
+  }
+  .visit-date {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text);
+    min-width: 80px;
+  }
+  .visit-type {
+    font-size: 13px;
+    color: var(--text);
+    flex: 1;
+  }
+  .visit-doctor {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border-top: 1px solid var(--border);
+  }
+  .pagination-info {
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .pagination-btns {
+    display: flex;
+    gap: 8px;
+  }
+  .pagination-btn {
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: white;
+    font-size: 13px;
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .pagination-btn:hover { background: var(--bg); }
+  .pagination-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .pagination-btn.active { background: var(--accent); color: white; border-color: var(--accent); }
+  @media (max-width: 900px) {
+    .search-form { grid-template-columns: 1fr; }
+    .patient-history-item { flex-direction: column; }
+    .patient-actions { flex-direction: row; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Search Section -->
+<div class="history-search-section">
+  <h3>Buscar paciente</h3>
+  <div class="search-form">
+    <div class="search-group">
+      <label>Nombre o documento</label>
+      <input type="text" placeholder="Buscar por nombre, cedula o expediente...">
+    </div>
+    <div class="search-group">
+      <label>Fecha de visita</label>
+      <input type="date">
+    </div>
+    <div class="search-group">
+      <label>Estado</label>
+      <select>
+        <option value="">Todos</option>
+        <option value="active">Activo</option>
+        <option value="inactive">Inactivo</option>
+      </select>
+    </div>
+    <button class="search-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      Buscar
+    </button>
+  </div>
+</div>
+
+<!-- Results -->
+<div class="history-results">
+  <div class="results-header">
+    <h3>Resultados de busqueda</h3>
+    <span class="results-count">Mostrando 5 de 127 pacientes</span>
+  </div>
+
+  <div class="patient-history-item">
+    <div class="patient-avatar">MG</div>
+    <div class="patient-info">
+      <div class="patient-header">
+        <span class="patient-name">Maria Garcia Lopez</span>
+        <span class="patient-id">EXP-2024-0892</span>
+      </div>
+      <div class="patient-details">
+        <span class="patient-detail">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          45 anos
+        </span>
+        <span class="patient-detail">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+          +1 234 567 890
+        </span>
+        <span class="patient-detail">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          Calle Principal #123
+        </span>
+      </div>
+      <div class="patient-tags">
+        <span class="patient-tag active">Activo</span>
+        <span class="patient-tag insurance">Seguro Medico ABC</span>
+      </div>
+      <div class="visit-history">
+        <h4>Ultimas visitas</h4>
+        <div class="visit-list">
+          <div class="visit-item">
+            <span class="visit-date">05/04/2026</span>
+            <span class="visit-type">Consulta General</span>
+            <span class="visit-doctor">Dr. Rodriguez</span>
+          </div>
+          <div class="visit-item">
+            <span class="visit-date">22/03/2026</span>
+            <span class="visit-type">Control de Presion</span>
+            <span class="visit-doctor">Dra. Martinez</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="patient-actions">
+      <a href="#" class="action-btn-history primary">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        Ver expediente
+      </a>
+      <a href="#" class="action-btn-history secondary">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        Nueva cita
+      </a>
+    </div>
+  </div>
+
+  <div class="patient-history-item">
+    <div class="patient-avatar" style="background: linear-gradient(135deg, #8b5cf6, #7c3aed);">JM</div>
+    <div class="patient-info">
+      <div class="patient-header">
+        <span class="patient-name">Juan Martinez Ruiz</span>
+        <span class="patient-id">EXP-2024-0756</span>
+      </div>
+      <div class="patient-details">
+        <span class="patient-detail">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          62 anos
+        </span>
+        <span class="patient-detail">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+          +1 345 678 901
+        </span>
+        <span class="patient-detail">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          Av. Central #456
+        </span>
+      </div>
+      <div class="patient-tags">
+        <span class="patient-tag active">Activo</span>
+        <span class="patient-tag insurance">Seguro Nacional</span>
+      </div>
+      <div class="visit-history">
+        <h4>Ultimas visitas</h4>
+        <div class="visit-list">
+          <div class="visit-item">
+            <span class="visit-date">02/04/2026</span>
+            <span class="visit-type">Cardiologia</span>
+            <span class="visit-doctor">Dr. Sanchez</span>
+          </div>
+          <div class="visit-item">
+            <span class="visit-date">15/03/2026</span>
+            <span class="visit-type">Laboratorio</span>
+            <span class="visit-doctor">Lab. Central</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="patient-actions">
+      <a href="#" class="action-btn-history primary">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        Ver expediente
+      </a>
+      <a href="#" class="action-btn-history secondary">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        Nueva cita
+      </a>
+    </div>
+  </div>
+
+  <div class="patient-history-item">
+    <div class="patient-avatar" style="background: linear-gradient(135deg, #f59e0b, #d97706);">AP</div>
+    <div class="patient-info">
+      <div class="patient-header">
+        <span class="patient-name">Ana Perez Gomez</span>
+        <span class="patient-id">EXP-2023-0432</span>
+      </div>
+      <div class="patient-details">
+        <span class="patient-detail">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          38 anos
+        </span>
+        <span class="patient-detail">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+          +1 456 789 012
+        </span>
+        <span class="patient-detail">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          Residencial Los Pinos
+        </span>
+      </div>
+      <div class="patient-tags">
+        <span class="patient-tag inactive">Inactivo</span>
+      </div>
+      <div class="visit-history">
+        <h4>Ultimas visitas</h4>
+        <div class="visit-list">
+          <div class="visit-item">
+            <span class="visit-date">10/01/2026</span>
+            <span class="visit-type">Ginecologia</span>
+            <span class="visit-doctor">Dra. Torres</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="patient-actions">
+      <a href="#" class="action-btn-history primary">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        Ver expediente
+      </a>
+      <a href="#" class="action-btn-history secondary">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        Nueva cita
+      </a>
+    </div>
+  </div>
+
+  <div class="pagination">
+    <span class="pagination-info">Pagina 1 de 26</span>
+    <div class="pagination-btns">
+      <button class="pagination-btn" disabled>&laquo; Anterior</button>
+      <button class="pagination-btn active">1</button>
+      <button class="pagination-btn">2</button>
+      <button class="pagination-btn">3</button>
+      <button class="pagination-btn">...</button>
+      <button class="pagination-btn">26</button>
+      <button class="pagination-btn">Siguiente &raquo;</button>
+    </div>
+  </div>
+</div>
+{% endblock %}

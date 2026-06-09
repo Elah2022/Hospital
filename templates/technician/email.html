@@ -1,0 +1,112 @@
+{% extends "technician/base.html" %}
+{% load i18n static %}
+
+{% block title %}Correo{% endblock %}
+{% block page_title %}Correo Electronico{% endblock %}
+{% block page_subtitle %}Bandeja de entrada y envio de correos{% endblock %}
+
+{% block extra_style %}
+  .email-container { display: grid; grid-template-columns: 240px 1fr; gap: 20px; height: calc(100vh - 220px); }
+  @media (max-width: 900px) { .email-container { grid-template-columns: 1fr; } }
+
+  .email-sidebar { background: white; border-radius: 12px; border: 1px solid #e2e8f0; padding: 16px; }
+  .btn-compose {
+    width: 100%; padding: 12px; background: #0891b2; color: white; border: none; border-radius: 8px;
+    font-size: 14px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+    margin-bottom: 20px;
+  }
+  .btn-compose:hover { background: #0e7490; }
+  .btn-compose svg { width: 18px; height: 18px; }
+
+  .folder-list { list-style: none; }
+  .folder-item {
+    padding: 10px 14px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; gap: 10px;
+    color: #64748b; font-size: 14px; margin-bottom: 4px;
+  }
+  .folder-item:hover { background: #f8fafc; color: #1e293b; }
+  .folder-item.active { background: #eff6ff; color: #0891b2; }
+  .folder-item svg { width: 18px; height: 18px; }
+  .folder-item .count { margin-left: auto; background: #f1f5f9; padding: 2px 8px; border-radius: 10px; font-size: 12px; font-weight: 500; }
+
+  .email-main { background: white; border-radius: 12px; border: 1px solid #e2e8f0; display: flex; flex-direction: column; overflow: hidden; }
+  .email-toolbar { padding: 12px 16px; border-bottom: 1px solid #e2e8f0; display: flex; align-items: center; gap: 12px; }
+  .toolbar-btn {
+    padding: 8px 14px; background: white; border: 1px solid #e2e8f0; border-radius: 6px;
+    font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 6px;
+  }
+  .toolbar-btn:hover { background: #f8fafc; }
+  .toolbar-btn svg { width: 16px; height: 16px; }
+
+  .email-list { flex: 1; overflow-y: auto; }
+  .email-item {
+    padding: 14px 16px; border-bottom: 1px solid #f1f5f9;
+    cursor: pointer; display: flex; align-items: center; gap: 14px;
+  }
+  .email-item:hover { background: #f8fafc; }
+  .email-item.unread { background: #fefce8; }
+  .email-item.unread .email-subject { font-weight: 600; }
+  .email-checkbox { width: 18px; height: 18px; border: 2px solid #cbd5e1; border-radius: 4px; }
+  .email-star { color: #cbd5e1; cursor: pointer; }
+  .email-star.active { color: #f59e0b; }
+  .email-star svg { width: 18px; height: 18px; }
+  .email-content { flex: 1; min-width: 0; }
+  .email-from { font-size: 14px; color: #1e293b; margin-bottom: 2px; }
+  .email-subject { font-size: 13px; color: #1e293b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .email-preview { font-size: 13px; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .email-date { font-size: 12px; color: #94a3b8; white-space: nowrap; }
+
+  .empty-inbox { padding: 60px 20px; text-align: center; }
+  .empty-inbox svg { width: 64px; height: 64px; color: #94a3b8; margin-bottom: 16px; }
+  .empty-inbox h3 { font-size: 18px; color: #1e293b; margin-bottom: 8px; }
+  .empty-inbox p { color: #64748b; font-size: 14px; }
+{% endblock %}
+
+{% block content %}
+<div class="email-container">
+  <div class="email-sidebar">
+    <button class="btn-compose">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Redactar
+    </button>
+    <ul class="folder-list">
+      <li class="folder-item active">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V5h14v14zM7 10h2v7H7zm4-3h2v10h-2zm4 6h2v4h-2z"/></svg>
+        Bandeja de entrada
+        <span class="count">0</span>
+      </li>
+      <li class="folder-item">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+        Destacados
+      </li>
+      <li class="folder-item">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 15l-6 6-1.42-1.42L15.17 16H4V4h2v10h9.17l-3.59-3.58L13 9l6 6z"/></svg>
+        Enviados
+      </li>
+      <li class="folder-item">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 4h-3.5l-1-1h-5l-1 1H5v2h14M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12z"/></svg>
+        Papelera
+      </li>
+    </ul>
+  </div>
+
+  <div class="email-main">
+    <div class="email-toolbar">
+      <button class="toolbar-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+        Actualizar
+      </button>
+      <button class="toolbar-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+        Marcar leido
+      </button>
+    </div>
+    <div class="email-list">
+      <div class="empty-inbox">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+        <h3>Bandeja de entrada vacia</h3>
+        <p>No tienes correos nuevos</p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,1033 @@
+﻿{% extends "nurse/base.html" %}
+
+{% block title %}Habitaciones Asignadas{% endblock %}
+{% block page_title %}{% endblock %}
+{% block page_subtitle %}{% endblock %}
+{% block active_nav %}beds{% endblock %}
+
+{% block extra_style %}
+<style>
+  .content { padding-top: 18px; gap: 16px; }
+
+  /* Page header */
+  .pg-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .pg-head-left { display: flex; align-items: center; gap: 8px; }
+  .pg-title { font-size: 21px; font-weight: 700; color: #1e293b; }
+
+  .pg-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .pa-btn {
+    width: 34px; height: 34px; background: #fff; border: 1px solid #e2e8f0; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all .12s;
+  }
+  .pa-btn:hover { background: #f0f4f8; }
+  .pa-btn svg { width: 16px; height: 16px; color: #64748b; }
+  .pa-new {
+    display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; height: 34px;
+    background: #2563eb; color: white; border: none; border-radius: 6px;
+    font-size: 13.5px; font-weight: 600; cursor: pointer; font-family: inherit; white-space: nowrap;
+    transition: background .12s; text-decoration: none;
+  }
+  .pa-new:hover { background: #1d4ed8; }
+  .pa-new svg { width: 14px; height: 14px; }
+
+  /* Stats Grid */
+  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 16px; }
+  .stat-card {
+    background: white; border-radius: 10px; padding: 16px; border: 1px solid #e2e8f0;
+  }
+  .stat-card .stat-label { font-size: 13px; color: #64748b; margin-bottom: 6px; }
+  .stat-card .stat-value { font-size: 28px; font-weight: 700; color: #1e293b; }
+  .stat-card .stat-value.highlight { color: #1e293b; }
+
+  /* Table card */
+  .tcard { background: #fff; border-radius: 10px; border: 1px solid #e2e8f0; max-width: 100%; overflow: hidden; }
+  .tcard-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 14px 20px; border-bottom: 1px solid #e2e8f0;
+    background: #DAE1F3;
+  }
+  .tcard-left { display: flex; align-items: center; gap: 12px; }
+  .tcard-left > span { color: #1e293b; }
+  .tcard-right { display: flex; align-items: center; gap: 12px; }
+
+  /* Table search */
+  .table-search {
+    display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+    background: white; border: 1px solid #e2e8f0; border-radius: 6px;
+    min-width: 200px;
+  }
+  .table-search svg { width: 16px; height: 16px; color: #64748b; flex-shrink: 0; }
+  .table-search input {
+    border: none; outline: none; font-size: 13px; color: #1e293b;
+    background: transparent; width: 100%; font-family: inherit;
+  }
+  .table-search input::placeholder { color: #94a3b8; }
+
+  /* Filter dropdown */
+  .filter-dropdown { position: relative; display: inline-block; }
+  .filter-btn {
+    display: flex; align-items: center; gap: 6px; padding: 8px 12px;
+    background: white; border: 1px solid #e2e8f0; border-radius: 6px;
+    font-size: 13px; font-weight: 500; color: #1e293b; cursor: pointer; font-family: inherit;
+  }
+  .filter-btn:hover { background: #f8fafc; }
+  .filter-btn.active { background: #eff6ff; border-color: #2563eb; color: #2563eb; }
+  .filter-btn svg { width: 16px; height: 16px; color: #64748b; }
+  .filter-btn.active svg { color: #2563eb; }
+  .filter-menu {
+    position: absolute; top: calc(100% + 4px); right: 0; background: white;
+    border: 1px solid #e2e8f0; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    min-width: 140px; z-index: 100; display: none;
+  }
+  .filter-menu.open { display: block; }
+  .filter-menu a {
+    display: block; padding: 10px 14px; font-size: 13px; color: #1e293b;
+    text-decoration: none; transition: background 0.1s;
+  }
+  .filter-menu a:hover { background: #f0f4f8; }
+  .filter-menu a.active { background: #eff6ff; color: #2563eb; }
+
+  /* Table container */
+  .table-wrapper {
+    overflow-x: auto; overflow-y: auto; max-height: calc(100vh - 380px); position: relative;
+  }
+  .table-wrapper::-webkit-scrollbar { width: 8px; height: 8px; }
+  .table-wrapper::-webkit-scrollbar-track { background: #f1f5f9; }
+  .table-wrapper::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+  .table-wrapper::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+  /* Table */
+  table { width: 100%; border-collapse: collapse; min-width: 800px; table-layout: fixed; }
+  thead tr { background: #f8fafc; }
+  thead th {
+    padding: 12px 14px; text-align: left; font-size: 13px; font-weight: 700;
+    color: #1e293b; border-bottom: 1px solid #e2e8f0;
+    position: sticky; top: 0; background: #f8fafc; z-index: 10;
+  }
+  tbody tr { border-bottom: 1px solid #e2e8f0; transition: background .1s; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: #f8fafc; }
+  tbody td {
+    padding: 14px; font-size: 13.5px; vertical-align: middle;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    max-width: 0; color: #1e293b;
+  }
+
+  .allotment-id { font-weight: 600; color: #1e293b; text-decoration: none; }
+  .clickable-row { cursor: pointer; transition: background 0.15s; }
+  .clickable-row:hover { background: var(--bg, #f8fafc); }
+
+  .patient-cell { min-width: 0; }
+  .patient-cell .patient-name { font-weight: 600; color: #1e293b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: flex; align-items: center; gap: 8px; }
+  .patient-cell .patient-id { font-size: 12px; color: #64748b; }
+  .patient-cell .location-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 8px; border-radius: 12px; font-size: 10px; font-weight: 600;
+    white-space: nowrap; flex-shrink: 0;
+  }
+  .location-badge.surgery { background: #fef3c7; color: #b45309; }
+  .location-badge.urpa { background: #fce7f3; color: #be185d; }
+  .location-badge.preop { background: #e0e7ff; color: #4338ca; }
+  .location-badge.transfer { background: #f3e8ff; color: #7c3aed; }
+  .location-badge.lab { background: #d1fae5; color: #059669; }
+  .location-badge.imaging { background: #dbeafe; color: #2563eb; }
+  .location-badge.therapy { background: #fef9c3; color: #a16207; }
+  .location-badge.other { background: #f1f5f9; color: #475569; }
+
+  .room-cell .room-num { font-weight: 500; color: #1e293b; }
+  .room-cell .room-type { font-size: 12px; color: #64748b; }
+
+  .date-cell { display: flex; align-items: center; gap: 6px; color: #1e293b; }
+  .date-cell svg { width: 14px; height: 14px; color: #64748b; }
+
+  .status-badge {
+    display: inline-block; padding: 3px 11px; border-radius: 20px;
+    font-size: 11.5px; font-weight: 600; border: 1px solid; white-space: nowrap;
+  }
+  .status-badge.occupied { background: #eff6ff; color: #2563eb; border-color: #bfdbfe; }
+  .status-badge.unoccupied { background: #f1f5f9; color: #64748b; border-color: #cbd5e1; }
+
+  .t-muted { color: #64748b; }
+
+  /* Actions buttons */
+  .t-actions { display: flex; align-items: center; gap: 8px; }
+  .action-btn {
+    width: 32px; height: 32px; border-radius: 6px; border: none;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: all 0.2s; text-decoration: none;
+  }
+  .action-btn svg { width: 16px; height: 16px; }
+  .action-edit { background: #eff6ff; color: #2563eb; }
+  .action-edit:hover { background: #2563eb; color: white; }
+  .action-discharge { background: #eff6ff; color: #2563eb; }
+  .action-discharge:hover { background: #2563eb; color: white; }
+  .action-edit-allot { background: #eff6ff; color: #2563eb; }
+  .action-edit-allot:hover { background: #2563eb; color: white; }
+  .action-delete { background: #eff6ff; color: #2563eb; }
+  .action-delete:hover { background: #2563eb; color: white; }
+
+  .empty-state { padding: 60px 20px; text-align: center; }
+  .empty-state svg { width: 48px; height: 48px; color: #94a3b8; opacity: 0.5; margin-bottom: 12px; }
+  .empty-state h3 { font-size: 16px; color: #1e293b; margin-bottom: 6px; }
+  .empty-state p { font-size: 13px; color: #64748b; }
+
+  /* Pagination footer */
+  .tcard-foot {
+    display: flex; align-items: center; justify-content: flex-end; gap: 20px;
+    padding: 12px 20px; border-top: 1px solid #e2e8f0;
+  }
+  .foot-info { font-size: 13px; color: #64748b; }
+  .pg-nav { display: flex; align-items: center; gap: 8px; }
+  .pg-arrow {
+    background: none; border: none; padding: 4px 8px;
+    cursor: pointer; color: #94a3b8; font-size: 18px; transition: color 0.15s;
+  }
+  .pg-arrow:hover:not(:disabled) { color: #1e293b; }
+  .pg-arrow:disabled { color: #e2e8f0; cursor: not-allowed; }
+
+  /* Modal */
+  .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.4); display: none; align-items: center; justify-content: center; z-index: 1000; }
+  .modal-overlay.active { display: flex; }
+  .modal { background: white; border-radius: 12px; width: 100%; max-width: 500px; max-height: 90vh; overflow: auto; box-shadow: 0 20px 40px rgba(0,0,0,0.15); }
+  .modal-header { padding: 20px; border-bottom: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: space-between; }
+  .modal-title { font-size: 18px; font-weight: 600; color: #1e293b; }
+  .modal-close { background: none; border: none; cursor: pointer; padding: 4px; }
+  .modal-close svg { width: 20px; height: 20px; color: #64748b; }
+  .modal-body { padding: 20px; }
+  .modal-footer { padding: 16px 20px; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end; gap: 12px; }
+
+  .btn { padding: 10px 20px; border: none; border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer; font-family: inherit; }
+  .btn-primary { background: #2563eb; color: white; }
+  .btn-primary:hover { background: #1d4ed8; }
+  .btn-secondary { background: white; color: #1e293b; border: 1px solid #e2e8f0; }
+  .btn-secondary:hover { background: #f8fafc; }
+
+  @media (max-width: 1200px) {
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 768px) {
+    .stats-grid { grid-template-columns: 1fr; }
+    .tcard-top { flex-direction: column; align-items: stretch; }
+    .tcard-left, .tcard-right { flex-wrap: wrap; }
+  }
+
+  /* Tabs */
+  .tabs-nav { display: inline-flex; gap: 4px; background: #f1f5f9; padding: 3px; border-radius: 8px; margin-bottom: 16px; }
+  .tab-btn {
+    padding: 6px 14px; border: none; background: transparent; border-radius: 6px;
+    font-size: 13px; font-weight: 600; color: #64748b; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s; white-space: nowrap;
+  }
+  .tab-btn:hover { background: #e2e8f0; color: #475569; }
+  .tab-btn.active { background: white; color: #1e293b; box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
+  .tab-btn svg { width: 16px; height: 16px; }
+  .tab-btn .tab-badge { background: #e2e8f0; color: #64748b; padding: 1px 6px; border-radius: 8px; font-size: 11px; font-weight: 700; }
+  .tab-btn.active .tab-badge { background: #2563eb; color: white; }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* Room cards grid */
+  .rooms-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+  .room-card {
+    background: white; border-radius: 10px; border: 1px solid #e2e8f0; padding: 16px;
+    transition: all 0.15s; cursor: pointer;
+  }
+  .room-card:hover { border-color: #2563eb; box-shadow: 0 4px 12px rgba(37,99,235,0.1); }
+  .room-card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .room-number { font-size: 18px; font-weight: 700; color: #1e293b; }
+  .room-type-badge { padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 600; }
+  .room-type-badge.general { background: #e0f2fe; color: #0369a1; }
+  .room-type-badge.private { background: #f3e8ff; color: #9333ea; }
+  .room-type-badge.icu { background: #fee2e2; color: #dc2626; }
+  .room-type-badge.emergency { background: #fef3c7; color: #d97706; }
+  .room-type-badge.maternity { background: #fce7f3; color: #db2777; }
+  .room-type-badge.pediatric { background: #dbeafe; color: #2563eb; }
+  .room-type-badge.vip { background: #fef3c7; color: #b45309; }
+  .room-card-body { display: flex; flex-direction: column; gap: 8px; }
+  .room-info { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #64748b; }
+  .room-info svg { width: 14px; height: 14px; }
+  .room-occupancy { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+  .occupancy-bar { flex: 1; height: 6px; background: #e2e8f0; border-radius: 3px; overflow: hidden; }
+  .occupancy-fill { height: 100%; background: #2563eb; border-radius: 3px; transition: width 0.3s; }
+  .occupancy-fill.full { background: #dc2626; }
+  .occupancy-fill.warning { background: #f59e0b; }
+  .occupancy-text { font-size: 12px; font-weight: 600; color: #1e293b; white-space: nowrap; }
+  .room-status { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; margin-top: 8px; }
+  .room-status.available { background: #d1fae5; color: #059669; }
+  .room-status.occupied { background: #fee2e2; color: #dc2626; }
+  .room-status.maintenance { background: #fef3c7; color: #d97706; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="pg-head">
+  <div class="pg-head-left">
+    <a href="{% url 'nurse-dashboard' %}" title="Inicio" style="color:#64748b;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    </a>
+    <div class="pg-title">Habitaciones Asignadas</div>
+  </div>
+  <div class="pg-actions">
+    <button class="pa-btn" type="button" onclick="location.reload()" title="Actualizar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+    </button>
+    <button class="pa-btn" type="button" id="download-btn" title="Descargar CSV">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+    </button>
+    <a class="pa-new" href="{% url 'nurse-beds-new-allotment' %}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+      Nueva Asignacion
+    </a>
+  </div>
+</div>
+
+<!-- Stats Cards -->
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-label">Total Habitaciones</div>
+    <div class="stat-value">{{ stats.total_rooms|default:"0" }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Camas Ocupadas</div>
+    <div class="stat-value">{{ stats.total_occupied|default:"0" }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Camas Disponibles</div>
+    <div class="stat-value highlight">{{ stats.available_beds|default:"0" }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Tasa de Ocupacion</div>
+    <div class="stat-value">{{ stats.occupancy_rate|default:"0" }}%</div>
+  </div>
+</div>
+
+<!-- Tabs Navigation -->
+<div class="tabs-nav">
+  <button class="tab-btn active" onclick="switchBedsTab('allotments')" id="tab-allotments">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+    Asignaciones
+    <span class="tab-badge">{{ allotments|length|default:0 }}</span>
+  </button>
+  <button class="tab-btn" onclick="switchBedsTab('rooms')" id="tab-rooms">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    Habitaciones
+    <span class="tab-badge">{{ rooms|length|default:0 }}</span>
+  </button>
+</div>
+
+<!-- Allotments Tab Content -->
+<div class="tab-content active" id="content-allotments">
+<!-- Table -->
+<div class="tcard">
+  <div class="tcard-top">
+    <div class="tcard-left">
+      <span style="font-weight: 600; font-size: 14px;">Asignaciones</span>
+      <div class="table-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input type="text" id="search-input" placeholder="Buscar...">
+      </div>
+    </div>
+    <div class="tcard-right">
+      <div class="filter-dropdown">
+        <button class="filter-btn" type="button" id="status-filter-toggle">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+          Estado
+        </button>
+        <div class="filter-menu" id="status-filter-menu">
+          <a href="#" data-value="" class="active">Todos</a>
+          <a href="#" data-value="ACTIVE">Ocupado</a>
+          <a href="#" data-value="DISCHARGED">Desocupado</a>
+        </div>
+      </div>
+      <div class="filter-dropdown">
+        <button class="filter-btn" type="button" id="dept-filter-toggle">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+          Departamento
+        </button>
+        <div class="filter-menu" id="dept-filter-menu">
+          <a href="#" data-value="" class="active">Todos</a>
+          {% for dept in departments %}
+          <a href="#" data-value="{{ dept.id }}">{{ dept.name }}</a>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Paciente</th>
+          <th>Habitacion</th>
+          <th>Departamento</th>
+          <th>Fecha</th>
+          <th>Estado</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody id="allotments-tbody">
+        {% for allotment in allotments %}
+        <tr data-id="{{ allotment.id }}" data-status="{{ allotment.status }}" data-dept="{{ allotment.department_id }}">
+          <td>
+            <a href="{% url 'nurse-allotment-detail' allotment.id %}" class="allotment-id">RA-{{ allotment.id|stringformat:"03d" }}</a>
+          </td>
+          <td>
+            <div class="patient-cell">
+              <div class="patient-name">
+                {{ allotment.patient.first_name }} {{ allotment.patient.last_name }}
+                {% if allotment.patient_away and allotment.away_location %}
+                <span class="location-badge {% if allotment.away_location == 'URPA' %}urpa{% elif allotment.away_location == 'Quirofano' %}surgery{% elif allotment.away_location == 'Preop' %}preop{% elif allotment.away_location == 'Traslado' %}transfer{% elif allotment.away_location == 'Lab' %}lab{% elif allotment.away_location == 'Imagenes' %}imaging{% elif allotment.away_location == 'Terapia' %}therapy{% else %}other{% endif %}">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:10px;height:10px;"><circle cx="12" cy="12" r="10"/></svg>
+                  {{ allotment.away_location }}
+                </span>
+                {% endif %}
+              </div>
+              <div class="patient-id">{{ allotment.patient.medical_record_number }}</div>
+            </div>
+          </td>
+          <td>
+            <div class="room-cell">
+              <div class="room-num">{{ allotment.room.room_number }}{% if allotment.bed_number %} · Cama {{ allotment.bed_number }}{% endif %}</div>
+              <div class="room-type">{{ allotment.room.get_room_type_display }}{% if allotment.room.capacity > 1 %} ({{ allotment.room.capacity }} camas){% endif %}</div>
+            </div>
+          </td>
+          <td class="t-muted">{{ allotment.department.name }}</td>
+          <td>
+            <div class="date-cell">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              {{ allotment.allotment_date|date:"d/m/Y" }}
+            </div>
+          </td>
+          <td>
+            <span class="status-badge {% if allotment.status == 'ACTIVE' %}occupied{% else %}unoccupied{% endif %}">
+              {% if allotment.status == 'ACTIVE' %}Ocupado{% else %}Desocupado{% endif %}
+            </span>
+          </td>
+          <td>
+            <div class="t-actions">
+              {% if allotment.status == 'ACTIVE' %}
+              <button type="button" class="action-btn action-edit" onclick="openTransferModal({{ allotment.id }}, '{{ allotment.room.room_number }}', '{{ allotment.patient.first_name }} {{ allotment.patient.last_name }}')" title="Cambiar Habitacion">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+              </button>
+              <button type="button" class="action-btn action-discharge" onclick="openDischargeModal({{ allotment.id }}, '{{ allotment.room.room_number }}', '{{ allotment.patient.first_name }} {{ allotment.patient.last_name }}')" title="Dar de Alta">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+              </button>
+              {% endif %}
+              <a href="{% url 'nurse-allotment-edit' allotment.id %}" class="action-btn action-edit-allot" title="Editar Asignación">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+              </a>
+              <button type="button" class="action-btn action-delete" onclick="openDeleteAllotmentModal({{ allotment.id }}, '{{ allotment.room.room_number }}', '{{ allotment.patient.first_name }} {{ allotment.patient.last_name }}')" title="Eliminar Asignación">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+              </button>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="7">
+            <div class="empty-state">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+              <h3>No hay asignaciones</h3>
+              <p>Crea una nueva asignacion para comenzar.</p>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="tcard-foot">
+    <div class="foot-info" id="pagination-info">1 - {{ allotments|length }} de {{ allotments|length }}</div>
+    <div class="pg-nav">
+      <button class="pg-arrow" type="button" id="pg-prev" title="Anterior">&lt;</button>
+      <button class="pg-arrow" type="button" id="pg-next" title="Siguiente">&gt;</button>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- Rooms Tab Content -->
+<div class="tab-content" id="content-rooms">
+  <div class="tcard">
+    <div class="tcard-top">
+      <div class="tcard-left">
+        <span style="font-weight: 600; font-size: 14px;">Todas las Habitaciones</span>
+        <div class="table-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          <input type="text" id="rooms-search-input" placeholder="Buscar habitacion...">
+        </div>
+      </div>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Habitacion</th>
+            <th>Tipo</th>
+            <th>Piso</th>
+            <th>Departamento</th>
+            <th>Precio/Dia</th>
+            <th>Ocupacion</th>
+            <th>Estado</th>
+          </tr>
+        </thead>
+        <tbody id="rooms-tbody">
+          {% for room in rooms %}
+          <tr data-room-id="{{ room.id }}" data-room="{{ room.room_number|lower }}" class="clickable-row" onclick="window.location.href='{% url 'nurse-room-detail' room.id %}'">
+            <td><span class="allotment-id">{{ room.room_number }}</span></td>
+            <td>
+              <span class="status-badge {% if room.room_type == 'ICU' %}occupied{% else %}unoccupied{% endif %}">
+                {{ room.get_room_type_display }}
+              </span>
+            </td>
+            <td class="t-muted">{{ room.floor }}</td>
+            <td class="t-muted">{{ room.department.name|default:"-" }}</td>
+            <td class="t-muted">${{ room.price_per_day|floatformat:2 }}</td>
+            <td>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <div style="flex:1;height:6px;background:#e2e8f0;border-radius:3px;overflow:hidden;min-width:60px;">
+                  <div style="height:100%;background:#2563eb;width:{% widthratio room.occupied_beds room.capacity 100 %}%;border-radius:3px;"></div>
+                </div>
+                <span style="font-size:12px;font-weight:600;color:#2563eb;">{{ room.occupied_beds }}/{{ room.capacity }}</span>
+              </div>
+            </td>
+            <td>
+              <span style="display:inline-block;padding:3px 11px;border-radius:20px;font-size:11.5px;font-weight:600;background:#eff6ff;color:#2563eb;border:1px solid #bfdbfe;">
+                {% if room.available_beds > 0 %}Disponible{% else %}Llena{% endif %}
+              </span>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="7">
+              <div class="empty-state">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+                <h3>No hay habitaciones</h3>
+                <p>No se han creado habitaciones aun.</p>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="tcard-foot">
+      <div class="foot-per-page">
+        Elementos por pagina:
+        <select id="rooms-per-page" style="padding:4px 8px;border:1px solid #e2e8f0;border-radius:4px;font-size:13px;">
+          <option value="10" selected>10</option>
+          <option value="20">20</option>
+          <option value="50">50</option>
+        </select>
+      </div>
+      <div class="foot-info" id="rooms-pagination-info">1 - {{ rooms|length }} de {{ rooms|length }}</div>
+      <div class="pg-nav">
+        <button class="pg-arrow" type="button" id="rooms-pg-prev" title="Anterior">&lt;</button>
+        <button class="pg-arrow" type="button" id="rooms-pg-next" title="Siguiente">&gt;</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Eliminar Habitacion -->
+<div class="modal-overlay" id="delete-room-modal">
+  <div class="modal" style="max-width: 400px;">
+    <div class="modal-header" style="background:#fef2f2; border-bottom: 1px solid #fecaca;">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <div style="width:40px;height:40px;background:#ef4444;border-radius:50%;display:flex;align-items:center;justify-content:center;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" style="width:20px;height:20px;"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        </div>
+        <span class="modal-title" style="color:#b91c1c;">Eliminar Habitacion</span>
+      </div>
+      <button class="modal-close" onclick="closeModal('delete-room-modal')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#b91c1c" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="delete-room-id">
+      <p style="color:#64748b;">¿Estas seguro de eliminar la habitacion <strong id="delete-room-number"></strong>?</p>
+      <p style="font-size:12px;color:#dc2626;margin-top:12px;display:flex;align-items:center;gap:6px;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        Esta accion no se puede deshacer
+      </p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('delete-room-modal')">Cancelar</button>
+      <button class="btn" style="background:#dc2626;color:white;" onclick="confirmDeleteRoom()">Eliminar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Eliminar Asignación -->
+<div class="modal-overlay" id="delete-allotment-modal">
+  <div class="modal" style="max-width: 400px;">
+    <div class="modal-header" style="background:#fef2f2; border-bottom: 1px solid #fecaca;">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <div style="width:40px;height:40px;background:#ef4444;border-radius:50%;display:flex;align-items:center;justify-content:center;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" style="width:20px;height:20px;"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        </div>
+        <span class="modal-title" style="color:#b91c1c;">Eliminar Asignación</span>
+      </div>
+      <button class="modal-close" onclick="closeModal('delete-allotment-modal')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#b91c1c" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="delete-allotment-id">
+      <p style="margin-bottom: 16px; color:#64748b;">¿Estás seguro de eliminar la siguiente asignación?</p>
+      <div style="background:#f8fafc;border-radius:10px;padding:16px;">
+        <div style="display:flex;align-items:center;gap:12px;">
+          <div style="width:48px;height:48px;background:#fef2f2;border-radius:50%;display:flex;align-items:center;justify-content:center;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2" style="width:24px;height:24px;"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          </div>
+          <div>
+            <div style="font-weight:600;color:#1e293b;" id="delete-allotment-patient"></div>
+            <div style="font-size:13px;color:#64748b;">Habitación: <span id="delete-allotment-room" style="font-weight:500;"></span></div>
+          </div>
+        </div>
+      </div>
+      <p style="font-size:12px;color:#dc2626;margin-top:12px;display:flex;align-items:center;gap:6px;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        Esta acción no se puede deshacer
+      </p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('delete-allotment-modal')">Cancelar</button>
+      <button class="btn" style="background:#dc2626;color:white;" onclick="confirmDeleteAllotment()">Eliminar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Dar de Alta -->
+<div class="modal-overlay" id="discharge-modal">
+  <div class="modal" style="max-width: 400px;">
+    <div class="modal-header" style="background:#fef3c7; border-bottom: 1px solid #fcd34d;">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <div style="width:40px;height:40px;background:#f59e0b;border-radius:50%;display:flex;align-items:center;justify-content:center;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" style="width:20px;height:20px;"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        </div>
+        <span class="modal-title" style="color:#92400e;">Dar de Alta</span>
+      </div>
+      <button class="modal-close" onclick="closeModal('discharge-modal')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#92400e" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="discharge-id">
+      <p style="margin-bottom: 16px; color:#64748b;">¿Estas seguro de dar de alta al siguiente paciente?</p>
+      <div style="background:#f8fafc;border-radius:10px;padding:16px;">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
+          <div style="width:48px;height:48px;background:#eff6ff;border-radius:50%;display:flex;align-items:center;justify-content:center;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" style="width:24px;height:24px;"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          </div>
+          <div>
+            <div style="font-weight:600;color:#1e293b;" id="discharge-patient"></div>
+            <div style="font-size:13px;color:#64748b;">Habitacion <span id="discharge-room"></span></div>
+          </div>
+        </div>
+      </div>
+      <p style="font-size:12px;color:#f59e0b;margin-top:12px;display:flex;align-items:center;gap:6px;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        La habitacion quedara disponible
+      </p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('discharge-modal')">Cancelar</button>
+      <button class="btn" style="background:#f59e0b;color:white;" onclick="confirmDischarge()">Confirmar Alta</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Cambiar Habitacion -->
+<div class="modal-overlay" id="transfer-modal">
+  <div class="modal" style="max-width: 420px;">
+    <div class="modal-header" style="background:#eff6ff; border-bottom: 1px solid #bfdbfe;">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <div style="width:40px;height:40px;background:#2563eb;border-radius:50%;display:flex;align-items:center;justify-content:center;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" style="width:20px;height:20px;"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+        </div>
+        <span class="modal-title" style="color:#1e40af;">Cambiar Habitacion</span>
+      </div>
+      <button class="modal-close" onclick="closeModal('transfer-modal')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#1e40af" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="transfer-id">
+      <div style="background:#f8fafc;border-radius:10px;padding:16px;margin-bottom:16px;">
+        <div style="display:flex;align-items:center;gap:12px;">
+          <div style="width:48px;height:48px;background:#eff6ff;border-radius:50%;display:flex;align-items:center;justify-content:center;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" style="width:24px;height:24px;"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          </div>
+          <div>
+            <div style="font-weight:600;color:#1e293b;" id="transfer-patient"></div>
+            <div style="font-size:13px;color:#64748b;">Habitacion actual: <span id="transfer-current-room" style="font-weight:500;"></span></div>
+          </div>
+        </div>
+      </div>
+      <div style="margin-bottom:16px;">
+        <label style="display:block;font-size:13px;font-weight:500;color:#1e293b;margin-bottom:8px;">Nueva Habitacion <span style="color:#ef4444;">*</span></label>
+        <select id="transfer-new-room" style="width:100%;padding:10px 12px;border:1px solid #e2e8f0;border-radius:8px;font-size:14px;color:#1e293b;">
+          <option value="">Seleccionar habitacion...</option>
+          {% for room in available_rooms %}
+          <option value="{{ room.id }}">{{ room.room_number }} - {{ room.get_room_type_display }} ({{ room.available_beds }} camas disponibles)</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label style="display:block;font-size:13px;font-weight:500;color:#1e293b;margin-bottom:8px;">Motivo del cambio</label>
+        <textarea id="transfer-reason" style="width:100%;padding:10px 12px;border:1px solid #e2e8f0;border-radius:8px;font-size:14px;color:#1e293b;min-height:60px;resize:vertical;" placeholder="Opcional..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('transfer-modal')">Cancelar</button>
+      <button class="btn btn-primary" onclick="confirmTransfer()">Confirmar Cambio</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// Tab switching function
+function switchBedsTab(tabName) {
+  // Update tab buttons
+  document.querySelectorAll('.tab-btn').forEach(function(btn) {
+    btn.classList.remove('active');
+  });
+  document.getElementById('tab-' + tabName).classList.add('active');
+
+  // Update tab content
+  document.querySelectorAll('.tab-content').forEach(function(content) {
+    content.classList.remove('active');
+  });
+  document.getElementById('content-' + tabName).classList.add('active');
+}
+
+(function() {
+  var allRows = Array.from(document.querySelectorAll('#allotments-tbody tr[data-id]'));
+  var currentStatusFilter = '';
+  var currentDeptFilter = '';
+
+  function applyFilters() {
+    var search = document.getElementById('search-input').value.toLowerCase();
+    allRows.forEach(function(row) {
+      var text = row.textContent.toLowerCase();
+      var matchSearch = !search || text.includes(search);
+      var matchStatus = !currentStatusFilter || row.dataset.status === currentStatusFilter;
+      var matchDept = !currentDeptFilter || row.dataset.dept === currentDeptFilter;
+      row.style.display = (matchSearch && matchStatus && matchDept) ? '' : 'none';
+    });
+  }
+
+  // Search
+  var searchInput = document.getElementById('search-input');
+  if (searchInput) {
+    searchInput.addEventListener('input', applyFilters);
+  }
+
+  // Status filter dropdown
+  var statusFilterToggle = document.getElementById('status-filter-toggle');
+  var statusFilterMenu = document.getElementById('status-filter-menu');
+  if (statusFilterToggle && statusFilterMenu) {
+    statusFilterToggle.onclick = function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      statusFilterMenu.classList.toggle('open');
+      document.getElementById('dept-filter-menu').classList.remove('open');
+    };
+    statusFilterMenu.querySelectorAll('a').forEach(function(a) {
+      a.onclick = function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        statusFilterMenu.querySelectorAll('a').forEach(function(l) { l.classList.remove('active'); });
+        a.classList.add('active');
+        currentStatusFilter = a.dataset.value;
+        statusFilterToggle.classList.toggle('active', !!currentStatusFilter);
+        statusFilterMenu.classList.remove('open');
+        applyFilters();
+      };
+    });
+  }
+
+  // Dept filter dropdown
+  var deptFilterToggle = document.getElementById('dept-filter-toggle');
+  var deptFilterMenu = document.getElementById('dept-filter-menu');
+  if (deptFilterToggle && deptFilterMenu) {
+    deptFilterToggle.onclick = function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      deptFilterMenu.classList.toggle('open');
+      document.getElementById('status-filter-menu').classList.remove('open');
+    };
+    deptFilterMenu.querySelectorAll('a').forEach(function(a) {
+      a.onclick = function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        deptFilterMenu.querySelectorAll('a').forEach(function(l) { l.classList.remove('active'); });
+        a.classList.add('active');
+        currentDeptFilter = a.dataset.value;
+        deptFilterToggle.classList.toggle('active', !!currentDeptFilter);
+        deptFilterMenu.classList.remove('open');
+        applyFilters();
+      };
+    });
+  }
+
+  // Close dropdowns on outside click
+  document.addEventListener('click', function(e) {
+    if (statusFilterMenu && statusFilterToggle && !statusFilterToggle.contains(e.target) && !statusFilterMenu.contains(e.target)) {
+      statusFilterMenu.classList.remove('open');
+    }
+    if (deptFilterMenu && deptFilterToggle && !deptFilterToggle.contains(e.target) && !deptFilterMenu.contains(e.target)) {
+      deptFilterMenu.classList.remove('open');
+    }
+  });
+
+  window.openDischargeModal = function(id, room, patient) {
+    document.getElementById('discharge-id').value = id;
+    document.getElementById('discharge-room').textContent = room;
+    document.getElementById('discharge-patient').textContent = patient;
+    document.getElementById('discharge-modal').classList.add('active');
+  };
+
+  window.confirmDischarge = function() {
+    var id = document.getElementById('discharge-id').value;
+    fetch('/api/rooms/allotments/' + id + '/discharge/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') }
+    })
+    .then(function(r) {
+      if (r.ok) { closeModal('discharge-modal'); location.reload(); }
+      else { alert('Error al dar de alta al paciente'); }
+    })
+    .catch(function(err) { alert('Error de conexion'); });
+  };
+
+  window.openTransferModal = function(id, room, patient) {
+    document.getElementById('transfer-id').value = id;
+    document.getElementById('transfer-current-room').textContent = room;
+    document.getElementById('transfer-patient').textContent = patient;
+    document.getElementById('transfer-new-room').value = '';
+    document.getElementById('transfer-reason').value = '';
+    fetch('/api/rooms/rooms/?status=AVAILABLE')
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        var select = document.getElementById('transfer-new-room');
+        select.innerHTML = '<option value="">Seleccionar habitacion...</option>';
+        var rooms = data.results || data || [];
+        rooms.forEach(function(r) {
+          if (r.available_beds > 0) {
+            var opt = document.createElement('option');
+            opt.value = r.id;
+            opt.textContent = r.room_number + ' - ' + (r.room_type_display || r.room_type) + ' (' + r.available_beds + ' camas disponibles)';
+            select.appendChild(opt);
+          }
+        });
+      });
+    document.getElementById('transfer-modal').classList.add('active');
+  };
+
+  window.confirmTransfer = function() {
+    var allotmentId = document.getElementById('transfer-id').value;
+    var newRoomId = document.getElementById('transfer-new-room').value;
+    var reason = document.getElementById('transfer-reason').value;
+
+    if (!newRoomId) {
+      alert('Por favor selecciona una habitacion');
+      return;
+    }
+
+    fetch('/api/rooms/allotments/' + allotmentId + '/', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
+      body: JSON.stringify({ room: newRoomId, notes: reason ? 'Transferencia: ' + reason : '' })
+    })
+    .then(function(r) {
+      if (r.ok) { closeModal('transfer-modal'); location.reload(); }
+      else { return r.json().then(function(err) { throw err; }); }
+    })
+    .catch(function(err) {
+      var msg = 'Error al cambiar habitacion';
+      if (err && err.room) msg = err.room.join(', ');
+      alert(msg);
+    });
+  };
+
+  window.closeModal = function(id) {
+    document.getElementById(id).classList.remove('active');
+  };
+
+  document.querySelectorAll('.modal-overlay').forEach(function(overlay) {
+    overlay.addEventListener('click', function(e) {
+      if (e.target === this) this.classList.remove('active');
+    });
+  });
+
+  function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+      const cookies = document.cookie.split(';');
+      for (let i = 0; i < cookies.length; i++) {
+        const cookie = cookies[i].trim();
+        if (cookie.substring(0, name.length + 1) === (name + '=')) {
+          cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+          break;
+        }
+      }
+    }
+    return cookieValue;
+  }
+
+  // Rooms table pagination and search
+  var roomsAllRows = Array.from(document.querySelectorAll('#rooms-tbody tr[data-room-id]'));
+  var roomsCurrentPage = 0;
+  var roomsPerPage = 10;
+  var roomsSearchTerm = '';
+
+  function getRoomsFilteredRows() {
+    if (!roomsSearchTerm) return roomsAllRows;
+    return roomsAllRows.filter(function(row) {
+      var text = row.textContent.toLowerCase();
+      var roomNum = row.dataset.room || '';
+      return text.includes(roomsSearchTerm) || roomNum.includes(roomsSearchTerm);
+    });
+  }
+
+  function updateRoomsPagination() {
+    var filteredRows = getRoomsFilteredRows();
+    var total = filteredRows.length;
+    var totalPages = Math.ceil(total / roomsPerPage) || 1;
+    var startIdx = roomsCurrentPage * roomsPerPage;
+    var endIdx = startIdx + roomsPerPage;
+
+    // Hide all rows first
+    roomsAllRows.forEach(function(row) { row.style.display = 'none'; });
+
+    // Show only filtered rows in current page
+    filteredRows.forEach(function(row, i) {
+      row.style.display = (i >= startIdx && i < endIdx) ? '' : 'none';
+    });
+
+    var displayStart = total > 0 ? startIdx + 1 : 0;
+    var displayEnd = Math.min(endIdx, total);
+    var paginationInfo = document.getElementById('rooms-pagination-info');
+    if (paginationInfo) {
+      paginationInfo.textContent = displayStart + ' - ' + displayEnd + ' de ' + total;
+    }
+
+    var prevBtn = document.getElementById('rooms-pg-prev');
+    var nextBtn = document.getElementById('rooms-pg-next');
+    if (prevBtn) prevBtn.disabled = roomsCurrentPage <= 0;
+    if (nextBtn) nextBtn.disabled = roomsCurrentPage >= totalPages - 1;
+  }
+
+  // Rooms search
+  var roomsSearchInput = document.getElementById('rooms-search-input');
+  if (roomsSearchInput) {
+    roomsSearchInput.addEventListener('input', function() {
+      roomsSearchTerm = this.value.toLowerCase();
+      roomsCurrentPage = 0;
+      updateRoomsPagination();
+    });
+  }
+
+  // Rooms per page selector
+  var roomsPerPageSelect = document.getElementById('rooms-per-page');
+  if (roomsPerPageSelect) {
+    roomsPerPageSelect.addEventListener('change', function() {
+      roomsPerPage = parseInt(this.value);
+      roomsCurrentPage = 0;
+      updateRoomsPagination();
+    });
+  }
+
+  // Rooms pagination arrows
+  var roomsPrevBtn = document.getElementById('rooms-pg-prev');
+  var roomsNextBtn = document.getElementById('rooms-pg-next');
+  if (roomsPrevBtn) {
+    roomsPrevBtn.onclick = function() {
+      if (roomsCurrentPage > 0) {
+        roomsCurrentPage--;
+        updateRoomsPagination();
+      }
+    };
+  }
+  if (roomsNextBtn) {
+    roomsNextBtn.onclick = function() {
+      var filteredRows = getRoomsFilteredRows();
+      var totalPages = Math.ceil(filteredRows.length / roomsPerPage);
+      if (roomsCurrentPage < totalPages - 1) {
+        roomsCurrentPage++;
+        updateRoomsPagination();
+      }
+    };
+  }
+
+  // Initialize rooms pagination
+  updateRoomsPagination();
+
+  // Delete room modal functions
+  window.openDeleteRoomModal = function(roomId, roomNumber) {
+    document.getElementById('delete-room-id').value = roomId;
+    document.getElementById('delete-room-number').textContent = roomNumber;
+    document.getElementById('delete-room-modal').classList.add('active');
+  };
+
+  window.confirmDeleteRoom = function() {
+    var roomId = document.getElementById('delete-room-id').value;
+    fetch('/api/rooms/rooms/' + roomId + '/', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') }
+    })
+    .then(function(r) {
+      if (r.ok) {
+        closeModal('delete-room-modal');
+        location.reload();
+      } else {
+        return r.json().then(function(err) { throw err; });
+      }
+    })
+    .catch(function(err) {
+      var msg = 'Error al eliminar la habitacion';
+      if (err && err.detail) msg = err.detail;
+      alert(msg);
+    });
+  };
+
+  // Delete allotment modal functions
+  window.openDeleteAllotmentModal = function(id, room, patient) {
+    document.getElementById('delete-allotment-id').value = id;
+    document.getElementById('delete-allotment-patient').textContent = patient;
+    document.getElementById('delete-allotment-room').textContent = room;
+    document.getElementById('delete-allotment-modal').classList.add('active');
+  };
+
+  window.confirmDeleteAllotment = function() {
+    var allotmentId = document.getElementById('delete-allotment-id').value;
+    fetch('/api/rooms/allotments/' + allotmentId + '/', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') }
+    })
+    .then(function(r) {
+      if (r.ok) {
+        closeModal('delete-allotment-modal');
+        location.reload();
+      } else {
+        return r.json().then(function(err) { throw err; });
+      }
+    })
+    .catch(function(err) {
+      var msg = 'Error al eliminar la asignación';
+      if (err && err.detail) msg = err.detail;
+      alert(msg);
+    });
+  };
+})();
+</script>
+{% endblock %}

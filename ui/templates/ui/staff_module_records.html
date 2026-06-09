@@ -1,0 +1,49 @@
+﻿{% extends "ui/staff_base.html" %}
+
+{% block title %}Historia clinica{% endblock %}
+{% block header_title %}Historia clinica{% endblock %}
+
+{% block content %}
+<div class="grid">
+  <div class="card">
+    <div class="section-title">Registros recientes</div>
+    <ul id="records-latest" class="list"></ul>
+  </div>
+  <div class="card">
+    <div class="section-title">Resumen</div>
+    <div id="records-count" class="muted">Cargando...</div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  function extractItems(data) {
+    if (Array.isArray(data)) return data;
+    return data?.results || [];
+  }
+
+  async function loadRecords() {
+    const list = document.getElementById("records-latest");
+    const countBox = document.getElementById("records-count");
+    try {
+      const res = await fetch("/api/records/?ordering=-created_at");
+      const data = await res.json();
+      const items = extractItems(data);
+      countBox.innerHTML = `<strong>Total recientes:</strong> ${data.count ?? items.length}`;
+      if (items.length === 0) {
+        list.innerHTML = "<li>No hay registros recientes.</li>";
+        return;
+      }
+      list.innerHTML = items.slice(0, 5).map((item) => (
+        `<li>${item.patient_name || ("Paciente #" + item.patient)} - Diagnostico: ${item.diagnosis || "N/A"}</li>`
+      )).join("");
+    } catch (error) {
+      countBox.textContent = "No se pudo cargar.";
+      list.innerHTML = "<li>Error cargando registros.</li>";
+    }
+  }
+
+  loadRecords();
+</script>
+{% endblock %}

@@ -1,0 +1,1261 @@
+{% load i18n static permission_tags %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}MediCore EMR{% endblock %}</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=Playfair+Display:wght@600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f0f4f8;
+    --sidebar: #0d1b2a;
+    --sidebar-hover: #1a2e45;
+    --accent: #2563eb;
+    --accent2: #10b981;
+    --accent3: #f59e0b;
+    --accent4: #ef4444;
+    --accent5: #8b5cf6;
+    --card: #ffffff;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --cardio: #3b82f6;
+    --neuro: #1e293b;
+    --derma: #8b5cf6;
+    --ortho: #f59e0b;
+    --uro: #10b981;
+    --radio: #ef4444;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); display: flex; min-height: 100vh; }
+
+  /* SIDEBAR */
+  .sidebar {
+    width: 240px; min-height: 100vh; background: var(--sidebar); display: flex; flex-direction: column;
+    position: fixed; left: 0; top: 0; bottom: 0; z-index: 100;
+    overflow-y: auto;
+    overflow-x: hidden;
+    /* Scrollbar inside sidebar */
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+  .sidebar::-webkit-scrollbar {
+    width: 4px;
+  }
+  .sidebar::-webkit-scrollbar-track {
+    background: transparent;
+    margin: 8px 0;
+  }
+  .sidebar::-webkit-scrollbar-thumb {
+    background: transparent;
+    border-radius: 4px;
+  }
+  /* Show scrollbar on hover */
+  .sidebar:hover {
+    scrollbar-color: rgba(255,255,255,0.25) transparent;
+  }
+  .sidebar:hover::-webkit-scrollbar-thumb {
+    background: rgba(255,255,255,0.25);
+  }
+  .sidebar:hover::-webkit-scrollbar-thumb:hover {
+    background: rgba(255,255,255,0.4);
+  }
+  .sidebar-logo {
+    display: flex; align-items: center; gap: 10px; padding: 24px 20px 20px;
+    border-bottom: 1px solid rgba(255,255,255,.08);
+  }
+  .logo-icon { width: 36px; height: 36px; background: var(--accent); border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+  .logo-icon svg { width: 20px; height: 20px; fill: white; }
+  .logo-img { width: 36px; height: 36px; border-radius: 10px; object-fit: cover; }
+  .logo-text { font-size: 14px; font-weight: 700; color: white; letter-spacing: -.3px; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .sidebar-section { padding: 18px 12px 6px; font-size: 10px; font-weight: 600; letter-spacing: 1.5px; color: rgba(255,255,255,.3); text-transform: uppercase; }
+  .nav-item {
+    display: flex; align-items: center; gap: 12px; padding: 10px 16px; margin: 2px 8px;
+    border-radius: 10px; cursor: pointer; transition: all .2s; color: rgba(255,255,255,.65); font-size: 14px; font-weight: 500;
+    text-decoration: none;
+  }
+  .nav-item:hover { background: var(--sidebar-hover); color: white; }
+  .nav-item.active { background: var(--accent); color: white; }
+  .nav-item svg { width: 18px; height: 18px; opacity: .8; flex-shrink: 0; }
+  .nav-item.active svg { opacity: 1; }
+  .nav-arrow {
+    margin-left: auto;
+    width: 18px;
+    height: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: .5;
+    transition: transform .2s ease;
+  }
+  .nav-arrow svg {
+    width: 16px;
+    height: 16px;
+    stroke: currentColor;
+    stroke-width: 2;
+    fill: none;
+  }
+  .nav-parent.open .nav-arrow { transform: rotate(90deg); opacity: .8; }
+
+  /* Submenu */
+  .nav-submenu {
+    display: none;
+    padding-left: 8px;
+  }
+  .nav-submenu.open {
+    display: block;
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+  .nav-subitem {
+    display: block;
+    padding: 10px 16px 10px 32px;
+    margin: 2px 8px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all .2s;
+    color: rgba(255,255,255,.7);
+    font-size: 13px;
+    font-weight: 400;
+    text-decoration: none;
+    position: relative;
+  }
+  .nav-subitem::before {
+    content: '';
+    position: absolute;
+    left: 18px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 10px;
+    color: rgba(255,255,255,.5);
+  }
+  .nav-subitem:hover { background: var(--sidebar-hover); color: white; }
+  .nav-subitem.active { color: var(--accent); font-weight: 500; }
+  .nav-subitem.active::before { content: '›'; color: var(--accent); }
+
+  /* MAIN */
+  .main { margin-left: 240px; flex: 1; display: flex; flex-direction: column; min-height: 100vh; overflow-x: hidden; }
+
+  /* TOPBAR */
+  /* Sidebar toggle */
+  .sidebar-toggle { margin-right: 8px; }
+  body.sidebar-collapsed .sidebar { transform: translateX(-100%); }
+  body.sidebar-collapsed .main { margin-left: 0; }
+
+  .topbar {
+    background: white; border-bottom: 1px solid var(--border); padding: 0 28px;
+    display: flex; align-items: center; gap: 16px; height: 64px; position: sticky; top: 0; z-index: 100;
+  }
+  .search-box {
+    flex: 1; max-width: 380px; display: flex; align-items: center; gap: 10px;
+    background: var(--bg); border-radius: 10px; padding: 0 14px; height: 40px;
+    position: relative;
+  }
+  .search-box input { border: none; background: none; outline: none; font-size: 14px; color: var(--text); font-family: inherit; width: 100%; }
+  .search-box svg { color: var(--muted); width: 16px; height: 16px; flex-shrink: 0; }
+  .search-results {
+    position: absolute; top: 100%; left: 0; right: 0; background: white; border: 1px solid var(--border);
+    border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.12); max-height: 400px; overflow-y: auto; margin-top: 8px; z-index: 1000;
+  }
+  .search-results-section { padding: 8px 0; }
+  .search-results-title { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; padding: 8px 14px; }
+  .search-result-item { display: flex; align-items: center; gap: 12px; padding: 10px 14px; cursor: pointer; text-decoration: none; color: inherit; }
+  .search-result-item:hover { background: var(--bg); }
+  .search-result-avatar { width: 36px; height: 36px; border-radius: 50%; background: #3b82f6; color: white; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 14px; }
+  .search-result-info { flex: 1; }
+  .search-result-name { font-size: 14px; font-weight: 500; color: var(--text); }
+  .search-result-detail { font-size: 12px; color: var(--muted); }
+  .search-no-results { padding: 20px; text-align: center; color: var(--muted); font-size: 14px; }
+  .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+  .icon-btn { width: 38px; height: 38px; border-radius: 10px; background: var(--bg); border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; position: relative; transition: background .2s; }
+  .icon-btn:hover { background: var(--border); }
+  .icon-btn svg { width: 18px; height: 18px; color: var(--muted); }
+  .notif-dot { position: absolute; top: 7px; right: 7px; width: 8px; height: 8px; background: var(--accent); border-radius: 50%; border: 2px solid white; }
+  .avatar { width: 38px; height: 38px; border-radius: 50%; background: linear-gradient(135deg, #667eea, #764ba2); display: flex; align-items: center; justify-content: center; color: white; font-weight: 700; font-size: 14px; cursor: pointer; }
+  .topbar-time { font-size: 14px; font-weight: 500; color: var(--text); padding: 8px 12px; background: var(--bg); border-radius: 8px; }
+
+  /* User Dropdown Menu */
+  .user-menu-container { position: relative; z-index: 9999; }
+  .user-menu-container .avatar { cursor: pointer; }
+  .user-dropdown {
+    position: absolute; top: calc(100% + 8px); right: 0; width: 240px;
+    background: white; border-radius: 12px; box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+    border: 1px solid var(--border);
+    padding: 8px 0; z-index: 9999; opacity: 0; visibility: hidden;
+    transform: translateY(-10px); transition: all 0.2s ease;
+    pointer-events: none;
+  }
+  .user-menu-container.open .user-dropdown { opacity: 1; visibility: visible; transform: translateY(0); pointer-events: auto; }
+  .user-dropdown-header { padding: 16px; border-bottom: 1px solid var(--border); }
+  .user-dropdown-header h4 { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 2px; }
+  .user-dropdown-header p { font-size: 12px; color: var(--muted); }
+  .user-dropdown-item {
+    display: flex; align-items: center; gap: 12px; padding: 12px 16px;
+    color: var(--text); font-size: 14px; cursor: pointer; transition: all 0.15s; text-decoration: none;
+  }
+  .user-dropdown-item:hover { background: var(--bg); }
+  .user-dropdown-item svg { width: 18px; height: 18px; color: var(--muted); }
+  .user-dropdown-item:hover svg { color: var(--text); }
+  .user-dropdown-divider { height: 1px; background: var(--border); margin: 8px 0; }
+  .user-dropdown-item.logout { color: #ef4444; }
+  .user-dropdown-item.logout:hover { background: rgba(239,68,68,0.1); }
+
+  /* Notifications Dropdown */
+  .notif-container { position: relative; z-index: 9999; }
+  .notif-dropdown {
+    position: absolute; top: calc(100% + 8px); right: 0; width: 360px;
+    background: white; border-radius: 12px; box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+    border: 1px solid var(--border);
+    z-index: 9999; opacity: 0; visibility: hidden;
+    transform: translateY(-10px); transition: all 0.2s ease;
+    pointer-events: none; overflow: hidden;
+  }
+  .notif-container.open .notif-dropdown { opacity: 1; visibility: visible; transform: translateY(0); pointer-events: auto; }
+  .notif-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 18px; border-bottom: 1px solid var(--border);
+    background: var(--bg);
+  }
+  .notif-header h4 { font-size: 14px; font-weight: 600; color: var(--text); margin: 0; }
+  .notif-header a { font-size: 12px; color: var(--accent); text-decoration: none; }
+  .notif-header a:hover { text-decoration: underline; }
+  .notif-list { max-height: 320px; overflow-y: auto; }
+  .notif-item {
+    display: flex; gap: 12px; padding: 14px 18px; cursor: pointer;
+    transition: background 0.15s; border-bottom: 1px solid var(--border);
+    text-decoration: none;
+  }
+  .notif-item:hover { background: var(--bg); }
+  .notif-icon {
+    width: 36px; height: 36px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .notif-icon.blue { background: rgba(59,130,246,0.15); color: #3b82f6; }
+  .notif-icon.red { background: rgba(239,68,68,0.15); color: #ef4444; }
+  .notif-icon.yellow { background: rgba(245,158,11,0.15); color: #f59e0b; }
+  .notif-icon svg { width: 18px; height: 18px; }
+  .notif-content { flex: 1; min-width: 0; }
+  .notif-title { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 2px; }
+  .notif-desc { font-size: 12px; color: var(--muted); line-height: 1.4; }
+  .notif-meta { display: flex; align-items: center; gap: 8px; margin-left: auto; flex-shrink: 0; }
+  .notif-time { font-size: 11px; color: var(--muted); white-space: nowrap; }
+  .notif-check { color: #22c55e; display: none; }
+  .notif-check svg { width: 16px; height: 16px; }
+  .notif-item.read { opacity: 0.6; }
+  .notif-item.read .notif-check { display: block; }
+  .notif-item.unread::before {
+    content: ''; position: absolute; left: 8px; top: 50%; transform: translateY(-50%);
+    width: 6px; height: 6px; background: #3b82f6; border-radius: 50%;
+  }
+  .notif-item { position: relative; padding-left: 22px; }
+  .notif-footer {
+    padding: 12px 18px; text-align: center; border-top: 1px solid var(--border);
+    background: var(--bg);
+  }
+  .notif-footer a { font-size: 13px; color: var(--accent); text-decoration: none; font-weight: 500; }
+  .notif-footer a:hover { text-decoration: underline; }
+
+  /* Sidebar User Profile */
+  .sidebar-user {
+    margin-top: auto;
+    padding: 16px;
+    border-top: 1px solid rgba(255,255,255,0.08);
+    display: flex; align-items: center; gap: 12px;
+  }
+  .sidebar-user-avatar {
+    width: 40px; height: 40px; border-radius: 10px; flex-shrink: 0;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    display: flex; align-items: center; justify-content: center;
+    color: white; font-weight: 600; font-size: 14px;
+    overflow: hidden;
+  }
+  .sidebar-user-avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .sidebar-user-info { flex: 1; min-width: 0; }
+  .sidebar-user-name { font-size: 14px; font-weight: 600; color: white; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sidebar-user-role { font-size: 12px; color: rgba(255,255,255,0.5); }
+
+  /* Topbar Logo */
+  .topbar-logo {
+    display: flex; align-items: center; gap: 10px; margin-right: 16px;
+  }
+  .topbar-logo-icon {
+    width: 32px; height: 32px; background: var(--accent); border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .topbar-logo-icon svg { width: 18px; height: 18px; fill: white; }
+  .topbar-logo-icon img { width: 32px; height: 32px; border-radius: 8px; object-fit: cover; }
+  .topbar-logo-text { font-size: 16px; font-weight: 700; color: var(--accent); }
+
+  /* CONTENT */
+  .content { padding: 28px; display: flex; flex-direction: column; gap: 24px; max-width: 100%; overflow: hidden; }
+
+  /* ===== RESPONSIVE (movil / tablet) ===== */
+  .nav-backdrop { display: none; position: fixed; inset: 0; background: rgba(15,23,42,.45); z-index: 99; }
+  @media (max-width: 1024px) {
+    .sidebar { transform: translateX(-100%); transition: transform .25s ease; z-index: 101; box-shadow: 4px 0 24px rgba(0,0,0,.18); }
+    body.nav-open .sidebar { transform: translateX(0); }
+    body.nav-open .nav-backdrop { display: block; }
+    .main { margin-left: 0 !important; min-width: 0; }
+    body { overflow-x: hidden; }
+    .topbar { padding: 0 14px; gap: 10px; }
+    /* Layouts de 2 columnas (foto/perfil + contenido) se apilan ya en tablet */
+    .edit-layout, .patient-layout { grid-template-columns: minmax(0, 1fr) !important; }
+  }
+  @media (max-width: 768px) {
+    /* Apila tanto si son grid (grid-template) como si son flex (flex-direction) */
+    .stats-grid, .stats-row, .stats-mini, .dashboard-grid, .cards-grid { grid-template-columns: 1fr !important; flex-direction: column; }
+    .stats-grid > *, .stats-row > *, .stats-mini > *, .dashboard-grid > *, .cards-grid > * { min-width: 0; width: 100%; }
+    .table-wrapper, .table-card, .table-responsive { overflow-x: auto; }
+    .content { padding: 16px !important; }
+    /* Tablas dentro de tarjetas: scroll horizontal legible en vez de aplastarse */
+    .table-card { padding: 14px !important; }
+    .table-card .data-table { min-width: 560px; }
+    .data-table th, .data-table td { padding: 10px 12px !important; font-size: 13px; }
+    .table-header { flex-wrap: wrap; gap: 10px; }
+    /* La Fullscreen API no funciona en moviles: ocultar el boton */
+    #fullscreen-btn { display: none !important; }
+    /* Cabeceras con titulo + acciones: apilar en movil */
+    .survey-header, .feedback-header, .report-header { flex-direction: column; align-items: stretch; gap: 14px; }
+    .survey-header-actions, .feedback-header-actions, .report-header .header-actions { flex-wrap: wrap; }
+    /* Toolbars de las paginas (cabecera + buscador + filtros): que se envuelvan */
+    .pg-head, .tcard-head, .tcard-top, .filter-toolbar { flex-wrap: wrap; gap: 10px; }
+    .tcard-left, .tcard-right, .pg-head-left, .pg-actions { flex-wrap: wrap; }
+    /* Buscador de tabla: que se encoja en vez de forzar ancho */
+    .table-search { min-width: 0 !important; flex: 1 1 160px; }
+    /* Inputs: que no se salgan de su caja (date/number tienen ancho minimo intrinseco)
+       y font-size >= 16px para que iOS no haga zoom automatico al enfocarlos */
+    input, select, textarea { max-width: 100%; font-size: 16px; }
+    input[type="date"], input[type="datetime-local"], input[type="time"], input[type="number"] { min-width: 0; }
+    .form-input, .question-input, .form-textarea { min-width: 0; }
+    /* Formularios y cuadriculas: apilar en una sola columna. minmax(0,1fr)
+       evita que el contenido minimo ensanche la columna mas que la pantalla. */
+    .form-row, .form-grid, .summary-grid, .vitals-grid, .catalog-grid, .time-select-grid, .content-grid, .info-grid, .info-row, .patient-details, .form-layout, .detail-layout, .overview-stats, .summary-stats, .individual-responses, .question-form-row, .form-row.three-col, .form-row.two-col { grid-template-columns: minmax(0, 1fr) !important; }
+    /* Las celdas del grid/flex no deben impedir el encogido */
+    .form-row > *, .form-grid > *, .summary-grid > *, .vitals-grid > *, .edit-layout > *, .patient-layout > *, .content > * { min-width: 0; }
+    /* Pestanas/filtros: scroll horizontal en vez de desbordar */
+    .tabs-bar, .tab-nav, .tabs, .content-tabs, .tabs-row, .main-tabs, .tabs-header, .tabs-container { overflow-x: auto; -webkit-overflow-scrolling: touch; min-width: 0; max-width: 100%; flex-wrap: nowrap; width: auto; }
+    .tabs-bar .tab-btn, .tab-nav .tab-btn, .tabs .tab, .tabs button, .tabs > a, .content-tab, .tabs-row .tab, .main-tab, .tabs-header > *, .tabs-container .tab-btn { white-space: nowrap; flex-shrink: 0; }
+  }
+  @media (max-width: 560px) {
+    .topbar-time { display: none; }
+    .search-box { min-width: 0; }
+    /* Dropdown de notificaciones a ancho de pantalla */
+    .notif-dropdown { position: fixed; top: 60px; left: 10px; right: 10px; width: auto; }
+    /* Modales: que no fuercen un ancho mayor que la pantalla */
+    .modal, .modal-box, .modal-content, .detail-modal, .delete-modal-box { min-width: 0 !important; width: calc(100vw - 24px) !important; max-width: calc(100vw - 24px) !important; }
+  }
+
+  {% block extra_style %}{% endblock %}
+</style>
+{% block extra_head %}{% endblock %}
+</head>
+<body data-active="{% block active_nav %}{% endblock %}">
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    {% if hospital_settings and hospital_settings.hospital_logo %}
+    <img src="{{ hospital_settings.hospital_logo.url }}" alt="Logo" class="logo-img">
+    {% else %}
+    <div class="logo-icon">
+      <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+    </div>
+    {% endif %}
+    <div class="logo-text">{% if hospital_settings %}{{ hospital_settings.hospital_name }}{% else %}MediCore EMR{% endif %}</div>
+  </div>
+
+  <div class="sidebar-section">{% if hospital_settings.language == 'es' %}Principal{% else %}Main{% endif %}</div>
+  <a class="nav-item" data-nav="dashboard" href="{% url 'admin:index' %}">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+    {% if hospital_settings.language == 'es' %}Panel{% else %}Dashboard{% endif %}
+  </a>
+
+  <div class="sidebar-section">{% if hospital_settings.language == 'es' %}Salud{% else %}Healthcare{% endif %}</div>
+  {% can_access "PACIENTES" "V" as can_view_patients %}
+  {% if can_view_patients %}
+  <a class="nav-item" data-nav="patients" href="{% url 'admin-pacientes' %}">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+    {% if hospital_settings.language == 'es' %}Pacientes{% else %}Patients{% endif %}
+  </a>
+  {% endif %}
+  {% can_access "DOCTORES" "V" as can_view_doctors %}
+  {% if can_view_doctors %}
+  <a class="nav-item" data-nav="doctors" href="{% url 'admin:staff_doctor_changelist' %}">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 6h-2.18c.07-.44.18-.88.18-1.36 0-2.55-2.26-4.64-5-4.64-2.74 0-5 2.09-5 4.64 0 .48.11.92.18 1.36H6c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-7 12.5l-3.5-3.5 1.41-1.41L13 15.67l3.59-3.58L18 13.5l-5 5z"/></svg>
+    {% if hospital_settings.language == 'es' %}Doctores{% else %}Doctors{% endif %}
+  </a>
+  {% endif %}
+  {% can_access "PERSONAL" "V" as can_view_staff %}
+  {% if can_view_staff %}
+  <a class="nav-item" data-nav="employees" href="{% url 'admin:staff_employee_changelist' %}">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+    {% if hospital_settings.language == 'es' %}Empleados{% else %}Employees{% endif %}
+  </a>
+  <a class="nav-item" data-nav="job_positions" href="{% url 'admin:staff_jobposition_changelist' %}">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 7h18v10H3V7zm2 2v6h14V9H5zm4-6h6v2H9V3zm-2 8h4v2H7v-2zm6 0h4v2h-4v-2z"/></svg>
+    {% if hospital_settings.language == 'es' %}Cargos{% else %}Job Positions{% endif %}
+  </a>
+  {% endif %}
+  <div class="sidebar-section">{% if hospital_settings.language == 'es' %}Gestión{% else %}Management{% endif %}</div>
+  <div class="nav-item nav-parent" data-nav="gestion" id="gestion-toggle">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l7 4v6c0 5-3.5 9-7 10-3.5-1-7-5-7-10V6l7-4z"/></svg>
+    {% if hospital_settings.language == 'es' %}Gestión{% else %}Management{% endif %}
+    <span class="nav-arrow"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></span>
+  </div>
+  <div class="nav-submenu" data-submenu="gestion">
+    <a class="nav-subitem" data-nav="gestion_departments" href="/admin/gestion/departments/">{% if hospital_settings.language == 'es' %}Departamentos{% else %}Departments{% endif %}</a>
+    <a class="nav-subitem" data-nav="gestion_specializations" href="/admin/gestion/specializations/">{% if hospital_settings.language == 'es' %}Especialidades{% else %}Specializations{% endif %}</a>
+    <a class="nav-subitem" data-nav="gestion_units" href="/admin/gestion/units/">{% if hospital_settings.language == 'es' %}Unidades{% else %}Units{% endif %}</a>
+    <a class="nav-subitem" data-nav="gestion_on_call_rooms" href="/admin/gestion/on-call-rooms/">{% if hospital_settings.language == 'es' %}Salas de Guardia{% else %}On-Call Rooms{% endif %}</a>
+  </div>
+  {% can_access "VISITAS" "V" as can_view_appointments %}
+  {% if can_view_appointments %}
+  <div class="nav-item nav-parent" data-nav="appointments" id="appointments-toggle">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M17 12h-5v5h5v-5zM16 1v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-1V1h-2zm3 18H5V8h14v11z"/></svg>
+    {% if hospital_settings.language == 'es' %}Citas{% else %}Appointments{% endif %}
+    <span class="nav-arrow"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></span>
+  </div>
+  <div class="nav-submenu" data-submenu="appointments">
+    <a class="nav-subitem" data-nav="appointments_all" href="{% url 'admin-citas' %}">{% if hospital_settings.language == 'es' %}Todas las Citas{% else %}All Appointments{% endif %}</a>
+    {% can_access "VISITAS" "C" as can_create_appointments %}
+    {% if can_create_appointments %}
+    <a class="nav-subitem" data-nav="appointments_new" href="{% url 'admin-citas-nueva' %}">{% if hospital_settings.language == 'es' %}Nueva Cita{% else %}Add Appointment{% endif %}</a>
+    {% endif %}
+    <a class="nav-subitem" data-nav="appointments_calendar" href="{% url 'admin-citas-calendario' %}">{% if hospital_settings.language == 'es' %}Calendario{% else %}Calendar View{% endif %}</a>
+    <a class="nav-subitem" data-nav="appointments_requests" href="{% url 'admin-citas-solicitudes' %}">{% if hospital_settings.language == 'es' %}Solicitudes{% else %}Appointment Requests{% endif %}</a>
+  </div>
+  {% endif %}
+  <a class="nav-item" data-nav="examenes" href="{% url 'admin-examenes' %}">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-8 12H7v-2h4v2zm6-4H7v-2h10v2zm0-4H7V5h10v2z"/></svg>
+    {% if hospital_settings.language == 'es' %}Exámenes{% else %}Exams{% endif %}
+  </a>
+  {% can_access "FARMACIA" "V" as can_view_pharmacy %}
+  {% if can_view_pharmacy %}
+  <a class="nav-item" data-nav="pharmacy" href="{% url 'admin-farmacia' %}">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M10.5 20.5L3 13l2.5-2.5 5 5 9-9L22 9l-11.5 11.5z"/></svg>
+    {% if hospital_settings.language == 'es' %}Farmacia{% else %}Pharmacy{% endif %}
+  </a>
+  {% endif %}
+  {% can_access "INVENTARIO" "V" as can_view_inventory %}
+  {% if can_view_inventory %}
+  <a class="nav-item" data-nav="inventory" href="{% url 'admin-inventario' %}">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 2H4c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-7 7H6V7h7v2zm3-4H6V3h10v2zm1 12H6v-2h11v2zm0-4H6v-2h11v2z"/></svg>
+    {% if hospital_settings.language == 'es' %}Inventario{% else %}Inventory{% endif %}
+  </a>
+  {% endif %}
+
+  <div class="sidebar-section">{% if hospital_settings.language == 'es' %}Facturación{% else %}Billing{% endif %}</div>
+  <div class="nav-item nav-parent" data-nav="billing" id="billing-toggle">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4c-1.11 0-1.99.89-1.99 2L2 18c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2zm0 14H4v-6h16v6zm0-10H4V6h16v2z"/></svg>
+    {% if hospital_settings.language == 'es' %}Facturación{% else %}Billing{% endif %}
+    <span class="nav-arrow"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></span>
+  </div>
+  <div class="nav-submenu" data-submenu="billing">
+    <a class="nav-subitem" data-nav="billing_panel" href="/admin/billing/">{% if hospital_settings.language == 'es' %}Panel{% else %}Dashboard{% endif %}</a>
+    <a class="nav-subitem" data-nav="billing_invoices" href="/admin/billing/invoices/">{% if hospital_settings.language == 'es' %}Facturas{% else %}Invoices{% endif %}</a>
+    <a class="nav-subitem" data-nav="billing_charges" href="/admin/billing/charges/">{% if hospital_settings.language == 'es' %}Cobros{% else %}Charges{% endif %}</a>
+    <a class="nav-subitem" data-nav="billing_insurers" href="/admin/billing/insurers/">{% if hospital_settings.language == 'es' %}Aseguradoras{% else %}Insurers{% endif %}</a>
+    <a class="nav-subitem" data-nav="billing_services" href="/admin/billing/services/">{% if hospital_settings.language == 'es' %}Servicios{% else %}Services{% endif %}</a>
+  </div>
+
+  <div class="sidebar-section">{% if hospital_settings.language == 'es' %}Habitaciones{% else %}Rooms{% endif %}</div>
+  <div class="nav-item nav-parent" data-nav="rooms" id="rooms-toggle">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 13c1.66 0 3-1.34 3-3S8.66 7 7 7s-3 1.34-3 3 1.34 3 3 3zm12-6h-8v7H3V5H1v15h2v-3h18v3h2v-9c0-2.21-1.79-4-4-4z"/></svg>
+    {% if hospital_settings.language == 'es' %}Habitaciones{% else %}Rooms{% endif %}
+    <span class="nav-arrow"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></span>
+  </div>
+  <div class="nav-submenu" data-submenu="rooms">
+    <a class="nav-subitem" data-nav="rooms_allotments" href="/admin/rooms/">{% if hospital_settings.language == 'es' %}Asignaciones{% else %}Allotments{% endif %}</a>
+    <a class="nav-subitem" data-nav="rooms_new_allotment" href="/admin/rooms/new-allotment/">{% if hospital_settings.language == 'es' %}Nueva Asignación{% else %}New Allotment{% endif %}</a>
+    <a class="nav-subitem" data-nav="rooms_add" href="/admin/rooms/add-room/">{% if hospital_settings.language == 'es' %}Nueva Habitación{% else %}Add Room{% endif %}</a>
+  </div>
+
+  <div class="sidebar-section">{% if hospital_settings.language == 'es' %}Cirugías{% else %}Surgeries{% endif %}</div>
+  <div class="nav-item nav-parent" data-nav="surgeries" id="surgeries-toggle">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 6h-4V4c0-1.1-.9-2-2-2h-4c-1.1 0-2 .9-2 2v2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zM10 4h4v2h-4V4zm6 11h-3v3h-2v-3H8v-2h3v-3h2v3h3v2z"/></svg>
+    {% if hospital_settings.language == 'es' %}Cirugías{% else %}Surgeries{% endif %}
+    <span class="nav-arrow"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></span>
+  </div>
+  <div class="nav-submenu" data-submenu="surgeries">
+    <a class="nav-subitem" data-nav="surgeries_list" href="{% url 'admin-surgeries' %}">{% if hospital_settings.language == 'es' %}Lista de Cirugías{% else %}Surgery List{% endif %}</a>
+    <a class="nav-subitem" data-nav="surgeries_calendar" href="{% url 'admin-surgery-calendar' %}">{% if hospital_settings.language == 'es' %}Calendario{% else %}Calendar{% endif %}</a>
+    <a class="nav-subitem" data-nav="surgeries_new" href="{% url 'admin-surgery-new' %}">{% if hospital_settings.language == 'es' %}Nueva Cirugía{% else %}New Surgery{% endif %}</a>
+    <a class="nav-subitem" data-nav="surgeries_operating_rooms" href="{% url 'admin-operating-rooms' %}">{% if hospital_settings.language == 'es' %}Quirófanos{% else %}Operating Rooms{% endif %}</a>
+  </div>
+
+  <div class="sidebar-section">Reviews</div>
+  <div class="nav-item nav-parent" data-nav="reviews" id="reviews-toggle">
+    <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+    Reviews
+    <span class="nav-arrow"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></span>
+  </div>
+  <div class="nav-submenu" data-submenu="reviews">
+    <a class="nav-subitem" data-nav="reviews_doctors" href="{% url 'admin-reviews-doctors' %}">{% if hospital_settings.language == 'es' %}Reseñas de Doctores{% else %}Doctor Reviews{% endif %}</a>
+    <a class="nav-subitem" data-nav="reviews_patients" href="{% url 'admin-reviews-patients' %}">{% if hospital_settings.language == 'es' %}Reseñas de Pacientes{% else %}Patient Reviews{% endif %}</a>
+  </div>
+
+  <div class="sidebar-section">Feedback</div>
+  <a class="nav-item" data-nav="feedback_surveys" href="{% url 'admin-feedback-surveys' %}">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 11H7v2h2v-2zm4 0h-2v2h2v-2zm4 0h-2v2h2v-2zm2-7h-1V2h-2v2H8V2H6v2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V9h14v11z"/></svg>
+    {% if hospital_settings.language == 'es' %}Encuestas{% else %}Surveys{% endif %}
+  </a>
+
+  <div class="sidebar-section">{% if hospital_settings.language == 'es' %}Calendario{% else %}Calendar{% endif %}</div>
+  <a class="nav-item" data-nav="calendar" href="{% url 'admin-calendar' %}">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V9h14v11zM9 11H7v2h2v-2zm4 0h-2v2h2v-2zm4 0h-2v2h2v-2z"/></svg>
+    {% if hospital_settings.language == 'es' %}Calendario{% else %}Calendar{% endif %}
+  </a>
+
+  <div class="sidebar-section">{% if hospital_settings.language == 'es' %}Comunicación{% else %}Communication{% endif %}</div>
+  <a class="nav-item" data-nav="chat" href="{% url 'admin-chat' %}">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H6l-2 2V4h16v12z"/></svg>
+    {% if hospital_settings.language == 'es' %}Chat{% else %}Chat{% endif %}
+  </a>
+
+  {% can_access "REPORTES" "V" as can_view_reports %}
+  {% if can_view_reports %}
+  <div class="sidebar-section">{% if hospital_settings.language == 'es' %}Reportes{% else %}Reports{% endif %}</div>
+  <div class="nav-item nav-parent" data-nav="reports" id="reports-toggle">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>
+    {% if hospital_settings.language == 'es' %}Reportes{% else %}Reports{% endif %}
+    <span class="nav-arrow"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></span>
+  </div>
+  <div class="nav-submenu" data-submenu="reports">
+    <a class="nav-subitem" data-nav="reports_appointments" href="{% url 'admin-reports-appointments' %}">{% if hospital_settings.language == 'es' %}Citas{% else %}Appointments{% endif %}</a>
+    <a class="nav-subitem" data-nav="reports_financial" href="{% url 'admin-reports-financial' %}">{% if hospital_settings.language == 'es' %}Financiero{% else %}Financial{% endif %}</a>
+  </div>
+  {% endif %}
+
+  {% has_role "ADMIN" "SUPERUSER" as is_admin %}
+  {% if is_admin %}
+  <div class="sidebar-section">{% if hospital_settings.language == 'es' %}Configuración{% else %}Settings{% endif %}</div>
+  <div class="nav-item nav-parent" data-nav="config" id="config-toggle">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.14 12.94c.04-.31.06-.63.06-.94 0-.31-.02-.63-.06-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+    {% if hospital_settings.language == 'es' %}Configuración{% else %}Settings{% endif %}
+    <span class="nav-arrow"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></span>
+  </div>
+  <div class="nav-submenu" data-submenu="config">
+    <a class="nav-subitem" data-nav="config_general" href="/admin/settings/general/">General</a>
+    <a class="nav-subitem" data-nav="config_medical" href="/admin/settings/medical-options/">{% if hospital_settings.language == 'es' %}Opciones Médicas{% else %}Medical Options{% endif %}</a>
+    <a class="nav-subitem" data-nav="config_cajas" href="/admin/settings/cajas/">{% if hospital_settings.language == 'es' %}Cajas de Recepción{% else %}Reception Desks{% endif %}</a>
+    <a class="nav-subitem" data-nav="config_consultorios" href="/admin/settings/consultorios/">{% if hospital_settings.language == 'es' %}Areas de Atencion{% else %}Service Areas{% endif %}</a>
+    <a class="nav-subitem" data-nav="config_pantallas" href="/admin/settings/pantallas/">{% if hospital_settings.language == 'es' %}Pantallas de Turnos{% else %}Queue Screens{% endif %}</a>
+    <a class="nav-subitem" data-nav="config_roles" href="/admin/settings/roles/">{% if hospital_settings.language == 'es' %}Permisos{% else %}Permissions{% endif %}</a>
+    <a class="nav-subitem" data-nav="config_users" href="/admin/settings/users/">{% if hospital_settings.language == 'es' %}Usuarios{% else %}Users{% endif %}</a>
+  </div>
+  {% endif %}
+
+  <!-- User Profile Section -->
+  <div class="sidebar-user">
+    <div class="sidebar-user-avatar">
+      {% if user.staff_profile and user.staff_profile.photo %}
+        <img src="{{ user.staff_profile.photo.url }}" alt="{{ user.first_name }}">
+      {% else %}
+        {{ user.first_name|slice:":1"|upper }}{{ user.last_name|slice:":1"|upper }}
+      {% endif %}
+    </div>
+    <div class="sidebar-user-info">
+      <div class="sidebar-user-name">{{ user.first_name }} {{ user.last_name }}</div>
+      <div class="sidebar-user-role">{% if user.is_superuser %}{% if hospital_settings.language == 'es' %}Administrador{% else %}Administrator{% endif %}{% elif user.role %}{{ user.get_role_display }}{% else %}{% if hospital_settings.language == 'es' %}Usuario{% else %}User{% endif %}{% endif %}</div>
+    </div>
+  </div>
+</aside>
+
+<div class="nav-backdrop" id="nav-backdrop"></div>
+
+<!-- MAIN -->
+<main class="main">
+  {% block topbar %}
+  <div class="topbar">
+    <button class="icon-btn sidebar-toggle" type="button" id="sidebar-toggle" title="Toggle Sidebar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+    </button>
+    <div class="search-box" id="global-search-container">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <input type="text" id="global-search-input" placeholder="Buscar pacientes, doctores, empleados..." autocomplete="off">
+      <div class="search-results" id="search-results" style="display: none;"></div>
+    </div>
+    <div class="topbar-right">
+      <span class="topbar-time" id="topbar-time"></span>
+      <button class="icon-btn" id="fullscreen-btn" title="{% if hospital_settings.language == 'es' %}Pantalla completa{% else %}Fullscreen{% endif %}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 00-2 2v3m18 0V5a2 2 0 00-2-2h-3m0 18h3a2 2 0 002-2v-3M3 16v3a2 2 0 002 2h3"/></svg>
+      </button>
+      <!-- Notifications Dropdown -->
+      <div class="notif-container" id="notifContainer">
+        <button class="icon-btn" id="notifToggle" style="position:relative;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <div class="notif-dot"></div>
+        </button>
+        <div class="notif-dropdown">
+          <div class="notif-header">
+            <h4>{% if hospital_settings.language == 'es' %}Notificaciones{% else %}Notifications{% endif %}</h4>
+            <a href="#" id="markAllRead">{% if hospital_settings.language == 'es' %}Marcar todo como leído{% else %}Mark all as read{% endif %}</a>
+          </div>
+          <div class="notif-list" id="notifList">
+            <div class="notif-empty" style="text-align:center;padding:30px;color:var(--muted);">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:40px;height:40px;margin-bottom:10px;opacity:0.5;"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              <p>{% if hospital_settings.language == 'es' %}No hay notificaciones{% else %}No notifications{% endif %}</p>
+            </div>
+          </div>
+          <div class="notif-footer">
+            <a href="{% url 'admin-notifications' %}">{% if hospital_settings.language == 'es' %}Ver todas las notificaciones{% else %}View all notifications{% endif %}</a>
+          </div>
+        </div>
+      </div>
+      <div class="user-menu-container" id="userMenuContainer">
+        <div class="avatar" id="userMenuToggle" {% if user.staff_profile and user.staff_profile.photo %}style="background-image: url('{{ user.staff_profile.photo.url }}'); background-size: cover; background-position: center;"{% endif %}>{% if not user.staff_profile or not user.staff_profile.photo %}{{ user.first_name|slice:":1"|upper }}{{ user.last_name|slice:":1"|upper }}{% endif %}</div>
+        <div class="user-dropdown">
+          <div class="user-dropdown-header">
+            <h4>{{ user.first_name }} {{ user.last_name }}</h4>
+            <p>{{ user.email }}</p>
+          </div>
+          <a href="{% url 'admin-profile' %}" class="user-dropdown-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            Perfil
+          </a>
+          <a href="{% url 'admin-chat' %}" class="user-dropdown-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            Chat
+          </a>
+          <a href="{% url 'admin-support' %}" class="user-dropdown-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            Soporte
+          </a>
+          <a href="{% url 'admin-settings-general' %}" class="user-dropdown-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            Configuración
+          </a>
+          <div class="user-dropdown-divider"></div>
+          <a href="{% url 'admin:logout' %}" class="user-dropdown-item logout">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            Cerrar sesión
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endblock %}
+
+  <div class="content">
+    {% block content %}{% endblock %}
+  </div>
+</main>
+
+{% block modals %}{% endblock %}
+
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    // Configuración submenu toggle
+    var configToggle = document.getElementById('config-toggle');
+    var configSubmenu = document.querySelector('.nav-submenu[data-submenu="config"]');
+
+    if (configToggle && configSubmenu) {
+      configToggle.addEventListener('click', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        this.classList.toggle('open');
+        configSubmenu.classList.toggle('open');
+      });
+    }
+
+    // Facturación submenu toggle
+    var billingToggle = document.getElementById('billing-toggle');
+    var billingSubmenu = document.querySelector('.nav-submenu[data-submenu="billing"]');
+
+    if (billingToggle && billingSubmenu) {
+      billingToggle.addEventListener('click', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        this.classList.toggle('open');
+        billingSubmenu.classList.toggle('open');
+      });
+    }
+
+    // Citas submenu toggle
+    var appointmentsToggle = document.getElementById('appointments-toggle');
+    var appointmentsSubmenu = document.querySelector('.nav-submenu[data-submenu="appointments"]');
+
+    if (appointmentsToggle && appointmentsSubmenu) {
+      appointmentsToggle.addEventListener('click', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        this.classList.toggle('open');
+        appointmentsSubmenu.classList.toggle('open');
+      });
+    }
+
+    // Habitaciones submenu toggle
+    var roomsToggle = document.getElementById('rooms-toggle');
+    var roomsSubmenu = document.querySelector('.nav-submenu[data-submenu="rooms"]');
+
+    if (roomsToggle && roomsSubmenu) {
+      roomsToggle.addEventListener('click', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        this.classList.toggle('open');
+        roomsSubmenu.classList.toggle('open');
+      });
+    }
+
+    // Cirugías submenu toggle
+    var surgeriesToggle = document.getElementById('surgeries-toggle');
+    var surgeriesSubmenu = document.querySelector('.nav-submenu[data-submenu="surgeries"]');
+
+    if (surgeriesToggle && surgeriesSubmenu) {
+      surgeriesToggle.addEventListener('click', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        this.classList.toggle('open');
+        surgeriesSubmenu.classList.toggle('open');
+      });
+    }
+
+    // Gestion submenu toggle
+    var gestionToggle = document.getElementById('gestion-toggle');
+    var gestionSubmenu = document.querySelector('.nav-submenu[data-submenu="gestion"]');
+
+    if (gestionToggle && gestionSubmenu) {
+      gestionToggle.addEventListener('click', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        this.classList.toggle('open');
+        gestionSubmenu.classList.toggle('open');
+      });
+    }
+
+    // Reviews submenu toggle
+    var reviewsToggle = document.getElementById('reviews-toggle');
+    var reviewsSubmenu = document.querySelector('.nav-submenu[data-submenu="reviews"]');
+
+    if (reviewsToggle && reviewsSubmenu) {
+      reviewsToggle.addEventListener('click', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        this.classList.toggle('open');
+        reviewsSubmenu.classList.toggle('open');
+      });
+    }
+
+    // Reports submenu toggle
+    var reportsToggle = document.getElementById('reports-toggle');
+    var reportsSubmenu = document.querySelector('.nav-submenu[data-submenu="reports"]');
+
+    if (reportsToggle && reportsSubmenu) {
+      reportsToggle.addEventListener('click', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        this.classList.toggle('open');
+        reportsSubmenu.classList.toggle('open');
+      });
+    }
+
+    // Pacientes submenu toggle
+    var patientsToggle = document.getElementById('patients-toggle');
+    var patientsSubmenu = document.querySelector('.nav-submenu[data-submenu="patients"]');
+
+    if (patientsToggle && patientsSubmenu) {
+      patientsToggle.addEventListener('click', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        this.classList.toggle('open');
+        patientsSubmenu.classList.toggle('open');
+      });
+    }
+
+    // Active nav highlighting
+    var active = document.body.getAttribute('data-active');
+    if (active) {
+      var subitem = document.querySelector('.nav-subitem[data-nav="' + active + '"]');
+      if (subitem) {
+        subitem.classList.add('active');
+        var submenu = subitem.closest('.nav-submenu');
+        if (submenu) {
+          submenu.classList.add('open');
+          var parentNav = submenu.getAttribute('data-submenu');
+          var parent = document.querySelector('.nav-parent[data-nav="' + parentNav + '"]');
+          if (parent) parent.classList.add('open');
+          // Also handle #id-toggle elements
+          var parentToggle = document.getElementById(parentNav + '-toggle');
+          if (parentToggle) parentToggle.classList.add('open');
+        }
+      } else {
+        var link = document.querySelector('.nav-item[data-nav="' + active + '"]');
+        if (link) link.classList.add('active');
+      }
+    }
+
+    // Update time display
+    function updateTime() {
+      var now = new Date();
+      var hours = now.getHours().toString().padStart(2, '0');
+      var minutes = now.getMinutes().toString().padStart(2, '0');
+      var timeEl = document.getElementById('topbar-time');
+      if (timeEl) {
+        timeEl.textContent = hours + ':' + minutes;
+      }
+    }
+    updateTime();
+    setInterval(updateTime, 1000);
+
+    // Fullscreen toggle
+    var fullscreenBtn = document.getElementById('fullscreen-btn');
+    if (fullscreenBtn) {
+      fullscreenBtn.addEventListener('click', function() {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen();
+        } else {
+          document.exitFullscreen();
+        }
+      });
+    }
+
+    // Sidebar toggle
+    var sidebarToggle = document.getElementById('sidebar-toggle');
+    if (sidebarToggle) {
+      sidebarToggle.addEventListener('click', function() {
+        // En movil/tablet abre el sidebar off-canvas; en escritorio lo colapsa.
+        if (window.matchMedia('(max-width: 1024px)').matches) {
+          document.body.classList.toggle('nav-open');
+        } else {
+          document.body.classList.toggle('sidebar-collapsed');
+        }
+      });
+    }
+    var navBackdrop = document.getElementById('nav-backdrop');
+    if (navBackdrop) {
+      navBackdrop.addEventListener('click', function() { document.body.classList.remove('nav-open'); });
+    }
+    document.querySelectorAll('.sidebar a').forEach(function(a) {
+      a.addEventListener('click', function() { document.body.classList.remove('nav-open'); });
+    });
+
+    // User menu dropdown toggle
+    var userMenuToggle = document.getElementById('userMenuToggle');
+    var userMenuContainer = document.getElementById('userMenuContainer');
+    if (userMenuToggle && userMenuContainer) {
+      userMenuToggle.addEventListener('click', function(e) {
+        e.stopPropagation();
+        userMenuContainer.classList.toggle('open');
+        // Close notifications if open
+        var notifContainer = document.getElementById('notifContainer');
+        if (notifContainer) notifContainer.classList.remove('open');
+      });
+    }
+
+    // Notifications dropdown toggle
+    var notifToggle = document.getElementById('notifToggle');
+    var notifContainer = document.getElementById('notifContainer');
+    if (notifToggle && notifContainer) {
+      notifToggle.addEventListener('click', function(e) {
+        e.stopPropagation();
+        notifContainer.classList.toggle('open');
+        // Close user menu if open
+        if (userMenuContainer) userMenuContainer.classList.remove('open');
+      });
+    }
+
+    // Close dropdowns on outside click
+    document.addEventListener('click', function(e) {
+      if (userMenuContainer && !userMenuContainer.contains(e.target)) {
+        userMenuContainer.classList.remove('open');
+      }
+      if (notifContainer && !notifContainer.contains(e.target)) {
+        notifContainer.classList.remove('open');
+      }
+    });
+
+    // Update notification badge
+    function updateNotifBadge(count) {
+      var notifDot = document.querySelector('.notif-dot');
+      if (notifDot) {
+        if (count !== undefined) {
+          notifDot.style.display = count > 0 ? 'block' : 'none';
+        } else {
+          var unreadCount = document.querySelectorAll('.notif-item.unread').length;
+          notifDot.style.display = unreadCount > 0 ? 'block' : 'none';
+        }
+      }
+    }
+
+    // Get icon color class based on notification type
+    function getNotifIconColor(type) {
+      var colors = {
+        'appointment': 'purple',
+        'message': 'blue',
+        'patient': 'green',
+        'alert': 'red',
+        'inventory': 'yellow',
+        'payment': 'green',
+        'system': 'blue'
+      };
+      return colors[type] || 'blue';
+    }
+
+    // Get icon SVG based on notification type
+    function getNotifIconSVG(type) {
+      var icons = {
+        'appointment': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>',
+        'message': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
+        'patient': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>',
+        'alert': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+        'inventory': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>',
+        'payment': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>',
+        'system': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>'
+      };
+      return icons[type] || icons['system'];
+    }
+
+    // Load notifications from API
+    function loadNotifications() {
+      fetch('/admin/notifications/dropdown/')
+        .then(function(response) { return response.json(); })
+        .then(function(data) {
+          var notifList = document.getElementById('notifList');
+          if (!notifList) return;
+
+          if (data.notifications.length === 0) {
+            notifList.innerHTML = '<div class="notif-empty" style="text-align:center;padding:30px;color:var(--muted);">' +
+              '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:40px;height:40px;margin-bottom:10px;opacity:0.5;"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>' +
+              '<p>No hay notificaciones</p></div>';
+          } else {
+            var html = '';
+            data.notifications.forEach(function(n) {
+              var link = n.link || '#';
+              var unreadClass = n.is_read ? '' : ' unread';
+              html += '<a href="' + link + '" class="notif-item' + unreadClass + '" data-notif-id="' + n.id + '">';
+              html += '<div class="notif-icon ' + getNotifIconColor(n.type) + '">' + getNotifIconSVG(n.type) + '</div>';
+              html += '<div class="notif-content">';
+              html += '<div class="notif-title">' + n.title + '</div>';
+              html += '<div class="notif-desc">' + n.message + '</div>';
+              html += '</div>';
+              html += '<div class="notif-meta">';
+              html += '<span class="notif-time">' + n.time_ago + '</span>';
+              html += '<span class="notif-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg></span>';
+              html += '</div></a>';
+            });
+            notifList.innerHTML = html;
+            attachNotifItemListeners();
+          }
+          updateNotifBadge(data.unread_count);
+        })
+        .catch(function(err) {
+          console.error('Error loading notifications:', err);
+        });
+    }
+
+    // Attach click listeners to notification items
+    function attachNotifItemListeners() {
+      document.querySelectorAll('.notif-item').forEach(function(item) {
+        item.addEventListener('click', function(e) {
+          var notifId = this.dataset.notifId;
+          if (this.classList.contains('unread') && notifId) {
+            fetch('/admin/notifications/mark-read/' + notifId + '/', {
+              method: 'POST',
+              headers: { 'X-CSRFToken': '{{ csrf_token }}' }
+            }).then(function() {
+              item.classList.remove('unread');
+              item.classList.add('read');
+              updateNotifBadge();
+            });
+          }
+        });
+      });
+    }
+
+    // Mark all as read
+    var markAllRead = document.getElementById('markAllRead');
+    if (markAllRead) {
+      markAllRead.addEventListener('click', function(e) {
+        e.preventDefault();
+        fetch('/admin/notifications/mark-all-read/', {
+          method: 'POST',
+          headers: { 'X-CSRFToken': '{{ csrf_token }}' }
+        }).then(function(response) { return response.json(); })
+          .then(function(data) {
+            if (data.success) {
+              document.querySelectorAll('.notif-item.unread').forEach(function(item) {
+                item.classList.remove('unread');
+                item.classList.add('read');
+              });
+              updateNotifBadge(0);
+            }
+          });
+      });
+    }
+
+    // Load notifications on page load
+    loadNotifications();
+
+    // Global Search Functionality
+    var searchInput = document.getElementById('global-search-input');
+    var searchResults = document.getElementById('search-results');
+    var searchTimeout = null;
+
+    if (searchInput && searchResults) {
+      searchInput.addEventListener('input', function() {
+        var query = this.value.trim();
+        clearTimeout(searchTimeout);
+
+        if (query.length < 2) {
+          searchResults.style.display = 'none';
+          return;
+        }
+
+        searchTimeout = setTimeout(function() {
+          fetch('/api/search/?q=' + encodeURIComponent(query))
+            .then(function(response) { return response.json(); })
+            .then(function(data) {
+              var html = '';
+
+              if (data.patients && data.patients.length > 0) {
+                html += '<div class="search-results-section">';
+                html += '<div class="search-results-title">Pacientes</div>';
+                data.patients.forEach(function(item) {
+                  html += '<a href="' + item.url + '" class="search-result-item">';
+                  html += '<div class="search-result-avatar">' + item.initials + '</div>';
+                  html += '<div class="search-result-info">';
+                  html += '<div class="search-result-name">' + item.name + '</div>';
+                  html += '<div class="search-result-detail">' + item.detail + '</div>';
+                  html += '</div></a>';
+                });
+                html += '</div>';
+              }
+
+              if (data.doctors && data.doctors.length > 0) {
+                html += '<div class="search-results-section">';
+                html += '<div class="search-results-title">Doctores</div>';
+                data.doctors.forEach(function(item) {
+                  html += '<a href="' + item.url + '" class="search-result-item">';
+                  html += '<div class="search-result-avatar">' + item.initials + '</div>';
+                  html += '<div class="search-result-info">';
+                  html += '<div class="search-result-name">' + item.name + '</div>';
+                  html += '<div class="search-result-detail">' + item.detail + '</div>';
+                  html += '</div></a>';
+                });
+                html += '</div>';
+              }
+
+              if (data.staff && data.staff.length > 0) {
+                html += '<div class="search-results-section">';
+                html += '<div class="search-results-title">Personal</div>';
+                data.staff.forEach(function(item) {
+                  html += '<a href="' + item.url + '" class="search-result-item">';
+                  html += '<div class="search-result-avatar">' + item.initials + '</div>';
+                  html += '<div class="search-result-info">';
+                  html += '<div class="search-result-name">' + item.name + '</div>';
+                  html += '<div class="search-result-detail">' + item.detail + '</div>';
+                  html += '</div></a>';
+                });
+                html += '</div>';
+              }
+
+              if (!html) {
+                html = '<div class="search-no-results">No se encontraron resultados</div>';
+              }
+
+              searchResults.innerHTML = html;
+              searchResults.style.display = 'block';
+            })
+            .catch(function(error) {
+              console.error('Search error:', error);
+            });
+        }, 300);
+      });
+
+      // Hide results when clicking outside
+      document.addEventListener('click', function(e) {
+        if (!searchInput.contains(e.target) && !searchResults.contains(e.target)) {
+          searchResults.style.display = 'none';
+        }
+      });
+
+      // Show results when focusing on input
+      searchInput.addEventListener('focus', function() {
+        if (this.value.trim().length >= 2 && searchResults.innerHTML) {
+          searchResults.style.display = 'block';
+        }
+      });
+    }
+  });
+
+  // ============================================
+  // GLOBAL NOTIFICATION POLLING SYSTEM
+  // ============================================
+  (function() {
+    var lastNotificationId = null;
+    var audioContext = null;
+    var originalTitle = document.title;
+    var pollingInterval = 10000; // 10 seconds
+    var unreadCount = 0;
+
+    // Create AudioContext for better background support
+    function getAudioContext() {
+      if (!audioContext) {
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      return audioContext;
+    }
+
+    // Check if sounds are enabled
+    function areSoundsEnabled() {
+      return localStorage.getItem('chatSoundsEnabled') !== 'false';
+    }
+
+    // Play notification sound using Web Audio API
+    function playNotificationSound() {
+      if (!areSoundsEnabled()) return;
+
+      try {
+        var ctx = getAudioContext();
+        if (ctx.state === 'suspended') {
+          ctx.resume();
+        }
+
+        // Create a pleasant notification beep
+        var oscillator = ctx.createOscillator();
+        var gainNode = ctx.createGain();
+
+        oscillator.connect(gainNode);
+        gainNode.connect(ctx.destination);
+
+        oscillator.frequency.value = 880;
+        oscillator.type = 'sine';
+
+        gainNode.gain.setValueAtTime(0.3, ctx.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
+
+        oscillator.start(ctx.currentTime);
+        oscillator.stop(ctx.currentTime + 0.3);
+
+        // Second beep
+        setTimeout(function() {
+          var osc2 = ctx.createOscillator();
+          var gain2 = ctx.createGain();
+          osc2.connect(gain2);
+          gain2.connect(ctx.destination);
+          osc2.frequency.value = 1100;
+          osc2.type = 'sine';
+          gain2.gain.setValueAtTime(0.3, ctx.currentTime);
+          gain2.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
+          osc2.start(ctx.currentTime);
+          osc2.stop(ctx.currentTime + 0.3);
+        }, 150);
+
+      } catch(e) {
+        console.log('Web Audio not supported:', e);
+      }
+    }
+
+    // Update page title with notification count
+    function updatePageTitle(count) {
+      unreadCount = count;
+      if (count > 0) {
+        document.title = '(' + count + ') ' + originalTitle;
+      } else {
+        document.title = originalTitle;
+      }
+    }
+
+    // Update notification badge in navbar
+    function updateNotificationBadge(count) {
+      var badges = document.querySelectorAll('.notif-badge');
+      badges.forEach(function(badge) {
+        if (count > 0) {
+          badge.textContent = count > 99 ? '99+' : count;
+          badge.style.display = 'flex';
+        } else {
+          badge.style.display = 'none';
+        }
+      });
+      updatePageTitle(count);
+    }
+
+    // Show browser notification
+    function showBrowserNotification(notif) {
+      if ('Notification' in window && Notification.permission === 'granted') {
+        var n = new Notification(notif.title || 'Nueva notificacion', {
+          body: notif.message || '',
+          icon: '/static/iconos/bell.svg',
+          tag: 'notif-' + notif.id,
+          requireInteraction: false
+        });
+
+        setTimeout(function() { n.close(); }, 5000);
+
+        n.onclick = function() {
+          window.focus();
+          if (notif.link) {
+            window.location.href = notif.link;
+          }
+          n.close();
+        };
+      }
+    }
+
+    // Poll for new notifications
+    function pollNotifications() {
+      fetch('/api/notifications/poll/', {
+        method: 'GET',
+        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+        credentials: 'same-origin'
+      })
+      .then(function(response) {
+        if (response.ok) return response.json();
+        throw new Error('Network error');
+      })
+      .then(function(data) {
+        updateNotificationBadge(data.unread_count || 0);
+
+        if (data.notifications && data.notifications.length > 0) {
+          var latestId = data.notifications[0].id;
+
+          if (lastNotificationId !== null && latestId !== lastNotificationId) {
+            if (!data.notifications[0].is_read) {
+              playNotificationSound();
+              showBrowserNotification(data.notifications[0]);
+            }
+          }
+          lastNotificationId = latestId;
+        }
+      })
+      .catch(function(error) {
+        console.log('Notification poll error:', error);
+      });
+    }
+
+    // Request browser notification permission
+    function requestNotificationPermission() {
+      if ('Notification' in window && Notification.permission === 'default') {
+        Notification.requestPermission();
+      }
+    }
+
+    // Initialize audio context on first user interaction
+    function initAudioOnInteraction() {
+      document.addEventListener('click', function initAudio() {
+        getAudioContext();
+        document.removeEventListener('click', initAudio);
+      }, { once: true });
+    }
+
+    // Start polling when page loads
+    document.addEventListener('DOMContentLoaded', function() {
+      initAudioOnInteraction();
+      setTimeout(pollNotifications, 1000);
+      setInterval(pollNotifications, pollingInterval);
+      requestNotificationPermission();
+    });
+
+    // Poll when tab becomes visible again
+    document.addEventListener('visibilitychange', function() {
+      if (!document.hidden) {
+        pollNotifications();
+      }
+    });
+  })();
+</script>
+{% block extra_scripts %}{% endblock %}
+</body>
+</html>

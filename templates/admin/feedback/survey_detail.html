@@ -1,0 +1,821 @@
+{% extends "admin/base_ui.html" %}
+{% load i18n %}
+
+{% block title %}MediCore EMR — Detalles de Encuesta{% endblock %}
+{% block active_nav %}feedback_surveys{% endblock %}
+
+{% block extra_style %}
+/* SURVEY DETAIL STYLES - LIGHT THEME */
+.survey-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+.survey-header-left {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+.back-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  color: #1e293b;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-decoration: none;
+}
+.back-btn:hover {
+  background: #f1f5f9;
+}
+.back-btn svg {
+  width: 20px;
+  height: 20px;
+}
+.survey-header-left h1 {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #1e293b;
+  margin: 0 0 4px 0;
+}
+.survey-header-left p {
+  color: #64748b;
+  margin: 0;
+  font-size: 0.95rem;
+}
+.survey-header-actions {
+  display: flex;
+  gap: 12px;
+}
+.btn-action {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  color: #1e293b;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-decoration: none;
+}
+.btn-action:hover {
+  background: #f1f5f9;
+}
+.btn-action svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Main Layout */
+.detail-layout {
+  display: grid;
+  grid-template-columns: 1fr 360px;
+  gap: 24px;
+}
+
+/* Cards */
+.detail-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 24px;
+  margin-bottom: 24px;
+}
+.detail-card h2 {
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: #1e293b;
+  margin: 0 0 4px 0;
+}
+.detail-card-subtitle {
+  color: #64748b;
+  font-size: 0.9rem;
+  margin-bottom: 24px;
+}
+
+/* Overview Stats */
+.overview-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+  margin-bottom: 24px;
+}
+.overview-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.overview-stat-label {
+  color: #64748b;
+  font-size: 0.9rem;
+}
+.overview-stat-value {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #1e293b;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.overview-stat-value .star {
+  width: 18px;
+  height: 18px;
+  color: #eab308;
+  fill: #eab308;
+}
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+.status-active {
+  background: rgba(16, 185, 129, 0.15);
+  color: #10b981;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+.status-draft {
+  background: rgba(234, 179, 8, 0.15);
+  color: #eab308;
+  border: 1px solid rgba(234, 179, 8, 0.3);
+}
+.status-closed {
+  background: rgba(100, 116, 139, 0.15);
+  color: #64748b;
+  border: 1px solid rgba(100, 116, 139, 0.3);
+}
+
+/* Completion Bar */
+.completion-section {
+  margin-bottom: 8px;
+}
+.completion-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.completion-label {
+  color: #64748b;
+  font-size: 0.9rem;
+}
+.completion-value {
+  color: #1e293b;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.completion-bar {
+  height: 8px;
+  background: #e2e8f0;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.completion-fill {
+  height: 100%;
+  background: #2563eb;
+  border-radius: 4px;
+  transition: width 0.5s ease;
+}
+
+/* Questions List */
+.questions-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.question-item {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-left: 3px solid #2563eb;
+  border-radius: 0 8px 8px 0;
+  padding: 16px;
+}
+.question-item h4 {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #1e293b;
+  margin: 0 0 8px 0;
+}
+.question-type {
+  color: #64748b;
+  font-size: 0.85rem;
+  margin-bottom: 8px;
+}
+.question-type span {
+  color: #2563eb;
+}
+.question-options {
+  padding-left: 16px;
+  margin: 0;
+}
+.question-options li {
+  color: #64748b;
+  font-size: 0.85rem;
+  margin-bottom: 4px;
+}
+
+/* Settings Card */
+.settings-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 24px;
+  margin-bottom: 24px;
+}
+.settings-card h2 {
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: #1e293b;
+  margin: 0 0 4px 0;
+}
+.settings-card-subtitle {
+  color: #64748b;
+  font-size: 0.9rem;
+  margin-bottom: 24px;
+}
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 0;
+  border-bottom: 1px solid #e2e8f0;
+}
+.setting-row:last-child {
+  border-bottom: none;
+}
+.setting-info h4 {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: #1e293b;
+  margin: 0 0 4px 0;
+}
+.setting-info p {
+  color: #64748b;
+  font-size: 0.8rem;
+  margin: 0;
+}
+.toggle-switch {
+  width: 44px;
+  height: 24px;
+  background: #e2e8f0;
+  border-radius: 12px;
+  position: relative;
+  transition: all 0.2s;
+}
+.toggle-switch.active {
+  background: #2563eb;
+}
+.toggle-switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  background: #fff;
+  border-radius: 50%;
+  transition: all 0.2s;
+}
+.toggle-switch.active::after {
+  left: 22px;
+}
+
+/* Distribution Methods */
+.distribution-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 24px;
+  margin-bottom: 24px;
+}
+.distribution-card h2 {
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: #1e293b;
+  margin: 0 0 4px 0;
+}
+.distribution-card-subtitle {
+  color: #64748b;
+  font-size: 0.9rem;
+  margin-bottom: 20px;
+}
+.distribution-methods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+.distribution-method {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  color: #1e293b;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+.survey-link-section h4 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: #1e293b;
+  margin: 0 0 8px 0;
+}
+.survey-link-section h4 svg {
+  width: 16px;
+  height: 16px;
+  color: #64748b;
+}
+.survey-link-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 10px 14px;
+}
+.survey-link-box input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: #64748b;
+  font-size: 0.9rem;
+}
+.copy-btn {
+  background: transparent;
+  border: none;
+  color: #64748b;
+  cursor: pointer;
+  padding: 4px;
+}
+.copy-btn:hover {
+  color: #1e293b;
+}
+.copy-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Danger Zone */
+.danger-card {
+  background: #fff;
+  border: 1px solid #fecaca;
+  border-radius: 12px;
+  padding: 24px;
+}
+.danger-card h2 {
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: #dc2626;
+  margin: 0 0 4px 0;
+}
+.danger-card-subtitle {
+  color: #64748b;
+  font-size: 0.9rem;
+  margin-bottom: 16px;
+}
+.btn-danger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  background: rgba(220, 38, 38, 0.1);
+  border: 1px solid #dc2626;
+  border-radius: 8px;
+  color: #dc2626;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-danger:hover {
+  background: #dc2626;
+  color: #fff;
+}
+.btn-danger svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Recent Responses */
+.recent-responses-section {
+  margin-top: 0;
+}
+.recent-responses-section h2 {
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: #1e293b;
+  margin: 0 0 4px 0;
+}
+.recent-responses-subtitle {
+  color: #64748b;
+  font-size: 0.9rem;
+  margin-bottom: 20px;
+}
+.response-item {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-left: 3px solid #2563eb;
+  border-radius: 0 8px 8px 0;
+  padding: 16px;
+  margin-bottom: 12px;
+}
+.response-item:last-child {
+  margin-bottom: 0;
+}
+.response-item-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.response-item-header h4 {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #1e293b;
+  margin: 0;
+}
+.response-item-meta {
+  color: #64748b;
+  font-size: 0.8rem;
+  margin-bottom: 8px;
+}
+.response-item-text {
+  color: #334155;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  margin: 0;
+}
+.rating-stars {
+  display: flex;
+  gap: 2px;
+}
+.rating-stars svg {
+  width: 14px;
+  height: 14px;
+}
+.rating-stars svg.filled {
+  color: #eab308;
+  fill: #eab308;
+}
+.rating-stars svg.empty {
+  color: #e2e8f0;
+  fill: #e2e8f0;
+}
+.btn-view-all {
+  display: block;
+  width: 100%;
+  padding: 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  color: #1e293b;
+  font-size: 0.9rem;
+  font-weight: 500;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  margin-top: 16px;
+  text-decoration: none;
+}
+.btn-view-all:hover {
+  background: #f1f5f9;
+}
+
+/* Empty state */
+.empty-state {
+  text-align: center;
+  padding: 40px 20px;
+  color: #64748b;
+}
+.empty-state svg {
+  width: 48px;
+  height: 48px;
+  margin-bottom: 12px;
+  opacity: 0.5;
+}
+{% endblock %}
+
+{% block content %}
+<!-- Header -->
+<div class="survey-header">
+  <div class="survey-header-left">
+    <a href="{% url 'admin-feedback-surveys' %}" class="back-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+    </a>
+    <div>
+      <h1>{{ survey.title }}</h1>
+      <p>{{ survey.description|default:"Encuesta de satisfacción" }}</p>
+    </div>
+  </div>
+  <div class="survey-header-actions">
+    <a href="{% url 'admin-survey-responses' survey_id %}" class="btn-action">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      Respuestas
+    </a>
+    <a href="{% url 'admin-survey-edit' survey_id %}" class="btn-action">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+      Editar
+    </a>
+  </div>
+</div>
+
+<div class="detail-layout">
+  <!-- Left Column -->
+  <div class="detail-left">
+    <!-- Survey Overview -->
+    <div class="detail-card">
+      <h2>Resumen de Encuesta</h2>
+      <p class="detail-card-subtitle">Ver y gestionar los detalles de tu encuesta</p>
+
+      <div class="overview-stats">
+        <div class="overview-stat">
+          <span class="overview-stat-label">Estado</span>
+          <span class="overview-stat-value"><span class="status-badge status-{{ survey.status|lower }}">{{ survey.get_status_display }}</span></span>
+        </div>
+        <div class="overview-stat">
+          <span class="overview-stat-label">Respuestas</span>
+          <span class="overview-stat-value">{{ total_responses }}</span>
+        </div>
+        <div class="overview-stat">
+          <span class="overview-stat-label">Calificación Promedio</span>
+          <span class="overview-stat-value">{% if avg_rating %}{{ avg_rating }} <svg class="star" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>{% else %}N/A{% endif %}</span>
+        </div>
+      </div>
+
+      <div class="completion-section">
+        <div class="completion-header">
+          <span class="completion-label">Tasa de Finalización</span>
+          <span class="completion-value">{{ total_responses }} / {{ survey.target_responses }} ({{ completion_rate }}%)</span>
+        </div>
+        <div class="completion-bar">
+          <div class="completion-fill" style="width: {{ completion_rate }}%;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Survey Questions -->
+    <div class="detail-card">
+      <h2>Preguntas de la Encuesta</h2>
+      <p class="detail-card-subtitle">Preguntas incluidas en esta encuesta</p>
+
+      <div class="questions-list">
+        {% for question in questions %}
+        <div class="question-item">
+          <h4>{{ forloop.counter }}. {{ question.question_text }}</h4>
+          <p class="question-type">Tipo: <span>{% if question.question_type == 'rating' %}Calificación{% elif question.question_type == 'multiple' %}Opción Múltiple{% elif question.question_type == 'text' %}Texto{% else %}{{ question.question_type }}{% endif %}</span>{% if question.is_required %} - Requerido{% endif %}</p>
+          {% if question.options %}
+          <ul class="question-options">
+            {% for option in question.options %}
+            <li>{{ option }}</li>
+            {% endfor %}
+          </ul>
+          {% endif %}
+        </div>
+        {% empty %}
+        <div class="empty-state">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+          </svg>
+          <p>No hay preguntas configuradas para esta encuesta</p>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Recent Responses -->
+    <div class="detail-card recent-responses-section">
+      <h2>Respuestas Recientes</h2>
+      <p class="recent-responses-subtitle">Últimas respuestas de pacientes</p>
+
+      {% for response in recent_responses %}
+      <div class="response-item">
+        <div class="response-item-header">
+          <h4>{{ response.respondent_display_name }}</h4>
+          <div class="rating-stars">
+            {% for i in "12345" %}
+              {% if forloop.counter <= response.rating %}
+              <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              {% else %}
+              <svg viewBox="0 0 24 24" class="empty"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              {% endif %}
+            {% endfor %}
+          </div>
+        </div>
+        <p class="response-item-meta">{{ response.created_at|date:"d/m/Y, H:i" }}{% if survey.department %} - {{ survey.department.name }}{% endif %}</p>
+        <p class="response-item-text">{{ response.comment|default:"Sin comentario" }}</p>
+      </div>
+      {% empty %}
+      <div class="empty-state">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+        </svg>
+        <p>No hay respuestas aún</p>
+      </div>
+      {% endfor %}
+
+      {% if recent_responses %}
+      <a href="{% url 'admin-survey-responses' survey_id %}" class="btn-view-all">
+        Ver Todas las Respuestas
+      </a>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Right Column -->
+  <div class="detail-right">
+    <!-- Survey Settings -->
+    <div class="settings-card">
+      <h2>Configuración de Encuesta</h2>
+      <p class="settings-card-subtitle">Opciones de tu encuesta</p>
+
+      <div class="setting-row">
+        <div class="setting-info">
+          <h4>Respuestas Anónimas</h4>
+          <p>Permitir a pacientes enviar sin identificación</p>
+        </div>
+        <div class="toggle-switch {% if survey.anonymous_responses %}active{% endif %}"></div>
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-info">
+          <h4>Mostrar Progreso</h4>
+          <p>Mostrar barra de progreso al responder</p>
+        </div>
+        <div class="toggle-switch {% if survey.show_progress %}active{% endif %}"></div>
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-info">
+          <h4>Permitir Edición</h4>
+          <p>Editar respuestas después de enviar</p>
+        </div>
+        <div class="toggle-switch {% if survey.allow_editing %}active{% endif %}"></div>
+      </div>
+    </div>
+
+    <!-- Distribution Methods -->
+    <div class="distribution-card">
+      <h2>Métodos de Distribución</h2>
+      <p class="distribution-card-subtitle">Cómo los pacientes pueden acceder a tu encuesta</p>
+
+      <div class="distribution-methods">
+        {% if survey.distribution_email %}<span class="distribution-method">Email</span>{% endif %}
+        {% if survey.distribution_sms %}<span class="distribution-method">SMS</span>{% endif %}
+        {% if survey.distribution_kiosk %}<span class="distribution-method">Kiosco</span>{% endif %}
+        {% if survey.distribution_app %}<span class="distribution-method">App Móvil</span>{% endif %}
+      </div>
+
+      <div class="survey-link-section">
+        <h4>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+          Enlace de Encuesta
+        </h4>
+        <div class="survey-link-box">
+          <input type="text" value="{{ request.scheme }}://{{ request.get_host }}/encuesta/{{ survey.id }}/" readonly>
+          <button class="copy-btn" onclick="copyLink()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Info Card -->
+    <div class="settings-card">
+      <h2>Información</h2>
+      <p class="settings-card-subtitle">Detalles de la encuesta</p>
+
+      <div class="setting-row">
+        <div class="setting-info">
+          <h4>Fecha de Inicio</h4>
+          <p>{{ survey.start_date|date:"d/m/Y" }}</p>
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-info">
+          <h4>Fecha de Fin</h4>
+          <p>{{ survey.end_date|date:"d/m/Y" }}</p>
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-info">
+          <h4>Meta de Respuestas</h4>
+          <p>{{ survey.target_responses }}</p>
+        </div>
+      </div>
+
+      {% if survey.department %}
+      <div class="setting-row">
+        <div class="setting-info">
+          <h4>Departamento</h4>
+          <p>{{ survey.department.name }}</p>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Danger Zone -->
+    <div class="danger-card">
+      <h2>Zona de Peligro</h2>
+      <p class="danger-card-subtitle">Acciones destructivas para tu encuesta</p>
+      <button class="btn-danger" onclick="openDeleteModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        Eliminar Encuesta
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal-overlay" id="deleteModal">
+  <div class="modal-content" style="max-width: 450px;">
+    <div class="modal-header" style="border-bottom: 1px solid #e2e8f0; padding: 20px 24px;">
+      <h2 style="font-size: 1.25rem; font-weight: 600; color: #dc2626; margin: 0;">Eliminar Encuesta</h2>
+      <button class="modal-close" onclick="closeDeleteModal()" style="background: transparent; border: none; cursor: pointer; padding: 4px;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body" style="padding: 24px;">
+      <p style="color: #334155; font-size: 0.95rem; margin: 0 0 16px 0;">¿Estás seguro de que deseas eliminar esta encuesta? Esta acción no se puede deshacer.</p>
+      <p style="color: #64748b; font-size: 0.9rem; margin: 0;">Todas las respuestas asociadas también serán eliminadas permanentemente.</p>
+    </div>
+    <div class="modal-footer" style="display: flex; justify-content: flex-end; gap: 12px; padding: 16px 24px; border-top: 1px solid #e2e8f0;">
+      <button onclick="closeDeleteModal()" style="padding: 10px 20px; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; color: #1e293b; font-size: 0.9rem; cursor: pointer;">Cancelar</button>
+      <button onclick="deleteSurvey()" style="padding: 10px 20px; background: #dc2626; border: 1px solid #dc2626; border-radius: 8px; color: #fff; font-size: 0.9rem; cursor: pointer;">Eliminar</button>
+    </div>
+  </div>
+</div>
+
+<style>
+.modal-overlay {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 1000;
+  align-items: center;
+  justify-content: center;
+}
+.modal-overlay.active {
+  display: flex;
+}
+.modal-content {
+  background: #fff;
+  border-radius: 12px;
+  overflow: hidden;
+}
+</style>
+
+<script>
+function copyLink() {
+  const input = document.querySelector('.survey-link-box input');
+  input.select();
+  document.execCommand('copy');
+  alert('Enlace copiado al portapapeles!');
+}
+
+function openDeleteModal() {
+  document.getElementById('deleteModal').classList.add('active');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeDeleteModal() {
+  document.getElementById('deleteModal').classList.remove('active');
+  document.body.style.overflow = '';
+}
+
+function deleteSurvey() {
+  // Here you would make an AJAX call to delete the survey
+  alert('Encuesta eliminada exitosamente');
+  closeDeleteModal();
+  window.location.href = "{% url 'admin-feedback-surveys' %}";
+}
+
+// Close modal when clicking outside
+document.getElementById('deleteModal').addEventListener('click', function(e) {
+  if (e.target === this) closeDeleteModal();
+});
+</script>
+{% endblock %}

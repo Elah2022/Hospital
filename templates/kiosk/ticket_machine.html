@@ -1,0 +1,869 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Turnos - {{ hospital_name|default:"MediCore Hospital" }}</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #f0f9ff;
+    color: #1e293b;
+    display: flex;
+    flex-direction: column;
+    padding-top: 76px;
+  }
+
+  .header {
+    background: #fff;
+    padding: 16px 32px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #e2e8f0;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 100;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+  }
+  .logo { display: flex; align-items: center; gap: 12px; }
+  .logo-icon {
+    width: 44px; height: 44px;
+    background: #2563eb;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .logo-icon svg { width: 26px; height: 26px; fill: #fff; }
+  .logo-icon img { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; }
+  .logo h1 { font-size: 18px; font-weight: 600; }
+  .logo p { font-size: 12px; color: #64748b; }
+  .clock { font-size: 20px; font-weight: 600; color: #1e293b; }
+  .date { font-size: 13px; color: #64748b; text-align: right; }
+
+  .main {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  .panel {
+    background: #fff;
+    border-radius: 16px;
+    border: 1px solid #e2e8f0;
+    padding: 32px;
+    width: 100%;
+    max-width: 480px;
+  }
+
+  .title { text-align: center; margin-bottom: 24px; }
+  .title h2 { font-size: 22px; font-weight: 600; margin-bottom: 4px; color: #1e293b; }
+  .title p { font-size: 14px; color: #64748b; }
+
+  /* Department Selection */
+  .dept-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .dept-option {
+    background: #fff;
+    border: 2px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 16px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .dept-option:hover { border-color: #2563eb; background: #f0f9ff; }
+  .dept-option.selected { border-color: #2563eb; background: #eff6ff; }
+  .dept-option-icon {
+    width: 40px; height: 40px; background: #dbeafe; color: #2563eb;
+    border-radius: 10px; display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 10px; font-size: 18px; font-weight: 700;
+  }
+  .dept-option.selected .dept-option-icon { background: #2563eb; color: #fff; }
+  .dept-option-name { font-size: 14px; font-weight: 600; color: #1e293b; }
+
+  .cedula-box {
+    background: #f8fafc;
+    border: 2px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 16px;
+    text-align: center;
+    margin-bottom: 16px;
+  }
+  .cedula-label { font-size: 11px; color: #64748b; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+  .cedula-value { font-size: 28px; font-weight: 700; letter-spacing: 3px; color: #1e293b; font-family: monospace; }
+  .cedula-value.empty { color: #cbd5e1; }
+
+  .patient-box {
+    padding: 12px 14px;
+    border-radius: 10px;
+    display: none;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .patient-box.visible { display: flex; }
+  .patient-box svg { width: 24px; height: 24px; flex-shrink: 0; }
+  .patient-box h4 { font-size: 14px; font-weight: 600; }
+  .patient-box p { font-size: 11px; }
+  .patient-found { background: #dbeafe; }
+  .patient-found svg { fill: #2563eb; }
+  .patient-found h4 { color: #1e40af; }
+  .patient-found p { color: #3b82f6; }
+  .patient-new { background: #fef3c7; }
+  .patient-new svg { fill: #d97706; }
+  .patient-new h4 { color: #92400e; }
+  .patient-new p { color: #b45309; }
+
+  .keypad {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .key {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    font-size: 22px;
+    font-weight: 600;
+    color: #1e293b;
+    cursor: pointer;
+    transition: all 0.1s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 52px;
+  }
+  .key:hover { background: #f0f9ff; }
+  .key:active { background: #dbeafe; transform: scale(0.98); }
+  .key.clear { background: #fff; border-color: #e2e8f0; color: #64748b; }
+  .key.clear:hover { background: #f8fafc; }
+  .key.back { background: #fff; border-color: #e2e8f0; color: #64748b; }
+  .key.back:hover { background: #f8fafc; }
+  .key svg { width: 18px; height: 18px; fill: currentColor; }
+
+  .btn-ticket {
+    width: 100%;
+    background: #2563eb;
+    border: none;
+    border-radius: 12px;
+    color: #fff;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    height: 52px;
+    transition: all 0.15s;
+  }
+  .btn-ticket:hover { background: #1d4ed8; }
+  .btn-ticket:disabled { background: #94a3b8; cursor: not-allowed; }
+  .btn-ticket:active:not(:disabled) { transform: scale(0.98); }
+  .btn-ticket svg { width: 22px; height: 22px; fill: currentColor; }
+
+  /* Steps */
+  .step { display: none; }
+  .step.active { display: flex; flex-direction: column; flex: 1; }
+
+  .ticket-container {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 32px;
+  }
+  .ticket {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 20px;
+    padding: 40px 48px;
+    text-align: center;
+    max-width: 400px;
+    width: 100%;
+    box-shadow: 0 10px 40px rgba(37,99,235,0.1);
+  }
+  .ticket-header { font-size: 12px; color: #64748b; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 20px; }
+  .ticket-number { font-size: 72px; font-weight: 800; color: #2563eb; line-height: 1; }
+  .ticket-prefix { font-size: 22px; color: #94a3b8; }
+  .ticket-patient {
+    font-size: 15px; color: #475569;
+    padding: 12px; background: #f0f9ff;
+    border-radius: 8px; margin: 20px 0;
+  }
+  .ticket-caja {
+    font-size: 14px; color: #64748b;
+    padding-top: 20px; border-top: 2px dashed #e2e8f0;
+  }
+  .ticket-caja strong { display: block; font-size: 28px; color: #2563eb; margin-top: 6px; }
+  .ticket-time { font-size: 12px; color: #94a3b8; margin-top: 16px; }
+
+  .ticket-actions {
+    display: flex; gap: 12px;
+    padding: 20px 32px;
+    background: #fff;
+    border-top: 1px solid #e2e8f0;
+  }
+  .btn-action {
+    flex: 1; padding: 14px;
+    border-radius: 10px; font-size: 14px; font-weight: 600;
+    cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+    border: 1px solid;
+  }
+  .btn-action svg { width: 18px; height: 18px; fill: currentColor; }
+  .btn-print { background: #2563eb; border-color: #2563eb; color: #fff; }
+  .btn-print:hover { background: #1d4ed8; }
+  .btn-new { background: #fff; border-color: #e2e8f0; color: #64748b; }
+  .btn-new:hover { background: #f8fafc; }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="logo">
+    {% if hospital_settings.hospital_logo %}
+    <div class="logo-icon">
+      <img src="{{ hospital_settings.hospital_logo.url }}" alt="Logo">
+    </div>
+    {% else %}
+    <div class="logo-icon">
+      <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 10h-4v4h-2v-4H7v-2h4V7h2v4h4v2z"/></svg>
+    </div>
+    {% endif %}
+    <div>
+      <h1>{{ hospital_name|default:"MediCore Hospital" }}</h1>
+      <p>Sistema de Turnos</p>
+    </div>
+  </div>
+  <div>
+    <div class="clock" id="clock">00:00</div>
+    <div class="date" id="date"></div>
+  </div>
+</header>
+
+<!-- Step 1: Enter Cedula and Select Department -->
+<main class="main step active" id="step1">
+  <div class="panel">
+    {% if not service_available %}
+    <div style="background:#dbeafe; border:2px solid #3b82f6; border-radius:12px; padding:20px; margin-bottom:20px; text-align:center;">
+      <svg viewBox="0 0 24 24" fill="#2563eb" style="width:48px; height:48px; margin-bottom:12px;"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+      <h3 style="color:#1e40af; font-size:18px; font-weight:600; margin:0 0 8px;">Servicio No Disponible</h3>
+      <p style="color:#2563eb; font-size:14px; margin:0;">No hay personal asignado en este momento.<br>Por favor acerquese directamente a recepcion.</p>
+    </div>
+    {% else %}
+    <div class="title">
+      <h2>Bienvenido</h2>
+      <p>Ingrese su cedula y seleccione el departamento</p>
+    </div>
+    {% endif %}
+
+    {% if service_available %}
+    <div class="cedula-box">
+      <div class="cedula-label">Numero de Cedula</div>
+      <div class="cedula-value empty" id="cedulaDisplay">__________</div>
+    </div>
+
+    <div class="patient-box patient-found" id="patientFound">
+      <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+      <div>
+        <h4 id="patientName">Nombre del Paciente</h4>
+        <p>Paciente Registrado</p>
+      </div>
+    </div>
+
+    <!-- Appointment notification -->
+    <div class="patient-box" id="appointmentFound" style="background:#dbeafe; border:2px solid #3b82f6; display:none;">
+      <svg viewBox="0 0 24 24" fill="#2563eb" style="width:28px; height:28px;"><path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11zM9 10H7v2h2v-2zm4 0h-2v2h2v-2zm4 0h-2v2h2v-2zm-8 4H7v2h2v-2zm4 0h-2v2h2v-2z"/></svg>
+      <div>
+        <h4 id="appointmentInfo" style="color:#1e40af; font-size:14px;">¡Tiene cita programada!</h4>
+        <p id="appointmentDetails" style="color:#2563eb; font-size:12px;">Con Dr. García a las 10:00</p>
+      </div>
+    </div>
+
+    <div class="patient-box patient-new" id="patientNew">
+      <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+      <div>
+        <h4>Paciente Nuevo</h4>
+        <p>Registrese en recepcion</p>
+      </div>
+    </div>
+
+    <div class="keypad">
+      <button class="key" onclick="addDigit('1')">1</button>
+      <button class="key" onclick="addDigit('2')">2</button>
+      <button class="key" onclick="addDigit('3')">3</button>
+      <button class="key" onclick="addDigit('4')">4</button>
+      <button class="key" onclick="addDigit('5')">5</button>
+      <button class="key" onclick="addDigit('6')">6</button>
+      <button class="key" onclick="addDigit('7')">7</button>
+      <button class="key" onclick="addDigit('8')">8</button>
+      <button class="key" onclick="addDigit('9')">9</button>
+      <button class="key clear" onclick="clearInput()">C</button>
+      <button class="key" onclick="addDigit('0')">0</button>
+      <button class="key back" onclick="backspace()">
+        <svg viewBox="0 0 24 24"><path d="M22 3H7c-.69 0-1.23.35-1.59.88L0 12l5.41 8.11c.36.53.9.89 1.59.89h15c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-3 12.59L17.59 17 14 13.41 10.41 17 9 15.59 12.59 12 9 8.41 10.41 7 14 10.59 17.59 7 19 8.41 15.41 12 19 15.59z"/></svg>
+      </button>
+    </div>
+
+    <button class="btn-ticket" id="btnContinue" onclick="goToStep2()" disabled>
+      <svg viewBox="0 0 24 24"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>
+      Continuar
+    </button>
+    {% endif %}
+  </div>
+</main>
+
+<!-- Step 2: Select Department -->
+<main class="main step" id="step2">
+  <div class="panel">
+    <div class="title">
+      <h2>Seleccione Departamento</h2>
+      <p>Elija el area donde sera atendido</p>
+    </div>
+
+    <!-- Appointment Today Section -->
+    <div id="appointmentSection" style="display:none; margin-bottom:16px;">
+      <div style="background:#dbeafe; border:2px solid #3b82f6; border-radius:12px; padding:16px;">
+        <div style="display:flex; align-items:center; gap:10px; margin-bottom:12px;">
+          <div style="width:48px; height:48px; background:#3b82f6; border-radius:12px; display:flex; align-items:center; justify-content:center;">
+            <svg viewBox="0 0 24 24" fill="#fff" style="width:28px; height:28px;"><path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11zM9 10H7v2h2v-2zm4 0h-2v2h2v-2zm4 0h-2v2h2v-2zm-8 4H7v2h2v-2zm4 0h-2v2h2v-2z"/></svg>
+          </div>
+          <div style="flex:1;">
+            <h4 style="font-size:16px; font-weight:700; color:#1e40af; margin:0;">¡Tiene cita programada!</h4>
+            <p id="appointmentStep2Info" style="font-size:14px; color:#2563eb; margin:4px 0 0;">Con Dr. García a las 10:00</p>
+          </div>
+        </div>
+        <button type="button" onclick="getAppointmentTicket()" style="width:100%; padding:16px; background:#2563eb; border:none; border-radius:10px; color:#fff; font-size:16px; font-weight:700; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:10px;">
+          <svg viewBox="0 0 24 24" fill="currentColor" style="width:22px; height:22px;"><path d="M22 10V6c0-1.1-.9-2-2-2H4c-1.1 0-1.99.9-1.99 2v4c1.1 0 1.99.9 1.99 2s-.89 2-2 2v4c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2v-4c-1.1 0-2-.9-2-2s.9-2 2-2z"/></svg>
+          Obtener Turno para Cita
+        </button>
+      </div>
+    </div>
+
+    <!-- Lab/Imaging Options (shown when patient has pending orders) -->
+    <div id="labImagingSection" style="display:none; margin-bottom:12px;">
+      <div style="background:#dbeafe; border:1px solid #93c5fd; border-radius:8px; padding:10px; margin-bottom:8px;" id="labOrdersAvailable" style="display:none;">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <div style="width:28px; height:28px; background:#3b82f6; border-radius:6px; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" style="width:16px; height:16px;"><path d="M9 3h6v2H9zm0 16h6v2H9zm3-14v12m-4-8h8m-8 4h8"/></svg>
+          </div>
+          <div style="flex:1; min-width:0;">
+            <h4 style="font-size:12px; font-weight:600; color:#1e40af; margin:0;">Ordenes de Laboratorio</h4>
+          </div>
+          <button type="button" onclick="getLabTicket('LABORATORIO')" style="padding:6px 12px; background:#2563eb; border:none; border-radius:6px; color:#fff; font-size:12px; font-weight:600; cursor:pointer; white-space:nowrap;">
+            Turno (L)
+          </button>
+        </div>
+      </div>
+      <div style="background:#eff6ff; border:1px solid #93c5fd; border-radius:8px; padding:10px; margin-bottom:8px;" id="imagingOrdersAvailable" style="display:none;">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <div style="width:28px; height:28px; background:#3b82f6; border-radius:6px; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" style="width:16px; height:16px;"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="12" cy="12" r="3"/></svg>
+          </div>
+          <div style="flex:1; min-width:0;">
+            <h4 style="font-size:12px; font-weight:600; color:#1e40af; margin:0;">Ordenes de Imagenes</h4>
+          </div>
+          <button type="button" onclick="getLabTicket('IMAGENES')" style="padding:6px 12px; background:#3b82f6; border:none; border-radius:6px; color:#fff; font-size:12px; font-weight:600; cursor:pointer; white-space:nowrap;">
+            Turno (I)
+          </button>
+        </div>
+      </div>
+      <div style="background:#dbeafe; border:1px solid #93c5fd; border-radius:8px; padding:10px;" id="pharmacyOrdersAvailable" style="display:none;">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <div style="width:28px; height:28px; background:#2563eb; border-radius:6px; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+            <svg viewBox="0 0 24 24" fill="#fff" style="width:16px; height:16px;"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 10h-4v4h-2v-4H7v-2h4V7h2v4h4v2z"/></svg>
+          </div>
+          <div style="flex:1; min-width:0;">
+            <h4 style="font-size:12px; font-weight:600; color:#1e40af; margin:0;">Recetas pendientes</h4>
+          </div>
+          <button type="button" onclick="getPharmacyTicket()" style="padding:6px 12px; background:#2563eb; border:none; border-radius:6px; color:#fff; font-size:12px; font-weight:600; cursor:pointer; white-space:nowrap;">
+            Turno (F)
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div style="border-top:1px solid #e2e8f0; padding-top:16px; margin-top:8px;" id="otherDeptSection">
+      <p style="font-size:12px; color:#64748b; text-transform:uppercase; letter-spacing:1px; margin-bottom:12px; text-align:center;">Otros Departamentos</p>
+      <div class="dept-grid" id="deptGrid">
+        <p style="grid-column: span 2; text-align: center; color: #64748b;">Cargando departamentos...</p>
+      </div>
+    </div>
+
+    <button class="btn-ticket" id="btnTicket" onclick="getTicket()" disabled style="margin-top:16px;">
+      <svg viewBox="0 0 24 24"><path d="M22 10V6c0-1.1-.9-2-2-2H4c-1.1 0-1.99.9-1.99 2v4c1.1 0 1.99.9 1.99 2s-.89 2-2 2v4c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2v-4c-1.1 0-2-.9-2-2s.9-2 2-2zm-2-1.46c-1.19.69-2 1.99-2 3.46s.81 2.77 2 3.46V18H4v-2.54c1.19-.69 2-1.99 2-3.46 0-1.48-.8-2.77-1.99-3.46L4 6h16v2.54z"/></svg>
+      Obtener Turno
+    </button>
+
+    <button class="btn-ticket" onclick="goToStep1()" style="margin-top:8px; background:#f1f5f9; color:#64748b;">
+      <svg viewBox="0 0 24 24"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
+      Volver
+    </button>
+  </div>
+</main>
+
+<!-- Step 3: Ticket Display -->
+<div class="step" id="step3">
+  <div class="ticket-container">
+    <div class="ticket">
+      <div class="ticket-header">{{ hospital_name|default:"MediCore Hospital" }}</div>
+      <div class="ticket-number" id="ticketNumberFull">R-001</div>
+      <div class="ticket-patient" id="ticketPatient">Nombre del Paciente</div>
+      <div class="ticket-caja">
+        Dirijase a
+        <strong id="ticketCajaName">CAJA 1</strong>
+      </div>
+      <div class="ticket-time" id="ticketTime">05 Mayo 2026 - 10:30</div>
+    </div>
+  </div>
+
+  <div class="ticket-actions">
+    <button class="btn-action btn-print" onclick="printTicket()">
+      <svg viewBox="0 0 24 24"><path d="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z"/></svg>
+      Imprimir
+    </button>
+    <button class="btn-action btn-new" onclick="newTicket()">
+      <svg viewBox="0 0 24 24"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+      Nuevo Turno
+    </button>
+  </div>
+</div>
+
+<!-- Info Message Modal -->
+<div id="infoModal" style="display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.4); z-index:1000; align-items:center; justify-content:center;">
+  <div style="background:#fff; border-radius:16px; max-width:400px; width:90%; padding:24px; text-align:center; box-shadow: 0 20px 60px rgba(0,0,0,0.3);">
+    <svg viewBox="0 0 24 24" fill="#3b82f6" style="width:56px; height:56px; margin-bottom:16px;"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+    <h3 id="infoModalTitle" style="color:#1e40af; font-size:18px; font-weight:600; margin:0 0 12px;">Información</h3>
+    <p id="infoModalMessage" style="color:#475569; font-size:15px; margin:0 0 20px; line-height:1.5;"></p>
+    <button onclick="closeInfoModal()" style="padding:12px 32px; background:#3b82f6; color:#fff; border:none; border-radius:8px; font-size:15px; font-weight:600; cursor:pointer;">Entendido</button>
+  </div>
+</div>
+
+<script>
+let cedula = '';
+let currentPatient = null;
+let currentAppointment = null;
+let checkTimeout = null;
+let selectedDepartmentId = null;
+let departments = [];
+
+function showInfoModal(message, title) {
+  document.getElementById('infoModalTitle').textContent = title || 'Información';
+  document.getElementById('infoModalMessage').textContent = message;
+  document.getElementById('infoModal').style.display = 'flex';
+}
+
+function closeInfoModal() {
+  document.getElementById('infoModal').style.display = 'none';
+}
+
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent = now.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+  document.getElementById('date').textContent = now.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+}
+
+function addDigit(d) {
+  if (cedula.length < 10) {
+    cedula += d;
+    updateDisplay();
+  }
+}
+
+function clearInput() {
+  cedula = '';
+  currentPatient = null;
+  currentAppointment = null;
+  document.getElementById('appointmentFound').style.display = 'none';
+  updateDisplay();
+}
+
+function backspace() {
+  cedula = cedula.slice(0, -1);
+  updateDisplay();
+}
+
+function updateDisplay() {
+  const display = document.getElementById('cedulaDisplay');
+  const btn = document.getElementById('btnContinue');
+
+  if (cedula.length === 0) {
+    display.textContent = '__________';
+    display.classList.add('empty');
+  } else {
+    display.textContent = cedula + '_'.repeat(10 - cedula.length);
+    display.classList.remove('empty');
+  }
+
+  btn.disabled = cedula.length < 6;
+
+  if (cedula.length >= 6) {
+    if (checkTimeout) clearTimeout(checkTimeout);
+    checkTimeout = setTimeout(checkPatient, 400);
+  } else {
+    document.getElementById('patientFound').classList.remove('visible');
+    document.getElementById('patientNew').classList.remove('visible');
+  }
+}
+
+async function checkPatient() {
+  // Hide appointment box by default
+  document.getElementById('appointmentFound').style.display = 'none';
+
+  try {
+    // Use public kiosk endpoint (no auth required)
+    const resp = await fetch('/api/kiosk/patient-search/?cedula=' + encodeURIComponent(cedula));
+    const data = await resp.json();
+
+    if (data.patients && data.patients.length > 0) {
+      currentPatient = data.patients[0];
+      document.getElementById('patientName').textContent = currentPatient.first_name + ' ' + currentPatient.last_name;
+      document.getElementById('patientFound').classList.add('visible');
+      document.getElementById('patientNew').classList.remove('visible');
+
+      // Check for appointment immediately
+      checkAppointmentToday();
+    } else {
+      currentPatient = null;
+      document.getElementById('patientFound').classList.remove('visible');
+      document.getElementById('patientNew').classList.add('visible');
+    }
+  } catch (e) {
+    currentPatient = null;
+    document.getElementById('patientFound').classList.remove('visible');
+    document.getElementById('patientNew').classList.add('visible');
+  }
+}
+
+async function checkAppointmentToday() {
+  console.log('checkAppointmentToday called, currentPatient:', currentPatient);
+  if (!currentPatient) return;
+
+  try {
+    const resp = await fetch('/api/kiosk/check-lab-orders/?cedula=' + encodeURIComponent(cedula));
+    const data = await resp.json();
+    console.log('API Response:', data);
+
+    if (data.success && data.patient_found && data.has_appointment_today && data.appointment) {
+      console.log('Appointment found:', data.appointment);
+      currentAppointment = data.appointment;
+      document.getElementById('appointmentFound').style.display = 'flex';
+      document.getElementById('appointmentInfo').textContent = '¡Tiene cita programada!';
+      document.getElementById('appointmentDetails').textContent =
+        data.appointment.doctor_name + ' a las ' + data.appointment.time;
+    } else {
+      console.log('No appointment - conditions not met:', {
+        success: data.success,
+        patient_found: data.patient_found,
+        has_appointment_today: data.has_appointment_today,
+        appointment: data.appointment
+      });
+    }
+  } catch (e) {
+    console.error('Error checking appointment:', e);
+  }
+}
+
+async function loadDepartments() {
+  try {
+    const resp = await fetch('/api/kiosk/departments/');
+    const data = await resp.json();
+
+    departments = data.departments || [];
+    const grid = document.getElementById('deptGrid');
+
+    if (departments.length === 0) {
+      grid.innerHTML = '<p style="grid-column: span 2; text-align: center; color: #64748b;">No hay departamentos disponibles</p>';
+      return;
+    }
+
+    grid.innerHTML = departments.map(dept => `
+      <div class="dept-option" onclick="selectDepartment(${dept.id})" data-dept-id="${dept.id}">
+        <div class="dept-option-icon">${dept.prefix}</div>
+        <div class="dept-option-name">${dept.name}</div>
+      </div>
+    `).join('');
+  } catch (e) {
+    document.getElementById('deptGrid').innerHTML = '<p style="grid-column: span 2; text-align: center; color: #ef4444;">Error al cargar departamentos</p>';
+  }
+}
+
+function selectDepartment(deptId) {
+  document.querySelectorAll('.dept-option').forEach(opt => opt.classList.remove('selected'));
+  const option = document.querySelector(`[data-dept-id="${deptId}"]`);
+  if (option) {
+    option.classList.add('selected');
+    selectedDepartmentId = deptId;
+    document.getElementById('btnTicket').disabled = false;
+  }
+}
+
+function goToStep1() {
+  document.getElementById('step2').classList.remove('active');
+  document.getElementById('step1').classList.add('active');
+}
+
+async function goToStep2() {
+  if (cedula.length < 6) return;
+
+  // Check for lab/imaging orders first
+  await checkLabImagingOrders();
+
+  loadDepartments();
+  selectedDepartmentId = null;
+  document.getElementById('btnTicket').disabled = true;
+  document.getElementById('step1').classList.remove('active');
+  document.getElementById('step2').classList.add('active');
+}
+
+async function checkLabImagingOrders() {
+  const labSection = document.getElementById('labImagingSection');
+  const labOrders = document.getElementById('labOrdersAvailable');
+  const imagingOrders = document.getElementById('imagingOrdersAvailable');
+  const pharmacyOrders = document.getElementById('pharmacyOrdersAvailable');
+
+  // Hide by default
+  labSection.style.display = 'none';
+  labOrders.style.display = 'none';
+  imagingOrders.style.display = 'none';
+  pharmacyOrders.style.display = 'none';
+  currentAppointment = null;
+
+  if (!currentPatient) return;
+
+  try {
+    const resp = await fetch('/api/kiosk/check-lab-orders/?cedula=' + encodeURIComponent(cedula));
+    const data = await resp.json();
+
+    if (data.success && data.patient_found) {
+      let showSection = false;
+
+      // Check for appointment today
+      if (data.has_appointment_today && data.appointment) {
+        currentAppointment = data.appointment;
+        // Show appointment info in step 1
+        document.getElementById('appointmentFound').style.display = 'flex';
+        document.getElementById('appointmentInfo').textContent = '¡Tiene cita programada!';
+        document.getElementById('appointmentDetails').textContent =
+          data.appointment.doctor_name + ' a las ' + data.appointment.time;
+        // Show appointment section in step 2
+        document.getElementById('appointmentSection').style.display = 'block';
+        document.getElementById('appointmentStep2Info').textContent =
+          data.appointment.doctor_name + ' a las ' + data.appointment.time;
+      } else {
+        document.getElementById('appointmentSection').style.display = 'none';
+      }
+
+      if (data.has_lab_orders) {
+        labOrders.style.display = 'block';
+        showSection = true;
+      }
+      if (data.has_imaging_orders) {
+        imagingOrders.style.display = 'block';
+        showSection = true;
+      }
+      if (data.has_pharmacy_orders) {
+        pharmacyOrders.style.display = 'block';
+        showSection = true;
+      }
+
+      if (showSection) {
+        labSection.style.display = 'block';
+      }
+    }
+  } catch (e) {
+    console.error('Error checking lab orders:', e);
+  }
+}
+
+async function getAppointmentTicket() {
+  if (cedula.length < 6 || !currentAppointment) return;
+
+  try {
+    // Get ticket for reception (citas go to reception first)
+    const resp = await fetch('/api/kiosk/ticket/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
+      body: JSON.stringify({
+        cedula,
+        department_id: null,  // Let server find reception department
+        for_appointment: true,
+        appointment_id: currentAppointment.id
+      })
+    });
+    const data = await resp.json();
+
+    if (data.success) {
+      document.getElementById('ticketNumberFull').textContent = data.ticket.ticket_number;
+      document.getElementById('ticketCajaName').textContent = data.ticket.caja_name;
+      document.getElementById('ticketPatient').textContent = data.ticket.patient_name +
+        (currentAppointment ? ' - Cita ' + currentAppointment.time : '');
+
+      const now = new Date();
+      document.getElementById('ticketTime').textContent = now.toLocaleDateString('es-ES', {
+        day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit'
+      });
+
+      document.getElementById('step2').classList.remove('active');
+      document.getElementById('step3').classList.add('active');
+    } else {
+      showInfoModal(data.error || 'Error al obtener turno', 'Aviso');
+    }
+  } catch (e) {
+    showInfoModal('Error de conexion', 'Error');
+  }
+}
+
+async function getLabTicket(category) {
+  if (cedula.length < 6) return;
+
+  try {
+    const resp = await fetch('/api/kiosk/lab-ticket/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
+      body: JSON.stringify({ cedula, category })
+    });
+    const data = await resp.json();
+
+    if (data.success) {
+      document.getElementById('ticketNumberFull').textContent = data.ticket.ticket_number;
+      document.getElementById('ticketCajaName').textContent = data.ticket.caja_name;
+      document.getElementById('ticketPatient').textContent = data.ticket.patient_name;
+
+      const now = new Date();
+      document.getElementById('ticketTime').textContent = now.toLocaleDateString('es-ES', {
+        day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit'
+      });
+
+      document.getElementById('step2').classList.remove('active');
+      document.getElementById('step3').classList.add('active');
+    } else {
+      showInfoModal(data.error || 'Error al obtener turno', 'Aviso');
+    }
+  } catch (e) {
+    showInfoModal('Error de conexion', 'Error');
+  }
+}
+
+async function getPharmacyTicket() {
+  if (cedula.length < 6) return;
+
+  try {
+    const resp = await fetch('/api/kiosk/pharmacy-ticket/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
+      body: JSON.stringify({ cedula })
+    });
+    const data = await resp.json();
+
+    if (data.success) {
+      document.getElementById('ticketNumberFull').textContent = data.ticket.ticket_number;
+      document.getElementById('ticketCajaName').textContent = data.ticket.caja_name;
+      document.getElementById('ticketPatient').textContent = data.ticket.patient_name;
+
+      const now = new Date();
+      document.getElementById('ticketTime').textContent = now.toLocaleDateString('es-ES', {
+        day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit'
+      });
+
+      document.getElementById('step2').classList.remove('active');
+      document.getElementById('step3').classList.add('active');
+    } else {
+      showInfoModal(data.error || 'Error al obtener turno', 'Aviso');
+    }
+  } catch (e) {
+    showInfoModal('Error de conexion', 'Error');
+  }
+}
+
+async function getTicket() {
+  if (cedula.length < 6) return;
+  if (!selectedDepartmentId) {
+    showInfoModal('Por favor seleccione un departamento', 'Aviso');
+    return;
+  }
+
+  const btn = document.getElementById('btnTicket');
+  btn.disabled = true;
+  btn.innerHTML = 'Procesando...';
+
+  try {
+    const resp = await fetch('/api/kiosk/ticket/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
+      body: JSON.stringify({ cedula, department_id: selectedDepartmentId })
+    });
+
+    let data;
+    try {
+      data = await resp.json();
+    } catch (jsonErr) {
+      throw new Error('Error del servidor (' + resp.status + ')');
+    }
+
+    if (data.success) {
+      document.getElementById('ticketNumberFull').textContent = data.ticket.ticket_number;
+      document.getElementById('ticketCajaName').textContent = data.ticket.caja_name;
+      document.getElementById('ticketPatient').textContent = data.ticket.patient_name;
+
+      const now = new Date();
+      document.getElementById('ticketTime').textContent = now.toLocaleDateString('es-ES', {
+        day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit'
+      });
+
+      document.getElementById('step2').classList.remove('active');
+      document.getElementById('step3').classList.add('active');
+    } else {
+      showInfoModal(data.error || 'Error al obtener turno', 'Aviso');
+      btn.disabled = false;
+      btn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M22 10V6c0-1.1-.9-2-2-2H4c-1.1 0-1.99.9-1.99 2v4c1.1 0 1.99.9 1.99 2s-.89 2-2 2v4c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2v-4c-1.1 0-2-.9-2-2s.9-2 2-2zm-2-1.46c-1.19.69-2 1.99-2 3.46s.81 2.77 2 3.46V18H4v-2.54c1.19-.69 2-1.99 2-3.46 0-1.48-.8-2.77-1.99-3.46L4 6h16v2.54z"/></svg> Obtener Turno';
+    }
+  } catch (e) {
+    console.error('Error getting ticket:', e);
+    showInfoModal(e.message || 'Error de conexion. Por favor acerquese a recepcion.', 'Aviso');
+    btn.disabled = false;
+    btn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M22 10V6c0-1.1-.9-2-2-2H4c-1.1 0-1.99.9-1.99 2v4c1.1 0 1.99.9 1.99 2s-.89 2-2 2v4c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2v-4c-1.1 0-2-.9-2-2s.9-2 2-2zm-2-1.46c-1.19.69-2 1.99-2 3.46s.81 2.77 2 3.46V18H4v-2.54c1.19-.69 2-1.99 2-3.46 0-1.48-.8-2.77-1.99-3.46L4 6h16v2.54z"/></svg> Obtener Turno';
+  }
+}
+
+function getCookie(name) {
+  const cookies = document.cookie.split(';');
+  for (let c of cookies) {
+    c = c.trim();
+    if (c.startsWith(name + '=')) return decodeURIComponent(c.substring(name.length + 1));
+  }
+  return null;
+}
+
+function printTicket() { window.print(); }
+
+function newTicket() {
+  cedula = '';
+  currentPatient = null;
+  selectedDepartmentId = null;
+  updateDisplay();
+  document.getElementById('step3').classList.remove('active');
+  document.getElementById('step1').classList.add('active');
+  document.getElementById('btnContinue').disabled = true;
+  document.getElementById('btnTicket').disabled = true;
+  document.getElementById('btnTicket').innerHTML = '<svg viewBox="0 0 24 24"><path d="M22 10V6c0-1.1-.9-2-2-2H4c-1.1 0-1.99.9-1.99 2v4c1.1 0 1.99.9 1.99 2s-.89 2-2 2v4c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2v-4c-1.1 0-2-.9-2-2s.9-2 2-2zm-2-1.46c-1.19.69-2 1.99-2 3.46s.81 2.77 2 3.46V18H4v-2.54c1.19-.69 2-1.99 2-3.46 0-1.48-.8-2.77-1.99-3.46L4 6h16v2.54z"/></svg> Obtener Turno';
+}
+
+updateClock();
+setInterval(updateClock, 1000);
+</script>
+
+</body>
+</html>

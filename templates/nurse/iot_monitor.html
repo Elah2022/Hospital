@@ -1,0 +1,269 @@
+{% extends "nurse/base.html" %}
+
+{% block title %}Monitor IoT{% endblock %}
+{% block page_title %}Monitor de Sensores IoT{% endblock %}
+{% block page_subtitle %}Monitoreo en tiempo real de sensores MAX30102 (Pulso) y AD8232 (ECG){% endblock %}
+
+{% block page_actions %}
+<button class="btn btn-secondary" onclick="location.reload()">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+  Actualizar
+</button>
+{% endblock %}
+
+{% block extra_style %}
+<style>
+.devices-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(350px, 1fr)); gap: 20px; margin-bottom: 24px; }
+.device-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+}
+.device-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.device-info { display: flex; align-items: center; gap: 12px; }
+.device-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+}
+.device-icon.pulse { background: #fee2e2; color: #dc2626; }
+.device-icon.ecg { background: #dbeafe; color: #2563eb; }
+.device-name { font-weight: 600; font-size: 15px; }
+.device-id { font-size: 12px; color: var(--muted); }
+.device-badge {
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.device-badge.online { background: #d1fae5; color: #059669; }
+.device-badge.offline { background: #fee2e2; color: #dc2626; }
+.assign-form { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); }
+.assign-form label { font-size: 13px; font-weight: 500; margin-bottom: 6px; display: block; }
+.assign-form select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 14px;
+  margin-bottom: 10px;
+}
+.assign-form button { width: 100%; }
+.device-stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-top: 16px;
+}
+.stat-box {
+  background: var(--bg);
+  padding: 12px;
+  border-radius: 8px;
+  text-align: center;
+}
+.stat-value { font-size: 24px; font-weight: 700; }
+.stat-value.normal { color: #10b981; }
+.stat-value.warning { color: #f59e0b; }
+.stat-value.danger { color: #dc2626; }
+.stat-label { font-size: 11px; color: var(--muted); }
+.history-section {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  margin-top: 24px;
+}
+.history-header {
+  padding: 20px;
+  border-bottom: 1px solid var(--border);
+}
+.history-header h3 { font-size: 16px; font-weight: 600; margin: 0; }
+.no-data {
+  text-align: center;
+  padding: 40px;
+  color: var(--muted);
+}
+.no-data i { font-size: 48px; margin-bottom: 16px; display: block; }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Dispositivos IoT -->
+<div class="devices-grid">
+  {% for device in devices %}
+  <div class="device-card">
+    <div class="device-header">
+      <div class="device-info">
+        <div class="device-icon {% if device.device_type == 'MAX30102' %}pulse{% else %}ecg{% endif %}">
+          {% if device.device_type == 'MAX30102' %}
+          <i class="fas fa-heartbeat"></i>
+          {% else %}
+          <i class="fas fa-wave-square"></i>
+          {% endif %}
+        </div>
+        <div>
+          <div class="device-name">{{ device.name }}</div>
+          <div class="device-id">{{ device.device_id }}</div>
+        </div>
+      </div>
+      <span class="device-badge {% if device.status == 'ONLINE' %}online{% else %}offline{% endif %}">
+        {{ device.get_status_display }}
+      </span>
+    </div>
+
+    {% if device.assigned_patient %}
+    <div style="background: #f0fdf4; padding: 12px; border-radius: 8px; margin-bottom: 12px;">
+      <div style="font-size: 13px; color: #166534;">
+        <strong>Paciente asignado:</strong><br>
+        {{ device.assigned_patient.first_name }} {{ device.assigned_patient.last_name }}
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="device-stats">
+      <div class="stat-box">
+        <div class="stat-value {% if device.status == 'ONLINE' %}normal{% else %}danger{% endif %}">
+          {% if device.status == 'ONLINE' %}--{% else %}--{% endif %}
+        </div>
+        <div class="stat-label">
+          {% if device.device_type == 'MAX30102' %}BPM{% else %}ECG{% endif %}
+        </div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-value">
+          {% if device.last_heartbeat %}
+            {{ device.last_heartbeat|timesince }}
+          {% else %}
+            --
+          {% endif %}
+        </div>
+        <div class="stat-label">Ultima conexion</div>
+      </div>
+    </div>
+
+    <div class="assign-form">
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="device_id" value="{{ device.id }}">
+        <label>Asignar paciente:</label>
+        <select name="patient_id">
+          <option value="none">-- Sin asignar --</option>
+          {% for patient in patients %}
+          <option value="{{ patient.id }}" {% if device.assigned_patient and device.assigned_patient.id == patient.id %}selected{% endif %}>
+            {{ patient.first_name }} {{ patient.last_name }} ({{ patient.document_number }})
+          </option>
+          {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-primary">
+          <i class="fas fa-save"></i> Guardar
+        </button>
+      </form>
+    </div>
+  </div>
+  {% empty %}
+  <div class="device-card">
+    <div class="no-data">
+      <i class="fas fa-microchip"></i>
+      <p>No hay dispositivos IoT registrados</p>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Historial de Lecturas -->
+<div class="history-section">
+  <div class="history-header">
+    <h3><i class="fas fa-history"></i> Historial de Lecturas (ultimas 24 horas)</h3>
+  </div>
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Fecha/Hora</th>
+        <th>Paciente</th>
+        <th>Dispositivo</th>
+        <th>BPM</th>
+        <th>SpO2</th>
+        <th>ECG</th>
+        <th>Estado</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for vital in recent_vitals %}
+      <tr>
+        <td>{{ vital.recorded_at|date:"d/m/Y H:i:s" }}</td>
+        <td>
+          {% if vital.patient %}
+            {{ vital.patient.first_name }} {{ vital.patient.last_name }}
+          {% else %}
+            --
+          {% endif %}
+        </td>
+        <td>
+          {% if vital.iot_device %}
+            {{ vital.iot_device.name }}
+          {% else %}
+            Manual
+          {% endif %}
+        </td>
+        <td>
+          {% if vital.heart_rate %}
+            <strong style="color: {% if vital.heart_rate < 50 or vital.heart_rate > 120 %}#dc2626{% elif vital.heart_rate < 60 or vital.heart_rate > 100 %}#f59e0b{% else %}#10b981{% endif %};">
+              {{ vital.heart_rate }}
+            </strong>
+          {% else %}
+            --
+          {% endif %}
+        </td>
+        <td>
+          {% if vital.spo2 %}
+            {{ vital.spo2 }}%
+          {% else %}
+            --
+          {% endif %}
+        </td>
+        <td>
+          {% if vital.ecg_status %}
+            {{ vital.ecg_status }}
+          {% else %}
+            --
+          {% endif %}
+        </td>
+        <td>
+          {% if vital.status == 'NORMAL' %}
+          <span class="badge success">Normal</span>
+          {% elif vital.status == 'WARNING' %}
+          <span class="badge warning">Alerta</span>
+          {% else %}
+          <span class="badge danger">Critico</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr>
+        <td colspan="7" class="no-data">
+          <i class="fas fa-inbox"></i>
+          <p>No hay lecturas registradas en las ultimas 24 horas</p>
+          <p style="font-size: 13px;">Asigna un paciente a un dispositivo para comenzar a guardar datos</p>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<script>
+// Auto-refresh every 10 seconds
+setTimeout(function() {
+  location.reload();
+}, 10000);
+</script>
+{% endblock %}

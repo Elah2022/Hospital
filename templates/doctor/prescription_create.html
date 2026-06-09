@@ -1,0 +1,1563 @@
+{% extends "doctor/base.html" %}
+
+{% block title %}Nueva Prescripción - Portal Médico{% endblock %}
+
+{% block page_title %}Nueva Prescripción{% endblock %}
+{% block page_subtitle %}Crear una nueva prescripción médica{% endblock %}
+
+{% block extra_style %}
+/* PRESCRIPTION CREATE - CLEAN DESIGN */
+.prescription-container {
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+/* Steps Indicator */
+.steps-indicator {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 32px;
+  padding: 20px;
+  background: #fff;
+  border-radius: 16px;
+  border: 1px solid #e2e8f0;
+}
+.step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.step-number {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #e2e8f0;
+  color: #64748b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  font-size: 0.9rem;
+  transition: all 0.3s;
+}
+.step.active .step-number {
+  background: #2563eb;
+  color: #fff;
+}
+.step.completed .step-number {
+  background: #2563eb;
+  color: #fff;
+}
+.step-label {
+  font-size: 0.9rem;
+  color: #64748b;
+  font-weight: 500;
+}
+.step.active .step-label {
+  color: #1e293b;
+  font-weight: 600;
+}
+.step-connector {
+  width: 60px;
+  height: 2px;
+  background: #e2e8f0;
+}
+.step-connector.completed {
+  background: #2563eb;
+}
+
+/* Form Card */
+.form-card {
+  background: #fff;
+  border-radius: 16px;
+  border: 1px solid #e2e8f0;
+  overflow: hidden;
+  margin-bottom: 24px;
+}
+.form-card-header {
+  padding: 24px;
+  border-bottom: 1px solid #e2e8f0;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.form-card-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+}
+.form-card-icon svg {
+  width: 24px;
+  height: 24px;
+}
+.form-card-title h2 {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #1e293b;
+  margin: 0 0 4px 0;
+}
+.form-card-title p {
+  font-size: 0.85rem;
+  color: #64748b;
+  margin: 0;
+}
+.form-card-body {
+  padding: 24px;
+}
+
+/* Form Grid */
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+}
+.form-grid.cols-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+.form-grid.cols-1 {
+  grid-template-columns: 1fr;
+}
+@media (max-width: 768px) {
+  .form-grid, .form-grid.cols-3 {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Form Group */
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.form-group.full-width {
+  grid-column: 1 / -1;
+}
+.form-label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #374151;
+}
+.form-label .required {
+  color: #ef4444;
+  margin-left: 2px;
+}
+.form-input, .form-select, .form-textarea {
+  padding: 12px 14px;
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  font-size: 0.9rem;
+  color: #1f2937;
+  transition: all 0.2s;
+}
+.form-input:focus, .form-select:focus, .form-textarea:focus {
+  outline: none;
+  border-color: #2563eb;
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+.form-input::placeholder {
+  color: #9ca3af;
+}
+.form-textarea {
+  resize: vertical;
+  min-height: 100px;
+}
+.form-select {
+  cursor: pointer;
+}
+
+/* Patient Selection */
+.patient-selector {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.patient-option {
+  flex: 1;
+  min-width: 200px;
+  padding: 16px;
+  background: #f9fafb;
+  border: 2px solid #e5e7eb;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.patient-option:hover {
+  border-color: #93c5fd;
+  background: #eff6ff;
+}
+.patient-option.selected {
+  border-color: #2563eb;
+  background: #eff6ff;
+}
+.patient-option input[type="radio"] {
+  display: none;
+}
+.patient-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-weight: 600;
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+.patient-info h4 {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #1f2937;
+  margin: 0 0 4px 0;
+}
+.patient-info p {
+  font-size: 0.8rem;
+  color: #6b7280;
+  margin: 0;
+}
+.patient-info .allergies {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 8px;
+}
+.allergy-tag {
+  display: inline-flex;
+  padding: 2px 8px;
+  background: #fef2f2;
+  color: #dc2626;
+  border-radius: 4px;
+  font-size: 0.7rem;
+  font-weight: 500;
+}
+
+/* Medication Section */
+.medications-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.medication-item {
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.medication-header {
+  padding: 16px 20px;
+  background: #fff;
+  border-bottom: 1px solid #e5e7eb;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.medication-header h4 {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #1f2937;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.medication-header h4 .med-icon {
+  width: 28px;
+  height: 28px;
+  background: #dbeafe;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #2563eb;
+}
+.medication-header h4 .med-icon svg {
+  width: 16px;
+  height: 16px;
+}
+.btn-remove-med {
+  padding: 6px 12px;
+  background: transparent;
+  border: 1px solid #fecaca;
+  border-radius: 6px;
+  color: #dc2626;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.btn-remove-med:hover {
+  background: #fef2f2;
+}
+.btn-remove-med svg {
+  width: 14px;
+  height: 14px;
+}
+.medication-body {
+  padding: 20px;
+}
+
+/* Add Medication Button */
+.btn-add-med {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  padding: 16px;
+  background: #fff;
+  border: 2px dashed #d1d5db;
+  border-radius: 12px;
+  color: #6b7280;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-add-med:hover {
+  border-color: #2563eb;
+  color: #2563eb;
+  background: #eff6ff;
+}
+.btn-add-med svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* Duration Input */
+.duration-input {
+  display: flex;
+  gap: 10px;
+}
+.duration-input input {
+  flex: 1;
+}
+.duration-input select {
+  width: 130px;
+}
+
+/* Toggle Option */
+.toggle-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px;
+  background: #f9fafb;
+  border-radius: 10px;
+  margin-bottom: 12px;
+}
+.toggle-option:last-child {
+  margin-bottom: 0;
+}
+.toggle-option-info h4 {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #1f2937;
+  margin: 0 0 4px 0;
+}
+.toggle-option-info p {
+  font-size: 0.8rem;
+  color: #6b7280;
+  margin: 0;
+}
+.toggle-switch {
+  position: relative;
+  width: 48px;
+  height: 26px;
+}
+.toggle-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+.toggle-slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: #d1d5db;
+  transition: 0.3s;
+  border-radius: 26px;
+}
+.toggle-slider:before {
+  position: absolute;
+  content: "";
+  height: 20px;
+  width: 20px;
+  left: 3px;
+  bottom: 3px;
+  background-color: white;
+  transition: 0.3s;
+  border-radius: 50%;
+}
+input:checked + .toggle-slider {
+  background-color: #2563eb;
+}
+input:checked + .toggle-slider:before {
+  transform: translateX(22px);
+}
+
+/* Form Actions */
+.form-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24px;
+  background: #f9fafb;
+  border-top: 1px solid #e5e7eb;
+}
+.form-actions-left {
+  display: flex;
+  gap: 12px;
+}
+.form-actions-right {
+  display: flex;
+  gap: 12px;
+}
+.btn {
+  padding: 12px 24px;
+  border-radius: 10px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+}
+.btn svg {
+  width: 18px;
+  height: 18px;
+}
+.btn-secondary {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  color: #374151;
+}
+.btn-secondary:hover {
+  background: #f9fafb;
+}
+.btn-primary {
+  background: #2563eb;
+  border: 1px solid #2563eb;
+  color: #fff;
+}
+.btn-primary:hover {
+  background: #1d4ed8;
+}
+.btn-outline-primary {
+  background: transparent;
+  border: 1px solid #2563eb;
+  color: #2563eb;
+}
+.btn-outline-primary:hover {
+  background: #eff6ff;
+}
+
+/* Search Box */
+.search-box {
+  position: relative;
+  margin-bottom: 16px;
+}
+.search-box input {
+  width: 100%;
+  padding: 12px 14px 12px 42px;
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  font-size: 0.9rem;
+}
+.search-box input:focus {
+  outline: none;
+  border-color: #2563eb;
+  background: #fff;
+}
+.search-box svg {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 18px;
+  height: 18px;
+  color: #9ca3af;
+}
+
+/* Patients Grid */
+.patients-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+  max-height: 400px;
+  overflow-y: auto;
+  padding: 4px;
+}
+
+/* Info Box */
+.info-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 10px;
+  margin-bottom: 20px;
+}
+.info-box svg {
+  width: 20px;
+  height: 20px;
+  color: #2563eb;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.info-box p {
+  font-size: 0.85rem;
+  color: #1e40af;
+  margin: 0;
+  line-height: 1.5;
+}
+
+/* Refills Input */
+.refills-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid #e5e7eb;
+}
+.refills-count {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.refills-count label {
+  font-size: 0.85rem;
+  color: #374151;
+  font-weight: 500;
+}
+.refills-count input {
+  width: 70px;
+  padding: 8px 12px;
+  text-align: center;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+}
+
+/* Summary Card */
+.summary-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 24px;
+  color: #1e293b;
+  margin-bottom: 24px;
+}
+.summary-card h3 {
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 0 0 16px 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #1e293b;
+}
+.summary-card h3 svg {
+  width: 20px;
+  height: 20px;
+  color: #2563eb;
+}
+.summary-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid #e2e8f0;
+}
+.summary-item:last-child {
+  border-bottom: none;
+}
+.summary-item .label {
+  color: #64748b;
+  font-size: 0.85rem;
+}
+.summary-item .value {
+  font-weight: 500;
+  font-size: 0.9rem;
+  color: #1e293b;
+}
+.summary-meds-list {
+  margin-top: 12px;
+  padding: 12px;
+  background: #f8fafc;
+  border-radius: 8px;
+}
+.summary-med-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid #e2e8f0;
+  font-size: 0.85rem;
+}
+.summary-med-item:last-child {
+  border-bottom: none;
+}
+.summary-med-item .med-name {
+  font-weight: 600;
+  color: #1e293b;
+}
+.summary-med-item .med-detail {
+  color: #64748b;
+}
+{% endblock %}
+
+{% block content %}
+{% if not has_current_patients %}
+<!-- No hay pacientes en curso -->
+<div class="prescription-container">
+  <div class="form-card">
+    <div class="form-card-body" style="text-align: center; padding: 60px 40px;">
+      <div style="width: 80px; height: 80px; border-radius: 50%; background: #fef2f2; display: flex; align-items: center; justify-content: center; margin: 0 auto 24px;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="1.5" style="width: 40px; height: 40px;">
+          <circle cx="12" cy="12" r="10"/>
+          <line x1="12" y1="8" x2="12" y2="12"/>
+          <line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+      </div>
+      <h2 style="font-size: 1.5rem; font-weight: 700; color: #1e293b; margin: 0 0 12px;">No hay pacientes en curso</h2>
+      <p style="font-size: 1rem; color: #64748b; margin: 0 0 32px; max-width: 400px; margin-left: auto; margin-right: auto;">
+        Para crear una prescripción, primero debe tener un paciente con cita confirmada para hoy.
+        Por favor, verifique su sala de espera o calendario.
+      </p>
+      <div style="display: flex; gap: 12px; justify-content: center;">
+        <a href="{% url 'doctor-waiting-room' %}" class="btn btn-primary">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 18px; height: 18px;">
+            <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5z"/>
+          </svg>
+          Ir a Sala de Espera
+        </a>
+        <a href="{% url 'doctor-prescriptions' %}" class="btn btn-secondary">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 18px; height: 18px;">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+          Volver a Prescripciones
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+{% else %}
+<!-- Banner informativo según contexto -->
+{% if is_hospitalized %}
+<div style="max-width: 900px; margin: 0 auto 16px auto; background: linear-gradient(135deg, #eff6ff, #dbeafe); border: 1px solid #3b82f6; border-radius: 12px; padding: 14px 20px; display: flex; align-items: center; gap: 12px;">
+  <svg viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" style="width: 22px; height: 22px; flex-shrink: 0;">
+    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
+  </svg>
+  <div>
+    <strong style="color: #1e40af;">Receta para Paciente Hospitalizado</strong>
+    <p style="margin: 2px 0 0; font-size: 13px; color: #2563eb;">
+      {{ consultation_patient.first_name }} {{ consultation_patient.last_name }} ·
+      {% if consultation_patient.current_location and consultation_patient.current_location != 'ROOM' %}
+        {{ consultation_patient.get_current_location_display }}
+      {% elif hospitalized_allotment %}
+        Hab. {{ hospitalized_allotment.room.room_number }}
+      {% endif %}
+      {% if hospitalized_allotment %} · {{ hospitalized_allotment.department.name }}{% endif %}
+    </p>
+  </div>
+</div>
+{% endif %}
+<!-- Mensajes de Django -->
+{% if messages %}
+<div style="max-width: 900px; margin: 0 auto 20px auto;">
+  {% for message in messages %}
+  <div style="padding: 16px 20px; border-radius: 12px; margin-bottom: 12px; display: flex; align-items: center; gap: 12px;
+    {% if message.tags == 'error' %}background: #fef2f2; border: 1px solid #fecaca; color: #dc2626;
+    {% elif message.tags == 'success' %}background: #f0fdf4; border: 1px solid #bbf7d0; color: #16a34a;
+    {% else %}background: #eff6ff; border: 1px solid #bfdbfe; color: #2563eb;{% endif %}">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 20px; height: 20px; flex-shrink: 0;">
+      {% if message.tags == 'error' %}<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+      {% elif message.tags == 'success' %}<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
+      {% else %}<circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>{% endif %}
+    </svg>
+    <span style="font-weight: 500;">{{ message }}</span>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<form method="post" id="prescription-form">
+{% csrf_token %}
+
+<div class="prescription-container">
+  <!-- Steps Indicator -->
+  <div class="steps-indicator">
+    <div class="step active" data-step="1">
+      <div class="step-number">1</div>
+      <span class="step-label">Paciente</span>
+    </div>
+    <div class="step-connector"></div>
+    <div class="step" data-step="2">
+      <div class="step-number">2</div>
+      <span class="step-label">Medicamentos</span>
+    </div>
+    <div class="step-connector"></div>
+    <div class="step" data-step="3">
+      <div class="step-number">3</div>
+      <span class="step-label">Confirmar</span>
+    </div>
+  </div>
+
+  <!-- Step 1: Patient Selection -->
+  <div class="form-card" id="step-1">
+    <div class="form-card-header">
+      <div class="form-card-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+          <circle cx="12" cy="7" r="4"></circle>
+        </svg>
+      </div>
+      <div class="form-card-title">
+        <h2>Seleccionar Paciente</h2>
+        <p>Selecciona el paciente para esta prescripción</p>
+      </div>
+    </div>
+    <div class="form-card-body">
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input type="text" id="patient-search" placeholder="Buscar por nombre o ID del paciente...">
+      </div>
+
+      <input type="hidden" name="patient_id" id="selected-patient-id" value="{% if consultation_patient %}{{ consultation_patient.id }}{% endif %}" required>
+      {% if is_hospitalized %}
+      <input type="hidden" name="hospitalized_patient" value="{{ consultation_patient.id }}">
+      {% endif %}
+
+      <div class="patients-grid" id="patients-list">
+        {% for patient in patients %}
+        <div class="patient-option{% if consultation_patient and patient.id == consultation_patient.id %} selected{% endif %}" data-patient-id="{{ patient.id }}" data-cedula="{{ patient.id_number|default:'' }}" onclick="selectPatient(this, {{ patient.id }})">
+          <input type="radio" name="patient_radio" value="{{ patient.id }}"{% if consultation_patient and patient.id == consultation_patient.id %} checked{% endif %}>
+          <div class="patient-avatar">
+            {% if patient.photo %}
+            <img src="{{ patient.photo.url }}" alt="{{ patient.first_name }}" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%;">
+            {% else %}
+            {{ patient.first_name|slice:":1"|upper }}{{ patient.last_name|slice:":1"|upper }}
+            {% endif %}
+          </div>
+          <div class="patient-info">
+            <h4>{{ patient.first_name }} {{ patient.last_name }}</h4>
+            <p>{{ patient.age }} años • {{ patient.get_gender_display }}{% if consultation_patient and patient.id == consultation_patient.id %}{% if is_hospitalized %} <span style="background:#2563eb;color:#fff;padding:2px 8px;border-radius:4px;font-size:0.7rem;font-weight:600;margin-left:8px;">HOSPITALIZADO</span>{% else %} <span style="background:#2563eb;color:#fff;padding:2px 8px;border-radius:4px;font-size:0.7rem;font-weight:600;margin-left:8px;">EN CONSULTA</span>{% endif %}{% endif %}</p>
+            {% if patient.allergies.all %}
+            <div class="allergies">
+              {% for allergy in patient.allergies.all|slice:":2" %}
+              <span class="allergy-tag">{{ allergy }}</span>
+              {% endfor %}
+            </div>
+            {% endif %}
+          </div>
+        </div>
+        {% empty %}
+        <p style="color: #6b7280; text-align: center; padding: 40px; grid-column: 1/-1;">No hay pacientes disponibles</p>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="form-actions">
+      <div class="form-actions-left">
+        <a href="{% url 'doctor-prescriptions' %}" class="btn btn-secondary">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+          Cancelar
+        </a>
+      </div>
+      <div class="form-actions-right">
+        <button type="button" class="btn btn-primary" onclick="goToStep(2)">
+          Continuar
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+            <polyline points="12 5 19 12 12 19"></polyline>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 2: Medications -->
+  <div class="form-card" id="step-2" style="display: none;">
+    <div class="form-card-header">
+      <div class="form-card-icon" style="background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"></path>
+          <path d="m8.5 8.5 7 7"></path>
+        </svg>
+      </div>
+      <div class="form-card-title">
+        <h2>Agregar Medicamentos</h2>
+        <p>Ingresa los medicamentos para esta prescripción</p>
+      </div>
+    </div>
+    <div class="form-card-body">
+      {% if templates %}
+      <!-- Template Selector -->
+      <div style="margin-bottom: 24px; padding: 16px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 12px;">
+        <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" style="width: 24px; height: 24px;">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="16" y1="13" x2="8" y2="13"></line>
+            <line x1="16" y1="17" x2="8" y2="17"></line>
+          </svg>
+          <div>
+            <h4 style="font-size: 0.95rem; font-weight: 600; color: #1e40af; margin: 0;">Cargar desde Plantilla</h4>
+            <p style="font-size: 0.8rem; color: #3b82f6; margin: 2px 0 0;">Selecciona una plantilla para cargar los medicamentos automaticamente</p>
+          </div>
+        </div>
+        <select id="template-select" class="form-select" onchange="loadTemplate(this.value)" style="background: #fff;">
+          <option value="">-- Seleccionar plantilla --</option>
+          {% for template in templates %}
+          <option value="{{ template.id }}" data-medications='[{% for med in template.medications.all %}{"name": "{{ med.name }}", "dosage": "{{ med.dosage }}", "route": "{{ med.route }}", "frequency": "{{ med.frequency }}", "duration": {{ med.duration_value }}, "duration_unit": "{{ med.duration_unit }}", "instructions": "{{ med.special_instructions|escapejs }}"}{% if not forloop.last %},{% endif %}{% endfor %}]'>
+            {{ template.name }} ({{ template.medications.count }} medicamentos)
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+      {% endif %}
+
+      <div class="medications-list" id="medications-container">
+        <!-- Medication 1 -->
+        <div class="medication-item" data-index="1">
+          <div class="medication-header">
+            <h4>
+              <span class="med-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"></path>
+                  <path d="m8.5 8.5 7 7"></path>
+                </svg>
+              </span>
+              Medicamento 1
+            </h4>
+            <button type="button" class="btn-remove-med" onclick="removeMedication(this)" style="display: none;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+              Eliminar
+            </button>
+          </div>
+          <div class="medication-body">
+            <div class="form-grid">
+              <div class="form-group full-width">
+                <label class="form-label">Nombre del Medicamento <span class="required">*</span></label>
+                <input type="text" name="med_name_1" class="form-input" placeholder="Ej: Amoxicilina, Ibuprofeno..." required>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Dosis <span class="required">*</span></label>
+                <input type="text" name="med_dosage_1" class="form-input" placeholder="Ej: 500mg, 1g..." required>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Vía de Administración <span class="required">*</span></label>
+                <select name="med_route_1" class="form-select" required>
+                  <option value="ORAL">Oral</option>
+                  <option value="TOPICAL">Tópica</option>
+                  <option value="INJECTION">Inyección</option>
+                  <option value="INHALATION">Inhalación</option>
+                  <option value="SUBLINGUAL">Sublingual</option>
+                  <option value="RECTAL">Rectal</option>
+                  <option value="OPHTHALMIC">Oftálmica</option>
+                  <option value="OTIC">Ótica</option>
+                  <option value="NASAL">Nasal</option>
+                  <option value="TRANSDERMAL">Transdérmica</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Frecuencia <span class="required">*</span></label>
+                <select name="med_frequency_1" class="form-select" required>
+                  <option value="">Seleccionar frecuencia</option>
+                  <option value="ONCE_DAILY">Una vez al día</option>
+                  <option value="TWICE_DAILY">Dos veces al día</option>
+                  <option value="THREE_TIMES_DAILY">Tres veces al día</option>
+                  <option value="EVERY_6_HOURS">Cada 6 horas</option>
+                  <option value="EVERY_8_HOURS">Cada 8 horas</option>
+                  <option value="EVERY_12_HOURS">Cada 12 horas</option>
+                  <option value="AS_NEEDED">Según necesidad</option>
+                  <option value="AT_BEDTIME">Al acostarse</option>
+                  <option value="WITH_MEALS">Con las comidas</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Duración <span class="required">*</span></label>
+                <div class="duration-input">
+                  <input type="number" name="med_duration_1" class="form-input" value="7" min="1" required>
+                  <select name="med_duration_unit_1" class="form-select">
+                    <option value="DAYS">Días</option>
+                    <option value="WEEKS">Semanas</option>
+                    <option value="MONTHS">Meses</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-group full-width">
+                <label class="form-label">Instrucciones Especiales</label>
+                <textarea name="med_instructions_1" class="form-textarea" placeholder="Ej: Tomar con alimentos, evitar alcohol..." style="min-height: 80px;"></textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <button type="button" class="btn-add-med" onclick="addMedication()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+        Agregar otro medicamento
+      </button>
+    </div>
+    <div class="form-actions">
+      <div class="form-actions-left">
+        <button type="button" class="btn btn-secondary" onclick="goToStep(1)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+          Anterior
+        </button>
+      </div>
+      <div class="form-actions-right">
+        <button type="button" class="btn btn-primary" onclick="goToStep(3)">
+          Continuar
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+            <polyline points="12 5 19 12 12 19"></polyline>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 3: Confirmation -->
+  <div class="form-card" id="step-3" style="display: none;">
+    <div class="form-card-header">
+      <div class="form-card-icon" style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+          <polyline points="22 4 12 14.01 9 11.01"></polyline>
+        </svg>
+      </div>
+      <div class="form-card-title">
+        <h2>Confirmar Prescripción</h2>
+        <p>Revisa los detalles antes de crear la prescripción</p>
+      </div>
+    </div>
+    <div class="form-card-body">
+      {% if is_hospitalized %}
+      <!-- Banner Hospitalizado en Confirmación -->
+      <div style="background: linear-gradient(135deg, #eff6ff, #dbeafe); border: 1px solid #3b82f6; border-radius: 10px; padding: 12px 16px; margin-bottom: 16px; display: flex; align-items: center; gap: 10px;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" style="width: 20px; height: 20px; flex-shrink: 0;">
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
+        </svg>
+        <div>
+          <strong style="color: #1e40af; font-size: 13px;">Receta para Paciente Hospitalizado</strong>
+          <p style="margin: 2px 0 0; font-size: 12px; color: #2563eb;">
+            {% if consultation_patient.current_location and consultation_patient.current_location != 'ROOM' %}
+              {{ consultation_patient.get_current_location_display }}
+            {% elif hospitalized_allotment %}
+              Hab. {{ hospitalized_allotment.room.room_number }}
+            {% endif %}
+            {% if hospitalized_allotment %} · {{ hospitalized_allotment.department.name }}{% endif %}
+          </p>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Summary -->
+      <div class="summary-card">
+        <h3>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+          </svg>
+          Resumen de la Prescripción
+        </h3>
+        <div class="summary-item">
+          <span class="label">Paciente</span>
+          <span class="value" id="summary-patient">-</span>
+        </div>
+        {% if is_hospitalized %}
+        <div class="summary-item">
+          <span class="label">Tipo</span>
+          <span class="value" style="background: #2563eb; color: white; padding: 2px 10px; border-radius: 4px; font-size: 12px;">HOSPITALIZADO</span>
+        </div>
+        {% endif %}
+        <div class="summary-item">
+          <span class="label">Fecha</span>
+          <span class="value">{{ today }}</span>
+        </div>
+        <div class="summary-item">
+          <span class="label">Medicamentos</span>
+          <span class="value" id="summary-meds-count">1</span>
+        </div>
+        <div class="summary-meds-list" id="summary-meds-list">
+          <!-- Filled by JS -->
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">Fecha de Prescripción</label>
+          <input type="date" name="date" class="form-input" value="{{ today }}" readonly required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Tipo de Prescripción</label>
+          <select name="prescription_type" class="form-select" required>
+            <option value="STANDARD">Estándar</option>
+            <option value="CONTROLLED">Controlada</option>
+            <option value="EMERGENCY">Emergencia</option>
+          </select>
+        </div>
+      </div>
+
+      {% if not is_hospitalized %}
+      <div style="margin-top: 24px;">
+        <h4 style="font-size: 0.95rem; font-weight: 600; color: #374151; margin: 0 0 16px 0;">Opciones</h4>
+
+        <div class="toggle-option">
+          <div class="toggle-option-info">
+            <h4>Prescripción Electrónica</h4>
+            <p>Enviar la prescripción electrónicamente a la farmacia</p>
+          </div>
+          <label class="toggle-switch">
+            <input type="checkbox" name="is_electronic" checked>
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+
+        <div class="toggle-option">
+          <div class="toggle-option-info">
+            <h4>Notificar al Paciente</h4>
+            <p>Enviar notificación al paciente cuando la prescripción esté lista</p>
+          </div>
+          <label class="toggle-switch">
+            <input type="checkbox" name="notify_patient" checked>
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+
+        <div class="toggle-option">
+          <div class="toggle-option-info">
+            <h4>Marcar como Urgente</h4>
+            <p>Priorizar esta prescripción para atención inmediata</p>
+          </div>
+          <label class="toggle-switch">
+            <input type="checkbox" name="is_urgent">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+
+        <div class="toggle-option">
+          <div class="toggle-option-info">
+            <h4>Guardar como Plantilla</h4>
+            <p>Guardar esta combinación de medicamentos para uso futuro</p>
+          </div>
+          <label class="toggle-switch">
+            <input type="checkbox" name="save_as_template" onchange="toggleTemplateName(this)">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+
+        <div id="template-name-row" style="display: none; margin-top: 16px;">
+          <div class="form-group">
+            <label class="form-label">Nombre de la Plantilla</label>
+            <input type="text" name="template_name" class="form-input" placeholder="Ej: Tratamiento Hipertensión">
+          </div>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+    <div class="form-actions">
+      <div class="form-actions-left">
+        <button type="button" class="btn btn-secondary" onclick="goToStep(2)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+          Anterior
+        </button>
+      </div>
+      <div class="form-actions-right">
+        <a href="{% url 'doctor-prescriptions' %}" class="btn btn-secondary">Cancelar</a>
+        <button type="submit" class="btn btn-primary">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+          </svg>
+          Crear Prescripción
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+</form>
+
+<script>
+let medicationCount = 1;
+let currentStep = 1;
+let selectedPatientName = '{% if consultation_patient %}{{ consultation_patient.first_name }} {{ consultation_patient.last_name }}{% endif %}';
+
+function goToStep(step) {
+  // Validate before moving
+  if (step > currentStep) {
+    if (currentStep === 1 && !document.getElementById('selected-patient-id').value) {
+      showToast('Por favor selecciona un paciente', 'error');
+      return;
+    }
+    if (currentStep === 2) {
+      // Check if at least one medication has a name
+      const medNames = document.querySelectorAll('[name^="med_name_"]');
+      let hasValidMed = false;
+      medNames.forEach(input => {
+        if (input.value && input.value.trim()) {
+          hasValidMed = true;
+        }
+      });
+      if (!hasValidMed) {
+        showToast('Por favor ingresa al menos un medicamento', 'error');
+        return;
+      }
+    }
+  }
+
+  // Hide all steps
+  document.querySelectorAll('.form-card[id^="step-"]').forEach(card => {
+    card.style.display = 'none';
+  });
+
+  // Show target step
+  document.getElementById('step-' + step).style.display = 'block';
+
+  // Update step indicators
+  document.querySelectorAll('.step').forEach((stepEl, index) => {
+    stepEl.classList.remove('active', 'completed');
+    if (index + 1 < step) {
+      stepEl.classList.add('completed');
+    } else if (index + 1 === step) {
+      stepEl.classList.add('active');
+    }
+  });
+
+  // Update connectors
+  document.querySelectorAll('.step-connector').forEach((conn, index) => {
+    conn.classList.toggle('completed', index < step - 1);
+  });
+
+  currentStep = step;
+
+  // Update summary on step 3
+  if (step === 3) {
+    updateSummary();
+  }
+}
+
+function updateSummary() {
+  document.getElementById('summary-patient').textContent = selectedPatientName || '-';
+  const medItems = document.querySelectorAll('.medication-item');
+  document.getElementById('summary-meds-count').textContent = medItems.length;
+
+  // Build medications list for summary
+  let medsHtml = '';
+  medItems.forEach((item, idx) => {
+    const name = item.querySelector('[name^="med_name_"]')?.value || '-';
+    const dosage = item.querySelector('[name^="med_dosage_"]')?.value || '';
+    const frequency = item.querySelector('[name^="med_frequency_"]')?.selectedOptions[0]?.text || '';
+    if (name && name !== '-') {
+      medsHtml += `<div class="summary-med-item">
+        <span class="med-name">${idx + 1}. ${name}</span>
+        <span class="med-detail">${dosage} - ${frequency}</span>
+      </div>`;
+    }
+  });
+  document.getElementById('summary-meds-list').innerHTML = medsHtml || '<div style="color:#94a3b8;font-size:0.85rem;">Sin medicamentos</div>';
+}
+
+function selectPatient(element, id) {
+  document.getElementById('selected-patient-id').value = id;
+
+  // Remove selected from all
+  document.querySelectorAll('.patient-option').forEach(opt => {
+    opt.classList.remove('selected');
+  });
+
+  // Add selected to clicked
+  element.classList.add('selected');
+  element.querySelector('input[type="radio"]').checked = true;
+
+  // Store patient name
+  selectedPatientName = element.querySelector('h4').textContent;
+}
+
+function addMedication() {
+  medicationCount++;
+  const container = document.getElementById('medications-container');
+  const newMed = document.createElement('div');
+  newMed.className = 'medication-item';
+  newMed.dataset.index = medicationCount;
+  newMed.innerHTML = `
+    <div class="medication-header">
+      <h4>
+        <span class="med-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"></path>
+            <path d="m8.5 8.5 7 7"></path>
+          </svg>
+        </span>
+        Medicamento ${medicationCount}
+      </h4>
+      <button type="button" class="btn-remove-med" onclick="removeMedication(this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+        Eliminar
+      </button>
+    </div>
+    <div class="medication-body">
+      <div class="form-grid">
+        <div class="form-group full-width">
+          <label class="form-label">Nombre del Medicamento <span class="required">*</span></label>
+          <input type="text" name="med_name_${medicationCount}" class="form-input" placeholder="Ej: Amoxicilina, Ibuprofeno..." required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Dosis <span class="required">*</span></label>
+          <input type="text" name="med_dosage_${medicationCount}" class="form-input" placeholder="Ej: 500mg, 1g..." required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Vía de Administración <span class="required">*</span></label>
+          <select name="med_route_${medicationCount}" class="form-select" required>
+            <option value="ORAL">Oral</option>
+            <option value="TOPICAL">Tópica</option>
+            <option value="INJECTION">Inyección</option>
+            <option value="INHALATION">Inhalación</option>
+            <option value="SUBLINGUAL">Sublingual</option>
+            <option value="RECTAL">Rectal</option>
+            <option value="OPHTHALMIC">Oftálmica</option>
+            <option value="OTIC">Ótica</option>
+            <option value="NASAL">Nasal</option>
+            <option value="TRANSDERMAL">Transdérmica</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Frecuencia <span class="required">*</span></label>
+          <select name="med_frequency_${medicationCount}" class="form-select" required>
+            <option value="">Seleccionar frecuencia</option>
+            <option value="ONCE_DAILY">Una vez al día</option>
+            <option value="TWICE_DAILY">Dos veces al día</option>
+            <option value="THREE_TIMES_DAILY">Tres veces al día</option>
+            <option value="EVERY_6_HOURS">Cada 6 horas</option>
+            <option value="EVERY_8_HOURS">Cada 8 horas</option>
+            <option value="EVERY_12_HOURS">Cada 12 horas</option>
+            <option value="AS_NEEDED">Según necesidad</option>
+            <option value="AT_BEDTIME">Al acostarse</option>
+            <option value="WITH_MEALS">Con las comidas</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Duración <span class="required">*</span></label>
+          <div class="duration-input">
+            <input type="number" name="med_duration_${medicationCount}" class="form-input" value="7" min="1" required>
+            <select name="med_duration_unit_${medicationCount}" class="form-select">
+              <option value="DAYS">Días</option>
+              <option value="WEEKS">Semanas</option>
+              <option value="MONTHS">Meses</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group full-width">
+          <label class="form-label">Instrucciones Especiales</label>
+          <textarea name="med_instructions_${medicationCount}" class="form-textarea" placeholder="Ej: Tomar con alimentos, evitar alcohol..." style="min-height: 80px;"></textarea>
+        </div>
+      </div>
+    </div>
+  `;
+  container.appendChild(newMed);
+  updateMedicationNumbers();
+}
+
+function removeMedication(btn) {
+  const card = btn.closest('.medication-item');
+  card.remove();
+  updateMedicationNumbers();
+}
+
+function updateMedicationNumbers() {
+  const cards = document.querySelectorAll('.medication-item');
+  cards.forEach((card, index) => {
+    const titleEl = card.querySelector('.medication-header h4');
+    const iconHtml = titleEl.querySelector('.med-icon').outerHTML;
+    titleEl.innerHTML = iconHtml + ' Medicamento ' + (index + 1);
+
+    const deleteBtn = card.querySelector('.btn-remove-med');
+    deleteBtn.style.display = cards.length > 1 ? 'flex' : 'none';
+  });
+}
+
+function toggleRefills(checkbox, index) {
+  const refillsCount = document.getElementById('refills-count-' + index);
+  refillsCount.style.display = checkbox.checked ? 'flex' : 'none';
+}
+
+function toggleTemplateName(checkbox) {
+  const templateRow = document.getElementById('template-name-row');
+  templateRow.style.display = checkbox.checked ? 'block' : 'none';
+}
+
+// Patient search (by name or cedula)
+document.getElementById('patient-search').addEventListener('input', function(e) {
+  const search = e.target.value.toLowerCase().trim();
+  document.querySelectorAll('.patient-option').forEach(opt => {
+    const name = opt.querySelector('h4').textContent.toLowerCase();
+    const cedula = (opt.dataset.cedula || '').toLowerCase();
+    const matches = name.includes(search) || cedula.includes(search);
+    opt.style.display = matches ? 'flex' : 'none';
+  });
+});
+
+// Load template
+function loadTemplate(templateId) {
+  if (!templateId) return;
+
+  const select = document.getElementById('template-select');
+  const option = select.querySelector(`option[value="${templateId}"]`);
+  if (!option) return;
+
+  try {
+    const medications = JSON.parse(option.dataset.medications);
+    if (!medications || medications.length === 0) {
+      showToast('La plantilla no tiene medicamentos', 'error');
+      select.value = '';
+      return;
+    }
+
+    // Show custom confirmation dialog
+    showConfirmDialog(
+      'Cargar Plantilla',
+      `Se cargarán <strong>${medications.length}</strong> medicamento(s) de la plantilla.<br><br>Esto reemplazará los medicamentos actuales.`,
+      '¿Desea continuar?',
+      () => {
+        // Clear existing medications
+        const container = document.getElementById('medications-container');
+        container.innerHTML = '';
+        medicationCount = 0;
+
+        // Add each medication from template
+        medications.forEach((med, index) => {
+          addMedication();
+          const idx = index + 1;
+
+          // Set values
+          const nameInput = document.querySelector(`[name="med_name_${idx}"]`);
+          if (nameInput) nameInput.value = med.name || '';
+
+          const dosageInput = document.querySelector(`[name="med_dosage_${idx}"]`);
+          if (dosageInput) dosageInput.value = med.dosage || '';
+
+          const routeSelect = document.querySelector(`[name="med_route_${idx}"]`);
+          if (routeSelect) routeSelect.value = med.route || 'ORAL';
+
+          const freqSelect = document.querySelector(`[name="med_frequency_${idx}"]`);
+          if (freqSelect) freqSelect.value = med.frequency || '';
+
+          const durationInput = document.querySelector(`[name="med_duration_${idx}"]`);
+          if (durationInput) durationInput.value = med.duration || 7;
+
+          const durationUnitSelect = document.querySelector(`[name="med_duration_unit_${idx}"]`);
+          if (durationUnitSelect) durationUnitSelect.value = med.duration_unit || 'DAYS';
+
+          const instructionsInput = document.querySelector(`[name="med_instructions_${idx}"]`);
+          if (instructionsInput) instructionsInput.value = med.instructions || '';
+        });
+
+        updateMedicationNumbers();
+        showToast(medications.length + ' medicamento(s) cargados correctamente', 'success');
+        select.value = '';
+      },
+      () => {
+        select.value = '';
+      }
+    );
+
+  } catch (e) {
+    console.error('Error loading template:', e);
+    showToast('Error al cargar la plantilla', 'error');
+    select.value = '';
+  }
+}
+
+// Custom confirmation dialog
+function showConfirmDialog(title, message, question, onConfirm, onCancel) {
+  // Create overlay
+  const overlay = document.createElement('div');
+  overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);z-index:9999;display:flex;align-items:center;justify-content:center;';
+
+  // Create dialog
+  const dialog = document.createElement('div');
+  dialog.style.cssText = 'background:#fff;border-radius:16px;padding:24px;max-width:400px;width:90%;box-shadow:0 20px 60px rgba(0,0,0,0.2);';
+  dialog.innerHTML = `
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
+      <div style="width:40px;height:40px;border-radius:10px;background:#eff6ff;display:flex;align-items:center;justify-content:center;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" style="width:20px;height:20px;">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="16" x2="12" y2="12"></line>
+          <line x1="12" y1="8" x2="12.01" y2="8"></line>
+        </svg>
+      </div>
+      <h3 style="font-size:1.1rem;font-weight:600;color:#1e293b;margin:0;">${title}</h3>
+    </div>
+    <p style="font-size:0.9rem;color:#475569;margin:0 0 8px;line-height:1.5;">${message}</p>
+    <p style="font-size:0.9rem;color:#1e293b;font-weight:500;margin:0 0 20px;">${question}</p>
+    <div style="display:flex;gap:12px;justify-content:flex-end;">
+      <button type="button" class="dialog-cancel" style="padding:10px 20px;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:8px;font-size:0.9rem;cursor:pointer;color:#475569;font-weight:500;">Cancelar</button>
+      <button type="button" class="dialog-confirm" style="padding:10px 20px;background:#2563eb;border:none;border-radius:8px;font-size:0.9rem;cursor:pointer;color:#fff;font-weight:500;">Continuar</button>
+    </div>
+  `;
+
+  overlay.appendChild(dialog);
+  document.body.appendChild(overlay);
+
+  // Event handlers
+  dialog.querySelector('.dialog-cancel').onclick = () => {
+    overlay.remove();
+    if (onCancel) onCancel();
+  };
+  dialog.querySelector('.dialog-confirm').onclick = () => {
+    overlay.remove();
+    if (onConfirm) onConfirm();
+  };
+  overlay.onclick = (e) => {
+    if (e.target === overlay) {
+      overlay.remove();
+      if (onCancel) onCancel();
+    }
+  };
+}
+
+// Toast notification
+function showToast(message, type) {
+  const toast = document.createElement('div');
+  toast.style.cssText = 'position:fixed;top:20px;right:20px;padding:14px 24px;border-radius:10px;font-size:14px;font-weight:500;z-index:9999;box-shadow:0 4px 12px rgba(0,0,0,0.15);';
+  toast.style.background = type === 'error' ? '#fef2f2' : '#eff6ff';
+  toast.style.color = type === 'error' ? '#dc2626' : '#2563eb';
+  toast.style.border = '1px solid ' + (type === 'error' ? '#fecaca' : '#bfdbfe');
+  toast.textContent = message;
+  document.body.appendChild(toast);
+  setTimeout(() => toast.remove(), 3000);
+}
+
+// Auto-select consultation patient if available
+{% if consultation_patient %}
+document.addEventListener('DOMContentLoaded', function() {
+  const patientOption = document.querySelector('.patient-option[data-patient-id="{{ consultation_patient.id }}"]');
+  if (patientOption) {
+    selectPatient(patientOption, {{ consultation_patient.id }});
+  } else {
+    // If no data-patient-id attribute, select the first one (which should be the consultation patient)
+    const firstOption = document.querySelector('.patient-option');
+    if (firstOption) {
+      const patientId = firstOption.querySelector('input[type="radio"]').value;
+      selectPatient(firstOption, patientId);
+    }
+  }
+});
+{% endif %}
+
+// Handle form submission - disable validation on hidden fields
+document.getElementById('prescription-form').addEventListener('submit', function(e) {
+  try {
+    // Validate patient selected
+    const patientId = document.getElementById('selected-patient-id').value;
+    if (!patientId) {
+      e.preventDefault();
+      showToast('Por favor selecciona un paciente', 'error');
+      goToStep(1);
+      return false;
+    }
+
+    // Validate that we have at least one medication with name
+    const medNames = document.querySelectorAll('[name^="med_name_"]');
+    let hasValidMed = false;
+    medNames.forEach(input => {
+      if (input.value && input.value.trim()) {
+        hasValidMed = true;
+      }
+    });
+    if (!hasValidMed) {
+      e.preventDefault();
+      showToast('Por favor ingresa al menos un medicamento', 'error');
+      goToStep(2);
+      return false;
+    }
+
+    // Remove required attribute from ALL medication fields before submit
+    // This prevents browser validation from blocking hidden fields
+    document.querySelectorAll('.medication-item [required]').forEach(field => {
+      field.removeAttribute('required');
+    });
+
+    // Also remove required from hidden steps
+    document.querySelectorAll('.form-card[style*="display: none"] [required]').forEach(field => {
+      field.removeAttribute('required');
+    });
+
+    // Show loading state
+    const submitBtn = document.querySelector('button[type="submit"]');
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = `
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 18px; height: 18px; animation: spin 1s linear infinite;">
+          <circle cx="12" cy="12" r="10" stroke-dasharray="30 60"></circle>
+        </svg>
+        Creando...
+      `;
+    }
+
+    // Add spin animation style if not exists
+    if (!document.getElementById('spin-style')) {
+      const style = document.createElement('style');
+      style.id = 'spin-style';
+      style.textContent = '@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }';
+      document.head.appendChild(style);
+    }
+
+    // Form is valid, allow submission
+    return true;
+  } catch (error) {
+    console.error('Error en el formulario:', error);
+    e.preventDefault();
+    showToast('Error al procesar el formulario: ' + error.message, 'error');
+    return false;
+  }
+});
+</script>
+{% endif %}
+{% endblock %}

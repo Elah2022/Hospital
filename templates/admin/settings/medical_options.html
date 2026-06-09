@@ -1,0 +1,305 @@
+{% extends "admin/base_ui.html" %}
+{% load i18n static %}
+
+{% block title %}{% if hospital_settings.language == 'es' %}Opciones Médicas{% else %}Medical Options{% endif %}{% endblock %}
+{% block active_nav %}config_medical{% endblock %}
+
+{% block extra_style %}
+  .settings-page { padding: 0 24px 12px 12px; margin-top: -8px; }
+
+  .settings-header {
+    display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 20px;
+  }
+  .settings-title { font-size: 20px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .settings-breadcrumb {
+    font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 8px;
+  }
+  .settings-breadcrumb a { color: var(--muted); text-decoration: none; display: flex; align-items: center; }
+  .settings-breadcrumb a:hover { color: var(--accent); }
+  .settings-breadcrumb a svg { width: 18px; height: 18px; }
+
+  .settings-card {
+    background: white; border-radius: 12px; border: 1px solid var(--border); padding: 24px; margin-bottom: 20px;
+  }
+
+  .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .section-title { font-size: 16px; font-weight: 600; color: var(--text); margin: 0; }
+  .section-subtitle { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+  .tags-list { display: flex; flex-wrap: wrap; gap: 10px; min-height: 40px; }
+  .tag-item {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 8px 14px; background: #e0e7ff; border: 1px solid #c7d2fe;
+    border-radius: 8px; font-size: 14px; color: #3730a3;
+  }
+  .tag-item.symptom { background: #fef3c7; border-color: #fcd34d; color: #92400e; }
+  .tag-remove {
+    width: 20px; height: 20px; display: flex; align-items: center; justify-content: center;
+    background: rgba(0,0,0,0.1); border-radius: 50%; cursor: pointer; border: none;
+    color: inherit; font-size: 14px; line-height: 1;
+  }
+  .tag-remove:hover { background: rgba(0,0,0,0.2); }
+
+  .add-tag-form { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+  .add-tag-form input {
+    flex: 1 1 180px; min-width: 0; padding: 10px 14px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 14px;
+  }
+  @media (max-width: 560px) { .add-tag-form .btn { flex: 1 1 100%; } }
+  .add-tag-form input:focus { outline: none; border-color: #2563eb; }
+  .btn { padding: 10px 16px; border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer; border: none; }
+  .btn-primary { background: #2563eb; color: white; }
+  .btn-primary:hover { background: #1d4ed8; }
+
+  .toast-container { position: fixed; top: 20px; right: 20px; z-index: 9999; }
+  .toast {
+    padding: 14px 20px; border-radius: 8px; font-size: 14px; font-weight: 500;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15); display: flex; align-items: center; gap: 10px; margin-bottom: 10px;
+  }
+  .toast.error { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+  .toast.success { background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; }
+
+  .empty-state { color: #94a3b8; font-size: 14px; font-style: italic; }
+{% endblock %}
+
+{% block content %}
+<div class="settings-page">
+  <div class="settings-header">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <a href="/admin/" style="color:#64748b;display:flex;align-items:center;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      </a>
+      <h1 class="settings-title" style="margin:0;">{% if hospital_settings.language == 'es' %}Opciones Médicas Predefinidas{% else %}Predefined Medical Options{% endif %}</h1>
+    </div>
+  </div>
+
+  <!-- Allergies -->
+  <div class="settings-card">
+    <div class="section-header">
+      <div>
+        <h2 class="section-title">{% if hospital_settings.language == 'es' %}Alergias{% else %}Allergies{% endif %}</h2>
+        <p class="section-subtitle">{% if hospital_settings.language == 'es' %}Opciones predefinidas para alergias de pacientes{% else %}Predefined options for patient allergies{% endif %}</p>
+      </div>
+    </div>
+    <div class="tags-list" id="allergy-tags">
+      {% for opt in options_by_category.ALLERGY.options %}
+      <div class="tag-item allergy" data-id="{{ opt.id }}">
+        {{ opt.name }}
+        <button type="button" class="tag-remove" onclick="deleteOption({{ opt.id }}, 'ALLERGY')">×</button>
+      </div>
+      {% empty %}
+      <span class="empty-state">{% if hospital_settings.language == 'es' %}No hay opciones configuradas{% else %}No options configured{% endif %}</span>
+      {% endfor %}
+    </div>
+    <div class="add-tag-form">
+      <input type="text" id="allergy-input" placeholder="{% if hospital_settings.language == 'es' %}Agregar nueva alergia...{% else %}Add new allergy...{% endif %}">
+      <button type="button" class="btn btn-primary" onclick="addOption('ALLERGY', 'allergy-input', 'allergy')">{% if hospital_settings.language == 'es' %}Agregar{% else %}Add{% endif %}</button>
+    </div>
+  </div>
+
+  <!-- Medications -->
+  <div class="settings-card">
+    <div class="section-header">
+      <div>
+        <h2 class="section-title">{% if hospital_settings.language == 'es' %}Medicamentos{% else %}Medications{% endif %}</h2>
+        <p class="section-subtitle">{% if hospital_settings.language == 'es' %}Medicamentos comunes que pueden estar tomando los pacientes{% else %}Common medications patients may be taking{% endif %}</p>
+      </div>
+    </div>
+    <div class="tags-list" id="medication-tags">
+      {% for opt in options_by_category.MEDICATION.options %}
+      <div class="tag-item medication" data-id="{{ opt.id }}">
+        {{ opt.name }}
+        <button type="button" class="tag-remove" onclick="deleteOption({{ opt.id }}, 'MEDICATION')">×</button>
+      </div>
+      {% empty %}
+      <span class="empty-state">{% if hospital_settings.language == 'es' %}No hay opciones configuradas{% else %}No options configured{% endif %}</span>
+      {% endfor %}
+    </div>
+    <div class="add-tag-form">
+      <input type="text" id="medication-input" placeholder="{% if hospital_settings.language == 'es' %}Agregar nuevo medicamento...{% else %}Add new medication...{% endif %}">
+      <button type="button" class="btn btn-primary" onclick="addOption('MEDICATION', 'medication-input', 'medication')">{% if hospital_settings.language == 'es' %}Agregar{% else %}Add{% endif %}</button>
+    </div>
+  </div>
+
+  <!-- Chronic Conditions -->
+  <div class="settings-card">
+    <div class="section-header">
+      <div>
+        <h2 class="section-title">{% if hospital_settings.language == 'es' %}Condiciones Crónicas{% else %}Chronic Conditions{% endif %}</h2>
+        <p class="section-subtitle">{% if hospital_settings.language == 'es' %}Condiciones médicas crónicas comunes{% else %}Common chronic medical conditions{% endif %}</p>
+      </div>
+    </div>
+    <div class="tags-list" id="condition-tags">
+      {% for opt in options_by_category.CONDITION.options %}
+      <div class="tag-item condition" data-id="{{ opt.id }}">
+        {{ opt.name }}
+        <button type="button" class="tag-remove" onclick="deleteOption({{ opt.id }}, 'CONDITION')">×</button>
+      </div>
+      {% empty %}
+      <span class="empty-state">{% if hospital_settings.language == 'es' %}No hay opciones configuradas{% else %}No options configured{% endif %}</span>
+      {% endfor %}
+    </div>
+    <div class="add-tag-form">
+      <input type="text" id="condition-input" placeholder="{% if hospital_settings.language == 'es' %}Agregar nueva condición...{% else %}Add new condition...{% endif %}">
+      <button type="button" class="btn btn-primary" onclick="addOption('CONDITION', 'condition-input', 'condition')">{% if hospital_settings.language == 'es' %}Agregar{% else %}Add{% endif %}</button>
+    </div>
+  </div>
+
+  <!-- Family History -->
+  <div class="settings-card">
+    <div class="section-header">
+      <div>
+        <h2 class="section-title">{% if hospital_settings.language == 'es' %}Antecedentes Familiares{% else %}Family History{% endif %}</h2>
+        <p class="section-subtitle">{% if hospital_settings.language == 'es' %}Condiciones médicas familiares comunes{% else %}Common family medical conditions{% endif %}</p>
+      </div>
+    </div>
+    <div class="tags-list" id="family-tags">
+      {% for opt in options_by_category.FAMILY_HISTORY.options %}
+      <div class="tag-item family" data-id="{{ opt.id }}">
+        {{ opt.name }}
+        <button type="button" class="tag-remove" onclick="deleteOption({{ opt.id }}, 'FAMILY_HISTORY')">×</button>
+      </div>
+      {% empty %}
+      <span class="empty-state">{% if hospital_settings.language == 'es' %}No hay opciones configuradas{% else %}No options configured{% endif %}</span>
+      {% endfor %}
+    </div>
+    <div class="add-tag-form">
+      <input type="text" id="family-input" placeholder="{% if hospital_settings.language == 'es' %}Agregar nuevo antecedente...{% else %}Add new condition...{% endif %}">
+      <button type="button" class="btn btn-primary" onclick="addOption('FAMILY_HISTORY', 'family-input', 'family')">{% if hospital_settings.language == 'es' %}Agregar{% else %}Add{% endif %}</button>
+    </div>
+  </div>
+
+  <!-- Symptoms -->
+  <div class="settings-card">
+    <div class="section-header">
+      <div>
+        <h2 class="section-title">{% if hospital_settings.language == 'es' %}Síntomas{% else %}Symptoms{% endif %}</h2>
+        <p class="section-subtitle">{% if hospital_settings.language == 'es' %}Síntomas comunes para selección rápida en consultas{% else %}Common symptoms for quick selection during consultations{% endif %}</p>
+      </div>
+    </div>
+    <div class="tags-list" id="symptom-tags">
+      {% for opt in options_by_category.SYMPTOM.options %}
+      <div class="tag-item symptom" data-id="{{ opt.id }}">
+        {{ opt.name }}
+        <button type="button" class="tag-remove" onclick="deleteOption({{ opt.id }}, 'SYMPTOM')">×</button>
+      </div>
+      {% empty %}
+      <span class="empty-state">{% if hospital_settings.language == 'es' %}No hay opciones configuradas{% else %}No options configured{% endif %}</span>
+      {% endfor %}
+    </div>
+    <div class="add-tag-form">
+      <input type="text" id="symptom-input" placeholder="{% if hospital_settings.language == 'es' %}Agregar nuevo síntoma...{% else %}Add new symptom...{% endif %}">
+      <button type="button" class="btn btn-primary" onclick="addOption('SYMPTOM', 'symptom-input', 'symptom')">{% if hospital_settings.language == 'es' %}Agregar{% else %}Add{% endif %}</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toast-container"></div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+var isSpanish = '{{ hospital_settings.language }}' === 'es';
+var csrfToken = '{{ csrf_token }}';
+
+function showToast(message, type) {
+  var container = document.getElementById('toast-container');
+  var toast = document.createElement('div');
+  toast.className = 'toast ' + (type || 'success');
+  toast.textContent = message;
+  container.appendChild(toast);
+  setTimeout(function() { toast.remove(); }, 3000);
+}
+
+function getCategoryContainer(category) {
+  var map = {
+    'ALLERGY': 'allergy-tags',
+    'MEDICATION': 'medication-tags',
+    'CONDITION': 'condition-tags',
+    'FAMILY_HISTORY': 'family-tags',
+    'SYMPTOM': 'symptom-tags'
+  };
+  return document.getElementById(map[category]);
+}
+
+function addOption(category, inputId, tagClass) {
+  var input = document.getElementById(inputId);
+  var name = input.value.trim();
+  if (!name) return;
+
+  fetch('/api/medical-options/', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRFToken': csrfToken
+    },
+    body: JSON.stringify({ category: category, name: name })
+  })
+  .then(function(r) { return r.json().then(function(data) { return {ok: r.ok, data: data}; }); })
+  .then(function(result) {
+    if (result.ok) {
+      var container = getCategoryContainer(category);
+      // Remove empty state if present
+      var empty = container.querySelector('.empty-state');
+      if (empty) empty.remove();
+
+      var tag = document.createElement('div');
+      tag.className = 'tag-item ' + tagClass;
+      tag.setAttribute('data-id', result.data.id);
+      tag.innerHTML = name + '<button type="button" class="tag-remove" onclick="deleteOption(' + result.data.id + ', \'' + category + '\')">×</button>';
+      container.appendChild(tag);
+      input.value = '';
+      showToast(isSpanish ? 'Opción agregada' : 'Option added', 'success');
+    } else {
+      showToast(result.data.error || 'Error', 'error');
+    }
+  })
+  .catch(function(err) {
+    showToast(err.message || 'Error', 'error');
+  });
+}
+
+function deleteOption(id, category) {
+  if (!confirm(isSpanish ? '¿Eliminar esta opción?' : 'Delete this option?')) return;
+
+  fetch('/api/medical-options/' + id + '/', {
+    method: 'DELETE',
+    headers: { 'X-CSRFToken': csrfToken }
+  })
+  .then(function(r) {
+    if (r.ok) {
+      var container = getCategoryContainer(category);
+      var tag = container.querySelector('[data-id="' + id + '"]');
+      if (tag) tag.remove();
+      // Add empty state if no tags left
+      if (container.querySelectorAll('.tag-item').length === 0) {
+        var empty = document.createElement('span');
+        empty.className = 'empty-state';
+        empty.textContent = isSpanish ? 'No hay opciones configuradas' : 'No options configured';
+        container.appendChild(empty);
+      }
+      showToast(isSpanish ? 'Opción eliminada' : 'Option deleted', 'success');
+    } else {
+      showToast('Error', 'error');
+    }
+  });
+}
+
+// Allow Enter key to add
+['allergy-input', 'medication-input', 'condition-input', 'family-input', 'symptom-input'].forEach(function(id) {
+  var input = document.getElementById(id);
+  if (input) {
+    input.addEventListener('keypress', function(e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        var category = id === 'allergy-input' ? 'ALLERGY' :
+                       id === 'medication-input' ? 'MEDICATION' :
+                       id === 'condition-input' ? 'CONDITION' :
+                       id === 'symptom-input' ? 'SYMPTOM' : 'FAMILY_HISTORY';
+        var tagClass = id.replace('-input', '');
+        addOption(category, id, tagClass);
+      }
+    });
+  }
+});
+</script>
+{% endblock %}

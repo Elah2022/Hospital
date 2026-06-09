@@ -1,0 +1,303 @@
+﻿{% extends "ui/staff_base.html" %}
+
+{% block title %}Citas{% endblock %}
+{% block header_title %}Citas{% endblock %}
+
+{% block content %}
+<div class="grid">
+  <div class="card">
+    <div class="section-title">Resumen de citas</div>
+    <div id="appointments-count" class="muted">Cargando...</div>
+  </div>
+  <div class="card">
+    <div class="section-title">Proximas citas</div>
+    <ul id="appointments-latest" class="list"></ul>
+  </div>
+</div>
+
+<div class="grid" style="margin-top: 18px;">
+  <div class="card">
+    <div class="section-title">Programar cita</div>
+    <label>Buscar paciente</label>
+    <input id="appt-patient-search" placeholder="Documento, HC, telefono, nombre" />
+    <button class="btn" id="appt-patient-search-btn">Buscar</button>
+    <ul id="appt-patient-results" class="list" style="margin-top: 10px;"></ul>
+    <div class="muted" id="appt-patient-selected">Paciente: no seleccionado</div>
+
+    <label style="margin-top: 12px;">Medico</label>
+    <select id="appt-doctor"></select>
+
+    <div class="row" style="margin-top: 10px;">
+      <div>
+        <label>Inicio</label>
+        <input id="appt-start" type="datetime-local" />
+      </div>
+      <div>
+        <label>Fin</label>
+        <input id="appt-end" type="datetime-local" />
+      </div>
+    </div>
+    <label>Motivo</label>
+    <input id="appt-reason" />
+    <button class="btn" id="appt-create-btn">Crear cita</button>
+    <div id="appt-create-msg" class="message muted"></div>
+  </div>
+
+  <div class="card">
+    <div class="section-title">Gestion de citas</div>
+    <ul id="appointments-manage" class="list"></ul>
+  </div>
+</div>
+
+<div class="grid" style="margin-top: 18px;">
+  <div class="card">
+    <div class="section-title">Facturacion</div>
+    <ul id="invoices-latest" class="list"></ul>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  function extractItems(data) {
+    if (Array.isArray(data)) return data;
+    return data?.results || [];
+  }
+
+  function getCookie(name) {
+    const value = `; ${document.cookie}`;
+    const parts = value.split(`; ${name}=`);
+    if (parts.length === 2) return parts.pop().split(";").shift();
+  }
+
+  let selectedPatientId = "";
+
+  async function loadDoctors() {
+    const select = document.getElementById("appt-doctor");
+    try {
+      const res = await fetch("/api/staff/?staff_type=DOCTOR&is_active=true");
+      const data = await res.json();
+      const items = extractItems(data);
+      if (!items.length) {
+        select.innerHTML = "<option value=''>Sin medicos</option>";
+        select.disabled = true;
+        return;
+      }
+      select.disabled = false;
+      select.innerHTML = items.map((doc) => (
+        `<option value="${doc.id}">${doc.first_name} ${doc.last_name}</option>`
+      )).join("");
+    } catch (err) {
+      select.innerHTML = "<option value=''>Error cargando</option>";
+      select.disabled = true;
+    }
+  }
+
+  async function searchPatients() {
+    const query = document.getElementById("appt-patient-search").value.trim();
+    const list = document.getElementById("appt-patient-results");
+    if (!query) {
+      list.innerHTML = "<li>Escribe un termino de busqueda.</li>";
+      return;
+    }
+    try {
+      const res = await fetch(`/api/patients/?search=${encodeURIComponent(query)}`);
+      const data = await res.json();
+      const items = extractItems(data);
+      if (!items.length) {
+        list.innerHTML = "<li>No se encontraron pacientes.</li>";
+        return;
+      }
+      list.innerHTML = items.map((item) => (
+        `<li>
+          ${item.full_name || (item.first_name + " " + item.last_name)} - Doc ${item.identity_document}
+          <button class="btn" data-patient="${item.id}" style="margin-left: 8px;">Seleccionar</button>
+        </li>`
+      )).join("");
+      list.querySelectorAll("button[data-patient]").forEach((btn) => {
+        btn.addEventListener("click", () => selectPatient(btn.dataset.patient, items));
+      });
+    } catch (err) {
+      list.innerHTML = "<li>Error buscando pacientes.</li>";
+    }
+  }
+
+  function selectPatient(patientId, items) {
+    selectedPatientId = patientId;
+    const patient = items.find((item) => String(item.id) === String(patientId));
+    document.getElementById("appt-patient-selected").textContent = patient
+      ? `Paciente: ${patient.full_name || (patient.first_name + " " + patient.last_name)}`
+      : "Paciente seleccionado";
+  }
+
+  async function loadAppointments() {
+    const countBox = document.getElementById("appointments-count");
+    const list = document.getElementById("appointments-latest");
+    const manageList = document.getElementById("appointments-manage");
+    try {
+      const res = await fetch("/api/appointments/?status=CONFIRMED&ordering=start_at");
+      const data = await res.json();
+      const items = extractItems(data);
+      countBox.innerHTML = `<strong>Confirmadas:</strong> ${data.count ?? items.length}`;
+      if (items.length === 0) {
+        list.innerHTML = "<li>No hay citas confirmadas.</li>";
+      } else {
+        list.innerHTML = items.slice(0, 5).map((item) => (
+          `<li>${item.patient_name || ("Paciente #" + item.patient)} - ${item.start_at}</li>`
+        )).join("");
+      }
+      const resAll = await fetch("/api/appointments/?ordering=start_at");
+      const dataAll = extractItems(await resAll.json());
+      if (!dataAll.length) {
+        manageList.innerHTML = "<li>No hay citas registradas.</li>";
+        return;
+      }
+      manageList.innerHTML = dataAll.slice(0, 10).map((item) => (
+        `<li>
+          ${item.patient_name || ("Paciente #" + item.patient)} - ${item.start_at} (${item.status})
+          <button class="btn" data-verify="${item.id}" style="margin-left: 6px;">Verificar</button>
+          <button class="btn" data-confirm="${item.id}" style="margin-left: 6px;">Confirmar</button>
+          <button class="btn" data-cancel="${item.id}" style="margin-left: 6px;">Cancelar</button>
+          <button class="btn" data-reschedule="${item.id}" style="margin-left: 6px;">Reprogramar</button>
+          <button class="btn" data-invoice="${item.id}" style="margin-left: 6px;">Facturar</button>
+        </li>`
+      )).join("");
+      manageList.querySelectorAll("button[data-verify]").forEach((btn) => {
+        btn.addEventListener("click", () => verifyAppointment(btn.dataset.verify));
+      });
+      manageList.querySelectorAll("button[data-confirm]").forEach((btn) => {
+        btn.addEventListener("click", () => confirmAppointment(btn.dataset.confirm));
+      });
+      manageList.querySelectorAll("button[data-cancel]").forEach((btn) => {
+        btn.addEventListener("click", () => cancelAppointment(btn.dataset.cancel));
+      });
+      manageList.querySelectorAll("button[data-reschedule]").forEach((btn) => {
+        btn.addEventListener("click", () => rescheduleAppointment(btn.dataset.reschedule));
+      });
+      manageList.querySelectorAll("button[data-invoice]").forEach((btn) => {
+        btn.addEventListener("click", () => createInvoiceForAppointment(btn.dataset.invoice));
+      });
+    } catch (error) {
+      countBox.textContent = "No se pudo cargar.";
+      list.innerHTML = "<li>Error cargando citas.</li>";
+      manageList.innerHTML = "<li>Error cargando citas.</li>";
+    }
+  }
+
+  async function createAppointment() {
+    const msg = document.getElementById("appt-create-msg");
+    msg.textContent = "";
+    const doctorId = document.getElementById("appt-doctor").value;
+    const startAt = document.getElementById("appt-start").value;
+    const endAt = document.getElementById("appt-end").value;
+    const reason = document.getElementById("appt-reason").value.trim();
+    if (!selectedPatientId || !doctorId || !startAt || !endAt) {
+      msg.textContent = "Completa paciente, medico y horario.";
+      return;
+    }
+    try {
+      const res = await fetch("/api/appointments/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-CSRFToken": getCookie("csrftoken") },
+        body: JSON.stringify({
+          patient: selectedPatientId,
+          doctor: doctorId,
+          start_at: startAt,
+          end_at: endAt,
+          reason
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        msg.textContent = JSON.stringify(data);
+        return;
+      }
+      msg.textContent = "Cita creada.";
+      loadAppointments();
+    } catch (err) {
+      msg.textContent = "Error creando cita.";
+    }
+  }
+
+  async function confirmAppointment(id) {
+    await fetch(`/api/appointments/${id}/confirm/`, {
+      method: "POST",
+      headers: { "X-CSRFToken": getCookie("csrftoken") }
+    });
+    loadAppointments();
+  }
+
+  async function verifyAppointment(id) {
+    await fetch(`/api/appointments/${id}/verify/`, {
+      method: "POST",
+      headers: { "X-CSRFToken": getCookie("csrftoken") }
+    });
+    loadAppointments();
+  }
+
+  async function cancelAppointment(id) {
+    const reason = prompt("Motivo de cancelacion:");
+    if (!reason) return;
+    await fetch(`/api/appointments/${id}/cancel/`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-CSRFToken": getCookie("csrftoken") },
+      body: JSON.stringify({ reason })
+    });
+    loadAppointments();
+  }
+
+  async function rescheduleAppointment(id) {
+    const startAt = prompt("Nueva fecha/hora inicio (YYYY-MM-DDTHH:MM):");
+    const endAt = prompt("Nueva fecha/hora fin (YYYY-MM-DDTHH:MM):");
+    if (!startAt || !endAt) return;
+    await fetch(`/api/appointments/${id}/`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", "X-CSRFToken": getCookie("csrftoken") },
+      body: JSON.stringify({ start_at: startAt, end_at: endAt })
+    });
+    loadAppointments();
+  }
+
+  async function createInvoiceForAppointment(id) {
+    const amount = prompt("Monto total (COP):");
+    if (!amount) return;
+    const copay = prompt("Copago (COP):", "0");
+    const insuranceAuthorized = confirm("EPS autorizada?");
+    await fetch("/api/billing/invoices/", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-CSRFToken": getCookie("csrftoken") },
+      body: JSON.stringify({
+        appointment: id,
+        amount: amount,
+        copay: copay || 0,
+        insurance_authorized: insuranceAuthorized
+      })
+    });
+    loadInvoices();
+  }
+
+  async function loadInvoices() {
+    const list = document.getElementById("invoices-latest");
+    try {
+      const res = await fetch("/api/billing/invoices/?ordering=-created_at");
+      const items = extractItems(await res.json());
+      if (!items.length) {
+        list.innerHTML = "<li>No hay facturas.</li>";
+        return;
+      }
+      list.innerHTML = items.slice(0, 6).map((item) => (
+        `<li>${item.invoice_number || "Factura"} - ${item.patient_name || item.patient} - ${item.status}</li>`
+      )).join("");
+    } catch (err) {
+      list.innerHTML = "<li>Error cargando facturas.</li>";
+    }
+  }
+
+  document.getElementById("appt-patient-search-btn").addEventListener("click", searchPatients);
+  document.getElementById("appt-create-btn").addEventListener("click", createAppointment);
+
+  loadDoctors();
+  loadAppointments();
+  loadInvoices();
+</script>
+{% endblock %}

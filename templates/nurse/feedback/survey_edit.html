@@ -1,0 +1,840 @@
+{% extends "nurse/base.html" %}
+{% load i18n %}
+
+{% block title %}Editar Encuesta{% endblock %}
+{% block page_title %}{% endblock %}
+{% block page_subtitle %}{% endblock %}
+
+{% block extra_style %}
+/* SURVEY EDIT STYLES - LIGHT THEME */
+.survey-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+.survey-header-left {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+.back-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  color: #1e293b;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.back-btn:hover {
+  background: #f1f5f9;
+}
+.back-btn svg {
+  width: 20px;
+  height: 20px;
+}
+.survey-header-left h1 {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #1e293b;
+  margin: 0 0 4px 0;
+}
+.survey-header-left p {
+  color: #64748b;
+  margin: 0;
+  font-size: 0.95rem;
+}
+.survey-header-actions {
+  display: flex;
+  gap: 12px;
+}
+.btn-cancel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  color: #1e293b;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-cancel:hover {
+  background: #f1f5f9;
+}
+.btn-save {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  background: #2563eb;
+  border: 1px solid #2563eb;
+  border-radius: 8px;
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-save:hover {
+  background: #1d4ed8;
+}
+.btn-save svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Main Layout */
+.edit-layout {
+  display: grid;
+  grid-template-columns: 1fr 360px;
+  gap: 24px;
+}
+
+/* Cards */
+.edit-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 24px;
+  margin-bottom: 24px;
+}
+.edit-card h2 {
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: #1e293b;
+  margin: 0 0 4px 0;
+}
+.edit-card-subtitle {
+  color: #64748b;
+  font-size: 0.9rem;
+  margin-bottom: 24px;
+}
+
+/* Form Elements */
+.form-group {
+  margin-bottom: 20px;
+}
+.form-group:last-child {
+  margin-bottom: 0;
+}
+.form-label {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: #1e293b;
+  margin-bottom: 8px;
+}
+.form-input {
+  width: 100%;
+  padding: 10px 14px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  color: #1e293b;
+  font-size: 0.9rem;
+  transition: all 0.2s;
+}
+.form-input:focus {
+  outline: none;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+.form-input::placeholder {
+  color: #94a3b8;
+}
+textarea.form-input {
+  resize: vertical;
+  min-height: 100px;
+}
+.form-select {
+  width: 100%;
+  padding: 10px 14px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  color: #1e293b;
+  font-size: 0.9rem;
+  cursor: pointer;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2364748b' stroke-width='2'%3e%3cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'%3e%3c/path%3e%3c/svg%3e");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 16px;
+}
+.form-select:focus {
+  outline: none;
+  border-color: #2563eb;
+}
+
+/* Questions Section */
+.questions-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.question-card {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 20px;
+  position: relative;
+}
+.question-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.question-number {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  background: #2563eb;
+  color: #fff;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.delete-question-btn {
+  background: transparent;
+  border: none;
+  color: #dc2626;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 4px;
+  transition: all 0.2s;
+}
+.delete-question-btn:hover {
+  background: rgba(220, 38, 38, 0.1);
+}
+.delete-question-btn svg {
+  width: 18px;
+  height: 18px;
+}
+.question-form-row {
+  display: grid;
+  grid-template-columns: 1fr 200px;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.question-type-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.question-type-select {
+  flex: 1;
+}
+.required-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #1e293b;
+  font-size: 0.9rem;
+}
+.toggle-switch {
+  width: 44px;
+  height: 24px;
+  background: #e2e8f0;
+  border-radius: 12px;
+  position: relative;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.toggle-switch.active {
+  background: #2563eb;
+}
+.toggle-switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  background: #fff;
+  border-radius: 50%;
+  transition: all 0.2s;
+}
+.toggle-switch.active::after {
+  left: 22px;
+}
+
+/* Options Section */
+.options-section {
+  margin-top: 16px;
+}
+.options-label {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: #64748b;
+  margin-bottom: 8px;
+}
+.options-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.option-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.option-input {
+  flex: 1;
+  padding: 8px 12px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  color: #1e293b;
+  font-size: 0.85rem;
+}
+.option-input:focus {
+  outline: none;
+  border-color: #2563eb;
+}
+.delete-option-btn {
+  background: transparent;
+  border: none;
+  color: #dc2626;
+  cursor: pointer;
+  padding: 4px;
+}
+.delete-option-btn svg {
+  width: 16px;
+  height: 16px;
+}
+.btn-add-option {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  background: transparent;
+  border: 1px dashed #e2e8f0;
+  border-radius: 6px;
+  color: #64748b;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  margin-top: 8px;
+}
+.btn-add-option:hover {
+  border-color: #2563eb;
+  color: #2563eb;
+}
+.btn-add-option svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Add Question Button */
+.btn-add-question {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 16px;
+  background: #f8fafc;
+  border: 2px dashed #e2e8f0;
+  border-radius: 12px;
+  color: #64748b;
+  font-size: 0.95rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+  margin-top: 16px;
+}
+.btn-add-question:hover {
+  border-color: #2563eb;
+  color: #2563eb;
+  background: rgba(37, 99, 235, 0.05);
+}
+.btn-add-question svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* Settings Card */
+.settings-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 24px;
+  margin-bottom: 24px;
+}
+.settings-card h2 {
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: #1e293b;
+  margin: 0 0 4px 0;
+}
+.settings-card-subtitle {
+  color: #64748b;
+  font-size: 0.9rem;
+  margin-bottom: 24px;
+}
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 0;
+  border-bottom: 1px solid #e2e8f0;
+}
+.setting-row:last-child {
+  border-bottom: none;
+}
+.setting-info h4 {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: #1e293b;
+  margin: 0 0 4px 0;
+}
+.setting-info p {
+  color: #64748b;
+  font-size: 0.8rem;
+  margin: 0;
+}
+
+/* Distribution Card */
+.distribution-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 24px;
+  margin-bottom: 24px;
+}
+.distribution-card h2 {
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: #1e293b;
+  margin: 0 0 4px 0;
+}
+.distribution-card-subtitle {
+  color: #64748b;
+  font-size: 0.9rem;
+  margin-bottom: 20px;
+}
+.distribution-options {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.distribution-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+.distribution-option-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.distribution-option-info svg {
+  width: 20px;
+  height: 20px;
+  color: #64748b;
+}
+.distribution-option-info span {
+  font-size: 0.9rem;
+  color: #1e293b;
+}
+
+/* Thank You Message Card */
+.thankyou-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 24px;
+  margin-bottom: 24px;
+}
+.thankyou-card h2 {
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: #1e293b;
+  margin: 0 0 4px 0;
+}
+.thankyou-card-subtitle {
+  color: #64748b;
+  font-size: 0.9rem;
+  margin-bottom: 16px;
+}
+{% endblock %}
+
+{% block content %}
+<!-- Header -->
+<div class="survey-header">
+  <div class="survey-header-left">
+    <a href="{% url 'nurse-survey-detail' survey_id %}" class="back-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+    </a>
+    <div>
+      <h1>{% if hospital_settings.language == 'es' %}Editar Encuesta{% else %}Edit Survey{% endif %}</h1>
+      <p>{% if hospital_settings.language == 'es' %}Modifica las preguntas y configuracion de tu encuesta{% else %}Modify your survey questions and settings{% endif %}</p>
+    </div>
+  </div>
+  <div class="survey-header-actions">
+    <a href="{% url 'nurse-survey-detail' survey_id %}" class="btn-cancel">Cancel</a>
+    <button class="btn-save">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+      {% if hospital_settings.language == 'es' %}Guardar Cambios{% else %}Save Changes{% endif %}
+    </button>
+  </div>
+</div>
+
+<div class="edit-layout">
+  <!-- Left Column -->
+  <div class="edit-left">
+    <!-- Survey Details -->
+    <div class="edit-card">
+      <h2>{% if hospital_settings.language == 'es' %}Detalles de Encuesta{% else %}Survey Details{% endif %}</h2>
+      <p class="edit-card-subtitle">{% if hospital_settings.language == 'es' %}Informacion basica sobre tu encuesta{% else %}Basic information about your survey{% endif %}</p>
+
+      <div class="form-group">
+        <label class="form-label">{% if hospital_settings.language == 'es' %}Titulo de Encuesta{% else %}Survey Title{% endif %}</label>
+        <input type="text" class="form-input" value="Patient Satisfaction Survey" placeholder="{% if hospital_settings.language == 'es' %}Ingrese titulo de encuesta{% else %}Enter survey title{% endif %}">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">{% if hospital_settings.language == 'es' %}Descripcion{% else %}Description{% endif %}</label>
+        <textarea class="form-input" placeholder="{% if hospital_settings.language == 'es' %}Ingrese descripcion de encuesta{% else %}Enter survey description{% endif %}">General satisfaction survey for all patients after their visit</textarea>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Status</label>
+        <select class="form-select">
+          <option value="active" selected>Active</option>
+          <option value="draft">Draft</option>
+          <option value="inactive">Inactive</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Survey Questions -->
+    <div class="edit-card">
+      <h2>{% if hospital_settings.language == 'es' %}Preguntas de Encuesta{% else %}Survey Questions{% endif %}</h2>
+      <p class="edit-card-subtitle">{% if hospital_settings.language == 'es' %}Editar o agregar preguntas a tu encuesta{% else %}Edit or add questions to your survey{% endif %}</p>
+
+      <div class="questions-list">
+        <!-- Question 1 -->
+        <div class="question-card">
+          <div class="question-card-header">
+            <span class="question-number">Question 1</span>
+            <button class="delete-question-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+            </button>
+          </div>
+          <div class="form-group">
+            <label class="form-label">{% if hospital_settings.language == 'es' %}Texto de Pregunta{% else %}Question Text{% endif %}</label>
+            <input type="text" class="form-input" value="How would you rate your overall experience?">
+          </div>
+          <div class="question-type-row">
+            <div class="form-group question-type-select" style="margin-bottom: 0;">
+              <label class="form-label">{% if hospital_settings.language == 'es' %}Tipo de Pregunta{% else %}Question Type{% endif %}</label>
+              <select class="form-select">
+                <option value="rating" selected>Rating</option>
+                <option value="multiple">Multiple Choice</option>
+                <option value="text">Text Response</option>
+              </select>
+            </div>
+            <div class="required-toggle">
+              <div class="toggle-switch active"></div>
+              <span>{% if hospital_settings.language == 'es' %}Pregunta Requerida{% else %}Required Question{% endif %}</span>
+            </div>
+          </div>
+          <div class="options-section">
+            <div class="options-label">Options</div>
+            <div class="options-list">
+              <div class="option-row">
+                <input type="text" class="option-input" value="1">
+                <button class="delete-option-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
+              </div>
+              <div class="option-row">
+                <input type="text" class="option-input" value="2">
+                <button class="delete-option-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
+              </div>
+              <div class="option-row">
+                <input type="text" class="option-input" value="3">
+                <button class="delete-option-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
+              </div>
+              <div class="option-row">
+                <input type="text" class="option-input" value="4">
+                <button class="delete-option-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
+              </div>
+              <div class="option-row">
+                <input type="text" class="option-input" value="5">
+                <button class="delete-option-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
+              </div>
+            </div>
+            <button class="btn-add-option">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+              {% if hospital_settings.language == 'es' %}Agregar Opcion{% else %}Add Option{% endif %}
+            </button>
+          </div>
+        </div>
+
+        <!-- Question 2 -->
+        <div class="question-card">
+          <div class="question-card-header">
+            <span class="question-number">Question 2</span>
+            <button class="delete-question-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+            </button>
+          </div>
+          <div class="form-group">
+            <label class="form-label">{% if hospital_settings.language == 'es' %}Texto de Pregunta{% else %}Question Text{% endif %}</label>
+            <input type="text" class="form-input" value="How long did you wait before being seen?">
+          </div>
+          <div class="question-type-row">
+            <div class="form-group question-type-select" style="margin-bottom: 0;">
+              <label class="form-label">{% if hospital_settings.language == 'es' %}Tipo de Pregunta{% else %}Question Type{% endif %}</label>
+              <select class="form-select">
+                <option value="rating">Rating</option>
+                <option value="multiple" selected>Multiple Choice</option>
+                <option value="text">Text Response</option>
+              </select>
+            </div>
+            <div class="required-toggle">
+              <div class="toggle-switch active"></div>
+              <span>{% if hospital_settings.language == 'es' %}Pregunta Requerida{% else %}Required Question{% endif %}</span>
+            </div>
+          </div>
+          <div class="options-section">
+            <div class="options-label">Options</div>
+            <div class="options-list">
+              <div class="option-row">
+                <input type="text" class="option-input" value="Less than 15 minutes">
+                <button class="delete-option-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
+              </div>
+              <div class="option-row">
+                <input type="text" class="option-input" value="15-30 minutes">
+                <button class="delete-option-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
+              </div>
+              <div class="option-row">
+                <input type="text" class="option-input" value="30-60 minutes">
+                <button class="delete-option-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
+              </div>
+              <div class="option-row">
+                <input type="text" class="option-input" value="More than 60 minutes">
+                <button class="delete-option-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
+              </div>
+            </div>
+            <button class="btn-add-option">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+              {% if hospital_settings.language == 'es' %}Agregar Opcion{% else %}Add Option{% endif %}
+            </button>
+          </div>
+        </div>
+
+        <!-- Question 3 -->
+        <div class="question-card">
+          <div class="question-card-header">
+            <span class="question-number">Question 3</span>
+            <button class="delete-question-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+            </button>
+          </div>
+          <div class="form-group">
+            <label class="form-label">{% if hospital_settings.language == 'es' %}Texto de Pregunta{% else %}Question Text{% endif %}</label>
+            <input type="text" class="form-input" value="What did you like most about your visit?">
+          </div>
+          <div class="question-type-row">
+            <div class="form-group question-type-select" style="margin-bottom: 0;">
+              <label class="form-label">{% if hospital_settings.language == 'es' %}Tipo de Pregunta{% else %}Question Type{% endif %}</label>
+              <select class="form-select">
+                <option value="rating">Rating</option>
+                <option value="multiple">Multiple Choice</option>
+                <option value="text" selected>Text Response</option>
+              </select>
+            </div>
+            <div class="required-toggle">
+              <div class="toggle-switch"></div>
+              <span>{% if hospital_settings.language == 'es' %}Pregunta Requerida{% else %}Required Question{% endif %}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Question 4 -->
+        <div class="question-card">
+          <div class="question-card-header">
+            <span class="question-number">Question 4</span>
+            <button class="delete-question-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+            </button>
+          </div>
+          <div class="form-group">
+            <label class="form-label">{% if hospital_settings.language == 'es' %}Texto de Pregunta{% else %}Question Text{% endif %}</label>
+            <input type="text" class="form-input" value="What could we improve?">
+          </div>
+          <div class="question-type-row">
+            <div class="form-group question-type-select" style="margin-bottom: 0;">
+              <label class="form-label">{% if hospital_settings.language == 'es' %}Tipo de Pregunta{% else %}Question Type{% endif %}</label>
+              <select class="form-select">
+                <option value="rating">Rating</option>
+                <option value="multiple">Multiple Choice</option>
+                <option value="text" selected>Text Response</option>
+              </select>
+            </div>
+            <div class="required-toggle">
+              <div class="toggle-switch"></div>
+              <span>{% if hospital_settings.language == 'es' %}Pregunta Requerida{% else %}Required Question{% endif %}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Question 5 -->
+        <div class="question-card">
+          <div class="question-card-header">
+            <span class="question-number">Question 5</span>
+            <button class="delete-question-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+            </button>
+          </div>
+          <div class="form-group">
+            <label class="form-label">{% if hospital_settings.language == 'es' %}Texto de Pregunta{% else %}Question Text{% endif %}</label>
+            <input type="text" class="form-input" value="Would you recommend our clinic to friends and family?">
+          </div>
+          <div class="question-type-row">
+            <div class="form-group question-type-select" style="margin-bottom: 0;">
+              <label class="form-label">{% if hospital_settings.language == 'es' %}Tipo de Pregunta{% else %}Question Type{% endif %}</label>
+              <select class="form-select">
+                <option value="rating">Rating</option>
+                <option value="multiple" selected>Multiple Choice</option>
+                <option value="text">Text Response</option>
+              </select>
+            </div>
+            <div class="required-toggle">
+              <div class="toggle-switch active"></div>
+              <span>{% if hospital_settings.language == 'es' %}Pregunta Requerida{% else %}Required Question{% endif %}</span>
+            </div>
+          </div>
+          <div class="options-section">
+            <div class="options-label">Options</div>
+            <div class="options-list">
+              <div class="option-row">
+                <input type="text" class="option-input" value="Definitely">
+                <button class="delete-option-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
+              </div>
+              <div class="option-row">
+                <input type="text" class="option-input" value="Probably">
+                <button class="delete-option-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
+              </div>
+              <div class="option-row">
+                <input type="text" class="option-input" value="Not sure">
+                <button class="delete-option-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
+              </div>
+              <div class="option-row">
+                <input type="text" class="option-input" value="Probably not">
+                <button class="delete-option-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
+              </div>
+              <div class="option-row">
+                <input type="text" class="option-input" value="Definitely not">
+                <button class="delete-option-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
+              </div>
+            </div>
+            <button class="btn-add-option">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+              {% if hospital_settings.language == 'es' %}Agregar Opcion{% else %}Add Option{% endif %}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <button class="btn-add-question">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+        {% if hospital_settings.language == 'es' %}Agregar Pregunta{% else %}Add Question{% endif %}
+      </button>
+    </div>
+  </div>
+
+  <!-- Right Column -->
+  <div class="edit-right">
+    <!-- Thank You Message -->
+    <div class="thankyou-card">
+      <h2>{% if hospital_settings.language == 'es' %}Mensaje de Agradecimiento{% else %}Thank You Message{% endif %}</h2>
+      <p class="thankyou-card-subtitle">{% if hospital_settings.language == 'es' %}Mensaje mostrado despues de enviar{% else %}Message shown after submission{% endif %}</p>
+      <textarea class="form-input" rows="3">Thank you for your feedback! We appreciate your time.</textarea>
+    </div>
+
+    <!-- Distribution Methods -->
+    <div class="distribution-card">
+      <h2>{% if hospital_settings.language == 'es' %}Metodos de Distribucion{% else %}Distribution Methods{% endif %}</h2>
+      <p class="distribution-card-subtitle">{% if hospital_settings.language == 'es' %}Como los pacientes pueden acceder a tu encuesta{% else %}How patients can access your survey{% endif %}</p>
+
+      <div class="distribution-options">
+        <div class="distribution-option">
+          <div class="distribution-option-info">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+            <span>{% if hospital_settings.language == 'es' %}Distribucion por Email{% else %}Email Distribution{% endif %}</span>
+          </div>
+          <div class="toggle-switch active"></div>
+        </div>
+        <div class="distribution-option">
+          <div class="distribution-option-info">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+            <span>{% if hospital_settings.language == 'es' %}Distribucion por SMS{% else %}SMS Distribution{% endif %}</span>
+          </div>
+          <div class="toggle-switch"></div>
+        </div>
+        <div class="distribution-option">
+          <div class="distribution-option-info">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><path d="M7 7h.01"/><path d="M17 7h.01"/><path d="M7 17h.01"/><path d="M17 17h.01"/><path d="M7 12h10"/><path d="M12 7v10"/></svg>
+            <span>{% if hospital_settings.language == 'es' %}Distribucion por Codigo QR{% else %}QR Code Distribution{% endif %}</span>
+          </div>
+          <div class="toggle-switch active"></div>
+        </div>
+        <div class="distribution-option">
+          <div class="distribution-option-info">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+            <span>{% if hospital_settings.language == 'es' %}Distribucion por Link Directo{% else %}Direct Link Distribution{% endif %}</span>
+          </div>
+          <div class="toggle-switch active"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Survey Settings -->
+    <div class="settings-card">
+      <h2>{% if hospital_settings.language == 'es' %}Configuracion de Encuesta{% else %}Survey Settings{% endif %}</h2>
+      <p class="settings-card-subtitle">{% if hospital_settings.language == 'es' %}Configura las opciones de tu encuesta{% else %}Configure your survey options{% endif %}</p>
+
+      <div class="setting-row">
+        <div class="setting-info">
+          <h4>{% if hospital_settings.language == 'es' %}Permitir Respuestas Anonimas{% else %}Allow Anonymous Responses{% endif %}</h4>
+          <p>{% if hospital_settings.language == 'es' %}Permitir a pacientes enviar sin identificacion{% else %}Let patients submit without identification{% endif %}</p>
+        </div>
+        <div class="toggle-switch active"></div>
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-info">
+          <h4>{% if hospital_settings.language == 'es' %}Notificar en Nueva Respuesta{% else %}Notify on New Response{% endif %}</h4>
+          <p>{% if hospital_settings.language == 'es' %}Recibir notificaciones por email{% else %}Receive email notifications for new responses{% endif %}</p>
+        </div>
+        <div class="toggle-switch active"></div>
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-info">
+          <h4>{% if hospital_settings.language == 'es' %}Auto-cerrar Encuesta{% else %}Auto-close Survey{% endif %}</h4>
+          <p>{% if hospital_settings.language == 'es' %}Cerrar encuesta automaticamente despues de una fecha{% else %}Automatically close survey after a date{% endif %}</p>
+        </div>
+        <div class="toggle-switch"></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

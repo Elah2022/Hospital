@@ -1,0 +1,1308 @@
+{% extends "doctor/base.html" %}
+
+{% block title %}Prescripciones - Portal Medico{% endblock %}
+
+{% block page_title %}Prescripciones{% endblock %}
+{% block page_subtitle %}Gestiona las prescripciones de tus pacientes{% endblock %}
+
+{% block extra_style %}
+/* PRESCRIPTIONS LIST STYLES */
+.prescriptions-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 24px;
+}
+.prescriptions-header-left h1 {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #1e293b;
+  margin: 0 0 4px 0;
+}
+.prescriptions-header-left p {
+  color: #64748b;
+  margin: 0;
+  font-size: 0.95rem;
+}
+.btn-create-prescription {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  color: #1e293b;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-decoration: none;
+}
+.btn-create-prescription:hover {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+}
+.btn-create-prescription svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Prescriptions Card Container */
+.prescriptions-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  overflow: hidden;
+}
+.prescriptions-card-header {
+  padding: 20px 24px;
+  border-bottom: 1px solid #e2e8f0;
+}
+.prescriptions-card-header h2 {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #1e293b;
+  margin: 0 0 4px 0;
+}
+.prescriptions-card-header p {
+  color: #64748b;
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+/* Filters Bar */
+.prescriptions-filters {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 24px;
+  border-bottom: 1px solid #e2e8f0;
+  gap: 16px;
+}
+.filters-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.search-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 10px 14px;
+  min-width: 280px;
+}
+.search-input svg {
+  width: 16px;
+  height: 16px;
+  color: #94a3b8;
+}
+.search-input input {
+  background: transparent;
+  border: none;
+  outline: none;
+  color: #1e293b;
+  font-size: 0.9rem;
+  width: 100%;
+}
+.search-input input::placeholder {
+  color: #94a3b8;
+}
+
+/* Status Filter Dropdown */
+.status-filter-container {
+  position: relative;
+}
+.status-filter-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  color: #1e293b;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.status-filter-btn:hover {
+  background: #f8fafc;
+}
+.status-filter-btn svg {
+  width: 16px;
+  height: 16px;
+  color: #64748b;
+}
+.status-filter-menu {
+  display: none;
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  min-width: 160px;
+  z-index: 100;
+  overflow: hidden;
+}
+.status-filter-menu.active {
+  display: block;
+}
+.status-filter-item {
+  display: block;
+  padding: 10px 16px;
+  color: #1e293b;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.15s;
+  text-decoration: none;
+}
+.status-filter-item:hover {
+  background: #f8fafc;
+}
+.status-filter-item.selected {
+  background: #f1f5f9;
+  font-weight: 500;
+}
+
+.filters-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.btn-download {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  color: #64748b;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-download:hover {
+  background: #f8fafc;
+  color: #1e293b;
+}
+.btn-download svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Table Styles */
+.prescriptions-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.prescriptions-table th {
+  text-align: left;
+  padding: 14px 24px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  border-bottom: 1px solid #e2e8f0;
+  background: #f8fafc;
+}
+.prescriptions-table td {
+  padding: 16px 24px;
+  font-size: 0.9rem;
+  color: #1e293b;
+  border-bottom: 1px solid #f1f5f9;
+  vertical-align: middle;
+}
+.prescriptions-table tr:hover td {
+  background: #fafbfc;
+}
+
+/* Patient Cell */
+.patient-cell {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.patient-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-weight: 600;
+  font-size: 14px;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+.patient-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.patient-name {
+  font-weight: 600;
+  color: #1e293b;
+}
+
+/* Status Badge */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+.status-badge.active {
+  background: rgba(37, 99, 235, 0.15);
+  color: #2563eb;
+}
+.status-badge.expired {
+  background: rgba(239, 68, 68, 0.15);
+  color: #ef4444;
+}
+.status-badge.pending {
+  background: rgba(245, 158, 11, 0.15);
+  color: #f59e0b;
+}
+
+/* Medications List */
+.medications-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.medication-item {
+  font-size: 0.85rem;
+  color: #475569;
+}
+.medication-item strong {
+  color: #1e293b;
+  font-weight: 600;
+}
+
+/* Actions */
+.actions-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.action-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  color: #64748b;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.action-btn:hover {
+  background: #f1f5f9;
+  color: #1e293b;
+}
+.action-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Empty State */
+.empty-state {
+  text-align: center;
+  padding: 60px 20px;
+}
+.empty-state svg {
+  width: 64px;
+  height: 64px;
+  color: #cbd5e1;
+  margin-bottom: 16px;
+}
+.empty-state h3 {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #1e293b;
+  margin: 0 0 8px 0;
+}
+.empty-state p {
+  color: #64748b;
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+/* Pagination Footer */
+.prescriptions-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 20px;
+  padding: 12px 24px;
+  border-top: 1px solid #e2e8f0;
+}
+.footer-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #64748b;
+}
+.footer-left select {
+  padding: 4px 8px;
+  border: 1px solid #e2e8f0;
+  border-radius: 4px;
+  font-size: 13px;
+  background: white;
+  color: #1e293b;
+  cursor: pointer;
+}
+.footer-info {
+  font-size: 13px;
+  color: #64748b;
+}
+.pg-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pg-arrow {
+  background: none;
+  border: none;
+  padding: 4px 8px;
+  cursor: pointer;
+  color: #94a3b8;
+  font-size: 18px;
+  transition: color 0.15s;
+}
+.pg-arrow:hover:not(:disabled) {
+  color: #1e293b;
+}
+.pg-arrow:disabled {
+  color: #e2e8f0;
+  cursor: not-allowed;
+}
+
+/* View Mode Tabs */
+.view-tabs {
+  display: flex;
+  gap: 0;
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+.view-tab {
+  flex: 1;
+  padding: 14px 20px;
+  background: transparent;
+  border: none;
+  font-size: 14px;
+  font-weight: 600;
+  color: #64748b;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  transition: all .15s;
+  border-right: 1px solid #e2e8f0;
+}
+.view-tab:last-child { border-right: none; }
+.view-tab:hover { background: #f8fafc; color: #1e293b; }
+.view-tab.active {
+  background: linear-gradient(135deg, #2563eb, #3b82f6);
+  color: white;
+}
+.view-tab svg { width: 18px; height: 18px; }
+.view-tab .tab-badge {
+  background: rgba(255,255,255,0.25);
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 12px;
+}
+.view-tab:not(.active) .tab-badge {
+  background: #f1f5f9;
+  color: #64748b;
+}
+.view-content { display: none; }
+.view-content.active { display: block; }
+
+/* Hospitalized patient cards */
+.hosp-patients-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 16px;
+  padding: 20px;
+}
+.hosp-patient-card {
+  background: white;
+  border: 2px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 16px;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.hosp-patient-card:hover {
+  border-color: #2563eb;
+  background: #eff6ff;
+}
+.hosp-patient-card.selected {
+  border-color: #2563eb;
+  background: #eff6ff;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+.hosp-patient-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #2563eb, #3b82f6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 16px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.hosp-patient-info {
+  flex: 1;
+  min-width: 0;
+}
+.hosp-patient-name {
+  font-weight: 600;
+  color: #1e293b;
+  font-size: 14px;
+}
+.hosp-patient-room {
+  font-size: 12px;
+  color: #64748b;
+  margin-top: 2px;
+}
+.hosp-patient-check {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid #e2e8f0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.hosp-patient-card.selected .hosp-patient-check {
+  background: #2563eb;
+  border-color: #2563eb;
+}
+.hosp-patient-check svg {
+  width: 14px;
+  height: 14px;
+  color: white;
+  display: none;
+}
+.hosp-patient-card.selected .hosp-patient-check svg {
+  display: block;
+}
+{% endblock %}
+
+{% block content %}
+<div class="pg-head" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+  <div class="pg-head-left" style="display:flex;align-items:center;gap:8px;">
+    <a href="{% url 'doctor-dashboard' %}" title="Inicio" style="color:var(--muted);">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    </a>
+    <div style="font-size:21px;font-weight:700;color:var(--text);">Prescripciones</div>
+  </div>
+  <!-- Action buttons inline - solo visible en vista consultas -->
+  <div id="header-actions-consultas" style="display: flex; gap: 10px; {% if view_mode == 'hospitalizados' %}display: none;{% endif %}">
+  <a href="{% url 'doctor-prescription-templates' %}" class="btn-create-prescription">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+      <line x1="3" y1="9" x2="21" y2="9"></line>
+      <line x1="9" y1="21" x2="9" y2="9"></line>
+    </svg>
+    Plantillas
+  </a>
+  {% if can_create_prescription %}
+  <a href="{% url 'doctor-prescription-create' %}" class="btn-create-prescription" style="background: #2563eb; color: white; border-color: #2563eb;">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <line x1="12" y1="5" x2="12" y2="19"></line>
+      <line x1="5" y1="12" x2="19" y2="12"></line>
+    </svg>
+    Crear Prescripcion
+  </a>
+  {% else %}
+  <span class="btn-create-prescription" style="background: #94a3b8; color: white; border-color: #94a3b8; cursor: not-allowed; opacity: 0.7;" title="Debe iniciar una consulta para crear recetas">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <line x1="12" y1="5" x2="12" y2="19"></line>
+      <line x1="5" y1="12" x2="19" y2="12"></line>
+    </svg>
+    Crear Prescripcion
+  </span>
+  {% endif %}
+  </div>
+</div>
+
+<!-- Banner de consulta - solo visible en vista consultas -->
+<div id="banner-consultas" style="{% if view_mode == 'hospitalizados' %}display: none;{% endif %}">
+{% if not can_create_prescription %}
+<div style="background: #fef3c7; border: 1px solid #fde68a; border-radius: 8px; padding: 10px 14px; margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
+  <svg viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="2" style="width: 18px; height: 18px; flex-shrink: 0;">
+    <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+    <line x1="12" y1="9" x2="12" y2="13"></line>
+    <line x1="12" y1="17" x2="12.01" y2="17"></line>
+  </svg>
+  <span style="color: #92400e; font-size: 13px;">
+    <strong>Nota:</strong> Solo puede crear recetas durante una consulta activa.
+    <a href="{% url 'doctor-waiting-room' %}" style="color: #2563eb; text-decoration: underline;">Ir a Sala de Espera</a>
+  </span>
+</div>
+{% else %}
+<div style="background: #eff6ff; border: 1px solid #93c5fd; border-radius: 8px; padding: 10px 14px; margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
+  <svg viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" style="width: 18px; height: 18px; flex-shrink: 0;">
+    <circle cx="12" cy="12" r="10"></circle>
+    <polyline points="12 6 12 12 16 14"></polyline>
+  </svg>
+  <span style="color: #1e40af; font-size: 13px;">
+    <strong>Consulta Activa:</strong> {{ active_consultation.patient_name }} ({{ active_consultation.ticket_number }})
+  </span>
+</div>
+{% endif %}
+</div>
+
+{% if has_hospitalized_patients %}
+<!-- View Mode Tabs -->
+<div class="view-tabs">
+  <button class="view-tab {% if view_mode == 'consultas' %}active{% endif %}" onclick="switchViewMode('consultas')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>
+    Consulta Externa
+    <span class="tab-badge">{{ prescriptions|length }}</span>
+  </button>
+  <button class="view-tab {% if view_mode == 'hospitalizados' %}active{% endif %}" onclick="switchViewMode('hospitalizados')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    Hospitalizados
+    <span class="tab-badge">{{ hospitalized_patients|length }}</span>
+  </button>
+</div>
+{% endif %}
+
+<!-- Consulta Externa View -->
+<div class="view-content {% if view_mode == 'consultas' or not has_hospitalized_patients %}active{% endif %}" id="view-consultas">
+
+<!-- Prescriptions Card -->
+<div class="prescriptions-card">
+  <div class="prescriptions-card-header" style="padding: 16px 20px;">
+    <h2 style="margin:0;font-size:1.1rem;">Todas las Prescripciones</h2>
+  </div>
+  <!-- Filters -->
+  <div class="prescriptions-filters">
+    <div class="filters-left">
+      <div class="search-input">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input type="text" placeholder="Buscar prescripciones..." id="search-prescriptions" onkeyup="searchPrescriptions()">
+      </div>
+      <div class="status-filter-container">
+        <button class="status-filter-btn" onclick="toggleStatusFilter()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+          </svg>
+          <span id="status-filter-text">{% if status_filter == 'active' %}Activa{% elif status_filter == 'expired' %}Expirada{% else %}Todos los Estados{% endif %}</span>
+        </button>
+        <div class="status-filter-menu" id="status-filter-menu">
+          <a class="status-filter-item {% if not status_filter or status_filter == 'all' %}selected{% endif %}" href="?status=all">Todos los Estados</a>
+          <a class="status-filter-item {% if status_filter == 'active' %}selected{% endif %}" href="?status=active">Activa</a>
+          <a class="status-filter-item {% if status_filter == 'expired' %}selected{% endif %}" href="?status=expired">Expirada</a>
+        </div>
+      </div>
+    </div>
+    <div class="filters-right">
+      <button class="btn-download" title="Descargar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="7 10 12 15 17 10"></polyline>
+          <line x1="12" y1="15" x2="12" y2="3"></line>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Table -->
+  <table class="prescriptions-table">
+    <thead>
+      <tr>
+        <th>Código</th>
+        <th>Paciente</th>
+        <th>Fecha</th>
+        <th>Estado</th>
+        <th>Medicamentos</th>
+        <th style="text-align: center;">Acciones</th>
+      </tr>
+    </thead>
+    <tbody id="prescriptions-tbody">
+      {% for prescription in prescriptions %}
+      <tr data-name="{{ prescription.patient.first_name|lower }} {{ prescription.patient.last_name|lower }}"
+          data-prescription-id="{{ prescription.id }}"
+          data-prescription-number="{{ prescription.prescription_number }}"
+          data-date-iso="{{ prescription.date|date:'Y-m-d' }}"
+          data-patient-photo="{% if prescription.patient.photo %}{{ prescription.patient.photo.url }}{% endif %}"
+          data-patient-first="{{ prescription.patient.first_name }}"
+          data-patient-last="{{ prescription.patient.last_name }}"
+          data-patient-id="{{ prescription.patient.identity_document|default:'' }}"
+          data-patient-sex="{{ prescription.patient.gender|default:'' }}"
+          data-patient-blood="{{ prescription.patient.blood_type|default:'' }}"
+          data-doctor-first="{{ prescription.doctor.first_name }}"
+          data-doctor-last="{{ prescription.doctor.last_name }}"
+          data-doctor-id="{{ prescription.doctor.document_id|default:'' }}"
+          data-doctor-license="{{ prescription.doctor.license_number|default:'' }}"
+          data-doctor-specialty="{{ prescription.doctor.specialty|default:'Medicina General' }}"
+          data-date="{{ prescription.date|date:'d/m/Y' }}"
+          data-diagnosis="{{ prescription.diagnosis|default:''|escapejs }}"
+          data-medications-json='[{% for med in prescription.medications.all %}{"name":"{{ med.name|escapejs }}","dosage":"{{ med.dosage|default:''|escapejs }}","frequency":"{{ med.get_frequency_display|default:med.frequency|escapejs }}","route":"{{ med.route|default:'Oral'|escapejs }}","days":"{{ med.duration|default:'30' }}","quantity":"{{ med.quantity|default:'30' }}","instructions":"{{ med.special_instructions|default:''|escapejs }}"}{% if not forloop.last %},{% endif %}{% endfor %}]'
+          data-medications="{% for med in prescription.medications.all %}{{ med.name }} {{ med.dosage }} - {{ med.get_frequency_display|default:med.frequency }}{% if med.special_instructions %} ({{ med.special_instructions|truncatewords:5 }}){% endif %}{% if not forloop.last %}|||{% endif %}{% endfor %}"
+          style="cursor:pointer;" onclick="viewPrescription({{ prescription.id }})">
+        <td>
+          <span style="background: #eff6ff; color: #2563eb; padding: 6px 12px; border-radius: 6px; font-weight: 700; font-size: 13px; font-family: monospace;">{{ prescription.prescription_number }}</span>
+        </td>
+        <td>
+          <div class="patient-cell">
+            <div class="patient-avatar">
+              {% if prescription.patient.photo %}
+                <img src="{{ prescription.patient.photo.url }}" alt="{{ prescription.patient.first_name }}">
+              {% else %}
+                {{ prescription.patient.first_name|slice:":1"|upper }}{{ prescription.patient.last_name|slice:":1"|upper }}
+              {% endif %}
+            </div>
+            <span class="patient-name">{{ prescription.patient.first_name }} {{ prescription.patient.last_name }}</span>
+          </div>
+        </td>
+        <td>{{ prescription.date|date:"d M Y" }}</td>
+        <td>
+          <span class="status-badge {% if prescription.is_active %}active{% else %}expired{% endif %}">
+            {% if prescription.is_active %}Activa{% else %}Expirada{% endif %}
+          </span>
+        </td>
+        <td>
+          <span style="background: #eff6ff; color: #2563eb; padding: 4px 12px; border-radius: 20px; font-weight: 600; font-size: 0.85rem;">
+            {{ prescription.medications.count }}
+          </span>
+        </td>
+        <td>
+          <div class="actions-cell" style="justify-content: center;" onclick="event.stopPropagation();">
+            <button class="action-btn" title="Imprimir" onclick="printPrescription({{ prescription.id }})" style="background: #eff6ff; color: #2563eb;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="6 9 6 2 18 2 18 9"></polyline>
+                <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                <rect x="6" y="14" width="12" height="8"></rect>
+              </svg>
+            </button>
+          </div>
+        </td>
+      </tr>
+      {% empty %}
+      <tr>
+        <td colspan="6">
+          <div class="empty-state">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+            </svg>
+            <h3>No hay prescripciones</h3>
+            <p>Aun no has creado ninguna prescripcion. Haz clic en "Crear Prescripcion" para comenzar.</p>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <!-- Pagination Footer -->
+  <div class="prescriptions-footer">
+    <div class="footer-left">
+      <span>Elementos por pagina:</span>
+      <select id="per-page">
+        <option value="10">10</option>
+        <option value="25">25</option>
+        <option value="50">50</option>
+      </select>
+    </div>
+    <div class="footer-info" id="pagination-info">0 - 0 de 0</div>
+    <div class="pg-nav">
+      <button class="pg-arrow" type="button" id="pg-prev" title="Anterior" disabled>&lt;</button>
+      <button class="pg-arrow" type="button" id="pg-next" title="Siguiente" disabled>&gt;</button>
+    </div>
+  </div>
+</div>
+
+</div><!-- End view-consultas -->
+
+<!-- Hospitalizados View -->
+<div class="view-content {% if view_mode == 'hospitalizados' %}active{% endif %}" id="view-hospitalizados">
+  <div class="prescriptions-card">
+    <div class="prescriptions-card-header" style="padding: 16px 20px; display: flex; justify-content: space-between; align-items: center;">
+      <div>
+        <h2 style="margin:0;font-size:1.1rem;">Pacientes Hospitalizados</h2>
+        <p style="margin:4px 0 0;font-size:12px;color:#64748b;">Seleccione un paciente para crear una receta</p>
+      </div>
+      <a id="btn-crear-receta-hosp" href="#" class="btn-create-prescription" style="background: #94a3b8; color: white; border-color: #94a3b8; cursor: not-allowed; opacity: 0.7; pointer-events: none;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+        Crear Receta
+      </a>
+    </div>
+
+    {% if hospitalized_patients %}
+    <div class="hosp-patients-grid">
+      {% for allotment in hospitalized_patients %}
+      <div class="hosp-patient-card" data-patient-id="{{ allotment.patient.id }}" data-allotment-id="{{ allotment.id }}" onclick="selectHospPatient(this, {{ allotment.patient.id }})">
+        <div class="hosp-patient-avatar">
+          {{ allotment.patient.first_name|slice:":1"|upper }}{{ allotment.patient.last_name|slice:":1"|upper }}
+        </div>
+        <div class="hosp-patient-info">
+          <div class="hosp-patient-name">{{ allotment.patient.first_name }} {{ allotment.patient.last_name }}</div>
+          <div class="hosp-patient-room">
+            {% if allotment.patient.current_location and allotment.patient.current_location != 'ROOM' %}
+            <span style="background:#dbeafe;color:#1d4ed8;padding:2px 6px;border-radius:4px;font-size:10px;font-weight:600;">{{ allotment.patient.get_current_location_display }}</span>
+            {% else %}
+            Hab. {{ allotment.room.room_number }}
+            {% endif %}
+            · {{ allotment.department.name|default:"General" }}
+            {% if allotment.attending_doctor == doctor %}
+            <span style="background:#dcfce7;color:#15803d;padding:2px 6px;border-radius:4px;font-size:10px;margin-left:4px;">Tratante</span>
+            {% endif %}
+            {% if allotment.floor_doctor == doctor %}
+            <span style="background:#dbeafe;color:#1d4ed8;padding:2px 6px;border-radius:4px;font-size:10px;margin-left:4px;">De Piso</span>
+            {% endif %}
+          </div>
+        </div>
+        <div class="hosp-patient-check">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div style="text-align:center;padding:60px 20px;color:#64748b;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:64px;height:64px;color:#cbd5e1;margin-bottom:16px;">
+        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
+      </svg>
+      <h3 style="font-size:1.1rem;font-weight:600;color:#1e293b;margin:0 0 8px;">No tiene pacientes hospitalizados</h3>
+      <p style="margin:0;font-size:0.9rem;">Los pacientes donde sea medico tratante o de piso apareceran aqui.</p>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Tabla de Prescripciones Hospitalizadas -->
+  {% if hospitalized_prescriptions %}
+  <div class="prescriptions-card" style="margin-top: 20px;">
+    <div class="prescriptions-card-header" style="padding: 16px 20px; border-bottom: 1px solid #e2e8f0;">
+      <h2 style="margin:0;font-size:1rem;display:flex;align-items:center;gap:8px;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" style="width:18px;height:18px;">
+          <path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+        </svg>
+        Prescripciones de Hospitalización
+        <span style="background:#dbeafe;color:#1d4ed8;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;">{{ hospitalized_prescriptions|length }}</span>
+      </h2>
+    </div>
+    <table class="prescriptions-table">
+      <thead>
+        <tr>
+          <th>Código</th>
+          <th>Paciente</th>
+          <th>Ubicación</th>
+          <th>Fecha</th>
+          <th>Medicamentos</th>
+          <th style="text-align: center;">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for prescription in hospitalized_prescriptions %}
+        <tr onclick="viewPrescription({{ prescription.id }})" style="cursor: pointer;" data-prescription-id="{{ prescription.id }}" data-date-iso="{{ prescription.date|date:'Y-m-d' }}">
+          <td>
+            <span style="font-weight: 600; color: #2563eb;">{{ prescription.prescription_number }}</span>
+          </td>
+          <td>
+            <div class="patient-cell">
+              <div class="patient-avatar" style="background: linear-gradient(135deg, #3b82f6, #1d4ed8);">
+                {% if prescription.patient.photo %}
+                <img src="{{ prescription.patient.photo.url }}" alt="">
+                {% else %}
+                {{ prescription.patient.first_name|slice:":1"|upper }}{{ prescription.patient.last_name|slice:":1"|upper }}
+                {% endif %}
+              </div>
+              <span class="patient-name">{{ prescription.patient.first_name }} {{ prescription.patient.last_name }}</span>
+            </div>
+          </td>
+          <td>
+            {% if prescription.room_allotment %}
+              {% if prescription.patient.current_location and prescription.patient.current_location != 'ROOM' %}
+              <span style="background:#dbeafe;color:#1d4ed8;padding:3px 8px;border-radius:4px;font-size:11px;font-weight:600;">{{ prescription.patient.get_current_location_display }}</span>
+              {% else %}
+              <span style="color:#64748b;">Hab. {{ prescription.room_allotment.room.room_number }}</span>
+              {% endif %}
+            {% else %}
+            <span style="color:#94a3b8;">-</span>
+            {% endif %}
+          </td>
+          <td>{{ prescription.date|date:"d M Y" }}</td>
+          <td>
+            <span style="background: #eff6ff; color: #2563eb; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 500;">
+              {{ prescription.medications.count }}
+            </span>
+          </td>
+          <td>
+            <div class="actions-cell" style="justify-content: center;" onclick="event.stopPropagation();">
+              <button class="action-btn" title="Imprimir" onclick="printPrescription({{ prescription.id }})" style="background: #eff6ff; color: #2563eb;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="6 9 6 2 18 2 18 9"></polyline>
+                  <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                  <rect x="6" y="14" width="12" height="8"></rect>
+                </svg>
+              </button>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Modal para ver detalles de receta - Estilo Fórmula Médica -->
+<div id="prescription-modal" style="display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.6); z-index:1000; align-items:center; justify-content:center;">
+  <div style="background:#fff; border-radius:4px; max-width:850px; width:95%; max-height:90vh; overflow-y:auto; margin:auto; position:relative; top:50%; transform:translateY(-50%); box-shadow: 0 25px 50px -12px rgba(0,0,0,0.4);">
+    <div id="prescription-modal-content">
+      Cargando...
+    </div>
+    <!-- Botón cerrar flotante -->
+    <button onclick="closeModal()" style="position:absolute; top:10px; right:10px; background:rgba(255,255,255,0.9); border:none; cursor:pointer; padding:6px; border-radius:50%; color:#64748b; box-shadow: 0 2px 8px rgba(0,0,0,0.15);" onmouseover="this.style.background='#fff';this.style.color='#1e293b'" onmouseout="this.style.background='rgba(255,255,255,0.9)';this.style.color='#64748b'">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px; height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+  </div>
+</div>
+
+<!-- Modal de confirmación para cancelar prescripción -->
+<div id="cancel-confirm-modal" style="display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.6); z-index:1100; align-items:center; justify-content:center;">
+  <div style="background:#fff; border-radius:16px; max-width:420px; width:90%; margin:auto; position:relative; top:50%; transform:translateY(-50%); box-shadow: 0 25px 50px -12px rgba(0,0,0,0.4); overflow:hidden;">
+    <div style="padding: 24px 24px 20px; text-align: center;">
+      <div style="width:56px; height:56px; border-radius:50%; background: linear-gradient(135deg, #fef2f2, #fee2e2); display:flex; align-items:center; justify-content:center; margin: 0 auto 16px;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2" style="width:28px; height:28px;"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+      </div>
+      <h3 style="font-size: 18px; font-weight: 700; color: #1e293b; margin-bottom: 8px;">Cancelar Prescripción</h3>
+      <p id="cancel-confirm-message" style="font-size: 14px; color: #64748b; line-height: 1.5;">¿Está seguro de que desea cancelar esta prescripción? Esta acción no se puede deshacer.</p>
+    </div>
+    <div style="display: flex; gap: 12px; padding: 16px 24px 24px; justify-content: center;">
+      <button onclick="hideCancelConfirmModal()" style="padding: 12px 24px; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; background: #f1f5f9; color: #64748b; border: none; transition: all 0.2s;">Cancelar</button>
+      <button id="confirm-cancel-btn" onclick="confirmCancelPrescription()" style="padding: 12px 24px; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; background: linear-gradient(135deg, #2563eb, #3b82f6); color: white; border: none; transition: all 0.2s; box-shadow: 0 4px 14px rgba(37,99,235,0.4);">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const csrfToken = '{{ csrf_token }}';
+const todayIso = '{{ today_iso }}';
+const hasActiveConsultation = {% if has_active_consultation %}true{% else %}false{% endif %};
+
+// View mode switching
+function switchViewMode(mode) {
+  // Update URL without page reload
+  const url = new URL(window.location);
+  url.searchParams.set('view', mode);
+  window.history.pushState({}, '', url);
+
+  // Switch active tab
+  document.querySelectorAll('.view-tab').forEach(t => t.classList.remove('active'));
+  document.querySelector(`.view-tab[onclick*="${mode}"]`).classList.add('active');
+
+  // Switch content
+  document.querySelectorAll('.view-content').forEach(c => c.classList.remove('active'));
+  document.getElementById('view-' + mode).classList.add('active');
+
+  // Show/hide header actions based on mode
+  const headerActions = document.getElementById('header-actions-consultas');
+  if (headerActions) {
+    headerActions.style.display = (mode === 'consultas') ? 'flex' : 'none';
+  }
+
+  // Show/hide consultation banner based on mode
+  const bannerConsultas = document.getElementById('banner-consultas');
+  if (bannerConsultas) {
+    bannerConsultas.style.display = (mode === 'consultas') ? 'block' : 'none';
+  }
+}
+
+// Hospitalized patient selection
+let selectedHospPatientId = null;
+
+function selectHospPatient(card, patientId) {
+  // Remove previous selection
+  document.querySelectorAll('.hosp-patient-card').forEach(c => c.classList.remove('selected'));
+
+  // Select this card
+  card.classList.add('selected');
+  selectedHospPatientId = patientId;
+
+  // Enable create button
+  const btn = document.getElementById('btn-crear-receta-hosp');
+  if (btn) {
+    btn.style.background = '#2563eb';
+    btn.style.borderColor = '#2563eb';
+    btn.style.cursor = 'pointer';
+    btn.style.opacity = '1';
+    btn.style.pointerEvents = 'auto';
+    btn.href = '{% url "doctor-prescription-create" %}?hospitalized_patient=' + patientId;
+  }
+}
+
+// Variables para el modal de cancelar
+let pendingCancelPrescriptionId = null;
+let pendingCancelPrescriptionNumber = null;
+
+// Función para verificar si se puede cancelar una prescripción
+function canCancelPrescription(prescriptionId) {
+  if (!hasActiveConsultation) return false;
+  const row = document.querySelector(`tr[data-prescription-id="${prescriptionId}"]`);
+  if (!row) return false;
+  const dateIso = row.dataset.dateIso;
+  return dateIso === todayIso;
+}
+
+// Funciones para el modal de cancelar
+function cancelPrescription(prescriptionId, prescriptionNumber) {
+  pendingCancelPrescriptionId = prescriptionId;
+  pendingCancelPrescriptionNumber = prescriptionNumber;
+  document.getElementById('cancel-confirm-message').textContent =
+    `¿Está seguro de que desea cancelar la prescripción ${prescriptionNumber}? Esta acción no se puede deshacer.`;
+  document.getElementById('cancel-confirm-modal').style.display = 'flex';
+}
+
+function hideCancelConfirmModal() {
+  document.getElementById('cancel-confirm-modal').style.display = 'none';
+  pendingCancelPrescriptionId = null;
+  pendingCancelPrescriptionNumber = null;
+}
+
+// Cerrar modal de confirmación al hacer clic fuera
+document.getElementById('cancel-confirm-modal').addEventListener('click', function(e) {
+  if (e.target === this) hideCancelConfirmModal();
+});
+
+async function confirmCancelPrescription() {
+  if (!pendingCancelPrescriptionId) return;
+
+  const prescriptionId = pendingCancelPrescriptionId;
+  const prescriptionNumber = pendingCancelPrescriptionNumber;
+  hideCancelConfirmModal();
+
+  try {
+    const response = await fetch(`/api/doctor/prescription/${prescriptionId}/cancel/`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': csrfToken
+      }
+    });
+
+    const result = await response.json();
+
+    if (result.success) {
+      showToast(`Prescripción ${prescriptionNumber} cancelada exitosamente`, 'success');
+      closeModal();
+      // Recargar la página para actualizar la lista
+      setTimeout(() => window.location.reload(), 1000);
+    } else {
+      showToast(result.error || 'Error al cancelar la prescripción', 'error');
+    }
+  } catch (error) {
+    console.error('Error:', error);
+    showToast('Error de conexión al cancelar la prescripción', 'error');
+  }
+}
+
+function showToast(message, type) {
+  const toast = document.createElement('div');
+  toast.style.cssText = `position:fixed;bottom:20px;right:20px;padding:14px 24px;border-radius:10px;color:#fff;font-size:14px;font-weight:500;z-index:9999;animation:slideIn 0.3s ease;box-shadow:0 4px 12px rgba(0,0,0,0.15);`;
+  toast.style.background = type === 'success' ? 'linear-gradient(135deg, #10b981, #059669)' : 'linear-gradient(135deg, #ef4444, #dc2626)';
+  toast.textContent = message;
+  document.body.appendChild(toast);
+  setTimeout(() => { toast.style.animation = 'slideOut 0.3s ease'; setTimeout(() => toast.remove(), 300); }, 3000);
+}
+
+// Ver detalles de receta - Estilo Fórmula Médica profesional
+function viewPrescription(id) {
+  const modal = document.getElementById('prescription-modal');
+  const content = document.getElementById('prescription-modal-content');
+  modal.style.display = 'flex';
+
+  // Buscar datos en la tabla
+  const row = document.querySelector(`tr[data-prescription-id="${id}"]`);
+  if (row) {
+    const patientFirst = row.dataset.patientFirst || '';
+    const patientLast = row.dataset.patientLast || '';
+    const patientId = row.dataset.patientId || '-';
+    const patientSex = row.dataset.patientSex || '-';
+    const patientBlood = row.dataset.patientBlood || '-';
+    const doctorFirst = row.dataset.doctorFirst || '';
+    const doctorLast = row.dataset.doctorLast || '';
+    const doctorId = row.dataset.doctorId || '';
+    const doctorLicense = row.dataset.doctorLicense || '';
+    const doctorSpecialty = row.dataset.doctorSpecialty || 'Medicina General';
+    const date = row.dataset.date || '';
+    const diagnosis = row.dataset.diagnosis || '';
+    const prescriptionNumber = row.dataset.prescriptionNumber || '';
+    const status = row.querySelector('.status-badge').textContent.trim();
+    const canCancel = canCancelPrescription(id);
+
+    // Parse medications JSON
+    let medications = [];
+    try {
+      medications = JSON.parse(row.dataset.medicationsJson || '[]');
+    } catch(e) {
+      console.error('Error parsing medications:', e);
+    }
+
+    // Build medications table rows
+    let medsTableRows = '';
+    if (medications.length > 0) {
+      medications.forEach((med, idx) => {
+        medsTableRows += `
+          <tr style="border-bottom:1px solid #e2e8f0;">
+            <td style="padding:10px 12px; font-size:12px; color:#64748b;">${idx + 1}</td>
+            <td style="padding:10px 12px; font-size:13px; font-weight:600; color:#1e293b;">${med.name}${med.dosage ? ' ' + med.dosage : ''}</td>
+            <td style="padding:10px 12px; font-size:12px; color:#1e293b; font-weight:500;">${med.route || 'ORAL'}</td>
+            <td style="padding:10px 12px; font-size:12px; color:#1e293b;">${med.frequency || '-'}</td>
+            <td style="padding:10px 12px; font-size:12px; color:#64748b; text-align:center;">${med.days || '30'}</td>
+            <td style="padding:10px 12px; font-size:12px; color:#64748b; text-align:center;">${med.days || '30'}</td>
+            <td style="padding:10px 12px; font-size:12px; font-weight:600; color:#1e293b; text-align:center;">${med.quantity || '30'}</td>
+            <td style="padding:10px 12px; font-size:11px; color:#64748b;">${med.instructions || '-'}</td>
+          </tr>
+        `;
+      });
+    }
+
+    content.innerHTML = `
+      <!-- Header Azul -->
+      <div style="background: linear-gradient(135deg, #0369a1 0%, #0284c7 100%); color: #fff; padding: 18px 24px;">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+          <div>
+            <div style="font-size: 11px; text-transform: uppercase; opacity: 0.9; letter-spacing: 1px; font-weight: 500;">{{ clinic_settings.hospital_name|default:'Hospital' }}</div>
+            <div style="font-size: 24px; font-weight: 700; margin-top: 4px;">Fórmula Médica</div>
+            <div style="font-size: 12px; opacity: 0.85; margin-top: 4px;">{{ clinic_settings.address|default:'' }}</div>
+          </div>
+          <div style="text-align: right;">
+            <div style="font-size: 11px; opacity: 0.85;">Fecha de Prescripción</div>
+            <div style="font-size: 18px; font-weight: 700;">${date}</div>
+            <div style="background: rgba(255,255,255,0.2); padding: 6px 12px; border-radius: 6px; margin-top: 8px;">
+              <span style="font-size: 14px; font-weight: 700; font-family: monospace;">${prescriptionNumber}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Datos del paciente - Grid estilo documento -->
+      <div style="display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid #e2e8f0;">
+        <div style="padding: 12px 16px; border-right: 1px solid #e2e8f0;">
+          <div style="font-size: 10px; color: #0369a1; text-transform: uppercase; font-weight: 600;">Paciente</div>
+          <div style="font-size: 14px; color: #1e293b; font-weight: 600; margin-top: 2px;">${patientFirst} ${patientLast}</div>
+        </div>
+        <div style="padding: 12px 16px; border-right: 1px solid #e2e8f0;">
+          <div style="font-size: 10px; color: #0369a1; text-transform: uppercase; font-weight: 600;">Identificación</div>
+          <div style="font-size: 14px; color: #1e293b; font-weight: 500; margin-top: 2px;">${patientId ? 'CC ' + patientId : '-'}</div>
+        </div>
+        <div style="padding: 12px 16px; border-right: 1px solid #e2e8f0;">
+          <div style="font-size: 10px; color: #0369a1; text-transform: uppercase; font-weight: 600;">Sexo</div>
+          <div style="font-size: 14px; color: #1e293b; font-weight: 500; margin-top: 2px;">${patientSex === 'M' ? 'Masculino' : patientSex === 'F' ? 'Femenino' : patientSex || '-'}</div>
+        </div>
+        <div style="padding: 12px 16px;">
+          <div style="font-size: 10px; color: #0369a1; text-transform: uppercase; font-weight: 600;">Grupo Sanguíneo</div>
+          <div style="font-size: 14px; color: #1e293b; font-weight: 500; margin-top: 2px;">${patientBlood || '-'}</div>
+        </div>
+      </div>
+
+      <!-- Segunda fila info -->
+      <div style="display: grid; grid-template-columns: repeat(2, 1fr); border-bottom: 1px solid #e2e8f0; background: #f8fafc;">
+        <div style="padding: 10px 16px; border-right: 1px solid #e2e8f0;">
+          <div style="font-size: 10px; color: #64748b; text-transform: uppercase; font-weight: 600;">Médico Prescriptor</div>
+          <div style="font-size: 13px; color: #1e293b; font-weight: 500; margin-top: 2px;">Dr(a). ${doctorFirst} ${doctorLast}</div>
+        </div>
+        <div style="padding: 10px 16px;">
+          <div style="font-size: 10px; color: #64748b; text-transform: uppercase; font-weight: 600;">Especialidad</div>
+          <div style="font-size: 13px; color: #1e293b; font-weight: 500; margin-top: 2px;">${doctorSpecialty}</div>
+        </div>
+      </div>
+
+      <!-- Tabla de medicamentos -->
+      <div style="padding: 16px 20px; border-bottom: 1px solid #e2e8f0;">
+        <div style="font-size: 13px; font-weight: 600; color: #1e293b; margin-bottom: 12px;">Medicamentos Prescritos</div>
+        ${medications.length > 0 ? `
+        <div style="overflow-x: auto;">
+          <table style="width: 100%; border-collapse: collapse; min-width: 700px;">
+            <thead>
+              <tr style="background: #f1f5f9;">
+                <th style="padding: 8px 12px; text-align: left; font-size: 10px; color: #64748b; text-transform: uppercase; font-weight: 600; width: 40px;">#</th>
+                <th style="padding: 8px 12px; text-align: left; font-size: 10px; color: #64748b; text-transform: uppercase; font-weight: 600;">Medicamento</th>
+                <th style="padding: 8px 12px; text-align: left; font-size: 10px; color: #64748b; text-transform: uppercase; font-weight: 600; width: 60px;">Vía</th>
+                <th style="padding: 8px 12px; text-align: left; font-size: 10px; color: #64748b; text-transform: uppercase; font-weight: 600;">Dosificación</th>
+                <th style="padding: 8px 12px; text-align: center; font-size: 10px; color: #64748b; text-transform: uppercase; font-weight: 600; width: 50px;">Días</th>
+                <th style="padding: 8px 12px; text-align: center; font-size: 10px; color: #64748b; text-transform: uppercase; font-weight: 600; width: 60px;"># Dosis</th>
+                <th style="padding: 8px 12px; text-align: center; font-size: 10px; color: #64748b; text-transform: uppercase; font-weight: 600; width: 50px;">Cant.</th>
+                <th style="padding: 8px 12px; text-align: left; font-size: 10px; color: #64748b; text-transform: uppercase; font-weight: 600;">Indicaciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${medsTableRows}
+            </tbody>
+          </table>
+        </div>
+        ` : `<p style="color:#94a3b8; text-align:center; padding:20px;">Sin medicamentos</p>`}
+      </div>
+
+      <!-- Footer -->
+      <div style="background: linear-gradient(135deg, #dbeafe, #bfdbfe); padding: 16px 20px; display: flex; justify-content: space-between; align-items: flex-end; border-top: 2px solid #0284c7;">
+        <div>
+          <div style="font-size: 11px; color: #0369a1;">Firmado electrónicamente por:</div>
+          <div style="font-size: 15px; font-weight: 700; color: #1e3a8a;">Dr(a). ${doctorFirst} ${doctorLast}</div>
+          <div style="font-size: 12px; color: #0369a1;">CC ${doctorId || '-'} · RM ${doctorLicense || '-'}</div>
+          <div style="font-size: 12px; color: #0369a1;">${doctorSpecialty}</div>
+        </div>
+        <div style="text-align: right; display: flex; flex-direction: column; gap: 8px; align-items: flex-end;">
+          <div style="display: flex; gap: 8px;">
+            ${canCancel ? `
+            <button onclick="cancelPrescription(${id}, '${prescriptionNumber}')" style="background: #dc2626; color: #fff; border: none; padding: 10px 18px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 16px; height: 16px;"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+              Cancelar
+            </button>
+            ` : ''}
+            <button onclick="printPrescription(${id})" style="background: #0369a1; color: #fff; border: none; padding: 10px 18px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 16px; height: 16px;"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+              Imprimir
+            </button>
+          </div>
+          <div style="font-size: 10px; color: #0369a1;">${new Date().toLocaleString()}</div>
+        </div>
+      </div>
+    `;
+  } else {
+    content.innerHTML = '<p style="color:#64748b; text-align:center; padding:40px;">No se encontraron los detalles de esta receta.</p>';
+  }
+}
+
+function closeModal() {
+  document.getElementById('prescription-modal').style.display = 'none';
+}
+
+function printPrescription(id) {
+  alert('Funcion de impresion en desarrollo. ID: ' + id);
+}
+
+// Cerrar modal al hacer clic fuera
+document.getElementById('prescription-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+(function() {
+  var allRows = Array.from(document.querySelectorAll('#prescriptions-tbody tr[data-name]'));
+  var perPageSelect = document.getElementById('per-page');
+  var paginationInfo = document.getElementById('pagination-info');
+  var prevBtn = document.getElementById('pg-prev');
+  var nextBtn = document.getElementById('pg-next');
+  var currentPage = 1;
+  var perPage = 10;
+
+  function getFilteredRows() {
+    return allRows.filter(function(row) { return !row.dataset.filtered; });
+  }
+
+  function updatePagination() {
+    var filtered = getFilteredRows();
+    var total = filtered.length;
+    var totalPages = Math.ceil(total / perPage) || 1;
+    if (currentPage > totalPages) currentPage = totalPages;
+
+    var start = (currentPage - 1) * perPage;
+    var end = Math.min(start + perPage, total);
+
+    allRows.forEach(function(row) { row.style.display = 'none'; });
+    filtered.slice(start, end).forEach(function(row) { row.style.display = ''; });
+
+    if (paginationInfo) {
+      if (total === 0) {
+        paginationInfo.textContent = '0 - 0 de 0';
+      } else {
+        paginationInfo.textContent = (start + 1) + ' - ' + end + ' de ' + total;
+      }
+    }
+
+    if (prevBtn) prevBtn.disabled = currentPage <= 1;
+    if (nextBtn) nextBtn.disabled = currentPage >= totalPages;
+  }
+
+  if (perPageSelect) {
+    perPageSelect.addEventListener('change', function() {
+      perPage = parseInt(this.value) || 10;
+      currentPage = 1;
+      updatePagination();
+    });
+  }
+
+  if (prevBtn) {
+    prevBtn.addEventListener('click', function() {
+      if (currentPage > 1) { currentPage--; updatePagination(); }
+    });
+  }
+  if (nextBtn) {
+    nextBtn.addEventListener('click', function() {
+      var total = getFilteredRows().length;
+      var totalPages = Math.ceil(total / perPage) || 1;
+      if (currentPage < totalPages) { currentPage++; updatePagination(); }
+    });
+  }
+
+  // Search filter
+  window.searchPrescriptions = function() {
+    var searchTerm = document.getElementById('search-prescriptions').value.toLowerCase();
+    allRows.forEach(function(row) {
+      var name = row.dataset.name || '';
+      if (name.includes(searchTerm) || searchTerm === '') {
+        delete row.dataset.filtered;
+      } else {
+        row.dataset.filtered = 'true';
+      }
+    });
+    currentPage = 1;
+    updatePagination();
+  };
+
+  // Initialize pagination
+  updatePagination();
+})();
+
+function toggleStatusFilter() {
+  event.stopPropagation();
+  document.getElementById('status-filter-menu').classList.toggle('active');
+}
+
+document.addEventListener('click', function(e) {
+  if (!e.target.closest('.status-filter-container')) {
+    document.getElementById('status-filter-menu').classList.remove('active');
+  }
+});
+</script>
+{% endblock %}

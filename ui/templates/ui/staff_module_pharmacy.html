@@ -1,0 +1,49 @@
+﻿{% extends "ui/staff_base.html" %}
+
+{% block title %}Farmacia{% endblock %}
+{% block header_title %}Farmacia{% endblock %}
+
+{% block content %}
+<div class="grid">
+  <div class="card">
+    <div class="section-title">Ordenes pendientes</div>
+    <div id="pharmacy-count" class="muted">Cargando...</div>
+  </div>
+  <div class="card">
+    <div class="section-title">Ultimas ordenes</div>
+    <ul id="pharmacy-latest" class="list"></ul>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  function extractItems(data) {
+    if (Array.isArray(data)) return data;
+    return data?.results || [];
+  }
+
+  async function loadPharmacy() {
+    const countBox = document.getElementById("pharmacy-count");
+    const list = document.getElementById("pharmacy-latest");
+    try {
+      const res = await fetch("/api/emergencies/orders/?status=PENDING&ordering=-created_at");
+      const data = await res.json();
+      const items = extractItems(data);
+      countBox.innerHTML = `<strong>Pendientes:</strong> ${data.count ?? items.length}`;
+      if (items.length === 0) {
+        list.innerHTML = "<li>No hay ordenes pendientes.</li>";
+        return;
+      }
+      list.innerHTML = items.slice(0, 5).map((item) => (
+        `<li>Orden ${item.code} - ${item.order_type} - ${item.patient_name || ("Paciente #" + item.patient)}</li>`
+      )).join("");
+    } catch (error) {
+      countBox.textContent = "No se pudo cargar.";
+      list.innerHTML = "<li>Error cargando ordenes.</li>";
+    }
+  }
+
+  loadPharmacy();
+</script>
+{% endblock %}

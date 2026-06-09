@@ -1,0 +1,624 @@
+{% extends "admin/base_ui.html" %}
+{% load i18n static %}
+
+{% block title %}Quirofano {{ room.code }}{% endblock %}
+{% block active_nav %}surgeries{% endblock %}
+
+{% block extra_style %}
+  .content { padding-top: 18px; gap: 16px; }
+
+  .pg-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .pg-head-left { display: flex; align-items: center; gap: 12px; }
+  .pg-title { font-size: 24px; font-weight: 700; color: #1e293b; }
+  .pg-subtitle { font-size: 14px; color: #64748b; }
+
+  .back-btn {
+    display: flex; align-items: center; justify-content: center;
+    width: 40px; height: 40px; background: white; border: 1px solid #e2e8f0;
+    border-radius: 8px; color: #64748b; text-decoration: none;
+    transition: all 0.15s;
+  }
+  .back-btn:hover { background: #f8fafc; color: #1e293b; }
+  .back-btn svg { width: 20px; height: 20px; }
+
+  .status-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 16px; border-radius: 20px; font-size: 14px; font-weight: 600;
+  }
+  .status-badge.available { background: #dbeafe; color: #2563eb; }
+  .status-badge.in_use { background: #fee2e2; color: #dc2626; }
+  .status-badge.cleaning { background: #e0f2fe; color: #0369a1; }
+  .status-badge.maintenance { background: #fef3c7; color: #d97706; }
+  .status-badge.reserved { background: #ede9fe; color: #7c3aed; }
+  .status-badge.preparing { background: #fef3c7; color: #ca8a04; }
+  .status-badge.sterilization { background: #f0fdf4; color: #16a34a; }
+  .status-badge.out_of_service { background: #f1f5f9; color: #64748b; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+
+  .card {
+    background: white; border-radius: 12px; border: 1px solid #e2e8f0;
+    overflow: hidden;
+  }
+  .card-header {
+    padding: 16px 20px; border-bottom: 1px solid #e2e8f0;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .card-title { font-size: 16px; font-weight: 600; color: #1e293b; margin-bottom: 0; }
+  .card-body { padding: 24px 20px; }
+
+  .info-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .info-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .info-item {}
+  .info-label { font-size: 12px; color: #64748b; margin-bottom: 4px; }
+  .info-value { font-size: 15px; font-weight: 500; color: #1e293b; }
+
+  .feature-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .feature-item {
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 12px; background: #f8fafc; border-radius: 8px;
+  }
+  .feature-icon {
+    width: 28px; height: 28px; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .feature-icon.yes { background: #dbeafe; color: #2563eb; }
+  .feature-icon.no { background: #f1f5f9; color: #94a3b8; }
+  .feature-icon svg { width: 16px; height: 16px; }
+  .feature-name { font-size: 13px; color: #1e293b; }
+  .feature-name.muted { color: #94a3b8; }
+
+  .tag-list { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tag {
+    display: inline-flex; padding: 6px 12px; background: #eff6ff;
+    color: #2563eb; border-radius: 16px; font-size: 13px; font-weight: 500;
+  }
+
+  .staff-list-detail { display: flex; flex-direction: column; gap: 10px; }
+  .staff-item-detail {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px; background: #f8fafc; border-radius: 8px;
+  }
+  .staff-avatar {
+    width: 36px; height: 36px; background: #e0e7ff; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    color: #4f46e5; font-weight: 600; font-size: 14px;
+  }
+  .staff-info { flex: 1; }
+  .staff-name { font-weight: 500; color: #1e293b; font-size: 14px; }
+  .staff-role { font-size: 12px; color: #64748b; }
+
+  .equipment-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .equipment-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px; background: #f8fafc; border-radius: 8px;
+  }
+  .equipment-icon {
+    width: 32px; height: 32px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .equipment-icon.yes { background: #dbeafe; color: #2563eb; }
+  .equipment-icon.no { background: #f1f5f9; color: #94a3b8; }
+  .equipment-icon svg { width: 18px; height: 18px; }
+  .equipment-name { font-size: 14px; color: #1e293b; }
+  .equipment-name.muted { color: #94a3b8; }
+
+  .surgery-list { display: flex; flex-direction: column; gap: 12px; }
+  .surgery-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px; background: #f8fafc; border-radius: 8px;
+  }
+  .surgery-time {
+    font-size: 14px; font-weight: 600; color: #2563eb;
+    min-width: 50px;
+  }
+  .surgery-info { flex: 1; }
+  .surgery-patient { font-weight: 500; color: #1e293b; }
+  .surgery-procedure { font-size: 13px; color: #64748b; }
+  .surgery-surgeon { font-size: 12px; color: #94a3b8; }
+
+  .empty-state {
+    text-align: center; padding: 30px; color: #94a3b8;
+  }
+  .empty-state svg {
+    width: 40px; height: 40px; margin-bottom: 12px; opacity: 0.5;
+  }
+
+  .edit-link {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 14px; background: #f8fafc; border: 1px solid #e2e8f0;
+    border-radius: 6px; font-size: 13px; font-weight: 500;
+    color: #2563eb; text-decoration: none; transition: all 0.15s;
+  }
+  .edit-link:hover { background: #eff6ff; border-color: #2563eb; }
+{% endblock %}
+
+{% block content %}
+<div class="content">
+  <div class="pg-head">
+    <div class="pg-head-left">
+      <a href="{% url 'admin-operating-rooms' %}" class="back-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+      </a>
+      <h1 class="pg-title">{{ room.code }} - {{ room.name }}</h1>
+    </div>
+    <span class="status-badge {{ room.status|lower }}">{{ room.get_status_display }}</span>
+  </div>
+
+  <div class="grid-2">
+    <!-- Información General -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Informacion General</span>
+        <a href="{% url 'admin-operating-room-edit' room.id %}" class="edit-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          Editar
+        </a>
+      </div>
+      <div class="card-body">
+        <div class="info-grid">
+          <div class="info-item">
+            <div class="info-label">Codigo</div>
+            <div class="info-value">{{ room.code }}</div>
+          </div>
+          <div class="info-item">
+            <div class="info-label">Nombre</div>
+            <div class="info-value">{{ room.name }}</div>
+          </div>
+          <div class="info-item">
+            <div class="info-label">Tipo de Quirofano</div>
+            <div class="info-value">{{ room.get_room_type_display }}</div>
+          </div>
+          <div class="info-item">
+            <div class="info-label">Departamento</div>
+            <div class="info-value">{{ room.department.name|default:"-" }}</div>
+          </div>
+          <div class="info-item">
+            <div class="info-label">Piso</div>
+            <div class="info-value">{{ room.floor|default:"-" }}</div>
+          </div>
+          <div class="info-item">
+            <div class="info-label">Seccion/Ala</div>
+            <div class="info-value">{{ room.section|default:"-" }}</div>
+          </div>
+          {% if room.unit %}
+          <div class="info-item">
+            <div class="info-label">Ubicacion/Unidad</div>
+            <div class="info-value">{{ room.unit.name }}</div>
+          </div>
+          {% endif %}
+          {% if room.cost_center %}
+          <div class="info-item">
+            <div class="info-label">Centro de Costos</div>
+            <div class="info-value">{{ room.cost_center }}</div>
+          </div>
+          {% endif %}
+        </div>
+
+        {% if room.description %}
+        <div style="margin-top: 16px; padding-top: 16px; border-top: 1px solid #e2e8f0;">
+          <div class="info-label">Observaciones</div>
+          <div class="info-value">{{ room.description }}</div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Capacidad y Horarios -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Capacidad y Horarios</span>
+      </div>
+      <div class="card-body">
+        <div class="info-grid">
+          <div class="info-item">
+            <div class="info-label">Capacidad Maxima</div>
+            <div class="info-value">{{ room.max_capacity }} personas</div>
+          </div>
+          <div class="info-item">
+            <div class="info-label">Tamano</div>
+            <div class="info-value">{% if room.size_sqm %}{{ room.size_sqm }} m²{% else %}-{% endif %}</div>
+          </div>
+          <div class="info-item">
+            <div class="info-label">Horario Operativo</div>
+            <div class="info-value">{% if room.is_24_hours %}24 Horas{% else %}{{ room.schedule_start|time:"H:i" }} - {{ room.schedule_end|time:"H:i" }}{% endif %}</div>
+          </div>
+          <div class="info-item">
+            <div class="info-label">Prioridad Emergencias</div>
+            <div class="info-value">{{ room.get_emergency_priority_display }}</div>
+          </div>
+          <div class="info-item">
+            <div class="info-label">Tiempo de Limpieza</div>
+            <div class="info-value">{{ room.cleaning_time_minutes }} min</div>
+          </div>
+          <div class="info-item">
+            <div class="info-label">Tiempo entre Cirugias</div>
+            <div class="info-value">{{ room.turnover_time_minutes }} min</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Restricciones y Configuracion -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Restricciones y Configuracion</span>
+      </div>
+      <div class="card-body">
+        <div class="feature-grid">
+          <div class="feature-item">
+            <div class="feature-icon {% if room.allow_scheduling %}yes{% else %}no{% endif %}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">{% if room.allow_scheduling %}<path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>{% else %}<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>{% endif %}</svg>
+            </div>
+            <span class="feature-name {% if not room.allow_scheduling %}muted{% endif %}">Permite Programacion</span>
+          </div>
+          <div class="feature-item">
+            <div class="feature-icon {% if room.allows_ambulatory %}yes{% else %}no{% endif %}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">{% if room.allows_ambulatory %}<path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>{% else %}<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>{% endif %}</svg>
+            </div>
+            <span class="feature-name {% if not room.allows_ambulatory %}muted{% endif %}">Cirugia Ambulatoria</span>
+          </div>
+          <div class="feature-item">
+            <div class="feature-icon {% if room.handles_isolation %}yes{% else %}no{% endif %}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">{% if room.handles_isolation %}<path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>{% else %}<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>{% endif %}</svg>
+            </div>
+            <span class="feature-name {% if not room.handles_isolation %}muted{% endif %}">Manejo de Aislamiento</span>
+          </div>
+          <div class="feature-item">
+            <div class="feature-icon {% if room.requires_positive_pressure %}yes{% else %}no{% endif %}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">{% if room.requires_positive_pressure %}<path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>{% else %}<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>{% endif %}</svg>
+            </div>
+            <span class="feature-name {% if not room.requires_positive_pressure %}muted{% endif %}">Presion Positiva</span>
+          </div>
+          <div class="feature-item">
+            <div class="feature-icon {% if room.has_iot_devices %}yes{% else %}no{% endif %}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">{% if room.has_iot_devices %}<path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>{% else %}<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>{% endif %}</svg>
+            </div>
+            <span class="feature-name {% if not room.has_iot_devices %}muted{% endif %}">Dispositivos IoT</span>
+          </div>
+          <div class="feature-item">
+            <div class="feature-icon {% if room.has_integrated_display %}yes{% else %}no{% endif %}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">{% if room.has_integrated_display %}<path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>{% else %}<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>{% endif %}</svg>
+            </div>
+            <span class="feature-name {% if not room.has_integrated_display %}muted{% endif %}">Pantalla Integrada</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Equipamiento -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Equipamiento</span>
+      </div>
+      <div class="card-body">
+        {% if room.equipment.exists %}
+        <div class="equipment-grid">
+          {% for eq in room.equipment.all %}
+          <div class="equipment-item">
+            <div class="equipment-icon yes">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            </div>
+            <span class="equipment-name">{{ eq.get_equipment_type_display }}</span>
+          </div>
+          {% endfor %}
+        </div>
+        {% if room.other_equipment %}
+        <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid #e2e8f0;">
+          <div class="info-label" style="margin-bottom: 8px;">Otro equipamiento</div>
+          <div class="tag-list">
+            {% for item in room.other_equipment_list %}
+            <span class="tag" style="background:#f1f5f9;color:#475569;">{{ item }}</span>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+        {% else %}
+        <div class="empty-state">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+          <p>Sin equipamiento registrado</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Tipos de Cirugia Permitidos -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Tipos de Cirugia Permitidos</span>
+      </div>
+      <div class="card-body">
+        {% if room.allowed_surgery_types.exists %}
+        <div class="tag-list">
+          {% for st in room.allowed_surgery_types.all %}
+          {% if st.is_allowed %}
+          <span class="tag">{{ st.get_surgery_classification_display }}</span>
+          {% endif %}
+          {% endfor %}
+        </div>
+        {% if room.other_surgery_types %}
+        <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid #e2e8f0;">
+          <div class="info-label" style="margin-bottom: 8px;">Otros tipos</div>
+          <div class="tag-list">
+            {% for item in room.other_surgery_types_list %}
+            <span class="tag" style="background:#f1f5f9;color:#475569;">{{ item }}</span>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+        {% else %}
+        <div class="empty-state">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+          <p>Todos los tipos permitidos</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Personal Asignado -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Personal Asignado</span>
+      </div>
+      <div class="card-body">
+        {% if room.coordinator or room.head_nurse or room.staff_team.exists %}
+        <div class="staff-list-detail">
+          {% if room.coordinator %}
+          <div class="staff-item-detail">
+            <div class="staff-avatar">{{ room.coordinator.user.first_name.0 }}{{ room.coordinator.user.last_name.0 }}</div>
+            <div class="staff-info">
+              <div class="staff-name">{{ room.coordinator.user.get_full_name }}</div>
+              <div class="staff-role">Coordinador Quirurgico</div>
+            </div>
+          </div>
+          {% endif %}
+          {% if room.head_nurse %}
+          <div class="staff-item-detail">
+            <div class="staff-avatar">{{ room.head_nurse.user.first_name.0 }}{{ room.head_nurse.user.last_name.0 }}</div>
+            <div class="staff-info">
+              <div class="staff-name">{{ room.head_nurse.user.get_full_name }}</div>
+              <div class="staff-role">Enfermera Jefe</div>
+            </div>
+          </div>
+          {% endif %}
+          {% for member in room.staff_team.all %}
+          <div class="staff-item-detail">
+            <div class="staff-avatar">{% if member.staff.user %}{{ member.staff.user.first_name.0 }}{{ member.staff.user.last_name.0 }}{% else %}{{ member.staff.first_name.0 }}{{ member.staff.last_name.0 }}{% endif %}</div>
+            <div class="staff-info">
+              <div class="staff-name">{% if member.staff.user %}{{ member.staff.user.get_full_name }}{% else %}{{ member.staff.first_name }} {{ member.staff.last_name }}{% endif %}</div>
+              <div class="staff-role">{{ member.get_role_display }}</div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <p>Sin personal asignado</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Cirugías de Hoy -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Cirugias de Hoy</span>
+      </div>
+      <div class="card-body">
+        {% if today_surgeries %}
+        <div class="surgery-list">
+          {% for surgery in today_surgeries %}
+          <div class="surgery-item">
+            <div class="surgery-time">{{ surgery.scheduled_start|time:"H:i" }}</div>
+            <div class="surgery-info">
+              <div class="surgery-patient">{{ surgery.patient.first_name }} {{ surgery.patient.last_name }}</div>
+              <div class="surgery-procedure">{{ surgery.procedure_name }}</div>
+              <div class="surgery-surgeon">Dr. {{ surgery.surgeon.user.first_name }} {{ surgery.surgeon.user.last_name }}</div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <p>No hay cirugias programadas para hoy</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Próximas Cirugías -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Proximas Cirugias</span>
+      </div>
+      <div class="card-body">
+        {% if upcoming_surgeries %}
+        <div class="surgery-list">
+          {% for surgery in upcoming_surgeries %}
+          <div class="surgery-item">
+            <div class="surgery-time">{{ surgery.scheduled_date|date:"d/m" }}</div>
+            <div class="surgery-info">
+              <div class="surgery-patient">{{ surgery.patient.first_name }} {{ surgery.patient.last_name }}</div>
+              <div class="surgery-procedure">{{ surgery.procedure_name }}</div>
+              <div class="surgery-surgeon">{{ surgery.scheduled_start|time:"H:i" }} - Dr. {{ surgery.surgeon.user.first_name }} {{ surgery.surgeon.user.last_name }}</div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <p>No hay cirugias proximas programadas</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Historial Section - Full Width -->
+  <div class="tabs-container" style="margin-top: 20px;">
+    <div class="tabs-header">
+      <button class="tab-btn active" data-tab="surgery-history">Historial de Cirugias</button>
+      <button class="tab-btn" data-tab="maintenance-history">Historial de Mantenimiento</button>
+      <button class="tab-btn" data-tab="cleaning-history">Historial de Limpieza</button>
+    </div>
+    <div class="tab-content">
+      <!-- Surgery History Tab -->
+      <div class="tab-panel active" id="surgery-history">
+        <h4 style="font-size:16px;font-weight:700;color:#1e293b;margin:0 0 8px 0;">Historial de Cirugias</h4>
+        <p style="color:#64748b;font-size:14px;margin:0 0 20px 0;">Registro de cirugias pasadas realizadas en este quirofano.</p>
+        {% if past_surgeries %}
+        <table class="history-table">
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Hora</th>
+              <th>Paciente</th>
+              <th>Procedimiento</th>
+              <th>Cirujano</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for surgery in past_surgeries %}
+            <tr style="cursor:pointer;" onclick="window.location.href='{% url 'admin-surgery-detail' surgery.id %}'">
+              <td>{{ surgery.scheduled_date|date:"d/m/Y" }}</td>
+              <td>{{ surgery.scheduled_start|time:"H:i" }}</td>
+              <td>
+                <span style="display:inline-flex;align-items:center;gap:6px;">
+                  <span style="width:28px;height:28px;border-radius:50%;background:#eff6ff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:#2563eb;">{{ surgery.patient.first_name|slice:":1" }}{{ surgery.patient.last_name|slice:":1" }}</span>
+                  {{ surgery.patient.first_name }} {{ surgery.patient.last_name }}
+                </span>
+              </td>
+              <td>{{ surgery.procedure_name }}</td>
+              <td>Dr. {{ surgery.surgeon.user.first_name }} {{ surgery.surgeon.user.last_name }}</td>
+              <td>
+                <span class="status-badge {{ surgery.status|lower }}">{{ surgery.get_status_display }}</span>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" style="width:40px;height:40px;margin-bottom:12px;opacity:0.5;"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <p>No hay registros de cirugias pasadas</p>
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- Maintenance History Tab -->
+      <div class="tab-panel" id="maintenance-history">
+        <h4 style="font-size:16px;font-weight:700;color:#1e293b;margin:0 0 8px 0;">Historial de Mantenimiento</h4>
+        <p style="color:#64748b;font-size:14px;margin:0 0 20px 0;">Registro de mantenimientos realizados en este quirofano.</p>
+        {% if maintenance_logs %}
+        <table class="history-table">
+          <thead>
+            <tr>
+              <th>Fecha y Hora</th>
+              <th>Tipo</th>
+              <th>Descripcion</th>
+              <th>Realizado por</th>
+              <th>Duracion</th>
+              <th>Proximo</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for log in maintenance_logs %}
+            <tr>
+              <td>{{ log.performed_at|date:"d/m/Y H:i" }}</td>
+              <td>
+                <span style="display:inline-flex;align-items:center;gap:6px;">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="{% if log.maintenance_type == 'PREVENTIVE' %}#22c55e{% elif log.maintenance_type == 'CORRECTIVE' %}#f59e0b{% else %}#3b82f6{% endif %}" stroke-width="2" style="width:16px;height:16px;"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+                  {{ log.get_maintenance_type_display }}
+                </span>
+              </td>
+              <td>{{ log.description|truncatewords:10 }}</td>
+              <td>{{ log.performed_by }}</td>
+              <td>{% if log.duration_minutes %}{{ log.duration_minutes }} min{% else %}-{% endif %}</td>
+              <td>{% if log.next_scheduled %}{{ log.next_scheduled|date:"d/m/Y" }}{% else %}-{% endif %}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" style="width:40px;height:40px;margin-bottom:12px;opacity:0.5;"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+          <p>No hay registros de mantenimiento</p>
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- Cleaning History Tab -->
+      <div class="tab-panel" id="cleaning-history">
+        <h4 style="font-size:16px;font-weight:700;color:#1e293b;margin:0 0 8px 0;">Historial de Limpieza</h4>
+        <p style="color:#64748b;font-size:14px;margin:0 0 20px 0;">Registro de limpiezas y esterilizaciones realizadas en este quirofano.</p>
+        {% if cleaning_logs %}
+        <table class="history-table">
+          <thead>
+            <tr>
+              <th>Fecha y Hora</th>
+              <th>Tipo</th>
+              <th>Descripcion</th>
+              <th>Realizado por</th>
+              <th>Duracion</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for log in cleaning_logs %}
+            <tr>
+              <td>{{ log.performed_at|date:"d/m/Y H:i" }}</td>
+              <td>
+                <span style="display:inline-flex;align-items:center;gap:6px;">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="{% if log.maintenance_type == 'STERILIZATION' %}#8b5cf6{% else %}#22c55e{% endif %}" stroke-width="2" style="width:16px;height:16px;"><path d="M7 21h10M12 17V5.5M4 12h16"/></svg>
+                  {{ log.get_maintenance_type_display }}
+                </span>
+              </td>
+              <td>{{ log.description|truncatewords:10 }}</td>
+              <td>{{ log.performed_by }}</td>
+              <td>{% if log.duration_minutes %}{{ log.duration_minutes }} min{% else %}-{% endif %}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" style="width:40px;height:40px;margin-bottom:12px;opacity:0.5;"><path d="M7 21h10M12 17V5.5M4 12h16"/></svg>
+          <p>No hay registros de limpieza</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .tabs-container { background: white; border-radius: 12px; border: 1px solid #e2e8f0; overflow: hidden; }
+  .tabs-header { display: flex; border-bottom: 1px solid #e2e8f0; background: #f8fafc; }
+  .tab-btn { padding: 14px 24px; background: transparent; border: none; font-size: 14px; font-weight: 500; color: #64748b; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; transition: all 0.15s; }
+  .tab-btn:hover { color: #1e293b; }
+  .tab-btn.active { color: #1e293b; border-bottom-color: #2563eb; background: white; }
+  .tab-content { padding: 24px; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+  .history-table { width: 100%; border-collapse: collapse; }
+  .history-table th { text-align: left; padding: 12px; font-size: 12px; font-weight: 600; color: #64748b; border-bottom: 1px solid #e2e8f0; }
+  .history-table td { padding: 14px 12px; font-size: 14px; color: #1e293b; border-bottom: 1px solid #e2e8f0; }
+  .history-table tr:last-child td { border-bottom: none; }
+  .history-table tr:hover { background: #f8fafc; }
+</style>
+
+<script>
+document.querySelectorAll('.tab-btn').forEach(function(btn) {
+  btn.addEventListener('click', function() {
+    document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
+    document.querySelectorAll('.tab-panel').forEach(function(p) { p.classList.remove('active'); });
+    this.classList.add('active');
+    document.getElementById(this.dataset.tab).classList.add('active');
+  });
+});
+</script>
+{% endblock %}
+

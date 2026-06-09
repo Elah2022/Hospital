@@ -1,0 +1,2901 @@
+{% extends "admin/base_ui.html" %}
+{% load i18n static %}
+
+{% block title %}Laboratorio y Exámenes{% endblock %}
+{% block active_nav %}examenes{% endblock %}
+
+{% block extra_style %}
+  .content { padding-top: 18px; gap: 16px; }
+
+  /* Page header */
+  .pg-head { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 20px; }
+  .pg-head-left { display: flex; align-items: flex-start; gap: 12px; }
+  .back-arrow {
+    width: 36px; height: 36px; border-radius: 8px; background: #f1f5f9;
+    display: flex; align-items: center; justify-content: center;
+    color: #64748b; text-decoration: none; transition: all 0.15s; margin-top: 2px;
+  }
+  .back-arrow:hover { background: #e2e8f0; color: #1e293b; }
+  .back-arrow svg { width: 20px; height: 20px; }
+  .pg-head-info { display: flex; flex-direction: column; gap: 4px; }
+  .pg-title { font-size: 24px; font-weight: 700; color: #1e293b; }
+  .pg-subtitle { font-size: 14px; color: #64748b; margin: 0; }
+  .pg-actions { display: flex; align-items: center; gap: 8px; }
+
+  .btn-icon {
+    width: 38px; height: 38px; border: 1px solid #e2e8f0; background: white;
+    border-radius: 8px; display: flex; align-items: center; justify-content: center; cursor: pointer;
+  }
+  .btn-icon:hover { background: #f8fafc; }
+  .btn-icon svg { width: 18px; height: 18px; color: #64748b; }
+
+  .btn-primary {
+    display: flex; align-items: center; gap: 8px; padding: 10px 18px;
+    background: #2563eb; color: white; border: none; border-radius: 8px;
+    font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit;
+  }
+  .btn-primary:hover { background: #1d4ed8; }
+  .btn-primary svg { width: 16px; height: 16px; }
+
+  /* Stats row */
+  .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 20px; }
+  .stat-card {
+    background: white; border-radius: 12px; border: 1px solid #e2e8f0;
+    padding: 16px; display: flex; align-items: center; gap: 14px;
+  }
+  .stat-icon {
+    width: 44px; height: 44px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .stat-icon svg { width: 22px; height: 22px; }
+  .stat-icon.blue { background: #dbeafe; color: #2563eb; }
+  .stat-icon.yellow { background: #fef3c7; color: #d97706; }
+  .stat-icon.green { background: #d1fae5; color: #059669; }
+  .stat-icon.red { background: #fee2e2; color: #dc2626; }
+  .stat-icon.purple { background: #e9d5ff; color: #7c3aed; }
+  .stat-info h3 { font-size: 12px; color: #64748b; font-weight: 500; margin: 0 0 4px 0; text-transform: uppercase; letter-spacing: 0.5px; }
+  .stat-info .value { font-size: 24px; font-weight: 700; color: #1e293b; }
+  .stat-info .change { font-size: 11px; margin-top: 2px; }
+  .stat-info .change.up { color: #059669; }
+  .stat-info .change.down { color: #dc2626; }
+
+  /* Main tabs */
+  .main-tabs {
+    display: flex; gap: 4px; background: #f1f5f9; padding: 4px; border-radius: 10px;
+    width: fit-content; margin-bottom: 20px;
+  }
+  .main-tab {
+    padding: 10px 20px; border: none; background: transparent; border-radius: 8px;
+    font-size: 14px; font-weight: 500; color: #64748b; cursor: pointer; transition: all 0.2s;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .main-tab:hover { color: #1e293b; }
+  .main-tab.active { background: white; color: #1e293b; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+  .main-tab svg { width: 18px; height: 18px; }
+  .main-tab .badge {
+    background: #e2e8f0; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600;
+  }
+  .main-tab.active .badge { background: #dbeafe; color: #2563eb; }
+
+  /* Section panels */
+  .section-panel { display: none; }
+  .section-panel.active { display: block; }
+
+  /* Cards */
+  .card {
+    background: white; border-radius: 12px; border: 1px solid #e2e8f0;
+    overflow: hidden; margin-bottom: 20px;
+  }
+  .card-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 20px; border-bottom: 1px solid #e2e8f0; background: #f8fafc;
+  }
+  .card-title { font-size: 15px; font-weight: 600; color: #1e293b; }
+  .card-subtitle { font-size: 12px; color: #64748b; margin-top: 2px; }
+  .card-body { padding: 20px; }
+
+  /* Filters */
+  .filter-group { display: flex; align-items: center; gap: 8px; }
+  .filter-select {
+    padding: 8px 12px; border: 1px solid #e2e8f0; border-radius: 6px;
+    font-size: 13px; color: #1e293b; background: white; cursor: pointer;
+    font-family: inherit;
+  }
+  .filter-select:hover { border-color: #2563eb; }
+  .filter-select:focus { outline: none; border-color: #2563eb; }
+
+  .order-id { color: #2563eb; font-weight: 600; font-size: 13px; }
+  .patient-cell { display: flex; align-items: center; gap: 10px; }
+  .patient-avatar {
+    width: 36px; height: 36px; border-radius: 50%; background: #e2e8f0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 600; color: #64748b;
+  }
+  .patient-info .name { font-weight: 500; color: #1e293b; }
+  .patient-info .doc { font-size: 12px; color: #64748b; }
+
+  .status-badge {
+    display: inline-flex; align-items: center; padding: 4px 10px;
+    border-radius: 20px; font-size: 12px; font-weight: 500;
+  }
+  .status-badge.pending { background: #dbeafe; color: #1e40af; }
+  .status-badge.in-progress { background: #bfdbfe; color: #1e3a8a; }
+  .status-badge.completed { background: #93c5fd; color: #1e3a8a; }
+  .status-badge.reported { background: #60a5fa; color: #fff; }
+
+  .priority-badge { padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+  .priority-badge.normal { background: #dbeafe; color: #1e40af; }
+  .priority-badge.urgent { background: #93c5fd; color: #1e3a8a; }
+  .priority-badge.stat { background: #2563eb; color: #fff; }
+
+  .action-btn {
+    width: 32px; height: 32px; border: none; border-radius: 6px;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    background: #f1f5f9; color: #64748b; transition: all 0.2s;
+  }
+  .action-btn:hover { background: #e2e8f0; color: #1e293b; }
+  .action-btn svg { width: 16px; height: 16px; }
+  .actions-cell { display: flex; gap: 4px; }
+
+  /* Catalog grid */
+  .catalog-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .catalog-category {
+    background: white; border-radius: 12px; border: 1px solid #e2e8f0; overflow: hidden;
+  }
+  .category-header {
+    padding: 16px; border-bottom: 1px solid #e2e8f0;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .category-icon {
+    width: 40px; height: 40px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .category-icon svg { width: 20px; height: 20px; }
+  .category-icon.lab { background: #dbeafe; color: #2563eb; }
+  .category-icon.img { background: #fef3c7; color: #d97706; }
+  .category-icon.spec { background: #e9d5ff; color: #7c3aed; }
+  .category-info { flex: 1; margin-left: 12px; }
+  .category-name { font-size: 15px; font-weight: 600; color: #1e293b; }
+  .category-count { font-size: 12px; color: #64748b; }
+  .exam-list { max-height: 300px; overflow-y: auto; }
+  .exam-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 16px; border-bottom: 1px solid #f1f5f9;
+  }
+  .exam-item:last-child { border-bottom: none; }
+  .exam-item:hover { background: #f8fafc; }
+  .exam-name { font-size: 13px; font-weight: 500; color: #1e293b; }
+  .exam-details { font-size: 11px; color: #64748b; margin-top: 2px; }
+  .exam-price { font-size: 14px; font-weight: 600; color: #059669; }
+
+  /* Schedule section */
+  .schedule-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; }
+  .calendar-view { background: white; border-radius: 12px; border: 1px solid #e2e8f0; }
+  .calendar-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 20px; border-bottom: 1px solid #e2e8f0;
+  }
+  .calendar-nav { display: flex; align-items: center; gap: 8px; }
+  .calendar-nav button {
+    width: 32px; height: 32px; border: 1px solid #e2e8f0; background: white;
+    border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  }
+  .calendar-nav button:hover { background: #f8fafc; }
+  .calendar-nav svg { width: 16px; height: 16px; color: #64748b; }
+  .calendar-title { font-size: 16px; font-weight: 600; color: #1e293b; }
+  .calendar-body { padding: 20px; }
+  .time-slots { display: flex; flex-direction: column; gap: 8px; }
+  .time-slot {
+    display: flex; align-items: stretch; gap: 12px; padding: 8px 0;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .time-label { width: 60px; font-size: 13px; color: #64748b; font-weight: 500; flex-shrink: 0; }
+  .slot-content { flex: 1; display: flex; gap: 8px; }
+  .slot-item {
+    flex: 1; padding: 10px 12px; border-radius: 8px; font-size: 12px;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .slot-item.available { background: #f1f5f9; color: #64748b; border: 1px dashed #cbd5e1; }
+  .slot-item.available:hover { background: #e2e8f0; border-style: solid; }
+  .slot-item.booked { background: #dbeafe; color: #1e40af; border: 1px solid #93c5fd; }
+  .slot-item.urgent { background: #fee2e2; color: #dc2626; border: 1px solid #fca5a5; }
+  .slot-patient { font-weight: 600; }
+  .slot-exam { font-size: 11px; opacity: 0.8; }
+
+  .upcoming-card { background: white; border-radius: 12px; border: 1px solid #e2e8f0; }
+  .upcoming-header { padding: 16px; border-bottom: 1px solid #e2e8f0; }
+  .upcoming-title { font-size: 15px; font-weight: 600; color: #1e293b; }
+  .upcoming-list { padding: 12px; }
+  .upcoming-item {
+    display: flex; align-items: center; gap: 12px; padding: 12px;
+    background: #f8fafc; border-radius: 8px; margin-bottom: 8px; transition: all 0.15s;
+  }
+  .upcoming-item:hover { background: #f1f5f9; }
+  .upcoming-item:last-child { margin-bottom: 0; }
+  .upcoming-item.urgent { background: #fef3c7; border-left: 3px solid #f59e0b; }
+  .upcoming-item.urgent:hover { background: #fef08a; }
+  .upcoming-time {
+    width: 50px; text-align: center;
+  }
+  .upcoming-time .hour { font-size: 16px; font-weight: 700; color: #1e293b; }
+  .upcoming-time .period { font-size: 10px; color: #64748b; }
+  .upcoming-info { flex: 1; }
+  .upcoming-patient { font-size: 13px; font-weight: 600; color: #1e293b; }
+  .upcoming-exam { font-size: 12px; color: #64748b; }
+  .cancel-appointment-btn {
+    background: none; border: none; padding: 6px; cursor: pointer;
+    color: #94a3b8; border-radius: 4px; transition: all 0.15s;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .cancel-appointment-btn:hover { background: #fee2e2; color: #dc2626; }
+
+  /* Schedule appointment card */
+  .schedule-card { background: white; border-radius: 12px; border: 1px solid #e2e8f0; margin-bottom: 16px; }
+  .schedule-card-header { padding: 16px; border-bottom: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: space-between; }
+  .schedule-card-title { font-size: 15px; font-weight: 600; color: #1e293b; }
+  .schedule-card-body { padding: 16px; }
+  .search-cedula-input {
+    width: 100%; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 8px;
+    font-size: 14px; color: #1e293b; box-sizing: border-box;
+  }
+  .search-cedula-input:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,0.1); }
+  .patient-orders-list { margin-top: 12px; }
+  .patient-order-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px; background: #f8fafc; border: 1px solid #e2e8f0;
+    border-radius: 8px; margin-bottom: 8px; cursor: pointer; transition: all 0.15s;
+  }
+  .patient-order-item:hover { border-color: #2563eb; background: #eff6ff; }
+  .patient-order-item.selected { border-color: #2563eb; background: #dbeafe; }
+  .patient-order-info { flex: 1; }
+  .patient-order-number { font-size: 12px; font-weight: 600; color: #2563eb; }
+  .patient-order-exams { font-size: 13px; font-weight: 500; color: #1e293b; margin-top: 2px; }
+  .patient-order-meta { font-size: 11px; color: #64748b; margin-top: 2px; }
+
+  /* Patient search results */
+  .patient-result-item {
+    display: flex; align-items: center; gap: 12px; padding: 10px 12px;
+    background: white; border: 1px solid #e2e8f0; border-radius: 8px;
+    margin-bottom: 6px; cursor: pointer; transition: all 0.15s;
+  }
+  .patient-result-item:hover { border-color: #2563eb; background: #f8fafc; }
+  .patient-result-avatar {
+    width: 40px; height: 40px; border-radius: 50%; background: #dbeafe;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 600; color: #2563eb;
+  }
+  .patient-result-info { flex: 1; }
+  .patient-result-name { font-size: 14px; font-weight: 600; color: #1e293b; }
+  .patient-result-cedula { font-size: 12px; color: #64748b; }
+  .patient-result-badge {
+    padding: 3px 8px; background: #dbeafe; color: #1e40af;
+    border-radius: 12px; font-size: 11px; font-weight: 500;
+  }
+  .no-orders-badge { background: #f1f5f9; color: #64748b; }
+
+  .time-select-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+  .time-slot-btn {
+    padding: 10px 8px; border: 1px solid #e2e8f0; background: white; border-radius: 6px;
+    font-size: 12px; color: #1e293b; cursor: pointer; text-align: center; transition: all 0.15s;
+  }
+  .time-slot-btn:hover:not(:disabled) { border-color: #2563eb; background: #eff6ff; }
+  .time-slot-btn.selected { border-color: #2563eb; background: #dbeafe; color: #1e40af; }
+  .time-slot-btn:disabled { opacity: 0.5; cursor: not-allowed; background: #f1f5f9; }
+  .schedule-actions { margin-top: 16px; display: flex; gap: 8px; }
+  .schedule-info { font-size: 12px; color: #64748b; margin-top: 12px; text-align: center; }
+  .report-value { font-size: 16px; font-weight: 600; color: #1e293b; }
+
+  /* Empty state */
+  .empty-state {
+    text-align: center; padding: 60px 20px; color: #64748b;
+  }
+  .empty-state svg { width: 48px; height: 48px; color: #cbd5e1; margin-bottom: 12px; }
+  .empty-state h3 { font-size: 16px; font-weight: 600; color: #1e293b; margin-bottom: 4px; }
+  .empty-state p { font-size: 14px; }
+
+  /* Toast */
+  .toast-container {
+    position: fixed; top: 20px; right: 20px; z-index: 9999;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .toast {
+    padding: 14px 20px; border-radius: 8px; font-size: 14px; font-weight: 500;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15); animation: slideIn 0.3s ease;
+    display: flex; align-items: center; gap: 10px; max-width: 400px;
+  }
+  .toast.error { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+  .toast.success { background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; }
+  .toast.warning { background: #fffbeb; color: #d97706; border: 1px solid #fde68a; }
+  .toast svg { width: 20px; height: 20px; flex-shrink: 0; }
+  @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+  /* Modal */
+  .modal-overlay {
+    display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: white; border-radius: 12px; width: 100%; max-width: 520px;
+    max-height: 90vh; overflow-y: auto; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25);
+  }
+  .modal-header { padding: 20px 24px; border-bottom: 1px solid #e2e8f0; }
+  .modal-header h2 { font-size: 18px; font-weight: 600; color: #1e293b; margin: 0; }
+  .modal-header p { font-size: 13px; color: #64748b; margin: 4px 0 0 0; }
+  .modal-body { padding: 20px 24px; }
+  .modal-footer {
+    padding: 16px 24px; border-top: 1px solid #e2e8f0;
+    display: flex; justify-content: flex-end; gap: 8px;
+  }
+
+  .form-group { margin-bottom: 16px; }
+  .form-label { display: block; font-size: 13px; font-weight: 500; color: #374151; margin-bottom: 6px; }
+  .form-control {
+    width: 100%; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 8px;
+    font-size: 14px; color: #1e293b; background: white; box-sizing: border-box;
+  }
+  .form-control:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,0.1); }
+  .required { color: #dc2626; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  /* Doctor search */
+  .doctor-search-container { position: relative; }
+  .doctor-search-input { position: relative; }
+  .doctor-filters { margin-top: 8px; }
+  .doctor-results {
+    position: absolute; top: 100%; left: 0; right: 0; z-index: 200;
+    background: white; border: 1px solid #e2e8f0; border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15); max-height: 250px; overflow-y: auto;
+    display: none;
+  }
+  .doctor-results.open { display: block; }
+  .doctor-item {
+    display: flex; align-items: center; gap: 12px; padding: 10px 14px;
+    cursor: pointer; border-bottom: 1px solid #f1f5f9; transition: background 0.1s;
+  }
+  .doctor-item:last-child { border-bottom: none; }
+  .doctor-item:hover { background: #f8fafc; }
+  .doctor-item.selected { background: #eff6ff; }
+  .doctor-avatar {
+    width: 36px; height: 36px; border-radius: 50%; background: #dbeafe;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 600; color: #2563eb;
+  }
+  .doctor-info { flex: 1; }
+  .doctor-name { font-size: 13px; font-weight: 600; color: #1e293b; }
+  .doctor-meta { font-size: 11px; color: #64748b; }
+  .doctor-selected {
+    display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+    background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 6px; margin-top: 8px;
+  }
+  .doctor-selected .remove-doctor {
+    margin-left: auto; background: none; border: none; color: #64748b;
+    cursor: pointer; padding: 2px;
+  }
+  .doctor-selected .remove-doctor:hover { color: #dc2626; }
+  .no-results { padding: 20px; text-align: center; color: #64748b; font-size: 13px; }
+
+  /* Multiple exams list */
+  .exams-list { margin-top: 12px; }
+  .exam-item-row {
+    display: flex; align-items: center; gap: 8px; padding: 10px 12px;
+    background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; margin-bottom: 8px;
+  }
+  .exam-item-info { flex: 1; }
+  .exam-item-name { font-size: 13px; font-weight: 500; color: #1e293b; }
+  .exam-item-meta { font-size: 11px; color: #64748b; }
+  .exam-item-price { font-size: 13px; font-weight: 600; color: #059669; }
+  .exam-item-remove {
+    width: 24px; height: 24px; border: none; background: #fee2e2; color: #dc2626;
+    border-radius: 4px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  }
+  .exam-item-remove:hover { background: #fecaca; }
+  .exam-item-remove svg { width: 14px; height: 14px; }
+  .exams-total {
+    display: flex; justify-content: space-between; padding: 10px 12px;
+    background: #eff6ff; border-radius: 6px; font-weight: 600; font-size: 14px;
+  }
+  .exams-empty { padding: 20px; text-align: center; color: #94a3b8; font-size: 13px; }
+  .category-tabs {
+    display: flex; gap: 4px; margin-bottom: 12px; background: #f1f5f9; padding: 4px; border-radius: 8px;
+  }
+  .category-tab {
+    flex: 1; padding: 8px 12px; border: none; background: transparent; border-radius: 6px;
+    font-size: 12px; font-weight: 500; color: #64748b; cursor: pointer; transition: all 0.15s;
+  }
+  .category-tab:hover { color: #1e293b; }
+  .category-tab.active { background: white; color: #2563eb; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+
+  .btn-cancel {
+    padding: 10px 20px; background: white; border: 1px solid #e2e8f0;
+    border-radius: 8px; font-size: 14px; font-weight: 500; color: #64748b; cursor: pointer;
+  }
+  .btn-cancel:hover { background: #f8fafc; }
+  .btn-save {
+    padding: 10px 20px; background: #2563eb; border: none;
+    border-radius: 8px; font-size: 14px; font-weight: 500; color: white; cursor: pointer;
+  }
+  .btn-save:hover { background: #1d4ed8; }
+
+
+  /* Table card styles (like pacientes) */
+  .tcard { background: #fff; border-radius: 10px; border: 1px solid #e2e8f0; max-width: 100%; overflow: hidden; }
+  .tcard-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 14px 20px; border-bottom: 1px solid #e2e8f0;
+    background: #DAE1F3;
+  }
+  .tcard-left { display: flex; align-items: center; gap: 12px; }
+  .tcard-left > span { color: #1e293b; font-weight: 600; font-size: 14px; }
+  .tcard-right { display: flex; align-items: center; gap: 12px; }
+
+  .table-search {
+    display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+    background: white; border: 1px solid #e2e8f0; border-radius: 6px;
+    min-width: 200px;
+  }
+  .table-search svg { width: 16px; height: 16px; color: #64748b; flex-shrink: 0; }
+  .table-search input {
+    border: none; outline: none; font-size: 13px; color: #1e293b;
+    background: transparent; width: 100%; font-family: inherit;
+  }
+
+  .table-wrapper {
+    overflow-x: auto; overflow-y: auto; max-height: calc(100vh - 400px); position: relative;
+  }
+  .table-wrapper::-webkit-scrollbar { width: 8px; height: 8px; }
+  .table-wrapper::-webkit-scrollbar-track { background: #f1f5f9; }
+  .table-wrapper::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+
+  .tcard table { width: 100%; border-collapse: collapse; min-width: 900px; }
+  .tcard thead tr { background: #f8fafc; }
+  .tcard thead th {
+    padding: 12px 14px; text-align: left; font-size: 13px; font-weight: 700;
+    color: #1e293b; border-bottom: 1px solid #e2e8f0;
+    position: sticky; top: 0; background: #f8fafc; z-index: 10;
+  }
+  .tcard tbody tr { border-bottom: 1px solid #e2e8f0; transition: background .1s; }
+  .tcard tbody tr:last-child { border-bottom: none; }
+  .tcard tbody tr:hover { background: #f8fafc; }
+  .tcard tbody td {
+    padding: 14px; font-size: 13.5px; vertical-align: middle;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    color: #1e293b;
+  }
+
+  .tcard-foot {
+    display: flex; align-items: center; justify-content: flex-end; gap: 20px;
+    padding: 12px 20px; border-top: 1px solid #e2e8f0;
+  }
+  .foot-per-page { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #64748b; }
+  .per-page-select { position: relative; display: inline-block; }
+  .per-page-btn {
+    display: flex; align-items: center; gap: 8px; padding: 6px 10px;
+    background: white; border: 1px solid #e2e8f0; border-radius: 4px;
+    font-size: 13px; color: #1e293b; cursor: pointer; font-family: inherit;
+  }
+  .per-page-btn:hover { border-color: #2563eb; }
+  .per-page-btn svg { width: 16px; height: 16px; color: #2563eb; }
+  .per-page-menu {
+    position: absolute; bottom: calc(100% + 4px); left: 0; background: white;
+    border: 1px solid #e2e8f0; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    min-width: 60px; z-index: 100; display: none;
+  }
+  .per-page-menu.open { display: block; }
+  .per-page-menu a {
+    display: block; padding: 8px 14px; font-size: 13px; color: #1e293b;
+    text-decoration: none; text-align: center;
+  }
+  .per-page-menu a:hover { background: #f0f4f8; }
+  .per-page-menu a.active { background: #eff6ff; color: #2563eb; }
+  .foot-info { font-size: 13px; color: #64748b; }
+  .pg-nav { display: flex; align-items: center; gap: 8px; }
+
+  /* Catalog footer pagination */
+  .catalog-footer {
+    display: flex; align-items: center; justify-content: flex-end; gap: 12px;
+    padding: 10px 16px; border-top: 1px solid #f1f5f9; background: #fafafa;
+  }
+  .catalog-footer .per-page-wrap {
+    display: flex; align-items: center; gap: 6px;
+  }
+  .catalog-footer .per-page-wrap > span {
+    font-size: 12px; color: #64748b;
+  }
+  .per-page-dropdown {
+    position: relative; display: inline-block;
+  }
+  .per-page-toggle {
+    display: flex; align-items: center; gap: 4px; padding: 4px 8px;
+    background: white; border: 1px solid #e2e8f0; border-radius: 4px;
+    font-size: 12px; color: #1e293b; cursor: pointer; font-family: inherit;
+  }
+  .per-page-toggle:hover { border-color: #94a3b8; }
+  .per-page-toggle svg { width: 12px; height: 12px; color: #64748b; }
+  .catalog-footer .foot-info {
+    font-size: 12px; color: #64748b;
+  }
+  .catalog-footer .pg-nav {
+    display: flex; align-items: center; gap: 2px;
+  }
+  .catalog-footer .pg-arrow {
+    width: 24px; height: 24px; border: 1px solid #e2e8f0; background: white;
+    border-radius: 4px; cursor: pointer; display: flex; align-items: center;
+    justify-content: center; font-size: 11px; color: #64748b; transition: all 0.15s;
+  }
+  .catalog-footer .pg-arrow:hover:not(:disabled) { border-color: #2563eb; color: #2563eb; }
+  .catalog-footer .pg-arrow:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* Exam item with edit/delete */
+  .exam-item-actions { display: flex; align-items: center; gap: 8px; }
+  .exam-edit-btn, .exam-delete-btn, .exam-params-btn {
+    width: 28px; height: 28px; border: none; background: transparent;
+    border-radius: 4px; cursor: pointer; display: flex; align-items: center;
+    justify-content: center; color: #94a3b8; transition: all 0.15s; opacity: 0;
+  }
+  .exam-item:hover .exam-edit-btn, .exam-item:hover .exam-delete-btn, .exam-item:hover .exam-params-btn { opacity: 1; }
+  .exam-edit-btn:hover { background: #dbeafe; color: #2563eb; }
+  .exam-delete-btn:hover { background: #fee2e2; color: #dc2626; }
+  .exam-params-btn:hover { background: #d1fae5; color: #059669; }
+  .exam-edit-btn svg, .exam-delete-btn svg, .exam-params-btn svg { width: 16px; height: 16px; }
+  .pg-arrow {
+    background: none; border: none; padding: 4px 8px;
+    cursor: pointer; color: #94a3b8; font-size: 18px; transition: color 0.15s;
+  }
+  .pg-arrow:hover:not(:disabled) { color: #1e293b; }
+  .pg-arrow:disabled { color: #e2e8f0; cursor: not-allowed; }
+
+  /* Printable Order Detail Modal */
+  .modal-wide { max-width: 750px; }
+  .order-document {
+    background: #fff; padding: 0; font-family: 'Segoe UI', Arial, sans-serif;
+  }
+  .doc-header {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    padding: 24px 28px; border-bottom: 2px solid #e2e8f0;
+  }
+  .doc-brand { display: flex; align-items: center; gap: 14px; }
+  .doc-logo {
+    width: 48px; height: 48px; background: linear-gradient(135deg, #2563eb, #60a5fa);
+    border-radius: 12px; display: flex; align-items: center; justify-content: center;
+    color: white; font-size: 20px; font-weight: 700;
+  }
+  .doc-clinic-name { font-size: 20px; font-weight: 700; color: #1e293b; }
+  .doc-clinic-sub { font-size: 12px; color: #64748b; margin-top: 2px; }
+  .doc-order-badge {
+    background: #eff6ff; border: 1px solid #bfdbfe; padding: 6px 14px;
+    border-radius: 6px; font-size: 13px; font-weight: 600; color: #2563eb;
+  }
+
+  .doc-doctor-info {
+    padding: 20px 28px; background: #f8fafc; border-bottom: 1px solid #e2e8f0;
+  }
+  .doc-doctor-row { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+  .doc-doctor-avatar {
+    width: 44px; height: 44px; border-radius: 50%; background: #e2e8f0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 600; color: #64748b;
+  }
+  .doc-doctor-name { font-size: 15px; font-weight: 600; color: #1e293b; }
+  .doc-doctor-specialty { font-size: 12px; color: #64748b; }
+  .doc-info-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+  .doc-info-item { font-size: 12px; }
+  .doc-info-label { color: #64748b; }
+  .doc-info-value { color: #2563eb; font-weight: 500; }
+
+  .doc-patient-section {
+    padding: 20px 28px; border-bottom: 1px solid #e2e8f0;
+  }
+  .doc-section-title {
+    font-size: 12px; color: #64748b; font-weight: 500; margin-bottom: 12px;
+    text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .doc-patient-row {
+    display: flex; align-items: center; gap: 20px; flex-wrap: wrap;
+  }
+  .doc-patient-name { font-size: 16px; font-weight: 600; color: #1e293b; }
+  .doc-patient-detail {
+    font-size: 13px; color: #64748b; display: flex; align-items: center; gap: 6px;
+  }
+  .doc-patient-detail span { color: #2563eb; font-weight: 500; }
+
+  .doc-exams-section { padding: 20px 28px; }
+  .doc-exams-title {
+    font-size: 15px; font-weight: 600; color: #1e293b;
+    margin-bottom: 16px; text-align: center;
+  }
+  .doc-exams-table { width: 100%; border-collapse: collapse; }
+  .doc-exams-table th {
+    text-align: left; padding: 10px 12px; font-size: 12px; font-weight: 600;
+    color: #64748b; background: #f8fafc; border-bottom: 1px solid #e2e8f0;
+  }
+  .doc-exams-table td {
+    padding: 12px; font-size: 13px; color: #1e293b; border-bottom: 1px solid #f1f5f9;
+  }
+  .doc-exams-table tr:last-child td { border-bottom: none; }
+  .exam-code { color: #2563eb; font-weight: 500; }
+  .exam-price { font-weight: 600; color: #059669; }
+
+  .doc-notes-section {
+    padding: 20px 28px; background: #f8fafc; border-top: 1px solid #e2e8f0;
+  }
+  .doc-notes-title { font-size: 13px; font-weight: 600; color: #1e293b; margin-bottom: 8px; }
+  .doc-notes-text { font-size: 13px; color: #64748b; line-height: 1.5; }
+
+  .doc-footer {
+    padding: 20px 28px; border-top: 1px solid #e2e8f0;
+    display: flex; justify-content: space-between; align-items: flex-end;
+  }
+  .doc-followup { font-size: 13px; }
+  .doc-followup-title { font-weight: 600; color: #1e293b; margin-bottom: 4px; }
+  .doc-followup-text { color: #64748b; }
+  .doc-signature { text-align: right; }
+  .doc-signature-line {
+    font-family: 'Brush Script MT', cursive; font-size: 24px; color: #1e293b;
+    margin-bottom: 4px;
+  }
+  .doc-signature-name { font-size: 13px; font-weight: 600; color: #1e293b; }
+  .doc-signature-title { font-size: 11px; color: #64748b; }
+
+  .doc-actions {
+    padding: 16px 28px; background: #f1f5f9; border-top: 1px solid #e2e8f0;
+    display: flex; justify-content: center; gap: 12px;
+  }
+  .doc-btn {
+    display: flex; align-items: center; gap: 8px; padding: 10px 20px;
+    border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer;
+    border: none; font-family: inherit; transition: all 0.15s;
+  }
+  .doc-btn svg { width: 16px; height: 16px; }
+  .doc-btn-print { background: #2563eb; color: white; }
+  .doc-btn-print:hover { background: #1d4ed8; }
+  .doc-btn-download { background: white; color: #1e293b; border: 1px solid #e2e8f0; }
+  .doc-btn-download:hover { background: #f8fafc; }
+
+  @media print {
+    .modal-overlay { position: static; background: none; }
+    .modal { box-shadow: none; max-width: 100%; max-height: none; }
+    .modal-header, .doc-actions, .btn-cancel { display: none !important; }
+    body * { visibility: hidden; }
+    #order-detail-modal, #order-detail-modal * { visibility: visible; }
+    #order-detail-modal { position: absolute; left: 0; top: 0; width: 100%; }
+  }
+
+  @media (max-width: 1000px) {
+    .stats-row { grid-template-columns: repeat(2, 1fr); }
+    .schedule-grid { grid-template-columns: 1fr; }
+    .catalog-grid { grid-template-columns: 1fr; }
+  }
+{% endblock %}
+
+{% block content %}
+<div id="toast-container" class="toast-container"></div>
+
+<!-- Page header -->
+<div class="pg-head">
+  <div class="pg-head-left">
+    <a href="{% url 'admin:index' %}" class="back-arrow" title="Volver al inicio">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+    </a>
+    <div class="pg-head-info">
+      <div class="pg-title">Laboratorio y Exámenes</div>
+      <p class="pg-subtitle">Gestión de órdenes, catálogo, agenda y facturación de exámenes médicos.</p>
+    </div>
+  </div>
+  <div class="pg-actions">
+    <button class="btn-icon" title="Actualizar" onclick="location.reload()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+    </button>
+    <button class="btn-primary" onclick="openNewOrderModal()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Nueva Orden
+    </button>
+  </div>
+</div>
+
+<!-- Statistics -->
+<div class="stats-row">
+  <div class="stat-card">
+    <div class="stat-icon blue">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+    </div>
+    <div class="stat-info">
+      <h3>Total Órdenes</h3>
+      <div class="value">{{ total_orders|default:247 }}</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon yellow">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+    </div>
+    <div class="stat-info">
+      <h3>Pendientes</h3>
+      <div class="value">{{ pending_orders|default:23 }}</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon green">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    </div>
+    <div class="stat-info">
+      <h3>Completados Hoy</h3>
+      <div class="value">{{ completed_today|default:18 }}</div>
+    </div>
+  </div>
+</div>
+
+<!-- Main Tabs -->
+<div class="main-tabs">
+  <button class="main-tab active" data-section="orders">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+    Órdenes Médicas
+    <span class="badge">{{ pending_orders|default:23 }}</span>
+  </button>
+  <button class="main-tab" data-section="catalog">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+    Catálogo de Exámenes
+  </button>
+  <button class="main-tab" data-section="schedule">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+    Agenda / Citas
+  </button>
+</div>
+
+<!-- ============================================ -->
+<!-- SECTION: ÓRDENES MÉDICAS -->
+<!-- ============================================ -->
+<div class="section-panel active" id="section-orders">
+  <div class="tcard">
+    <div class="tcard-top">
+      <div class="tcard-left">
+        <span>Órdenes de Laboratorio</span>
+        <div class="table-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          <input type="text" id="search-orders" placeholder="Buscar...">
+        </div>
+      </div>
+      <div class="tcard-right">
+        <div class="filter-group">
+          <select class="filter-select" id="filter-status">
+            <option value="">Estado: Todos</option>
+            <option value="PENDING">Pendiente</option>
+            <option value="IN_PROGRESS">En Proceso</option>
+            <option value="COMPLETED">Completado</option>
+            <option value="REPORTED">Reportado</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <select class="filter-select" id="filter-priority">
+            <option value="">Prioridad: Todas</option>
+            <option value="NORMAL">Normal</option>
+            <option value="URGENT">Urgente</option>
+            <option value="STAT">STAT</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="table-wrapper">
+      <table id="orders-table">
+        <thead>
+          <tr>
+            <th>ID Orden</th>
+            <th>ID Paciente</th>
+            <th>Examen</th>
+            <th>Doctor</th>
+            <th>Prioridad</th>
+            <th>Estado</th>
+            <th>Fecha</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for order in lab_orders %}
+          <tr data-id="{{ order.id }}" data-status="{{ order.status }}" data-priority="{{ order.priority }}" onclick="viewOrder({{ order.id }})" style="cursor: pointer;">
+            <td><span class="order-id">{{ order.order_number }}</span></td>
+            <td>
+              {% if order.patient %}
+              {{ order.patient.identity_document }}
+              {% else %}
+              <span style="color: #64748b;">-</span>
+              {% endif %}
+            </td>
+            <td>{{ order.exam.name }}</td>
+            <td>{{ order.referring_doctor|default:"-" }}</td>
+            <td>
+              <span class="priority-badge {% if order.priority == 'STAT' %}stat{% elif order.priority == 'URGENT' %}urgent{% else %}normal{% endif %}">
+                {{ order.get_priority_display|default:"Normal" }}
+              </span>
+            </td>
+            <td>
+              <span class="status-badge {% if order.status == 'PENDING' %}pending{% elif order.status == 'IN_PROGRESS' %}in-progress{% elif order.status == 'COMPLETED' %}completed{% elif order.status == 'REPORTED' %}reported{% endif %}">
+                {{ order.get_status_display }}
+              </span>
+            </td>
+            <td>{{ order.ordered_at|date:"d/m/Y H:i" }}</td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="7" style="text-align: center; color: #64748b; padding: 40px;">
+              No hay órdenes para mostrar.
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="tcard-foot">
+      <div class="foot-per-page">
+        Elementos por página:
+        <div class="per-page-select">
+          <button class="per-page-btn" type="button" id="per-page-toggle">
+            10
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <div class="per-page-menu" id="per-page-menu">
+            <a href="#" data-value="10" class="active">10</a>
+            <a href="#" data-value="20">20</a>
+            <a href="#" data-value="50">50</a>
+          </div>
+        </div>
+      </div>
+      <div class="foot-info" id="pagination-info">1 - {{ lab_orders|length }} of {{ lab_orders|length }}</div>
+      <div class="pg-nav">
+        <button class="pg-arrow" type="button" id="pg-prev" title="Anterior">&lt;</button>
+        <button class="pg-arrow" type="button" id="pg-next" title="Siguiente">&gt;</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================ -->
+<!-- SECTION: CATÁLOGO DE EXÁMENES -->
+<!-- ============================================ -->
+<div class="section-panel" id="section-catalog">
+  <div class="catalog-grid">
+    <!-- Laboratorio Clínico -->
+    <div class="catalog-category">
+      <div class="category-header">
+        <div class="category-icon lab">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 10c-.83 0-1.5-.67-1.5-1.5v-5c0-.83.67-1.5 1.5-1.5s1.5.67 1.5 1.5v5c0 .83-.67 1.5-1.5 1.5z"/><path d="M20.5 10H19V8.5c0-.83.67-1.5 1.5-1.5s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/><path d="M4.5 14c.83 0 1.5.67 1.5 1.5v5c0 .83-.67 1.5-1.5 1.5S3 21.33 3 20.5v-5c0-.83.67-1.5 1.5-1.5z"/><path d="M3.5 14H5v1.5c0 .83-.67 1.5-1.5 1.5S2 16.33 2 15.5 2.67 14 3.5 14z"/><path d="M14 14.5c0-.83.67-1.5 1.5-1.5h5c.83 0 1.5.67 1.5 1.5s-.67 1.5-1.5 1.5h-5c-.83 0-1.5-.67-1.5-1.5z"/><path d="M15.5 14H14v1.5c0 .83-.67 1.5-1.5 1.5s-1.5-.67-1.5-1.5.67-1.5 1.5-1.5h1.5z"/></svg>
+        </div>
+        <div class="category-info">
+          <div class="category-name">Laboratorio Clínico</div>
+          <div class="category-count">{{ lab_exams|length }} exámenes</div>
+        </div>
+        <button class="btn-primary" onclick="openNewExamModal('LABORATORIO')" style="padding: 8px 14px; font-size: 12px;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:14px;height:14px;"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Agregar
+        </button>
+      </div>
+      <div class="exam-list" id="lab-exam-list">
+        {% for exam in lab_exams %}
+        <div class="exam-item" data-exam-id="{{ exam.id }}">
+          <div>
+            <div class="exam-name">{{ exam.name }}</div>
+            <div class="exam-details">{{ exam.code }} • {{ exam.delivery_time|default:"24-48h" }}{% if exam.preparation %} • {{ exam.preparation|truncatechars:30 }}{% endif %}</div>
+          </div>
+          <div class="exam-item-actions">
+            <div class="exam-price">${{ exam.price|floatformat:2 }}</div>
+            <button type="button" class="exam-params-btn" onclick="openParamsModal({{ exam.id }}, '{{ exam.name|escapejs }}')" title="Parámetros">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+            </button>
+            <button type="button" class="exam-edit-btn" onclick="editExam({{ exam.id }}, '{{ exam.name|escapejs }}', '{{ exam.code|escapejs }}', '{{ exam.category }}', '{{ exam.description|default:""|escapejs }}', '{{ exam.sample_type|default:"" }}', '{{ exam.delivery_time|default:""|escapejs }}', {{ exam.price|default:0 }}, '{{ exam.preparation|default:""|escapejs }}')" title="Editar">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+            </button>
+            <button type="button" class="exam-delete-btn" onclick="deleteExam({{ exam.id }}, '{{ exam.name|escapejs }}')" title="Eliminar">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+            </button>
+          </div>
+        </div>
+        {% empty %}
+        <div class="no-results">No hay exámenes de laboratorio registrados. Haga clic en "Agregar" para crear uno.</div>
+        {% endfor %}
+      </div>
+      <div class="catalog-footer">
+        <div class="per-page-wrap">
+          <span style="color: #64748b; font-size: 12px;">Elementos por página:</span>
+          <div class="per-page-dropdown" id="lab-per-page-dropdown">
+            <button type="button" class="per-page-toggle" id="lab-per-page-toggle"><span>10</span> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></button>
+            <div class="per-page-menu" id="lab-per-page-menu">
+              <a href="#" data-value="5">5</a>
+              <a href="#" data-value="10" class="active">10</a>
+              <a href="#" data-value="20">20</a>
+            </div>
+          </div>
+        </div>
+        <div class="foot-info" id="lab-pagination-info">1 - {{ lab_exams|length }} of {{ lab_exams|length }}</div>
+        <div class="pg-nav">
+          <button class="pg-arrow" type="button" id="lab-pg-prev" title="Anterior">&lt;</button>
+          <button class="pg-arrow" type="button" id="lab-pg-next" title="Siguiente">&gt;</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Imagenología -->
+    <div class="catalog-category">
+      <div class="category-header">
+        <div class="category-icon img">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+        </div>
+        <div class="category-info">
+          <div class="category-name">Imagenología</div>
+          <div class="category-count">{{ imaging_exams|length }} exámenes</div>
+        </div>
+        <button class="btn-primary" onclick="openNewExamModal('IMAGENES')" style="padding: 8px 14px; font-size: 12px;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:14px;height:14px;"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Agregar
+        </button>
+      </div>
+      <div class="exam-list" id="img-exam-list">
+        {% for exam in imaging_exams %}
+        <div class="exam-item" data-exam-id="{{ exam.id }}">
+          <div>
+            <div class="exam-name">{{ exam.name }}</div>
+            <div class="exam-details">{{ exam.code }} • {{ exam.delivery_time|default:"1-2h" }}{% if exam.preparation %} • {{ exam.preparation|truncatechars:30 }}{% endif %}</div>
+          </div>
+          <div class="exam-item-actions">
+            <div class="exam-price">${{ exam.price|floatformat:2 }}</div>
+            <button type="button" class="exam-edit-btn" onclick="editExam({{ exam.id }}, '{{ exam.name|escapejs }}', '{{ exam.code|escapejs }}', '{{ exam.category }}', '{{ exam.description|default:""|escapejs }}', '{{ exam.sample_type|default:"" }}', '{{ exam.delivery_time|default:""|escapejs }}', {{ exam.price|default:0 }}, '{{ exam.preparation|default:""|escapejs }}')" title="Editar">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+            </button>
+            <button type="button" class="exam-delete-btn" onclick="deleteExam({{ exam.id }}, '{{ exam.name|escapejs }}')" title="Eliminar">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+            </button>
+          </div>
+        </div>
+        {% empty %}
+        <div class="no-results">No hay exámenes de imagenología registrados. Haga clic en "Agregar" para crear uno.</div>
+        {% endfor %}
+      </div>
+      <div class="catalog-footer">
+        <div class="per-page-wrap">
+          <span style="color: #64748b; font-size: 12px;">Elementos por página:</span>
+          <div class="per-page-dropdown" id="img-per-page-dropdown">
+            <button type="button" class="per-page-toggle" id="img-per-page-toggle"><span>10</span> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></button>
+            <div class="per-page-menu" id="img-per-page-menu">
+              <a href="#" data-value="5">5</a>
+              <a href="#" data-value="10" class="active">10</a>
+              <a href="#" data-value="20">20</a>
+            </div>
+          </div>
+        </div>
+        <div class="foot-info" id="img-pagination-info">1 - {{ imaging_exams|length }} of {{ imaging_exams|length }}</div>
+        <div class="pg-nav">
+          <button class="pg-arrow" type="button" id="img-pg-prev" title="Anterior">&lt;</button>
+          <button class="pg-arrow" type="button" id="img-pg-next" title="Siguiente">&gt;</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Función Orgánica -->
+    <div class="catalog-category">
+      <div class="category-header">
+        <div class="category-icon" style="background: linear-gradient(135deg, #dc2626 0%, #ef4444 100%);">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        </div>
+        <div class="category-info">
+          <div class="category-name">Función Orgánica</div>
+          <div class="category-count">{{ funcion_organica_exams|length }} exámenes</div>
+        </div>
+        <button class="btn-primary" onclick="openNewExamModal('FUNCION_ORGANICA')" style="padding: 8px 14px; font-size: 12px;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:14px;height:14px;"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Agregar
+        </button>
+      </div>
+      <div class="exam-list" id="funcion-exam-list">
+        {% for exam in funcion_organica_exams %}
+        <div class="exam-item" data-exam-id="{{ exam.id }}">
+          <div>
+            <div class="exam-name">{{ exam.name }}</div>
+            <div class="exam-details">{{ exam.code }} • {{ exam.delivery_time|default:"30min" }}{% if exam.preparation %} • {{ exam.preparation|truncatechars:30 }}{% endif %}</div>
+          </div>
+          <div class="exam-item-actions">
+            <div class="exam-price">${{ exam.price|floatformat:2 }}</div>
+            <button type="button" class="exam-params-btn" onclick="openParamsModal({{ exam.id }}, '{{ exam.name|escapejs }}')" title="Parámetros">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+            </button>
+            <button type="button" class="exam-edit-btn" onclick="editExam({{ exam.id }}, '{{ exam.name|escapejs }}', '{{ exam.code|escapejs }}', '{{ exam.category }}', '{{ exam.description|default:""|escapejs }}', '{{ exam.sample_type|default:"" }}', '{{ exam.delivery_time|default:""|escapejs }}', {{ exam.price|default:0 }}, '{{ exam.preparation|default:""|escapejs }}')" title="Editar">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+            </button>
+            <button type="button" class="exam-delete-btn" onclick="deleteExam({{ exam.id }}, '{{ exam.name|escapejs }}')" title="Eliminar">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+            </button>
+          </div>
+        </div>
+        {% empty %}
+        <div class="no-results">No hay exámenes de función orgánica registrados. Haga clic en "Agregar" para crear uno.</div>
+        {% endfor %}
+      </div>
+      <div class="catalog-footer">
+        <div class="per-page-wrap">
+          <span style="color: #64748b; font-size: 12px;">Elementos por página:</span>
+          <div class="per-page-dropdown" id="funcion-per-page-dropdown">
+            <button type="button" class="per-page-toggle" id="funcion-per-page-toggle"><span>10</span> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></button>
+            <div class="per-page-menu" id="funcion-per-page-menu">
+              <a href="#" data-value="5">5</a>
+              <a href="#" data-value="10" class="active">10</a>
+              <a href="#" data-value="20">20</a>
+            </div>
+          </div>
+        </div>
+        <div class="foot-info" id="funcion-pagination-info">1 - {{ funcion_organica_exams|length }} of {{ funcion_organica_exams|length }}</div>
+        <div class="pg-nav">
+          <button class="pg-arrow" type="button" id="funcion-pg-prev" title="Anterior">&lt;</button>
+          <button class="pg-arrow" type="button" id="funcion-pg-next" title="Siguiente">&gt;</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================ -->
+<!-- SECTION: AGENDA / CITAS -->
+<!-- ============================================ -->
+<div class="section-panel" id="section-schedule">
+  <div class="schedule-grid">
+    <div class="calendar-view">
+      <div class="calendar-header">
+        <div class="calendar-nav">
+          <button><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg></button>
+        </div>
+        <div class="calendar-title">Hoy - {% now "d F Y" %}</div>
+        <div class="calendar-nav">
+          <button><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></button>
+        </div>
+      </div>
+      <div class="calendar-subtitle" style="text-align: center; font-size: 12px; color: #64748b; padding: 8px 0;">
+        Horario: {{ settings.lab_open_hour|stringformat:"02d" }}:00 - {{ settings.lab_close_hour|stringformat:"02d" }}:00
+      </div>
+      <div class="calendar-body">
+        <div class="time-slots">
+          {% for slot in time_slots %}
+          <div class="time-slot">
+            <div class="time-label">{{ slot.label }}</div>
+            <div class="slot-content">
+              {% for order in slot.orders %}
+              <div class="slot-item {% if order.priority == 'STAT' %}urgent{% elif order.priority == 'URGENT' %}urgent{% else %}booked{% endif %}" onclick="viewOrder({{ order.id }})" style="cursor: pointer;">
+                <div class="slot-patient">
+                  <span style="color: #3b82f6; font-size: 11px; margin-right: 4px;">{{ order.scheduled_at|time:"H:i" }}</span>
+                  {% if order.patient %}{{ order.patient.first_name }} {{ order.patient.last_name }}{% else %}{{ order.patient_name|default:"Sin paciente" }}{% endif %}
+                </div>
+                <div class="slot-exam">{% if order.exam %}{{ order.exam.name }}{% endif %}{% if order.priority == 'STAT' %} - STAT{% elif order.priority == 'URGENT' %} - URGENTE{% endif %}</div>
+              </div>
+              {% empty %}
+              <div class="slot-item available" style="cursor: default; opacity: 0.5;">Sin órdenes</div>
+              {% endfor %}
+            </div>
+          </div>
+          {% empty %}
+          <div class="no-results" style="padding: 40px; text-align: center;">
+            No hay horarios configurados. Configure las horas de apertura y cierre en Configuración.
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <!-- Agendar Cita Card -->
+      <div class="schedule-card">
+        <div class="schedule-card-header">
+          <div class="schedule-card-title">Agendar Cita</div>
+          <div style="font-size: 11px; color: #64748b; display: flex; align-items: center; gap: 4px;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:12px;height:12px;"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+            {{ settings.lab_open_hour|stringformat:"02d" }}:00 - {{ settings.lab_close_hour|stringformat:"02d" }}:00
+          </div>
+        </div>
+        <div class="schedule-card-body">
+          <input type="text" id="search-cedula" class="search-cedula-input" placeholder="Buscar paciente por cédula...">
+
+          <!-- Patient Results -->
+          <div id="patient-results" style="display: none; margin-top: 12px;">
+            <!-- Patients will be populated via JS -->
+          </div>
+
+          <!-- Selected Patient Info -->
+          <div id="selected-patient-info" style="display: none; margin-top: 12px; padding: 12px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px;">
+            <div style="display: flex; align-items: center; justify-content: space-between;">
+              <div>
+                <div id="patient-name" style="font-weight: 600; color: #1e293b;"></div>
+                <div id="patient-details" style="font-size: 12px; color: #64748b;"></div>
+              </div>
+              <button type="button" onclick="clearSelectedPatient()" style="background: none; border: none; color: #64748b; cursor: pointer; padding: 4px;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Patient's Pending Orders -->
+          <div id="patient-orders-list" class="patient-orders-list" style="display: none;">
+            <!-- Orders will be populated via JS -->
+          </div>
+
+          <!-- Date & Time Selection -->
+          <div id="time-select-container" style="display: none;">
+            <div style="font-size: 12px; color: #64748b; margin: 12px 0 8px 0;">Seleccione fecha y hora de la cita:</div>
+            <div style="display: flex; gap: 10px; align-items: center;">
+              <div style="flex: 1;">
+                <label style="font-size: 11px; color: #64748b; display: block; margin-bottom: 4px;">Fecha</label>
+                <input type="date" id="schedule-date" class="form-control" style="font-size: 14px;">
+              </div>
+              <div style="flex: 1;">
+                <label style="font-size: 11px; color: #64748b; display: block; margin-bottom: 4px;">Hora</label>
+                <input type="time" id="schedule-time" class="form-control" style="font-size: 14px;" min="{{ settings.lab_open_hour|stringformat:'02d' }}:00" max="{{ settings.lab_close_hour|stringformat:'02d' }}:00">
+              </div>
+            </div>
+            <div style="font-size: 11px; color: #94a3b8; margin-top: 6px;">
+              Horario: {{ settings.lab_open_hour|stringformat:"02d" }}:00 - {{ settings.lab_close_hour|stringformat:"02d" }}:00
+            </div>
+            <div class="schedule-actions">
+              <button type="button" class="btn-cancel" onclick="cancelScheduling()">Cancelar</button>
+              <button type="button" class="btn-primary" id="confirm-schedule-btn" disabled onclick="confirmScheduling()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2Z"/></svg>
+                Confirmar Cita
+              </button>
+            </div>
+          </div>
+          <div class="schedule-info" id="schedule-feedback"></div>
+        </div>
+      </div>
+
+      <!-- Próximos Exámenes (Agendados) -->
+      <div class="upcoming-card">
+        <div class="upcoming-header">
+          <div class="upcoming-title">Próximos Exámenes</div>
+        </div>
+        <div class="upcoming-list">
+          {% for order in upcoming_orders %}
+          <div class="upcoming-item {% if order.priority == 'STAT' %}urgent{% elif order.priority == 'URGENT' %}urgent{% endif %}">
+            <div class="upcoming-time" onclick="viewOrder({{ order.id }})" style="cursor: pointer;">
+              <div class="hour">{{ order.scheduled_at|date:"H:i" }}</div>
+              <div class="period">{% if order.scheduled_at.hour < 12 %}AM{% else %}PM{% endif %}</div>
+            </div>
+            <div class="upcoming-info" onclick="viewOrder({{ order.id }})" style="cursor: pointer;">
+              <div class="upcoming-patient">
+                {% if order.patient %}{{ order.patient.first_name }} {{ order.patient.last_name }}{% else %}{{ order.patient_name|default:"--" }}{% endif %}
+                {% if order.priority == 'STAT' %}<span style="background: #dc2626; color: white; padding: 1px 5px; border-radius: 3px; font-size: 9px; margin-left: 5px;">STAT</span>{% elif order.priority == 'URGENT' %}<span style="background: #f59e0b; color: white; padding: 1px 5px; border-radius: 3px; font-size: 9px; margin-left: 5px;">URGENTE</span>{% endif %}
+              </div>
+              <div class="upcoming-exam">
+                {% if order.exam %}{{ order.exam.name }}{% else %}--{% endif %}
+                <span style="color: #94a3b8; font-size: 10px; margin-left: 4px;">
+                  ({% if order.category == 'IMAGENES' %}IMG{% else %}LAB{% endif %})
+                </span>
+                <span style="color: #059669; font-size: 10px; margin-left: 4px;">
+                  • {{ order.scheduled_at|date:"d/m/Y" }}
+                </span>
+              </div>
+            </div>
+            <button type="button" class="cancel-appointment-btn" onclick="event.stopPropagation(); cancelAppointment({{ order.id }}, '{{ order.order_number }}')" title="Cancelar cita">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+          {% empty %}
+          <div class="no-results" style="padding: 30px; text-align: center; color: #64748b;">
+            No hay exámenes agendados.
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================ -->
+<!-- MODAL: NUEVA ORDEN -->
+<!-- ============================================ -->
+<div class="modal-overlay" id="order-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="order-modal-title">Nueva Orden de Laboratorio</h2>
+      <p>Crear una nueva orden de examen médico</p>
+    </div>
+    <form id="order-form">
+      <input type="hidden" id="order-category" name="category" value="LABORATORIO">
+      <div class="modal-body">
+        <!-- Category Tabs -->
+        <div class="form-group">
+          <label class="form-label">Tipo de Orden</label>
+          <div class="category-tabs">
+            <button type="button" class="category-tab active" data-category="LABORATORIO" onclick="switchOrderCategory('LABORATORIO')">Laboratorio</button>
+            <button type="button" class="category-tab" data-category="IMAGENES" onclick="switchOrderCategory('IMAGENES')">Imagenología</button>
+            <button type="button" class="category-tab" data-category="ELECTROCARDIOGRAMA" onclick="switchOrderCategory('ELECTROCARDIOGRAMA')">ECG</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Paciente <span class="required">*</span></label>
+          <select class="form-control" id="order-patient" name="patient_id" required>
+            <option value="">Seleccionar paciente</option>
+            {% for patient in patients %}
+            <option value="{{ patient.id }}">{{ patient.identity_document }} - {{ patient.first_name }} {{ patient.last_name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <!-- Add Exam -->
+        <div class="form-group">
+          <label class="form-label">Agregar Examen</label>
+          <div style="display: flex; gap: 8px;">
+            <select class="form-control" id="order-exam-select" style="flex: 1;">
+              <option value="">Seleccionar examen...</option>
+              {% for exam in exams %}
+              <option value="{{ exam.id }}" data-category="{{ exam.category }}" data-code="{{ exam.code }}" data-name="{{ exam.name }}" data-price="{{ exam.price }}" data-preparation="{{ exam.preparation|default:'' }}">{{ exam.code }} - {{ exam.name }} (${{ exam.price }})</option>
+              {% endfor %}
+            </select>
+            <button type="button" class="btn-primary" onclick="addExamToOrder()" style="padding: 8px 14px;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:16px;height:16px;"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Exams List -->
+        <div class="form-group">
+          <label class="form-label">Exámenes en la Orden <span class="required">*</span></label>
+          <div class="exams-list" id="order-exams-list">
+            <div class="exams-empty" id="exams-empty-msg">No hay exámenes agregados. Seleccione y agregue exámenes arriba.</div>
+          </div>
+          <div class="exams-total" id="order-exams-total" style="display: none;">
+            <span>Total:</span>
+            <span id="order-total-price">$0.00</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Doctor Referente</label>
+          <div class="doctor-search-container">
+            <div class="doctor-search-input">
+              <input type="text" class="form-control" id="doctor-search" placeholder="Buscar doctor por nombre..." autocomplete="off">
+              <input type="hidden" id="order-doctor" name="referring_doctor">
+            </div>
+            <div class="doctor-filters">
+              <select class="form-control" id="doctor-dept-filter" style="font-size: 12px; padding: 6px 10px;">
+                <option value="">Todos los departamentos</option>
+                {% for dept in departments %}
+                <option value="{{ dept.id }}">{{ dept.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="doctor-results" id="doctor-results"></div>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Prioridad</label>
+            <select class="form-control" id="order-priority" name="priority">
+              <option value="NORMAL">Normal</option>
+              <option value="URGENT">Urgente</option>
+              <option value="STAT">STAT (Inmediato)</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Notas / Indicaciones</label>
+          <textarea class="form-control" id="order-notes" name="notes" rows="3" placeholder="Indicaciones especiales, diagnóstico presuntivo..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-cancel" onclick="closeOrderModal()">Cancelar</button>
+        <button type="submit" class="btn-save">Crear Orden</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ============================================ -->
+<!-- MODAL: NUEVO EXAMEN -->
+<!-- ============================================ -->
+<div class="modal-overlay" id="exam-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="exam-modal-title">Nuevo Examen</h2>
+      <p id="exam-modal-subtitle">Agregar examen al catálogo</p>
+    </div>
+    <form id="exam-form">
+      <input type="hidden" id="exam-id" name="id">
+      <input type="hidden" id="exam-category" name="category" value="LABORATORIO">
+      <div class="modal-body">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Código</label>
+            <input type="text" class="form-control" id="exam-code" name="code" readonly style="background: #f1f5f9; color: #64748b;">
+            <small style="color: #64748b; font-size: 11px;">Se genera automáticamente</small>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Categoría</label>
+            <input type="text" class="form-control" id="exam-category-display" readonly style="background: #f1f5f9; color: #64748b;">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Nombre del Examen <span class="required">*</span></label>
+          <input type="text" class="form-control" id="exam-name" name="name" required placeholder="Hemograma Completo">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Descripción</label>
+          <textarea class="form-control" id="exam-description" name="description" rows="2" placeholder="Descripción del examen..."></textarea>
+        </div>
+        <div class="form-row">
+          <div class="form-group" id="sample-type-group">
+            <label class="form-label">Tipo de Muestra</label>
+            <select class="form-control" id="exam-sample-type" name="sample_type">
+              <option value="">-- Seleccionar --</option>
+              {% for value, label in sample_types %}
+              <option value="{{ value }}">{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Tiempo de Entrega</label>
+            <input type="text" class="form-control" id="exam-delivery" name="delivery_time" placeholder="24-48 horas">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Precio <span class="required">*</span></label>
+            <input type="number" class="form-control" id="exam-price" name="price" required step="0.01" min="0" placeholder="25.00">
+          </div>
+          <div class="form-group"></div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Preparación del Paciente</label>
+          <textarea class="form-control" id="exam-preparation" name="preparation" rows="2" placeholder="Ayuno de 8 horas, evitar ejercicio..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-cancel" onclick="closeExamModal()">Cancelar</button>
+        <button type="submit" class="btn-save">Guardar Examen</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ============================================ -->
+<!-- MODAL: PARAMETROS DE EXAMEN -->
+<!-- ============================================ -->
+<div class="modal-overlay" id="params-modal">
+  <div class="modal" style="max-width: 700px;">
+    <div class="modal-header">
+      <h2 id="params-modal-title">Parámetros del Examen</h2>
+      <p id="params-modal-subtitle">Configurar parámetros para este examen</p>
+    </div>
+    <div class="modal-body" style="padding: 16px 24px;">
+      <!-- Lista de parámetros existentes -->
+      <div id="params-list" style="margin-bottom: 16px; max-height: 300px; overflow-y: auto;">
+        <!-- Se llena dinámicamente -->
+      </div>
+
+      <!-- Formulario para agregar nuevo parámetro -->
+      <div style="background: #f8fafc; border-radius: 8px; padding: 16px; border: 1px solid #e2e8f0;">
+        <div style="font-size: 12px; color: #64748b; font-weight: 600; margin-bottom: 12px; text-transform: uppercase;">Agregar Parámetro</div>
+        <div style="display: grid; grid-template-columns: 1fr 100px; gap: 12px; margin-bottom: 12px;">
+          <div class="form-group" style="margin: 0;">
+            <label class="form-label" style="font-size: 11px;">Nombre del Parámetro *</label>
+            <input type="text" class="form-control" id="new-param-name" placeholder="Ej: Glucosa, Hemoglobina">
+          </div>
+          <div class="form-group" style="margin: 0;">
+            <label class="form-label" style="font-size: 11px;">Unidad</label>
+            <select class="form-control" id="new-param-unit">
+              <option value="">-- Sin unidad --</option>
+              <option value="mg/dL">mg/dL</option>
+              <option value="g/dL">g/dL</option>
+              <option value="g/L">g/L</option>
+              <option value="mg/L">mg/L</option>
+              <option value="mEq/L">mEq/L</option>
+              <option value="mmol/L">mmol/L</option>
+              <option value="µmol/L">µmol/L</option>
+              <option value="U/L">U/L</option>
+              <option value="UI/L">UI/L</option>
+              <option value="ng/mL">ng/mL</option>
+              <option value="pg/mL">pg/mL</option>
+              <option value="µg/dL">µg/dL</option>
+              <option value="mUI/mL">mUI/mL</option>
+              <option value="células/µL">células/µL</option>
+              <option value="x10³/µL">x10³/µL</option>
+              <option value="x10⁶/µL">x10⁶/µL</option>
+              <option value="%">%</option>
+              <option value="mm/h">mm/h</option>
+              <option value="seg">seg</option>
+              <option value="fL">fL</option>
+              <option value="pg">pg</option>
+            </select>
+          </div>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+          <div class="form-group" style="margin: 0;">
+            <label class="form-label" style="font-size: 11px;">Valor Mín</label>
+            <input type="number" step="0.001" class="form-control" id="new-param-min" placeholder="70">
+          </div>
+          <div class="form-group" style="margin: 0;">
+            <label class="form-label" style="font-size: 11px;">Valor Máx</label>
+            <input type="number" step="0.001" class="form-control" id="new-param-max" placeholder="100">
+          </div>
+          <div class="form-group" style="margin: 0;">
+            <label class="form-label" style="font-size: 11px;">Ref. Texto</label>
+            <select class="form-control" id="new-param-text">
+              <option value="">-- Sin referencia --</option>
+              <option value="Negativo">Negativo</option>
+              <option value="Positivo">Positivo</option>
+              <option value="Reactivo">Reactivo</option>
+              <option value="No Reactivo">No Reactivo</option>
+              <option value="Normal">Normal</option>
+              <option value="Anormal">Anormal</option>
+              <option value="Ausente">Ausente</option>
+              <option value="Presente">Presente</option>
+              <option value="No detectado">No detectado</option>
+              <option value="Detectado">Detectado</option>
+            </select>
+          </div>
+        </div>
+        <button type="button" class="btn-primary" style="width: 100%;" onclick="addParameter()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Agregar Parámetro
+        </button>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn-cancel" onclick="closeParamsModal()">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================ -->
+<!-- MODAL: DETALLE DE ORDEN (Imprimible) -->
+<!-- ============================================ -->
+<div class="modal-overlay" id="order-detail-modal">
+  <div class="modal modal-wide">
+    <div class="order-document">
+      <!-- Header con logo y número de orden -->
+      <div class="doc-header">
+        <div class="doc-brand">
+          <div class="doc-logo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:24px;height:24px;"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+          </div>
+          <div>
+            <div class="doc-clinic-name">{{ settings.hospital_name|default:"Hospital Central" }}</div>
+            <div class="doc-clinic-sub">Laboratorio Clínico</div>
+          </div>
+        </div>
+        <div class="doc-order-badge" id="detail-order-number">#TE0001</div>
+      </div>
+
+      <!-- Info del doctor -->
+      <div class="doc-doctor-info">
+        <div class="doc-doctor-row">
+          <div class="doc-doctor-avatar" id="detail-doctor-initials">DR</div>
+          <div>
+            <div class="doc-doctor-name" id="detail-doctor-name">Dr. Nombre del Doctor</div>
+            <div class="doc-doctor-specialty" id="detail-doctor-specialty">Médico General</div>
+          </div>
+        </div>
+        <div class="doc-info-grid">
+          <div class="doc-info-item">
+            <span class="doc-info-label">Departamento:</span>
+            <span class="doc-info-value" id="detail-department">Medicina General</span>
+          </div>
+          <div class="doc-info-item">
+            <span class="doc-info-label">Fecha de Orden:</span>
+            <span class="doc-info-value" id="detail-date">01/01/2025</span>
+          </div>
+          <div class="doc-info-item">
+            <span class="doc-info-label">Prioridad:</span>
+            <span class="doc-info-value" id="detail-priority">Normal</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Datos del paciente -->
+      <div class="doc-patient-section">
+        <div class="doc-section-title">Datos del Paciente</div>
+        <div class="doc-patient-row">
+          <div class="doc-patient-name" id="detail-patient-name">Nombre del Paciente</div>
+          <div class="doc-patient-detail">
+            <span id="detail-patient-age">-- años</span> / <span id="detail-patient-gender">--</span>
+          </div>
+          <div class="doc-patient-detail">
+            Grupo sanguíneo: <span id="detail-patient-blood">--</span>
+          </div>
+          <div class="doc-patient-detail">
+            Cédula: <span id="detail-patient-id">--------</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabla de exámenes -->
+      <div class="doc-exams-section">
+        <div class="doc-exams-title" id="detail-exam-category">Exámenes de Laboratorio</div>
+        <table class="doc-exams-table">
+          <thead>
+            <tr>
+              <th style="width: 50px;">#</th>
+              <th>Código</th>
+              <th>Examen</th>
+              <th>Preparación</th>
+              <th style="text-align: right;">Precio</th>
+            </tr>
+          </thead>
+          <tbody id="detail-exams-tbody">
+            <!-- Se llena dinámicamente -->
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Notas/Indicaciones -->
+      <div class="doc-notes-section" id="detail-notes-section" style="display: none;">
+        <div class="doc-notes-title">Indicaciones / Notas Clínicas</div>
+        <div class="doc-notes-text" id="detail-notes">--</div>
+      </div>
+
+      <!-- Footer con firma -->
+      <div class="doc-footer">
+        <div class="doc-followup">
+          <div class="doc-followup-title">Estado de la Orden</div>
+          <div class="doc-followup-text" id="detail-status">Pendiente</div>
+        </div>
+        <div class="doc-signature">
+          <div class="doc-signature-line" id="detail-signature">Dr. Firma</div>
+          <div class="doc-signature-name" id="detail-sig-name">Dr. Nombre</div>
+          <div class="doc-signature-title" id="detail-sig-title">Médico Referente</div>
+        </div>
+      </div>
+
+      <!-- Botones de acción -->
+      <div class="doc-actions">
+        <button type="button" class="doc-btn doc-btn-print" onclick="printOrder()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+          Imprimir
+        </button>
+        <button type="button" class="doc-btn doc-btn-download" onclick="downloadOrder()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Descargar
+        </button>
+        <button type="button" class="btn-cancel" onclick="closeOrderDetailModal()">Cerrar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal-overlay" id="delete-confirm-modal">
+  <div class="modal" style="max-width: 400px;">
+    <div class="modal-header" style="background: #fef2f2; border-bottom-color: #fecaca;">
+      <h2 style="color: #dc2626; display: flex; align-items: center; gap: 10px;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:24px;height:24px;">
+          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+          <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+        </svg>
+        Confirmar Eliminación
+      </h2>
+    </div>
+    <div class="modal-body" style="text-align: center; padding: 24px;">
+      <p style="font-size: 15px; color: #1e293b; margin: 0 0 8px 0;">¿Está seguro de eliminar el examen:</p>
+      <p style="font-size: 16px; font-weight: 600; color: #dc2626; margin: 0;" id="delete-exam-name"></p>
+      <p style="font-size: 13px; color: #64748b; margin: 16px 0 0 0;">Esta acción no se puede deshacer.</p>
+    </div>
+    <div class="modal-footer" style="justify-content: center; gap: 12px;">
+      <button type="button" class="btn-cancel" onclick="closeDeleteModal()" style="min-width: 100px;">Cancelar</button>
+      <button type="button" class="btn-primary" onclick="confirmDeleteExam()" style="min-width: 100px; background: #dc2626;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;">
+          <polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+        </svg>
+        Eliminar
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Cancel Appointment Confirmation Modal -->
+<div class="modal-overlay" id="cancel-appointment-modal">
+  <div class="modal" style="max-width: 400px;">
+    <div class="modal-header" style="background: #fee2e2; border-bottom-color: #fecaca;">
+      <h2 style="color: #dc2626; display: flex; align-items: center; gap: 10px;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:24px;height:24px;">
+          <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
+        </svg>
+        Cancelar Cita
+      </h2>
+    </div>
+    <div class="modal-body" style="text-align: center; padding: 24px;">
+      <p style="font-size: 15px; color: #1e293b; margin: 0 0 8px 0;">¿Está seguro de cancelar la cita de la orden:</p>
+      <p style="font-size: 16px; font-weight: 600; color: #dc2626; margin: 0;" id="cancel-order-number"></p>
+      <p style="font-size: 13px; color: #64748b; margin: 16px 0 0 0;">La orden quedará disponible para reagendar.</p>
+    </div>
+    <div class="modal-footer" style="justify-content: center; gap: 12px;">
+      <button type="button" class="btn-cancel" onclick="closeCancelAppointmentModal()" style="min-width: 100px;">No, mantener</button>
+      <button type="button" class="btn-primary" onclick="confirmCancelAppointment()" style="min-width: 100px; background: #dc2626;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+        Sí, cancelar cita
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  // Toast notifications
+  function showToast(message, type) {
+    var container = document.getElementById('toast-container');
+    var toast = document.createElement('div');
+    toast.className = 'toast ' + (type || 'success');
+    var icons = {
+      success: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>',
+      error: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>',
+      warning: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>'
+    };
+    toast.innerHTML = (icons[type] || icons.success) + '<span>' + message + '</span>';
+    container.appendChild(toast);
+    setTimeout(function() { toast.remove(); }, 4000);
+  }
+  window.showToast = showToast;
+
+  // Get CSRF token from cookie
+  function getCSRFToken() {
+    var name = 'csrftoken';
+    var cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+      var cookies = document.cookie.split(';');
+      for (var i = 0; i < cookies.length; i++) {
+        var cookie = cookies[i].trim();
+        if (cookie.substring(0, name.length + 1) === (name + '=')) {
+          cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+          break;
+        }
+      }
+    }
+    return cookieValue;
+  }
+
+  // Delete exam from catalog
+  var pendingDeleteExamId = null;
+  var deleteModal = document.getElementById('delete-confirm-modal');
+
+  function deleteExam(examId, examName) {
+    pendingDeleteExamId = examId;
+    document.getElementById('delete-exam-name').textContent = '"' + examName + '"';
+    deleteModal.classList.add('open');
+  }
+  window.deleteExam = deleteExam;
+
+  function closeDeleteModal() {
+    deleteModal.classList.remove('open');
+    pendingDeleteExamId = null;
+  }
+  window.closeDeleteModal = closeDeleteModal;
+
+  function confirmDeleteExam() {
+    if (!pendingDeleteExamId) return;
+
+    var examId = pendingDeleteExamId;
+    closeDeleteModal();
+
+    fetch('/api/exams/' + examId + '/', {
+      method: 'DELETE',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': getCSRFToken()
+      }
+    })
+    .then(function(res) {
+      if (res.ok) {
+        showToast('Examen eliminado exitosamente', 'success');
+        // Remove from DOM
+        var examItem = document.querySelector('.exam-item[data-exam-id="' + examId + '"]');
+        if (examItem) {
+          examItem.remove();
+        }
+        // Update counts after a short delay
+        setTimeout(function() { location.reload(); }, 800);
+      } else {
+        return res.json().then(function(data) {
+          showToast(data.error || 'Error al eliminar', 'error');
+        });
+      }
+    })
+    .catch(function(err) {
+      console.error('Error:', err);
+      showToast('Error al eliminar el examen', 'error');
+    });
+  }
+  window.confirmDeleteExam = confirmDeleteExam;
+
+  // Tab switching
+  document.querySelectorAll('.main-tab').forEach(function(tab) {
+    tab.addEventListener('click', function() {
+      document.querySelectorAll('.main-tab').forEach(function(t) { t.classList.remove('active'); });
+      document.querySelectorAll('.section-panel').forEach(function(s) { s.classList.remove('active'); });
+      this.classList.add('active');
+      document.getElementById('section-' + this.dataset.section).classList.add('active');
+    });
+  });
+
+  // Pagination for orders table
+  var allOrderRows = Array.from(document.querySelectorAll('#orders-table tbody tr[data-id]'));
+  var currentPerPage = 10;
+  var currentPage = 0;
+
+  function updateOrdersPagination() {
+    var filteredRows = allOrderRows.filter(function(r) { return r.dataset.filtered !== 'true'; });
+    var totalItems = filteredRows.length;
+    var totalPages = Math.ceil(totalItems / currentPerPage) || 1;
+    var startIdx = currentPage * currentPerPage;
+    var endIdx = startIdx + currentPerPage;
+
+    var visibleCount = 0;
+    allOrderRows.forEach(function(row) {
+      if (row.dataset.filtered === 'true') {
+        row.style.display = 'none';
+      } else {
+        if (visibleCount >= startIdx && visibleCount < endIdx) {
+          row.style.display = '';
+        } else {
+          row.style.display = 'none';
+        }
+        visibleCount++;
+      }
+    });
+
+    var displayStart = totalItems > 0 ? startIdx + 1 : 0;
+    var displayEnd = Math.min(endIdx, totalItems);
+    var paginationInfo = document.getElementById('pagination-info');
+    if (paginationInfo) {
+      paginationInfo.textContent = displayStart + ' - ' + displayEnd + ' of ' + totalItems;
+    }
+
+    var prevBtn = document.getElementById('pg-prev');
+    var nextBtn = document.getElementById('pg-next');
+    if (prevBtn) prevBtn.disabled = currentPage <= 0;
+    if (nextBtn) nextBtn.disabled = currentPage >= totalPages - 1;
+  }
+
+  // Per page dropdown
+  var perPageToggle = document.getElementById('per-page-toggle');
+  var perPageMenu = document.getElementById('per-page-menu');
+  if (perPageToggle && perPageMenu) {
+    perPageToggle.onclick = function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      perPageMenu.classList.toggle('open');
+    };
+    perPageMenu.querySelectorAll('a').forEach(function(a) {
+      a.onclick = function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        perPageMenu.querySelectorAll('a').forEach(function(l) { l.classList.remove('active'); });
+        a.classList.add('active');
+        currentPerPage = parseInt(a.dataset.value);
+        currentPage = 0;
+        perPageToggle.firstChild.textContent = currentPerPage + ' ';
+        perPageMenu.classList.remove('open');
+        updateOrdersPagination();
+      };
+    });
+  }
+
+  // Pagination arrows
+  var prevBtn = document.getElementById('pg-prev');
+  var nextBtn = document.getElementById('pg-next');
+  if (prevBtn) {
+    prevBtn.onclick = function() {
+      if (currentPage > 0) {
+        currentPage--;
+        updateOrdersPagination();
+      }
+    };
+  }
+  if (nextBtn) {
+    nextBtn.onclick = function() {
+      var filteredRows = allOrderRows.filter(function(r) { return r.dataset.filtered !== 'true'; });
+      var totalPages = Math.ceil(filteredRows.length / currentPerPage);
+      if (currentPage < totalPages - 1) {
+        currentPage++;
+        updateOrdersPagination();
+      }
+    };
+  }
+
+  // Close dropdown on outside click
+  document.addEventListener('click', function(e) {
+    if (perPageMenu && perPageToggle && !perPageToggle.contains(e.target) && !perPageMenu.contains(e.target)) {
+      perPageMenu.classList.remove('open');
+    }
+  });
+
+  // Search orders
+  document.getElementById('search-orders').addEventListener('input', function() {
+    var query = this.value.toLowerCase();
+    allOrderRows.forEach(function(row) {
+      var text = row.textContent.toLowerCase();
+      row.dataset.filtered = text.includes(query) ? 'false' : 'true';
+    });
+    currentPage = 0;
+    updateOrdersPagination();
+  });
+
+  // Initialize pagination
+  updateOrdersPagination();
+
+  // ========================================
+  // Catalog Pagination (Lab & Imaging)
+  // ========================================
+  function setupCatalogPagination(prefix, listId) {
+    var allItems = Array.from(document.querySelectorAll('#' + listId + ' .exam-item'));
+    var perPage = 10;
+    var page = 0;
+
+    var perPageToggle = document.getElementById(prefix + '-per-page-toggle');
+    var perPageMenu = document.getElementById(prefix + '-per-page-menu');
+    var paginationInfo = document.getElementById(prefix + '-pagination-info');
+    var prevBtn = document.getElementById(prefix + '-pg-prev');
+    var nextBtn = document.getElementById(prefix + '-pg-next');
+
+    function updateDisplay() {
+      var total = allItems.length;
+      var totalPages = Math.ceil(total / perPage) || 1;
+      var startIdx = page * perPage;
+      var endIdx = startIdx + perPage;
+
+      allItems.forEach(function(item, idx) {
+        item.style.display = (idx >= startIdx && idx < endIdx) ? '' : 'none';
+      });
+
+      var displayStart = total > 0 ? startIdx + 1 : 0;
+      var displayEnd = Math.min(endIdx, total);
+      if (paginationInfo) {
+        paginationInfo.textContent = displayStart + ' - ' + displayEnd + ' of ' + total;
+      }
+
+      if (prevBtn) prevBtn.disabled = page <= 0;
+      if (nextBtn) nextBtn.disabled = page >= totalPages - 1;
+    }
+
+    if (perPageToggle && perPageMenu) {
+      perPageToggle.onclick = function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        perPageMenu.classList.toggle('open');
+      };
+      perPageMenu.querySelectorAll('a').forEach(function(a) {
+        a.onclick = function(e) {
+          e.preventDefault();
+          e.stopPropagation();
+          perPageMenu.querySelectorAll('a').forEach(function(l) { l.classList.remove('active'); });
+          a.classList.add('active');
+          perPage = parseInt(a.dataset.value);
+          page = 0;
+          perPageToggle.firstChild.textContent = perPage + ' ';
+          perPageMenu.classList.remove('open');
+          updateDisplay();
+        };
+      });
+
+      document.addEventListener('click', function(e) {
+        if (!perPageToggle.contains(e.target) && !perPageMenu.contains(e.target)) {
+          perPageMenu.classList.remove('open');
+        }
+      });
+    }
+
+    if (prevBtn) {
+      prevBtn.onclick = function() {
+        if (page > 0) {
+          page--;
+          updateDisplay();
+        }
+      };
+    }
+    if (nextBtn) {
+      nextBtn.onclick = function() {
+        var totalPages = Math.ceil(allItems.length / perPage);
+        if (page < totalPages - 1) {
+          page++;
+          updateDisplay();
+        }
+      };
+    }
+
+    updateDisplay();
+  }
+
+  // Initialize catalog pagination
+  setupCatalogPagination('lab', 'lab-exam-list');
+  setupCatalogPagination('img', 'img-exam-list');
+  setupCatalogPagination('funcion', 'funcion-exam-list');
+
+  // ========================================
+  // Schedule Appointment (Agendar Cita)
+  // ========================================
+  var schedulingState = {
+    selectedPatient: null,
+    selectedOrder: null,
+    selectedHour: null,
+    patientOrders: []
+  };
+
+  var searchCedulaInput = document.getElementById('search-cedula');
+  var patientResults = document.getElementById('patient-results');
+  var selectedPatientInfo = document.getElementById('selected-patient-info');
+  var patientOrdersList = document.getElementById('patient-orders-list');
+  var timeSelectContainer = document.getElementById('time-select-container');
+  var timeSlotsGrid = document.getElementById('time-slots-grid');
+  var confirmScheduleBtn = document.getElementById('confirm-schedule-btn');
+  var scheduleFeedback = document.getElementById('schedule-feedback');
+
+  if (searchCedulaInput) {
+    var searchTimeout = null;
+    searchCedulaInput.addEventListener('input', function() {
+      var cedula = this.value.trim();
+      clearTimeout(searchTimeout);
+
+      // Hide everything if input is cleared
+      if (cedula.length < 3) {
+        patientResults.style.display = 'none';
+        selectedPatientInfo.style.display = 'none';
+        patientOrdersList.style.display = 'none';
+        timeSelectContainer.style.display = 'none';
+        scheduleFeedback.textContent = '';
+        return;
+      }
+
+      // Show loading
+      scheduleFeedback.textContent = 'Buscando paciente...';
+      scheduleFeedback.style.color = '#64748b';
+
+      searchTimeout = setTimeout(function() {
+        searchPatients(cedula);
+      }, 400);
+    });
+  }
+
+  function searchPatients(cedula) {
+    fetch('/api/patient-search/?cedula=' + encodeURIComponent(cedula))
+      .then(function(res) {
+        if (!res.ok) {
+          throw new Error('Error en la respuesta: ' + res.status);
+        }
+        return res.json();
+      })
+      .then(function(data) {
+        scheduleFeedback.textContent = '';
+        var patients = data.patients || [];
+        if (patients.length > 0) {
+          renderPatientResults(patients);
+        } else {
+          patientResults.innerHTML = '<div class="no-results" style="padding:12px; text-align:center; color:#64748b;">No se encontró ningún paciente con esa cédula.</div>';
+          patientResults.style.display = 'block';
+        }
+      })
+      .catch(function(err) {
+        console.error('Error searching patients:', err);
+        scheduleFeedback.textContent = '';
+        patientResults.innerHTML = '<div class="no-results" style="padding:12px; text-align:center; color:#dc2626;">Error al buscar: ' + err.message + '</div>';
+        patientResults.style.display = 'block';
+      });
+  }
+
+  function renderPatientResults(patients) {
+    var html = '';
+    patients.forEach(function(patient) {
+      var initials = patient.name.split(' ').slice(0, 2).map(function(n) { return n[0]; }).join('').toUpperCase();
+      var badgeClass = patient.pending_count > 0 ? 'patient-result-badge' : 'patient-result-badge no-orders-badge';
+      var badgeText = patient.pending_count > 0 ? patient.pending_count + ' orden' + (patient.pending_count > 1 ? 'es' : '') : 'Sin órdenes';
+
+      html += '<div class="patient-result-item" onclick="selectPatient(' + patient.id + ', this)" data-patient=\'' + JSON.stringify(patient).replace(/'/g, "\\'") + '\'>' +
+        '<div class="patient-result-avatar">' + initials + '</div>' +
+        '<div class="patient-result-info">' +
+          '<div class="patient-result-name">' + patient.name + '</div>' +
+          '<div class="patient-result-cedula">Cédula: ' + patient.cedula + (patient.age ? ' • ' + patient.age + ' años' : '') + '</div>' +
+        '</div>' +
+        '<span class="' + badgeClass + '">' + badgeText + '</span>' +
+      '</div>';
+    });
+    patientResults.innerHTML = html;
+    patientResults.style.display = 'block';
+    selectedPatientInfo.style.display = 'none';
+    patientOrdersList.style.display = 'none';
+    timeSelectContainer.style.display = 'none';
+  }
+
+  function selectPatient(patientId, element) {
+    var patientData = JSON.parse(element.dataset.patient);
+    schedulingState.selectedPatient = patientData;
+    schedulingState.patientOrders = patientData.pending_orders || [];
+
+    // Hide patient results, show selected patient
+    patientResults.style.display = 'none';
+    searchCedulaInput.value = patientData.cedula;
+
+    // Show selected patient info
+    document.getElementById('patient-name').textContent = patientData.name;
+    document.getElementById('patient-details').textContent = 'Cédula: ' + patientData.cedula + (patientData.age ? ' • ' + patientData.age + ' años' : '') + (patientData.gender ? ' • ' + patientData.gender : '');
+    selectedPatientInfo.style.display = 'block';
+
+    // Show patient's orders
+    if (patientData.pending_orders && patientData.pending_orders.length > 0) {
+      renderPatientOrders(patientData.pending_orders);
+    } else {
+      patientOrdersList.innerHTML = '<div class="no-results" style="padding:12px; text-align:center; color:#64748b;">Este paciente no tiene órdenes pendientes para agendar.</div>';
+      patientOrdersList.style.display = 'block';
+    }
+  }
+  window.selectPatient = selectPatient;
+
+  function clearSelectedPatient() {
+    schedulingState.selectedPatient = null;
+    schedulingState.selectedOrder = null;
+    schedulingState.selectedHour = null;
+    schedulingState.patientOrders = [];
+    searchCedulaInput.value = '';
+    selectedPatientInfo.style.display = 'none';
+    patientOrdersList.style.display = 'none';
+    timeSelectContainer.style.display = 'none';
+    scheduleFeedback.textContent = '';
+  }
+  window.clearSelectedPatient = clearSelectedPatient;
+
+  function renderPatientOrders(orders) {
+    var html = '<div style="font-size: 12px; color: #64748b; margin-bottom: 8px;">Órdenes pendientes:</div>';
+    orders.forEach(function(order) {
+      var examNames = order.exams ? order.exams.map(function(e) { return e.name; }).join(', ') : '--';
+      var categoryLabel = order.category === 'IMAGENES' ? 'IMG' : 'LAB';
+
+      html += '<div class="patient-order-item" onclick="selectOrderToSchedule(' + order.id + ')" data-order-id="' + order.id + '">' +
+        '<div class="patient-order-info">' +
+          '<div class="patient-order-number">' + order.order_number + ' <span style="color:#64748b;font-weight:400;">(' + categoryLabel + ')</span></div>' +
+          '<div class="patient-order-exams">' + examNames + '</div>' +
+          '<div class="patient-order-meta">Vence: ' + formatDate(order.expires_at) + '</div>' +
+        '</div>' +
+        '<div style="color:#059669;font-weight:600;font-size:13px;">$' + (order.total_price || 0).toFixed(2) + '</div>' +
+      '</div>';
+    });
+    patientOrdersList.innerHTML = html;
+    patientOrdersList.style.display = 'block';
+    timeSelectContainer.style.display = 'none';
+    scheduleFeedback.textContent = '';
+  }
+
+  function selectOrderToSchedule(orderId) {
+    var order = schedulingState.patientOrders.find(function(o) { return o.id === orderId; });
+    if (!order) return;
+
+    schedulingState.selectedOrder = order;
+    schedulingState.selectedHour = null;
+
+    // Highlight selected order
+    document.querySelectorAll('.patient-order-item').forEach(function(el) {
+      el.classList.remove('selected');
+    });
+    var selectedEl = document.querySelector('.patient-order-item[data-order-id="' + orderId + '"]');
+    if (selectedEl) selectedEl.classList.add('selected');
+
+    // Reset time slots
+    document.querySelectorAll('.time-slot-btn').forEach(function(btn) {
+      btn.classList.remove('selected');
+    });
+
+    timeSelectContainer.style.display = 'block';
+    confirmScheduleBtn.disabled = true;
+
+    // Set default date to today
+    var today = new Date();
+    var dateStr = today.toISOString().split('T')[0];
+    scheduleDate.value = dateStr;
+    scheduleDate.min = dateStr; // Can't schedule in the past
+    scheduleTime.value = '';
+
+    scheduleFeedback.textContent = 'Orden seleccionada: ' + order.order_number + '. Seleccione fecha y hora.';
+  }
+  window.selectOrderToSchedule = selectOrderToSchedule;
+
+  // Date and time selection
+  var scheduleDate = document.getElementById('schedule-date');
+  var scheduleTime = document.getElementById('schedule-time');
+
+  // Set minimum date to today
+  if (scheduleDate) {
+    var today = new Date();
+    var yyyy = today.getFullYear();
+    var mm = String(today.getMonth() + 1).padStart(2, '0');
+    var dd = String(today.getDate()).padStart(2, '0');
+    scheduleDate.min = yyyy + '-' + mm + '-' + dd;
+  }
+
+  function updateScheduleButton() {
+    if (schedulingState.selectedOrder && scheduleDate.value && scheduleTime.value) {
+      confirmScheduleBtn.disabled = false;
+      var dateFormatted = new Date(scheduleDate.value + 'T00:00:00').toLocaleDateString('es-ES');
+      scheduleFeedback.textContent = 'Orden: ' + schedulingState.selectedOrder.order_number + ' para ' + dateFormatted + ' a las ' + scheduleTime.value;
+    } else {
+      confirmScheduleBtn.disabled = true;
+    }
+  }
+
+  if (scheduleDate) {
+    scheduleDate.addEventListener('change', updateScheduleButton);
+  }
+  if (scheduleTime) {
+    scheduleTime.addEventListener('change', updateScheduleButton);
+  }
+
+  function cancelScheduling() {
+    schedulingState.selectedPatient = null;
+    schedulingState.selectedOrder = null;
+    schedulingState.patientOrders = [];
+    searchCedulaInput.value = '';
+    patientResults.style.display = 'none';
+    selectedPatientInfo.style.display = 'none';
+    patientOrdersList.style.display = 'none';
+    timeSelectContainer.style.display = 'none';
+    scheduleFeedback.textContent = '';
+    if (scheduleDate) scheduleDate.value = '';
+    if (scheduleTime) scheduleTime.value = '';
+    document.querySelectorAll('.patient-order-item').forEach(function(el) {
+      el.classList.remove('selected');
+    });
+    confirmScheduleBtn.disabled = true;
+  }
+  window.cancelScheduling = cancelScheduling;
+
+  // Lab hours from settings
+  var labOpenHour = {{ settings.lab_open_hour|default:7 }};
+  var labCloseHour = {{ settings.lab_close_hour|default:17 }};
+
+  function confirmScheduling() {
+    if (!schedulingState.selectedOrder || !scheduleDate.value || !scheduleTime.value) {
+      showToast('Seleccione una orden, fecha y hora', 'warning');
+      return;
+    }
+
+    // Validate time is within lab hours
+    var timeParts = scheduleTime.value.split(':');
+    var hour = parseInt(timeParts[0], 10);
+    var minutes = parseInt(timeParts[1], 10);
+
+    if (hour < labOpenHour || hour >= labCloseHour) {
+      showToast('La hora debe estar entre las ' + labOpenHour + ':00 y las ' + labCloseHour + ':00', 'error');
+      return;
+    }
+
+    var orderId = schedulingState.selectedOrder.id;
+
+    // Fecha simple sin zona horaria (USE_TZ=False en Django)
+    var scheduledAtStr = scheduleDate.value + 'T' + scheduleTime.value + ':00';
+
+    fetch('/api/lab-orders/' + orderId + '/', {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': getCSRFToken()
+      },
+      body: JSON.stringify({
+        scheduled_at: scheduledAtStr
+      })
+    })
+    .then(function(res) { return res.json(); })
+    .then(function(data) {
+      if (data.error) {
+        showToast(data.error, 'error');
+      } else {
+        var dateFormatted = new Date(scheduleDate.value + 'T00:00:00').toLocaleDateString('es-ES');
+        showToast('Cita agendada para ' + dateFormatted + ' a las ' + scheduleTime.value, 'success');
+        cancelScheduling();
+        // Reload page to update calendar
+        setTimeout(function() { location.reload(); }, 1000);
+      }
+    })
+    .catch(function(err) {
+      console.error('Error scheduling:', err);
+      showToast('Error al agendar la cita', 'error');
+    });
+  }
+  window.confirmScheduling = confirmScheduling;
+
+  // Cancel scheduled appointment - Modal handling
+  var pendingCancelOrderId = null;
+
+  function cancelAppointment(orderId, orderNumber) {
+    var modal = document.getElementById('cancel-appointment-modal');
+    var orderEl = document.getElementById('cancel-order-number');
+    if (modal && orderEl) {
+      pendingCancelOrderId = orderId;
+      orderEl.textContent = orderNumber;
+      modal.classList.add('open');
+    }
+  }
+  window.cancelAppointment = cancelAppointment;
+
+  function closeCancelAppointmentModal() {
+    var modal = document.getElementById('cancel-appointment-modal');
+    if (modal) {
+      modal.classList.remove('open');
+    }
+    pendingCancelOrderId = null;
+  }
+  window.closeCancelAppointmentModal = closeCancelAppointmentModal;
+
+  function confirmCancelAppointment() {
+    if (!pendingCancelOrderId) return;
+
+    fetch('/api/lab-orders/' + pendingCancelOrderId + '/', {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': getCSRFToken()
+      },
+      body: JSON.stringify({
+        scheduled_at: null
+      })
+    })
+    .then(function(res) { return res.json(); })
+    .then(function(data) {
+      closeCancelAppointmentModal();
+      if (data.error) {
+        showToast(data.error, 'error');
+      } else {
+        showToast('Cita cancelada exitosamente', 'success');
+        setTimeout(function() { location.reload(); }, 1000);
+      }
+    })
+    .catch(function(err) {
+      console.error('Error canceling appointment:', err);
+      closeCancelAppointmentModal();
+      showToast('Error al cancelar la cita', 'error');
+    });
+  }
+  window.confirmCancelAppointment = confirmCancelAppointment;
+
+  function formatDate(dateStr) {
+    if (!dateStr) return '--';
+    var d = new Date(dateStr);
+    return d.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  }
+
+  // Filters for orders table
+  var filterStatus = document.getElementById('filter-status');
+  var filterPriority = document.getElementById('filter-priority');
+
+  function applyFilters() {
+    var statusValue = filterStatus ? filterStatus.value : '';
+    var priorityValue = filterPriority ? filterPriority.value : '';
+
+    var table = document.getElementById('orders-table');
+    if (!table) return;
+
+    var rows = table.querySelectorAll('tbody tr[data-id]');
+    rows.forEach(function(row) {
+      var rowStatus = row.getAttribute('data-status') || '';
+      var rowPriority = row.getAttribute('data-priority') || '';
+
+      var showRow = true;
+
+      if (statusValue && rowStatus !== statusValue) {
+        showRow = false;
+      }
+      if (priorityValue && rowPriority !== priorityValue) {
+        showRow = false;
+      }
+
+      row.style.display = showRow ? '' : 'none';
+    });
+  }
+
+  if (filterStatus) {
+    filterStatus.addEventListener('change', applyFilters);
+  }
+  if (filterPriority) {
+    filterPriority.addEventListener('change', applyFilters);
+  }
+
+  // Doctor Search
+  var doctorsData = [
+    {% for doctor in doctors %}
+    {
+      id: {{ doctor.id }},
+      name: "Dr. {{ doctor.first_name }} {{ doctor.last_name }}",
+      specialty: "{{ doctor.specialty|default:'' }}",
+      departmentId: {% if doctor.job_position and doctor.job_position.department %}{{ doctor.job_position.department.id }}{% else %}0{% endif %},
+      departmentName: "{% if doctor.job_position and doctor.job_position.department %}{{ doctor.job_position.department.name }}{% else %}Sin departamento{% endif %}",
+      initials: "{{ doctor.first_name|slice:':1'|upper }}{{ doctor.last_name|slice:':1'|upper }}"
+    }{% if not forloop.last %},{% endif %}
+    {% endfor %}
+  ];
+
+  var doctorSearchInput = document.getElementById('doctor-search');
+  var doctorResults = document.getElementById('doctor-results');
+  var doctorDeptFilter = document.getElementById('doctor-dept-filter');
+  var orderDoctorInput = document.getElementById('order-doctor');
+  var selectedDoctorContainer = null;
+
+  function renderDoctorResults(doctors) {
+    if (doctors.length === 0) {
+      doctorResults.innerHTML = '<div class="no-results">No se encontraron doctores</div>';
+    } else {
+      doctorResults.innerHTML = doctors.map(function(doc) {
+        var meta = doc.departmentName;
+        if (doc.specialty) meta += ' • ' + doc.specialty;
+        return '<div class="doctor-item" data-id="' + doc.id + '" data-name="' + doc.name + '">' +
+          '<div class="doctor-avatar">' + doc.initials + '</div>' +
+          '<div class="doctor-info">' +
+            '<div class="doctor-name">' + doc.name + '</div>' +
+            '<div class="doctor-meta">' + meta + '</div>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+    }
+    doctorResults.classList.add('open');
+  }
+
+  function filterDoctors() {
+    var query = doctorSearchInput.value.toLowerCase();
+    var deptId = doctorDeptFilter ? doctorDeptFilter.value : '';
+
+    var filtered = doctorsData.filter(function(doc) {
+      var matchesQuery = !query || doc.name.toLowerCase().includes(query) ||
+        (doc.specialty && doc.specialty.toLowerCase().includes(query)) ||
+        (doc.departmentName && doc.departmentName.toLowerCase().includes(query));
+      var matchesDept = !deptId || doc.departmentId == deptId;
+      return matchesQuery && matchesDept;
+    });
+
+    renderDoctorResults(filtered);
+  }
+
+  function selectDoctor(name) {
+    orderDoctorInput.value = name;
+    doctorSearchInput.value = name;
+    doctorResults.classList.remove('open');
+  }
+
+  function clearDoctor() {
+    orderDoctorInput.value = '';
+    doctorSearchInput.value = '';
+    if (selectedDoctorContainer) {
+      selectedDoctorContainer.remove();
+      selectedDoctorContainer = null;
+    }
+  }
+
+  if (doctorSearchInput) {
+    doctorSearchInput.addEventListener('focus', function() {
+      filterDoctors();
+    });
+
+    doctorSearchInput.addEventListener('input', function() {
+      filterDoctors();
+    });
+  }
+
+  if (doctorDeptFilter) {
+    doctorDeptFilter.addEventListener('change', function() {
+      filterDoctors();
+    });
+  }
+
+  if (doctorResults) {
+    doctorResults.addEventListener('click', function(e) {
+      var item = e.target.closest('.doctor-item');
+      if (item) {
+        selectDoctor(item.dataset.name);
+      }
+    });
+  }
+
+  // Close doctor results on outside click
+  document.addEventListener('click', function(e) {
+    if (doctorResults && !doctorResults.contains(e.target) && e.target !== doctorSearchInput && e.target !== doctorDeptFilter) {
+      doctorResults.classList.remove('open');
+    }
+  });
+
+  // Order Modal - Multiple exams support
+  var orderExams = [];
+  var currentOrderCategory = 'LABORATORIO';
+
+  window.switchOrderCategory = function(category) {
+    currentOrderCategory = category;
+    document.getElementById('order-category').value = category;
+
+    // Update tabs
+    document.querySelectorAll('.category-tab').forEach(function(tab) {
+      tab.classList.toggle('active', tab.dataset.category === category);
+    });
+
+    // Update modal title
+    var title = category === 'IMAGENES' ? 'Nueva Orden de Imagenología' : (category === 'ELECTROCARDIOGRAMA' ? 'Nueva Orden de ECG' : 'Nueva Orden de Laboratorio');
+    document.getElementById('order-modal-title').textContent = title;
+
+    // Filter exam select options
+    var select = document.getElementById('order-exam-select');
+    Array.from(select.options).forEach(function(opt) {
+      if (!opt.value) return;
+      opt.style.display = opt.dataset.category === category ? '' : 'none';
+    });
+    select.value = '';
+
+    // Clear exams list when switching category
+    orderExams = [];
+    updateOrderExamsList();
+  };
+
+  window.addExamToOrder = function() {
+    var select = document.getElementById('order-exam-select');
+    var opt = select.options[select.selectedIndex];
+    if (!opt.value) {
+      showToast('Seleccione un examen', 'warning');
+      return;
+    }
+
+    // Check if already added
+    if (orderExams.find(function(e) { return e.id == opt.value; })) {
+      showToast('Este examen ya está en la orden', 'warning');
+      return;
+    }
+
+    // Check category matches
+    if (opt.dataset.category !== currentOrderCategory) {
+      showToast('Este examen no corresponde a la categoría seleccionada', 'error');
+      return;
+    }
+
+    orderExams.push({
+      id: parseInt(opt.value),
+      code: opt.dataset.code,
+      name: opt.dataset.name,
+      price: parseFloat(opt.dataset.price),
+      preparation: opt.dataset.preparation
+    });
+
+    select.value = '';
+    updateOrderExamsList();
+  };
+
+  window.removeExamFromOrder = function(examId) {
+    orderExams = orderExams.filter(function(e) { return e.id !== examId; });
+    updateOrderExamsList();
+  };
+
+  function updateOrderExamsList() {
+    var listEl = document.getElementById('order-exams-list');
+    var emptyMsg = document.getElementById('exams-empty-msg');
+    var totalEl = document.getElementById('order-exams-total');
+    var totalPriceEl = document.getElementById('order-total-price');
+
+    if (orderExams.length === 0) {
+      listEl.innerHTML = '<div class="exams-empty" id="exams-empty-msg">No hay exámenes agregados. Seleccione y agregue exámenes arriba.</div>';
+      totalEl.style.display = 'none';
+      return;
+    }
+
+    var html = '';
+    var total = 0;
+    orderExams.forEach(function(exam) {
+      total += exam.price;
+      html += '<div class="exam-item-row">' +
+        '<div class="exam-item-info">' +
+          '<div class="exam-item-name">' + exam.code + ' - ' + exam.name + '</div>' +
+          '<div class="exam-item-meta">' + (exam.preparation || 'Sin preparación especial') + '</div>' +
+        '</div>' +
+        '<div class="exam-item-price">$' + exam.price.toFixed(2) + '</div>' +
+        '<button type="button" class="exam-item-remove" onclick="removeExamFromOrder(' + exam.id + ')">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>' +
+        '</button>' +
+      '</div>';
+    });
+
+    listEl.innerHTML = html;
+    totalPriceEl.textContent = '$' + total.toFixed(2);
+    totalEl.style.display = 'flex';
+  }
+
+  window.openNewOrderModal = function() {
+    document.getElementById('order-form').reset();
+    clearDoctor();
+    orderExams = [];
+    currentOrderCategory = 'LABORATORIO';
+    switchOrderCategory('LABORATORIO');
+    updateOrderExamsList();
+    document.getElementById('order-modal').classList.add('open');
+  };
+
+  window.closeOrderModal = function() {
+    document.getElementById('order-modal').classList.remove('open');
+  };
+
+  document.getElementById('order-modal').addEventListener('click', function(e) {
+    if (e.target === this) closeOrderModal();
+  });
+
+  document.getElementById('order-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    var patientVal = document.getElementById('order-patient').value;
+
+    if (!patientVal) {
+      showToast('Seleccione un paciente', 'error');
+      return;
+    }
+    if (orderExams.length === 0) {
+      showToast('Agregue al menos un examen', 'error');
+      return;
+    }
+
+    var data = {
+      patient_id: parseInt(patientVal),
+      category: currentOrderCategory,
+      exam_ids: orderExams.map(function(e) { return e.id; }),
+      referring_doctor: document.getElementById('order-doctor').value,
+      priority: document.getElementById('order-priority').value,
+      notes: document.getElementById('order-notes').value
+    };
+
+    fetch('/api/lab-orders/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' },
+      body: JSON.stringify(data)
+    })
+    .then(function(r) {
+      if (r.ok) {
+        showToast('Orden creada correctamente', 'success');
+        setTimeout(function() { window.location.reload(); }, 1000);
+      } else {
+        return r.json().then(function(err) { throw err; });
+      }
+    })
+    .catch(function(err) {
+      showToast(err.error || 'Error al crear orden', 'error');
+    });
+  });
+
+  // View order detail modal
+  window.viewOrder = function(id) {
+    fetch('/api/lab-orders/' + id + '/')
+      .then(function(r) {
+        if (!r.ok) throw new Error('Error al cargar orden');
+        return r.json();
+      })
+      .then(function(order) {
+        // Populate order detail modal
+        document.getElementById('detail-order-number').textContent = order.order_number;
+
+        // Doctor info
+        var doctorName = order.referring_doctor || 'No especificado';
+        document.getElementById('detail-doctor-name').textContent = doctorName;
+        var initials = doctorName.split(' ').slice(0, 2).map(function(n) { return n.charAt(0); }).join('').toUpperCase();
+        document.getElementById('detail-doctor-initials').textContent = initials || 'DR';
+        document.getElementById('detail-doctor-specialty').textContent = 'Médico Referente';
+        document.getElementById('detail-department').textContent = order.department || 'General';
+
+        // Date and priority
+        var orderDate = new Date(order.ordered_at);
+        document.getElementById('detail-date').textContent = orderDate.toLocaleDateString('es-CO', {
+          day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
+        });
+        var priorityMap = { NORMAL: 'Normal', URGENT: 'Urgente', STAT: 'STAT (Inmediato)' };
+        document.getElementById('detail-priority').textContent = priorityMap[order.priority] || order.priority;
+
+        // Patient info
+        if (order.patient) {
+          document.getElementById('detail-patient-name').textContent = order.patient.name;
+          document.getElementById('detail-patient-age').textContent = order.patient.age ? order.patient.age + ' años' : '--';
+          document.getElementById('detail-patient-gender').textContent = order.patient.gender || '--';
+          document.getElementById('detail-patient-blood').textContent = order.patient.blood_type || '--';
+          document.getElementById('detail-patient-id').textContent = order.patient.identity_document || '--';
+        } else {
+          document.getElementById('detail-patient-name').textContent = order.patient_name || 'No especificado';
+          document.getElementById('detail-patient-age').textContent = '--';
+          document.getElementById('detail-patient-gender').textContent = '--';
+          document.getElementById('detail-patient-blood').textContent = '--';
+          document.getElementById('detail-patient-id').textContent = '--';
+        }
+
+        // Exam category title
+        var categoryTitle = order.category === 'IMAGENES' ? 'Exámenes de Imagenología' : 'Exámenes de Laboratorio';
+        document.getElementById('detail-exam-category').textContent = categoryTitle;
+
+        // Exams table - handle multiple exams
+        var examsHtml = '';
+        var totalPrice = 0;
+        if (order.exams && order.exams.length > 0) {
+          order.exams.forEach(function(exam, index) {
+            var qty = exam.quantity || 1;
+            var price = parseFloat(exam.price) * qty;
+            totalPrice += price;
+            examsHtml += '<tr>' +
+              '<td>' + String(index + 1).padStart(2, '0') + '</td>' +
+              '<td><span class="exam-code">' + exam.code + '</span></td>' +
+              '<td>' + exam.name + (qty > 1 ? ' (x' + qty + ')' : '') + '</td>' +
+              '<td>' + (exam.preparation || 'Sin preparación especial') + '</td>' +
+              '<td style="text-align: right;"><span class="exam-price">$' + price.toFixed(2) + '</span></td>' +
+              '</tr>';
+          });
+          // Add total row if multiple exams
+          if (order.exams.length > 1) {
+            examsHtml += '<tr style="background: #f8fafc; font-weight: 600;">' +
+              '<td colspan="4" style="text-align: right;">Total:</td>' +
+              '<td style="text-align: right;"><span class="exam-price">$' + totalPrice.toFixed(2) + '</span></td>' +
+              '</tr>';
+          }
+        }
+        document.getElementById('detail-exams-tbody').innerHTML = examsHtml;
+
+        // Notes
+        if (order.notes) {
+          document.getElementById('detail-notes-section').style.display = 'block';
+          document.getElementById('detail-notes').textContent = order.notes;
+        } else {
+          document.getElementById('detail-notes-section').style.display = 'none';
+        }
+
+        // Status
+        var statusMap = { PENDING: 'Pendiente', IN_PROGRESS: 'En Proceso', COMPLETED: 'Completado', REPORTED: 'Reportado', CANCELLED: 'Cancelado' };
+        document.getElementById('detail-status').textContent = statusMap[order.status] || order.status;
+
+        // Signature
+        document.getElementById('detail-signature').textContent = doctorName.split(' ')[0] || 'Firma';
+        document.getElementById('detail-sig-name').textContent = doctorName;
+        document.getElementById('detail-sig-title').textContent = 'Médico Referente';
+
+        // Open modal
+        document.getElementById('order-detail-modal').classList.add('open');
+      })
+      .catch(function(err) {
+        showToast(err.message || 'Error al cargar orden', 'error');
+      });
+  };
+
+  window.closeOrderDetailModal = function() {
+    document.getElementById('order-detail-modal').classList.remove('open');
+  };
+
+  document.getElementById('order-detail-modal').addEventListener('click', function(e) {
+    if (e.target === this) closeOrderDetailModal();
+  });
+
+  window.printOrder = function() {
+    window.print();
+  };
+
+  window.downloadOrder = function() {
+    showToast('Generando PDF...', 'warning');
+    // TODO: Implement PDF generation
+  };
+
+  window.updateOrderStatus = function(id) {
+    showToast('Actualización de estado en desarrollo', 'warning');
+  };
+
+  // Exam Modal
+  window.openNewExamModal = function(category) {
+    document.getElementById('exam-form').reset();
+    document.getElementById('exam-id').value = '';
+    document.getElementById('exam-category').value = category || 'LABORATORIO';
+
+    // Set title and subtitle based on category
+    var catName = category === 'IMAGENES' ? 'Imagenología' : (category === 'FUNCION_ORGANICA' ? 'Función Orgánica' : 'Laboratorio');
+    document.getElementById('exam-modal-title').textContent = 'Nuevo Examen de ' + catName;
+    document.getElementById('exam-modal-subtitle').textContent = 'Agregar examen de ' + catName.toLowerCase() + ' al catálogo';
+    document.getElementById('exam-category-display').value = catName;
+
+    // Hide sample type for imaging and function exams (not applicable)
+    var sampleTypeGroup = document.getElementById('sample-type-group');
+    if (category === 'IMAGENES' || category === 'FUNCION_ORGANICA') {
+      sampleTypeGroup.style.display = 'none';
+      document.getElementById('exam-sample-type').value = '';
+    } else {
+      sampleTypeGroup.style.display = '';
+    }
+
+    // Fetch next code from API
+    var prefix = category === 'IMAGENES' ? 'IMG' : 'LAB';
+    fetch('/api/exams/next-code/?category=' + category)
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        document.getElementById('exam-code').value = data.code || prefix + '001';
+      })
+      .catch(function() {
+        document.getElementById('exam-code').value = prefix + '001';
+      });
+
+    document.getElementById('exam-modal').classList.add('open');
+  };
+
+  window.editExam = function(id, name, code, category, description, sampleType, deliveryTime, price, preparation) {
+    document.getElementById('exam-form').reset();
+    document.getElementById('exam-id').value = id;
+    document.getElementById('exam-code').value = code;
+    document.getElementById('exam-name').value = name;
+    document.getElementById('exam-category').value = category;
+    document.getElementById('exam-description').value = description || '';
+    document.getElementById('exam-sample-type').value = sampleType || '';
+    document.getElementById('exam-delivery').value = deliveryTime || '';
+    document.getElementById('exam-price').value = price || '';
+    document.getElementById('exam-preparation').value = preparation || '';
+
+    var catName = category === 'IMAGENES' ? 'Imagenología' : (category === 'FUNCION_ORGANICA' ? 'Función Orgánica' : 'Laboratorio');
+    document.getElementById('exam-modal-title').textContent = 'Editar Examen';
+    document.getElementById('exam-modal-subtitle').textContent = 'Modificar examen de ' + catName.toLowerCase();
+    document.getElementById('exam-category-display').value = catName;
+
+    // Hide sample type for imaging and function exams (not applicable)
+    var sampleTypeGroup = document.getElementById('sample-type-group');
+    if (category === 'IMAGENES' || category === 'FUNCION_ORGANICA') {
+      sampleTypeGroup.style.display = 'none';
+    } else {
+      sampleTypeGroup.style.display = '';
+    }
+
+    document.getElementById('exam-modal').classList.add('open');
+  };
+
+  window.closeExamModal = function() {
+    document.getElementById('exam-modal').classList.remove('open');
+  };
+
+  document.getElementById('exam-modal').addEventListener('click', function(e) {
+    if (e.target === this) closeExamModal();
+  });
+
+  document.getElementById('exam-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    var id = document.getElementById('exam-id').value;
+    var data = {
+      code: document.getElementById('exam-code').value,
+      name: document.getElementById('exam-name').value,
+      category: document.getElementById('exam-category').value,
+      description: document.getElementById('exam-description').value,
+      sample_type: document.getElementById('exam-sample-type').value,
+      price: parseFloat(document.getElementById('exam-price').value),
+      delivery_time: document.getElementById('exam-delivery').value,
+      preparation: document.getElementById('exam-preparation').value
+    };
+
+    var url = id ? '/api/exams/' + id + '/' : '/api/exams/';
+    var method = id ? 'PUT' : 'POST';
+
+    fetch(url, {
+      method: method,
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' },
+      body: JSON.stringify(data)
+    })
+    .then(function(r) {
+      if (r.ok) {
+        showToast(id ? 'Examen actualizado' : 'Examen creado', 'success');
+        setTimeout(function() { window.location.reload(); }, 1000);
+      } else {
+        return r.json().then(function(err) { throw err; });
+      }
+    })
+    .catch(function(err) {
+      showToast(err.error || 'Error al guardar', 'error');
+    });
+  });
+
+  // ===============================
+  // PARAMETERS MANAGEMENT
+  // ===============================
+  var currentExamId = null;
+  var currentExamName = '';
+
+  window.openParamsModal = function(examId, examName) {
+    currentExamId = examId;
+    currentExamName = examName;
+    document.getElementById('params-modal-title').textContent = 'Parámetros: ' + examName;
+    document.getElementById('params-modal-subtitle').textContent = 'Configurar valores de referencia para cada parámetro';
+    loadParameters();
+    document.getElementById('params-modal').classList.add('open');
+  };
+
+  window.closeParamsModal = function() {
+    document.getElementById('params-modal').classList.remove('open');
+    currentExamId = null;
+    // Clear form
+    document.getElementById('new-param-name').value = '';
+    document.getElementById('new-param-unit').value = '';
+    document.getElementById('new-param-min').value = '';
+    document.getElementById('new-param-max').value = '';
+    document.getElementById('new-param-text').value = '';
+  };
+
+  document.getElementById('params-modal').addEventListener('click', function(e) {
+    if (e.target === this) closeParamsModal();
+  });
+
+  function loadParameters() {
+    var list = document.getElementById('params-list');
+    list.innerHTML = '<div style="text-align:center; padding:20px; color:#64748b;">Cargando...</div>';
+
+    fetch('/api/exams/' + currentExamId + '/parameters/')
+      .then(function(r) { return r.json(); })
+      .then(function(params) {
+        if (params.length === 0) {
+          list.innerHTML = '<div style="text-align:center; padding:20px; color:#94a3b8; font-size:13px;">No hay parámetros configurados para este examen</div>';
+          return;
+        }
+
+        var html = '<table style="width:100%; border-collapse:collapse;">';
+        html += '<thead><tr style="background:#f1f5f9;">';
+        html += '<th style="padding:10px 12px; text-align:left; font-size:11px; color:#64748b; font-weight:600;">PARÁMETRO</th>';
+        html += '<th style="padding:10px 12px; text-align:left; font-size:11px; color:#64748b; font-weight:600;">UNIDAD</th>';
+        html += '<th style="padding:10px 12px; text-align:left; font-size:11px; color:#64748b; font-weight:600;">REFERENCIA</th>';
+        html += '<th style="padding:10px 12px; text-align:center; font-size:11px; color:#64748b; font-weight:600; width:60px;">ACCIÓN</th>';
+        html += '</tr></thead><tbody>';
+
+        params.forEach(function(p) {
+          html += '<tr style="border-bottom:1px solid #e2e8f0;">';
+          html += '<td style="padding:10px 12px; font-size:13px; font-weight:500; color:#1e293b;">' + p.name + '</td>';
+          html += '<td style="padding:10px 12px; font-size:13px; color:#64748b;">' + (p.unit || '-') + '</td>';
+          html += '<td style="padding:10px 12px; font-size:13px; color:#64748b;">' + (p.reference_range || '-') + '</td>';
+          html += '<td style="padding:10px 12px; text-align:center;">';
+          html += '<button type="button" onclick="deleteParameter(' + p.id + ')" style="width:28px; height:28px; border:none; background:#fee2e2; color:#dc2626; border-radius:4px; cursor:pointer;" title="Eliminar">';
+          html += '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>';
+          html += '</button></td>';
+          html += '</tr>';
+        });
+
+        html += '</tbody></table>';
+        list.innerHTML = html;
+      })
+      .catch(function(err) {
+        list.innerHTML = '<div style="text-align:center; padding:20px; color:#dc2626;">Error al cargar parámetros</div>';
+      });
+  }
+
+  window.addParameter = function() {
+    var name = document.getElementById('new-param-name').value.trim();
+    if (!name) {
+      showToast('Ingrese el nombre del parámetro', 'error');
+      return;
+    }
+
+    var data = {
+      name: name,
+      unit: document.getElementById('new-param-unit').value,
+      reference_min: document.getElementById('new-param-min').value || null,
+      reference_max: document.getElementById('new-param-max').value || null,
+      reference_text: document.getElementById('new-param-text').value
+    };
+
+    fetch('/api/exams/' + currentExamId + '/parameters/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' },
+      body: JSON.stringify(data)
+    })
+    .then(function(r) {
+      if (r.ok) {
+        showToast('Parámetro agregado', 'success');
+        // Clear form
+        document.getElementById('new-param-name').value = '';
+        document.getElementById('new-param-unit').value = '';
+        document.getElementById('new-param-min').value = '';
+        document.getElementById('new-param-max').value = '';
+        document.getElementById('new-param-text').value = '';
+        loadParameters();
+      } else {
+        return r.json().then(function(err) { throw err; });
+      }
+    })
+    .catch(function(err) {
+      showToast(err.error || 'Error al agregar', 'error');
+    });
+  };
+
+  window.deleteParameter = function(paramId) {
+    if (!confirm('¿Eliminar este parámetro?')) return;
+
+    fetch('/api/exams/' + currentExamId + '/parameters/' + paramId + '/', {
+      method: 'DELETE',
+      headers: { 'X-CSRFToken': '{{ csrf_token }}' }
+    })
+    .then(function(r) {
+      if (r.ok) {
+        showToast('Parámetro eliminado', 'success');
+        loadParameters();
+      } else {
+        return r.json().then(function(err) { throw err; });
+      }
+    })
+    .catch(function(err) {
+      showToast(err.error || 'Error al eliminar', 'error');
+    });
+  };
+})();
+</script>
+{% endblock %}

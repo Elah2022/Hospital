@@ -1,0 +1,681 @@
+{% extends "nurse/base.html" %}
+
+{% block title %}Signos Vitales - Enfermeria{% endblock %}
+{% block page_title %}Signos Vitales{% endblock %}
+{% block page_subtitle %}Monitoreo y registro de signos vitales de pacientes{% endblock %}
+
+{% block page_actions %}
+<button class="btn btn-success me-2" onclick="syncIoTSensors()">
+  <i class="fas fa-sync-alt"></i> Sincronizar IoT
+</button>
+{% endblock %}
+
+{% block extra_style %}
+<style>
+/* Breadcrumb */
+.breadcrumb-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--muted);
+  margin-bottom: 20px;
+  flex-wrap: nowrap;
+}
+.breadcrumb-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.breadcrumb-nav a {
+  color: var(--muted);
+  text-decoration: none;
+}
+.breadcrumb-nav a:hover { color: var(--accent); }
+.breadcrumb-nav i { font-size: 12px; }
+.action-icon-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  transition: all 0.2s;
+}
+.action-icon-btn:hover {
+  background: var(--bg);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+/* Search Input */
+.search-input-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 10px 14px;
+  width: 220px;
+}
+.search-input-wrapper i {
+  color: var(--muted);
+  font-size: 14px;
+}
+.search-input-wrapper input {
+  border: none;
+  background: none;
+  outline: none;
+  font-size: 14px;
+  color: var(--text);
+  width: 100%;
+}
+.search-input-wrapper input::placeholder {
+  color: var(--muted);
+}
+
+/* Filter Select */
+.filter-select {
+  padding: 10px 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 14px;
+  color: var(--text);
+  background: #ffffff;
+  cursor: pointer;
+  outline: none;
+  min-width: 180px;
+}
+.filter-select:focus {
+  border-color: var(--accent);
+}
+
+/* Stats Row - Horizontal */
+.stats-grid {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+}
+.stat-card {
+  flex: 1;
+  min-width: 200px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.stat-card .stat-icon {
+  width: 50px;
+  height: 50px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+}
+.stat-card .stat-icon.blue { background: #dbeafe; color: #2563eb; }
+.stat-card .stat-icon.green { background: #dcfce7; color: #16a34a; }
+.stat-card .stat-icon.orange { background: #ffedd5; color: #ea580c; }
+.stat-card .stat-icon.red { background: #fee2e2; color: #dc2626; }
+.stat-card .stat-info h3 { font-size: 28px; font-weight: 700; margin-bottom: 2px; }
+.stat-card .stat-info p { font-size: 13px; color: var(--muted); margin: 0; }
+
+/* Patients Table */
+.patients-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.patients-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px;
+  background: #DAE1F3;
+  border-bottom: 1px solid #e2e8f0;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.patients-header h3 { font-size: 16px; font-weight: 600; margin: 0; }
+.patients-card .data-table th {
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+/* Patient Row Styling */
+.patient-name-link {
+  color: #1e293b;
+  text-decoration: none;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.patient-name-link:hover { color: #1e293b; }
+.iot-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #dbeafe;
+  color: #1e40af;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 10px;
+}
+.iot-badge i { font-size: 8px; }
+
+/* Vital Display */
+.vital-display {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.vital-display i { font-size: 12px; }
+.vital-display small { font-size: 11px; font-weight: 400; opacity: 0.8; }
+.vital-display.normal { background: #dcfce7; color: #166534; }
+.vital-display.warning { background: #fef3c7; color: #92400e; }
+.vital-display.critical { background: #fee2e2; color: #991b1b; }
+.vital-display.empty { background: #f3f4f6; color: #6b7280; }
+
+.room-badge {
+  background: #e0e7ff;
+  color: #4f46e5;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* Action Buttons - Icon Only */
+.action-buttons {
+  display: flex;
+  gap: 8px;
+}
+.btn-icon {
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  transition: all 0.2s;
+  background: #dbeafe;
+  color: #2563eb;
+}
+.btn-icon:hover { background: #bfdbfe; }
+.btn-icon.delete {
+  background: #fee2e2;
+  color: #dc2626;
+}
+.btn-icon.delete:hover { background: #fecaca; }
+
+/* Table Footer & Pagination */
+.table-footer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  padding: 16px 20px;
+  border-top: 1px solid var(--border);
+  gap: 24px;
+  background: #ffffff;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.pagination-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.pagination-info select {
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 13px;
+  background: var(--card);
+}
+.pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.pagination-controls span { font-size: 13px; color: var(--muted); }
+.pagination-buttons { display: flex; gap: 4px; }
+.pagination-btn {
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text);
+  transition: all 0.2s;
+}
+.pagination-btn:hover:not(:disabled) {
+  background: var(--accent);
+  color: white;
+  border-color: var(--accent);
+}
+.pagination-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* Search and Filters */
+.filters-row {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.filters-row input, .filters-row select {
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 14px;
+}
+.filters-row input:focus, .filters-row select:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+/* Quick Modal */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.5);
+  z-index: 1000;
+  align-items: center;
+  justify-content: center;
+}
+.modal-overlay.open { display: flex; }
+.quick-modal {
+  background: var(--card);
+  border-radius: 16px;
+  width: 100%;
+  max-width: 500px;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+.modal-header {
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--border);
+}
+.modal-header h2 { font-size: 18px; font-weight: 600; }
+.modal-body { padding: 20px 24px; }
+.modal-footer {
+  padding: 16px 24px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.vital-input-group { margin-bottom: 16px; }
+.vital-input-group label {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  margin-bottom: 6px;
+}
+.vital-input-row { display: flex; gap: 8px; }
+.vital-input-row input {
+  flex: 1;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 14px;
+}
+.vital-unit {
+  padding: 10px 14px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--muted);
+  min-width: 60px;
+  text-align: center;
+}
+.table-wrapper { overflow-x: auto; }
+@media (max-width: 768px) {
+  #patientsTable { min-width: 700px; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Page Header -->
+<div class="pg-head" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+  <div style="display:flex;align-items:center;gap:8px;">
+    <a href="{% url 'nurse-dashboard' %}" title="Inicio" style="color:#64748b;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    </a>
+    <span style="font-size:21px;font-weight:700;color:#1e293b;">Signos Vitales</span>
+    <span style="background:#2563eb;color:white;padding:2px 10px;border-radius:12px;font-size:12px;margin-left:8px;">{{ total_patients }} pacientes</span>
+  </div>
+  <div style="display:flex;align-items:center;gap:8px;">
+    <button type="button" onclick="location.reload()" title="Actualizar" style="width:34px;height:34px;background:#fff;border:1px solid #e2e8f0;border-radius:6px;display:flex;align-items:center;justify-content:center;cursor:pointer;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;color:#64748b;"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+    </button>
+    <button type="button" onclick="downloadPatients()" title="Descargar" style="width:34px;height:34px;background:#fff;border:1px solid #e2e8f0;border-radius:6px;display:flex;align-items:center;justify-content:center;cursor:pointer;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;color:#64748b;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+    </button>
+  </div>
+</div>
+
+<!-- Mis Pacientes Asignados -->
+<div class="patients-card">
+  <div class="patients-header" style="background: #DAE1F3;">
+    <h3 style="display: flex; align-items: center; gap: 10px;">
+      <i class="fas fa-user-nurse" style="color: #4B69B6;"></i>
+      Mis Pacientes de Turno
+    </h3>
+    <div class="search-input-wrapper">
+      <i class="fas fa-search"></i>
+      <input type="text" id="searchPatient" placeholder="Buscar paciente...">
+    </div>
+  </div>
+
+  <div class="table-wrapper">
+  <table class="data-table" id="patientsTable">
+    <thead>
+      <tr>
+        <th>Paciente</th>
+        <th>Estado</th>
+        <th>Pulso</th>
+        <th>SpO2</th>
+        <th>Ultimo Registro</th>
+        <th>Acciones</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for patient in patients %}
+      <tr data-patient-id="{{ patient.id }}">
+        <td>
+          <a href="{% url 'nurse-vitals-detail' patient.id %}" class="patient-name-link">
+            <strong>{{ patient.first_name }} {{ patient.last_name }}</strong>
+            {% if patient.id in patients_with_iot %}
+            <span class="iot-badge"><i class="fas fa-microchip"></i> IoT</span>
+            {% endif %}
+          </a>
+          <div style="font-size: 11px; color: var(--muted);">{{ patient.medical_record_number }}</div>
+        </td>
+        <td>
+          {% if patient.last_vital_status == 'NORMAL' %}
+          <span class="badge success">Normal</span>
+          {% elif patient.last_vital_status == 'WARNING' %}
+          <span class="badge warning">Alerta</span>
+          {% elif patient.last_vital_status == 'CRITICAL' %}
+          <span class="badge danger">Critico</span>
+          {% else %}
+          <span class="badge" style="background: #e5e7eb; color: #6b7280;">Sin datos</span>
+          {% endif %}
+        </td>
+        <td>
+          {% if patient.last_heart_rate %}
+          <div class="vital-display {% if patient.last_heart_rate < 60 or patient.last_heart_rate > 100 %}warning{% elif patient.last_heart_rate < 50 or patient.last_heart_rate > 120 %}critical{% else %}normal{% endif %}">
+            <i class="fas fa-heartbeat"></i>
+            <span>{{ patient.last_heart_rate }}</span>
+            <small>bpm</small>
+          </div>
+          {% else %}
+          <div class="vital-display empty"><i class="fas fa-heartbeat"></i> --</div>
+          {% endif %}
+        </td>
+        <td>
+          {% if patient.last_spo2 %}
+          <div class="vital-display {% if patient.last_spo2 < 95 %}warning{% elif patient.last_spo2 < 90 %}critical{% else %}normal{% endif %}">
+            <i class="fas fa-lungs"></i>
+            <span>{{ patient.last_spo2 }}%</span>
+          </div>
+          {% else %}
+          <div class="vital-display empty"><i class="fas fa-lungs"></i> --%</div>
+          {% endif %}
+        </td>
+        <td>
+          {% if patient.last_vital_date %}
+          <span style="font-size: 12px;">{{ patient.last_vital_date|timesince }}</span>
+          {% else %}
+          <span style="font-size: 12px; color: var(--muted);">Sin registros</span>
+          {% endif %}
+        </td>
+        <td>
+          <div class="action-buttons">
+            <button class="btn-icon" onclick="openQuickRecord({{ patient.id }}, '{{ patient.first_name }} {{ patient.last_name }}')" title="Registrar signos">
+              <i class="fas fa-plus-circle"></i>
+            </button>
+          </div>
+        </td>
+      </tr>
+      {% empty %}
+      <tr>
+        <td colspan="6" style="text-align: center; padding: 40px; color: var(--muted);">
+          <i class="fas fa-clipboard-list" style="font-size: 32px; margin-bottom: 12px; display: block;"></i>
+          <p>No tienes pacientes asignados a tu turno</p>
+          <p style="font-size: 13px;">Contacta a la enfermera de recepcion para que te asigne pacientes</p>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+
+  <!-- Pagination -->
+  <div class="table-footer">
+    <div class="pagination-info">
+      <span>{{ total_patients }} pacientes asignados</span>
+    </div>
+  </div>
+</div>
+
+<!-- Quick Record Modal -->
+<div class="modal-overlay" id="quick-record-modal">
+  <div class="quick-modal">
+    <div class="modal-header">
+      <h2><i class="fas fa-heartbeat"></i> Registro Rapido</h2>
+      <p id="quickModalPatientName" style="color: var(--muted); margin-top: 4px;">Paciente</p>
+    </div>
+    <div class="modal-body">
+      <form id="quickRecordForm">
+        <input type="hidden" id="quickPatientId" name="patient">
+
+        <div class="vital-input-group">
+          <label>Presion Arterial</label>
+          <div class="vital-input-row">
+            <input type="number" id="qSystolic" name="systolic_pressure" placeholder="Sistolica" min="60" max="250">
+            <span style="padding: 10px; color: var(--muted);">/</span>
+            <input type="number" id="qDiastolic" name="diastolic_pressure" placeholder="Diastolica" min="40" max="150">
+            <span class="vital-unit">mmHg</span>
+          </div>
+        </div>
+
+        <div class="vital-input-group">
+          <label>Frecuencia Cardiaca</label>
+          <div class="vital-input-row">
+            <input type="number" id="qHeartRate" name="heart_rate" placeholder="Pulso" min="30" max="300">
+            <span class="vital-unit">bpm</span>
+          </div>
+        </div>
+
+        <div class="vital-input-group">
+          <label>Saturacion O2 (SpO2)</label>
+          <div class="vital-input-row">
+            <input type="number" id="qSpo2" name="spo2" placeholder="SpO2" min="70" max="100">
+            <span class="vital-unit">%</span>
+          </div>
+        </div>
+
+        <div class="vital-input-group">
+          <label>Temperatura</label>
+          <div class="vital-input-row">
+            <input type="number" id="qTemperature" name="temperature" step="0.1" placeholder="Temp" min="34" max="43">
+            <span class="vital-unit">C</span>
+          </div>
+        </div>
+
+        <div class="vital-input-group">
+          <label>Frecuencia Respiratoria</label>
+          <div class="vital-input-row">
+            <input type="number" id="qRespRate" name="respiratory_rate" placeholder="Respiraciones" min="8" max="60">
+            <span class="vital-unit">rpm</span>
+          </div>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeQuickRecord()">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveQuickRecord()">
+        <i class="fas fa-save"></i> Guardar
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+// Init on load
+document.addEventListener('DOMContentLoaded', function() {
+  // Search handlers are initialized separately
+});
+
+// Search for assigned patients
+document.getElementById('searchAssigned')?.addEventListener('input', function() {
+  const search = this.value.toLowerCase();
+  const rows = document.querySelectorAll('#assignedTable tbody tr');
+  rows.forEach(row => {
+    const name = row.querySelector('.patient-name-link')?.textContent.toLowerCase() || '';
+    row.style.display = name.includes(search) ? '' : 'none';
+  });
+});
+
+// Search for all patients
+document.getElementById('searchPatient')?.addEventListener('input', function() {
+  const search = this.value.toLowerCase();
+  const rows = document.querySelectorAll('#patientsTable tbody tr');
+  rows.forEach(row => {
+    const name = row.querySelector('.patient-name-link')?.textContent.toLowerCase() || '';
+    row.style.display = name.includes(search) ? '' : 'none';
+  });
+});
+
+// Quick Record Modal
+function openQuickRecord(patientId, patientName) {
+  document.getElementById('quickPatientId').value = patientId;
+  document.getElementById('quickModalPatientName').textContent = patientName;
+  document.getElementById('quick-record-modal').classList.add('open');
+  document.getElementById('quickRecordForm').reset();
+}
+
+function closeQuickRecord() {
+  document.getElementById('quick-record-modal').classList.remove('open');
+}
+
+document.getElementById('quick-record-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeQuickRecord();
+});
+
+async function saveQuickRecord() {
+  const formData = {
+    patient: document.getElementById('quickPatientId').value,
+    systolic_pressure: document.getElementById('qSystolic').value || null,
+    diastolic_pressure: document.getElementById('qDiastolic').value || null,
+    heart_rate: document.getElementById('qHeartRate').value || null,
+    spo2: document.getElementById('qSpo2').value || null,
+    temperature: document.getElementById('qTemperature').value || null,
+    respiratory_rate: document.getElementById('qRespRate').value || null,
+    data_source: 'MANUAL'
+  };
+
+  try {
+    const response = await fetch('/api/records/vitals/', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': '{{ csrf_token }}'
+      },
+      body: JSON.stringify(formData)
+    });
+
+    if (response.ok) {
+      closeQuickRecord();
+      window.location.reload();
+    } else {
+      const error = await response.json();
+      alert('Error: ' + JSON.stringify(error));
+    }
+  } catch (err) {
+    alert('Error al guardar: ' + err.message);
+  }
+}
+
+// Sync IoT
+function syncIoTSensors() {
+  const btn = event.target;
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Sincronizando...';
+
+  setTimeout(() => {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fas fa-sync-alt"></i> Sincronizar IoT';
+    alert('Dispositivos IoT sincronizados correctamente');
+  }, 2000);
+}
+
+function createAlert(patientId, patientName) {
+  const reason = prompt('Motivo de la alerta para ' + patientName + ':');
+  if (reason) {
+    alert('Alerta creada para ' + patientName + ': ' + reason);
+  }
+}
+
+// Download Patients
+function downloadPatients() {
+  var table = document.getElementById('patientsTable');
+  var rows = table.querySelectorAll('tr');
+  var csv = [];
+  rows.forEach(function(row) {
+    var cols = row.querySelectorAll('th, td');
+    var rowData = [];
+    cols.forEach(function(col, idx) {
+      if (idx < cols.length - 1) {
+        rowData.push('"' + col.textContent.trim().replace(/"/g, '""') + '"');
+      }
+    });
+    csv.push(rowData.join(','));
+  });
+  var blob = new Blob([csv.join('\n')], { type: 'text/csv' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = 'pacientes_signos_vitales.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// Simple init
+document.addEventListener('DOMContentLoaded', function() {
+  // Nothing needed for now
+});
+</script>
+{% endblock %}

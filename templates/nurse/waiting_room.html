@@ -1,0 +1,2099 @@
+{% extends "nurse/base.html" %}
+{% load i18n static %}
+
+{% block title %}Sala de Espera{% endblock %}
+
+{% block extra_style %}
+<style>
+  .content { padding: 20px 28px; gap: 20px; }
+
+  /* Header */
+  .wr-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 20px;
+  }
+  .wr-header-left h1 { font-size: 24px; font-weight: 700; color: #0f172a; margin: 0; }
+  .wr-header-left p { font-size: 14px; color: #64748b; margin: 4px 0 0; }
+  .wr-header-actions { display: flex; gap: 10px; }
+  .wr-btn {
+    display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px;
+    border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer;
+    border: none; text-decoration: none; transition: all 0.15s;
+  }
+  .wr-btn svg { width: 18px; height: 18px; }
+  .wr-btn-secondary { background: #fff; color: #1e293b; border: 1px solid #e2e8f0; }
+  .wr-btn-secondary:hover { background: #f8fafc; }
+  .wr-btn-primary { background: #2563eb; color: #fff; }
+  .wr-btn-primary:hover { background: #1d4ed8; }
+
+  /* No Caja Alert */
+  .no-caja-alert {
+    background: #fff; border: 1px solid #e2e8f0; border-radius: 12px;
+    padding: 24px; text-align: center;
+  }
+  .no-caja-alert h3 { font-size: 18px; font-weight: 600; color: #1e293b; margin: 0 0 8px; }
+  .no-caja-alert p { font-size: 14px; color: #64748b; margin: 0 0 16px; }
+
+  /* Stats Banner */
+  .stats-banner {
+    background: #fff; border: 1px solid #e2e8f0;
+    border-radius: 12px; padding: 20px 24px;
+    display: flex; align-items: center; gap: 20px;
+    margin-bottom: 20px;
+  }
+  .stats-banner-icon {
+    width: 50px; height: 50px; background: #f1f5f9;
+    border-radius: 10px; display: flex; align-items: center; justify-content: center;
+    color: #2563eb;
+  }
+  .stats-banner-icon svg { width: 26px; height: 26px; }
+  .stats-banner-info h2 { font-size: 20px; font-weight: 700; color: #0f172a; margin: 0 0 2px; }
+  .stats-banner-info p { font-size: 14px; color: #64748b; margin: 0; }
+  .stats-banner-numbers { margin-left: auto; display: flex; gap: 32px; }
+  .stat-num { text-align: center; }
+  .stat-num-value { font-size: 28px; font-weight: 700; color: #0f172a; }
+  .stat-num-label { font-size: 12px; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; }
+
+  /* Layout */
+  .wr-layout { display: grid; grid-template-columns: 1fr 360px; gap: 20px; }
+  @media (max-width: 1100px) { .wr-layout { grid-template-columns: 1fr; } }
+
+  /* Queue Card */
+  .queue-card {
+    background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;
+  }
+  .queue-header {
+    padding: 16px 20px; border-bottom: 1px solid #e2e8f0;
+    display: flex; align-items: center; justify-content: space-between;
+    background: #f8fafc;
+  }
+  .queue-header h3 { font-size: 16px; font-weight: 600; color: #0f172a; margin: 0; }
+  .queue-tabs { display: flex; gap: 6px; }
+  .queue-tab {
+    padding: 8px 14px; border-radius: 6px; font-size: 13px; font-weight: 500;
+    cursor: pointer; border: 1px solid #e2e8f0; background: #fff; color: #64748b;
+    transition: all 0.15s;
+  }
+  .queue-tab:hover { border-color: #2563eb; color: #2563eb; }
+  .queue-tab.active { background: #2563eb; color: #fff; border-color: #2563eb; }
+
+  /* Queue List */
+  .queue-list { max-height: 520px; overflow-y: auto; }
+  .queue-item {
+    display: flex; align-items: center; gap: 16px;
+    padding: 16px 20px; border-bottom: 1px solid #f1f5f9;
+    transition: background 0.15s; cursor: pointer;
+  }
+  .queue-item:last-child { border-bottom: none; }
+  .queue-item:hover { background: #f8fafc; }
+  .queue-item.calling {
+    background: #eff6ff; border-left: 4px solid #2563eb;
+    animation: pulse-blue 2s infinite;
+  }
+  .queue-item.new-patient { border-left: 4px solid #1e40af; }
+
+  @keyframes pulse-blue {
+    0%, 100% { background: #eff6ff; }
+    50% { background: #dbeafe; }
+  }
+
+  .queue-ticket {
+    width: 56px; height: 56px; border-radius: 10px; background: #f1f5f9;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .queue-ticket-prefix { font-size: 11px; color: #64748b; font-weight: 500; }
+  .queue-ticket-number { font-size: 20px; font-weight: 700; color: #0f172a; }
+  .queue-item.calling .queue-ticket { background: #2563eb; }
+  .queue-item.calling .queue-ticket-prefix,
+  .queue-item.calling .queue-ticket-number { color: #fff; }
+
+  .queue-patient { flex: 1; min-width: 0; }
+  .queue-patient-name { font-size: 15px; font-weight: 600; color: #0f172a; margin-bottom: 4px; }
+  .queue-patient-cedula { font-size: 13px; color: #64748b; }
+  .queue-patient-tag {
+    display: inline-block; padding: 2px 8px; border-radius: 4px;
+    font-size: 11px; font-weight: 500; margin-left: 8px;
+  }
+  .queue-patient-tag.new { background: #1e40af; color: #fff; }
+  .queue-patient-tag.registered { background: #dbeafe; color: #1e40af; }
+
+  .queue-time { text-align: right; }
+  .queue-time-arrived { font-size: 12px; color: #94a3b8; margin-bottom: 4px; }
+  .queue-time-wait {
+    font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 6px;
+    display: inline-block;
+  }
+  .queue-time-wait.short { background: #dbeafe; color: #1e40af; }
+  .queue-time-wait.medium { background: #f1f5f9; color: #475569; }
+  .queue-time-wait.long { background: #1e40af; color: #fff; }
+  .queue-time-wait.calling { background: #2563eb; color: #fff; }
+
+  .queue-actions { display: flex; gap: 8px; }
+  .queue-btn {
+    padding: 8px 14px; border-radius: 6px; font-size: 13px; font-weight: 500;
+    cursor: pointer; border: none; transition: all 0.15s;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .queue-btn svg { width: 16px; height: 16px; }
+  .queue-btn.call { background: #1e40af; color: #fff; }
+  .queue-btn.call:hover { background: #1e3a8a; }
+  .queue-btn.attend { background: #2563eb; color: #fff; }
+  .queue-btn.attend:hover { background: #1d4ed8; }
+  .queue-btn.remove { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; padding: 8px; width: 34px; height: 34px; justify-content: center; }
+  .queue-btn.remove:hover { background: #fee2e2; }
+  .queue-btn.remove svg { margin: 0; }
+
+  /* Sidebar Panel */
+  .sidebar-panel { display: flex; flex-direction: column; gap: 16px; }
+
+  /* Now Calling Card */
+  .now-calling {
+    background: #2563eb; border-radius: 12px; padding: 28px; color: #fff; text-align: center;
+  }
+  .now-calling.empty { background: #fff; border: 2px dashed #e2e8f0; }
+  .now-calling.empty .now-calling-label { color: #94a3b8; }
+  .now-calling.empty .now-calling-ticket { color: #cbd5e1; }
+  .now-calling.empty .now-calling-name { color: #64748b; }
+  .now-calling-label {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px;
+    opacity: 0.85; margin-bottom: 8px;
+  }
+  .now-calling-ticket { font-size: 64px; font-weight: 800; line-height: 1; margin: 8px 0; }
+  .now-calling-name { font-size: 18px; font-weight: 600; }
+  .now-calling-cedula { font-size: 14px; opacity: 0.8; margin-top: 4px; }
+  .now-calling-actions { display: flex; gap: 10px; margin-top: 20px; }
+  .now-calling-btn {
+    flex: 1; padding: 12px; border-radius: 8px; border: none;
+    font-size: 14px; font-weight: 500; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    transition: all 0.15s;
+  }
+  .now-calling-btn svg { width: 18px; height: 18px; }
+  .now-calling-btn.primary { background: #fff; color: #2563eb; }
+  .now-calling-btn.primary:hover { background: #f0f9ff; }
+  .now-calling-btn.secondary { background: rgba(255,255,255,0.2); color: #fff; }
+  .now-calling-btn.secondary:hover { background: rgba(255,255,255,0.3); }
+
+  /* Panel Card */
+  .panel-card {
+    background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;
+  }
+  .panel-card-header {
+    padding: 14px 18px; border-bottom: 1px solid #e2e8f0;
+    background: #f8fafc;
+  }
+  .panel-card-header h4 { font-size: 14px; font-weight: 600; color: #0f172a; margin: 0; }
+  .panel-card-body { padding: 14px 18px; }
+
+  .recent-item {
+    display: flex; align-items: center; gap: 12px; padding: 12px;
+    background: #f8fafc; border-radius: 8px; margin-bottom: 10px;
+  }
+  .recent-item:last-child { margin-bottom: 0; }
+  .recent-ticket {
+    width: 40px; height: 40px; border-radius: 8px; background: #fff;
+    border: 1px solid #e2e8f0; display: flex; align-items: center;
+    justify-content: center; font-weight: 700; font-size: 14px; color: #0f172a;
+  }
+  .recent-info { flex: 1; }
+  .recent-name { font-size: 14px; font-weight: 500; color: #0f172a; }
+  .recent-time { font-size: 12px; color: #64748b; }
+  .recent-status {
+    font-size: 11px; padding: 4px 8px; border-radius: 4px; font-weight: 500;
+    background: #dbeafe; color: #1e40af;
+  }
+
+  .quick-action {
+    display: flex; align-items: center; gap: 12px; padding: 14px;
+    background: #f8fafc; border-radius: 8px; cursor: pointer;
+    transition: all 0.15s; margin-bottom: 10px; text-decoration: none;
+    color: #0f172a; border: 1px solid transparent;
+  }
+  .quick-action:last-child { margin-bottom: 0; }
+  .quick-action:hover { background: #eff6ff; border-color: #2563eb; }
+  .quick-action svg { width: 20px; height: 20px; color: #2563eb; }
+  .quick-action span { font-size: 14px; font-weight: 500; }
+
+  /* Modal */
+  .modal-overlay {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.5); display: flex;
+    align-items: center; justify-content: center; z-index: 1000;
+    opacity: 0; visibility: hidden; transition: all 0.2s;
+  }
+  .modal-overlay.active { opacity: 1; visibility: visible; }
+  .modal {
+    background: #fff; border-radius: 16px; width: 100%; max-width: 560px;
+    max-height: 90vh; overflow-y: auto; transform: translateY(20px);
+    transition: transform 0.2s;
+  }
+  .modal-overlay.active .modal { transform: translateY(0); }
+  .modal-header {
+    padding: 20px 24px; border-bottom: 1px solid #e2e8f0;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .modal-header h3 { font-size: 18px; font-weight: 700; color: #0f172a; margin: 0; }
+  .modal-close {
+    width: 36px; height: 36px; border-radius: 8px; border: none;
+    background: #f1f5f9; cursor: pointer; display: flex;
+    align-items: center; justify-content: center; color: #64748b;
+  }
+  .modal-close:hover { background: #e2e8f0; color: #0f172a; }
+  .modal-close svg { width: 20px; height: 20px; }
+  .modal-body { padding: 24px; }
+  .modal-footer {
+    padding: 16px 24px; border-top: 1px solid #e2e8f0;
+    display: flex; gap: 12px; justify-content: flex-end;
+  }
+  /* Modales con margen de los bordes en movil */
+  @media (max-width: 640px) {
+    .modal-overlay { padding: 16px; }
+    .modal { max-width: calc(100vw - 32px) !important; }
+    .modal-footer { flex-wrap: wrap; }
+  }
+
+  .patient-summary {
+    background: #f8fafc; border-radius: 12px; padding: 20px;
+    margin-bottom: 24px; display: flex; gap: 16px;
+  }
+  .patient-avatar {
+    width: 60px; height: 60px; border-radius: 12px;
+    background: #2563eb; display: flex; align-items: center;
+    justify-content: center; color: #fff; font-size: 22px; font-weight: 700;
+  }
+  .patient-avatar.new { background: #1e40af; }
+  .patient-data h4 { font-size: 18px; font-weight: 600; color: #0f172a; margin: 0 0 4px; }
+  .patient-data p { font-size: 14px; color: #64748b; margin: 0; }
+  .patient-data .tag {
+    display: inline-block; padding: 4px 10px; border-radius: 6px;
+    font-size: 12px; font-weight: 500; margin-top: 8px;
+  }
+  .patient-data .tag.new { background: #1e40af; color: #fff; }
+  .patient-data .tag.registered { background: #dbeafe; color: #1e40af; }
+
+  .new-patient-alert {
+    background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 10px;
+    padding: 16px; margin-bottom: 20px;
+  }
+  .new-patient-alert-content { display: flex; align-items: center; gap: 12px; }
+  .new-patient-alert svg { width: 24px; height: 24px; color: #0f172a; flex-shrink: 0; }
+  .new-patient-alert-text h5 { font-size: 14px; font-weight: 600; color: #0f172a; margin: 0 0 2px; }
+  .new-patient-alert-text p { font-size: 13px; color: #64748b; margin: 0; }
+
+  .form-section { margin-bottom: 20px; }
+  .form-section h4 {
+    font-size: 12px; font-weight: 600; color: #64748b; margin-bottom: 12px;
+    text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .doctor-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .doctor-option {
+    padding: 14px; border: 2px solid #e2e8f0; border-radius: 10px;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .doctor-option:hover { border-color: #2563eb; }
+  .doctor-option.selected { border-color: #2563eb; background: #eff6ff; }
+  .doctor-option-name { font-size: 14px; font-weight: 600; color: #0f172a; margin-bottom: 2px; }
+  .doctor-option-specialty { font-size: 12px; color: #64748b; }
+  .doctor-option-room {
+    display: inline-block; padding: 2px 8px; background: #f1f5f9;
+    border-radius: 4px; font-size: 11px; color: #64748b; margin-top: 8px;
+  }
+
+  .ticket-preview-modal {
+    background: #1e3a8a; border-radius: 12px; padding: 24px;
+    text-align: center; color: #fff; margin-top: 20px;
+  }
+  .ticket-preview-modal h5 {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 1px;
+    opacity: 0.7; margin: 0 0 8px;
+  }
+  .ticket-preview-modal .ticket-num { font-size: 42px; font-weight: 800; margin: 8px 0; }
+  .ticket-preview-modal .ticket-room { font-size: 14px; opacity: 0.8; }
+
+  .btn { padding: 10px 18px; border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer; border: none; }
+  .btn-secondary { background: #f1f5f9; color: #0f172a; }
+  .btn-secondary:hover { background: #e2e8f0; }
+  .btn-primary { background: #2563eb; color: #fff; display: inline-flex; align-items: center; gap: 8px; }
+  .btn-primary:hover { background: #1d4ed8; }
+  .btn-primary svg { width: 16px; height: 16px; }
+
+  /* Empty State */
+  .queue-empty {
+    padding: 40px 20px; text-align: center;
+    background: #fff; border: 1px dashed #e2e8f0;
+    margin: 16px;
+    border-radius: 8px;
+  }
+  .queue-empty svg { width: 48px; height: 48px; color: #94a3b8; margin-bottom: 16px; }
+  .queue-empty h4 { font-size: 16px; font-weight: 600; color: #64748b; margin: 0 0 4px; }
+  .queue-empty p { font-size: 14px; margin: 0; color: #94a3b8; }
+
+  /* Caja Selection Modal */
+  .caja-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px;
+  }
+  .caja-option {
+    padding: 16px; border: 2px solid #e2e8f0; border-radius: 10px;
+    cursor: pointer; transition: all 0.15s; text-align: center;
+  }
+  .caja-option:hover { border-color: #2563eb; background: #f8fafc; }
+  .caja-option.selected { border-color: #2563eb; background: #eff6ff; }
+  .caja-option.unavailable { opacity: 0.5; cursor: not-allowed; }
+  .caja-option-number {
+    width: 48px; height: 48px; background: #2563eb; color: #fff; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; font-weight: 700; margin: 0 auto 10px;
+  }
+  .caja-option.unavailable .caja-option-number { background: #94a3b8; }
+  .caja-option-name { font-size: 14px; font-weight: 600; color: #0f172a; margin-bottom: 4px; }
+  .caja-option-location { font-size: 12px; color: #64748b; }
+  .caja-option-status {
+    display: inline-block; padding: 4px 10px; border-radius: 6px;
+    font-size: 11px; font-weight: 500; margin-top: 8px;
+  }
+  .caja-option-status.available { background: #dcfce7; color: #16a34a; }
+  .caja-option-status.in-use { background: #fee2e2; color: #dc2626; }
+  .caja-option-status.current { background: #dbeafe; color: #2563eb; }
+  .caja-option.current { border-color: #2563eb; background: #eff6ff; cursor: default; }
+  .caja-option.current:hover { border-color: #2563eb; background: #eff6ff; }
+
+  /* Appointment Alert */
+  .appointment-alert {
+    background: linear-gradient(135deg, #059669 0%, #047857 100%);
+    border-radius: 12px; padding: 20px; margin-bottom: 20px; color: #fff;
+  }
+  .appointment-alert-header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .appointment-alert-header svg { width: 24px; height: 24px; }
+  .appointment-alert-header h5 { font-size: 14px; font-weight: 600; margin: 0; }
+  .appointment-alert-body { background: rgba(255,255,255,0.15); border-radius: 8px; padding: 14px; }
+  .appointment-doctor { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+  .appointment-time { font-size: 14px; opacity: 0.9; }
+  .appointment-type { display: inline-block; padding: 4px 10px; background: rgba(255,255,255,0.2); border-radius: 6px; font-size: 12px; margin-top: 8px; }
+
+  /* No Appointment Alert */
+  .no-appointment-alert {
+    background: #fef3c7; border: 1px solid #fbbf24; border-radius: 12px;
+    padding: 16px; margin-bottom: 20px;
+  }
+  .no-appointment-alert-content { display: flex; align-items: flex-start; gap: 12px; }
+  .no-appointment-alert svg { width: 24px; height: 24px; color: #d97706; flex-shrink: 0; }
+  .no-appointment-alert-text h5 { font-size: 14px; font-weight: 600; color: #92400e; margin: 0 0 4px; }
+  .no-appointment-alert-text p { font-size: 13px; color: #a16207; margin: 0; }
+
+  /* Doctor availability */
+  .availability-section { margin-top: 16px; }
+  .availability-btn {
+    width: 100%; padding: 12px; background: #f1f5f9; border: 2px dashed #cbd5e1;
+    border-radius: 10px; cursor: pointer; transition: all 0.15s;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    font-size: 14px; font-weight: 500; color: #475569;
+  }
+  .availability-btn:hover { background: #e2e8f0; border-color: #94a3b8; }
+  .availability-btn svg { width: 20px; height: 20px; }
+
+  .doctors-availability-grid { display: grid; grid-template-columns: repeat(1, 1fr); gap: 12px; max-height: 300px; overflow-y: auto; }
+  .doctor-avail-card {
+    padding: 14px; border: 2px solid #e2e8f0; border-radius: 10px;
+    cursor: pointer; transition: all 0.15s; display: flex; align-items: center; gap: 14px;
+  }
+  .doctor-avail-card:hover { border-color: #2563eb; background: #f8fafc; }
+  .doctor-avail-card.selected { border-color: #2563eb; background: #eff6ff; }
+  .doctor-avail-card.busy { opacity: 0.6; }
+  .doctor-avail-avatar {
+    width: 48px; height: 48px; border-radius: 10px; background: #2563eb;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-size: 16px; font-weight: 700; flex-shrink: 0;
+  }
+  .doctor-avail-info { flex: 1; min-width: 0; }
+  .doctor-avail-name { font-size: 14px; font-weight: 600; color: #0f172a; margin-bottom: 2px; }
+  .doctor-avail-specialty { font-size: 12px; color: #64748b; }
+  .doctor-avail-stats { text-align: right; }
+  .doctor-avail-queue {
+    font-size: 12px; padding: 4px 10px; border-radius: 6px; font-weight: 500;
+  }
+  .doctor-avail-queue.low { background: #dcfce7; color: #16a34a; }
+  .doctor-avail-queue.medium { background: #fef3c7; color: #d97706; }
+  .doctor-avail-queue.high { background: #fee2e2; color: #dc2626; }
+  .doctor-avail-completed { font-size: 11px; color: #94a3b8; margin-top: 4px; }
+
+  .filter-row { display: flex; gap: 12px; margin-bottom: 16px; }
+  .filter-select {
+    flex: 1; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 8px;
+    font-size: 14px; background: #fff;
+  }
+
+  .loading-spinner {
+    display: flex; align-items: center; justify-content: center; padding: 40px;
+    color: #64748b; font-size: 14px;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="pg-head" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+  <div class="pg-head-left" style="display:flex;align-items:center;gap:8px;">
+    <a href="{% url 'nurse-dashboard' %}" title="Inicio" style="color:var(--muted);">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    </a>
+    <div style="font-size:21px;font-weight:700;color:var(--text);">Sala de Espera</div>
+  </div>
+</div>
+
+{% if not current_caja %}
+<!-- No Caja Assigned -->
+<div class="no-caja-alert">
+  <h3>No tiene caja asignada</h3>
+  <p>Debe seleccionar una caja antes de poder atender pacientes.</p>
+  <button class="btn btn-primary" onclick="openCajaModal()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+    Seleccionar Caja
+  </button>
+</div>
+
+<!-- Caja Selection Modal -->
+<div class="modal-overlay" id="cajaSelectModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Seleccionar Caja</h3>
+      <button class="modal-close" onclick="closeCajaModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="caja-grid" id="cajaGrid">
+        <p style="grid-column: span 2; text-align: center; color: #64748b;">Cargando cajas...</p>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeCajaModal()">Cancelar</button>
+      <button class="btn btn-primary" id="btnSelectCaja" onclick="selectCaja()" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/></svg>
+        Asignar Caja
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+let selectedCajaId = null;
+
+function openCajaModal() {
+  loadCajas();
+  document.getElementById('cajaSelectModal').classList.add('active');
+}
+
+function closeCajaModal() {
+  document.getElementById('cajaSelectModal').classList.remove('active');
+  selectedCajaId = null;
+}
+
+function loadCajas() {
+  fetch('/api/caja/available/')
+    .then(response => response.json())
+    .then(data => {
+      const grid = document.getElementById('cajaGrid');
+      if (!data.cajas || data.cajas.length === 0) {
+        grid.innerHTML = '<p style="grid-column: span 2; text-align: center; color: #64748b;">No hay cajas configuradas</p>';
+        return;
+      }
+
+      grid.innerHTML = data.cajas.map(caja => {
+        let statusClass = '';
+        let statusText = '';
+        let optionClass = '';
+
+        if (caja.is_current) {
+          statusClass = 'current';
+          statusText = 'Caja Actual';
+          optionClass = 'current';
+        } else if (caja.is_available) {
+          statusClass = 'available';
+          statusText = 'Disponible';
+        } else {
+          statusClass = 'in-use';
+          statusText = 'En uso: ' + caja.assigned_to;
+          optionClass = 'unavailable';
+        }
+
+        return `
+          <div class="caja-option ${optionClass}"
+               onclick="${caja.is_available ? `chooseCaja(${caja.id})` : ''}"
+               data-caja-id="${caja.id}">
+            <div class="caja-option-number">${caja.number}</div>
+            <div class="caja-option-name">${caja.name || 'Caja ' + caja.number}</div>
+            ${caja.location ? `<div class="caja-option-location">${caja.location}</div>` : ''}
+            <span class="caja-option-status ${statusClass}">${statusText}</span>
+          </div>
+        `;
+      }).join('');
+    })
+    .catch(err => {
+      document.getElementById('cajaGrid').innerHTML = '<p style="grid-column: span 2; text-align: center; color: #ef4444;">Error al cargar cajas</p>';
+    });
+}
+
+function chooseCaja(cajaId) {
+  document.querySelectorAll('.caja-option').forEach(opt => opt.classList.remove('selected'));
+  const option = document.querySelector(`[data-caja-id="${cajaId}"]`);
+  if (option && !option.classList.contains('unavailable')) {
+    option.classList.add('selected');
+    selectedCajaId = cajaId;
+    document.getElementById('btnSelectCaja').disabled = false;
+  }
+}
+
+function selectCaja() {
+  if (!selectedCajaId) return;
+
+  const btn = document.getElementById('btnSelectCaja');
+  btn.disabled = true;
+  btn.innerHTML = 'Asignando...';
+
+  fetch('/api/caja/assign/', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRFToken': '{{ csrf_token }}'
+    },
+    body: JSON.stringify({ caja_id: selectedCajaId })
+  })
+  .then(response => response.json())
+  .then(data => {
+    if (data.success) {
+      location.reload();
+    } else {
+      alert(data.error || 'Error al asignar caja');
+      btn.disabled = false;
+      btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/></svg> Asignar Caja';
+    }
+  })
+  .catch(err => {
+    alert('Error de conexión');
+    btn.disabled = false;
+    btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/></svg> Asignar Caja';
+  });
+}
+
+document.getElementById('cajaSelectModal').addEventListener('click', function(e) {
+  if (e.target === this) closeCajaModal();
+});
+</script>
+{% else %}
+<!-- Action Buttons -->
+<div class="wr-header" style="margin-bottom:20px;">
+  <div class="wr-header-actions">
+    <button class="wr-btn wr-btn-secondary" onclick="leaveCaja()" style="color:#dc2626; border-color:#fecaca; background:#fef2f2;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      Salir de Caja
+    </button>
+    <button class="wr-btn wr-btn-secondary" onclick="openCajaModal()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+      Cambiar Caja
+    </button>
+    <button class="wr-btn wr-btn-primary" onclick="callNextPatient()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72"/></svg>
+      Llamar Siguiente
+    </button>
+  </div>
+</div>
+
+<!-- Stats Banner -->
+<div class="stats-banner">
+  <div class="stats-banner-icon">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4c-1.11 0-1.99.89-1.99 2L2 18c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2zm0 14H4v-6h16v6zm0-10H4V6h16v2z"/></svg>
+  </div>
+  <div class="stats-banner-info">
+    <h2>Caja {{ current_caja.number }}</h2>
+    <p>{{ user.first_name }} {{ user.last_name }} - {% if current_caja.name %}{{ current_caja.name }}{% else %}Recepcion General{% endif %}</p>
+  </div>
+  <div class="stats-banner-numbers">
+    <div class="stat-num">
+      <div class="stat-num-value" id="waitingCount">{{ waiting_count }}</div>
+      <div class="stat-num-label">En espera</div>
+    </div>
+    <div class="stat-num">
+      <div class="stat-num-value" id="attendedCount">{{ attended_count }}</div>
+      <div class="stat-num-label">Atendidos hoy</div>
+    </div>
+  </div>
+</div>
+
+<!-- Layout -->
+<div class="wr-layout">
+  <!-- Queue List -->
+  <div class="queue-card">
+    <div class="queue-header">
+      <h3>Cola de Turnos</h3>
+      <div class="queue-tabs">
+        <button class="queue-tab active" onclick="filterQueue('mine')">Mi Caja</button>
+        <button class="queue-tab" onclick="filterQueue('all')">Todos</button>
+      </div>
+    </div>
+    <div class="queue-list" id="queueList">
+      {% for ticket in waiting_tickets %}
+      <div class="queue-item {% if ticket.status == 'CALLING' %}calling{% elif not ticket.is_registered %}new-patient{% endif %}"
+           data-ticket-id="{{ ticket.id }}"
+           onclick="{% if ticket.status == 'CALLING' %}openAttendModal({{ ticket.id }}){% else %}callTicket({{ ticket.id }}){% endif %}">
+        <div class="queue-ticket">
+          <span class="queue-ticket-prefix">{{ ticket.prefix }}-</span>
+          <span class="queue-ticket-number">{{ ticket.ticket_number|slice:"2:" }}</span>
+        </div>
+        <div class="queue-patient">
+          <div class="queue-patient-name">
+            {% if ticket.patient %}
+              {{ ticket.patient.full_name }}
+            {% elif ticket.patient_name %}
+              {{ ticket.patient_name }}
+            {% else %}
+              Paciente Nuevo
+            {% endif %}
+            {% if ticket.is_registered %}
+              <span class="queue-patient-tag registered">Registrado</span>
+            {% else %}
+              <span class="queue-patient-tag new">Sin registrar</span>
+            {% endif %}
+          </div>
+          <div class="queue-patient-cedula">
+            Cedula: {% if ticket.patient %}{{ ticket.patient.cedula }}{% else %}{{ ticket.patient_cedula|default:"--" }}{% endif %}
+          </div>
+        </div>
+        <div class="queue-time">
+          <div class="queue-time-arrived">Llego: {{ ticket.arrived_at|time:"H:i" }}</div>
+          {% if ticket.status == 'CALLING' %}
+            <span class="queue-time-wait calling">Llamando</span>
+          {% else %}
+            <span class="queue-time-wait short">En espera</span>
+          {% endif %}
+        </div>
+        <div class="queue-actions">
+          {% if ticket.status == 'CALLING' %}
+          <button class="queue-btn attend" onclick="event.stopPropagation(); openAttendModal({{ ticket.id }})">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><polyline points="17 11 19 13 23 9"/></svg>
+            Atender
+          </button>
+          {% else %}
+          <button class="queue-btn call" onclick="event.stopPropagation(); callTicket({{ ticket.id }})">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72"/></svg>
+            Llamar
+          </button>
+          {% endif %}
+          <button class="queue-btn remove" onclick="event.stopPropagation(); cancelTicket({{ ticket.id }})" title="Quitar de la cola">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+      {% empty %}
+      <div class="queue-empty" id="emptyState">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+          <circle cx="9" cy="7" r="4"/>
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+          <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+        </svg>
+        <h4>No hay pacientes en espera</h4>
+        <p>Los pacientes apareceran aqui cuando tomen turno</p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Sidebar -->
+  <div class="sidebar-panel">
+    <!-- Now Calling -->
+    {% if calling_ticket %}
+    <div class="now-calling" id="nowCallingCard">
+      <div class="now-calling-label">Llamando ahora</div>
+      <div class="now-calling-ticket">{{ calling_ticket.ticket_number }}</div>
+      <div class="now-calling-name">
+        {% if calling_ticket.patient %}
+          {{ calling_ticket.patient.full_name }}
+        {% elif calling_ticket.patient_name %}
+          {{ calling_ticket.patient_name }}
+        {% else %}
+          Paciente Nuevo
+        {% endif %}
+      </div>
+      <div class="now-calling-cedula">
+        Cedula: {% if calling_ticket.patient %}{{ calling_ticket.patient.cedula }}{% else %}{{ calling_ticket.patient_cedula|default:"--" }}{% endif %}
+      </div>
+      <div class="now-calling-actions">
+        <button class="now-calling-btn primary" onclick="openAttendModal({{ calling_ticket.id }})">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          Atender
+        </button>
+        <button class="now-calling-btn secondary" onclick="recallTicket({{ calling_ticket.id }})">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72"/></svg>
+          Re-llamar
+        </button>
+      </div>
+    </div>
+    {% else %}
+    <div class="now-calling empty" id="nowCallingCard">
+      <div class="now-calling-label">Ningun paciente llamado</div>
+      <div class="now-calling-ticket">--</div>
+      <div class="now-calling-name">Presione "Llamar Siguiente" para comenzar</div>
+    </div>
+    {% endif %}
+
+    <!-- Recent -->
+    <div class="panel-card">
+      <div class="panel-card-header">
+        <h4>Atendidos Recientemente</h4>
+      </div>
+      <div class="panel-card-body">
+        {% for ticket in recently_attended %}
+        <div class="recent-item">
+          <div class="recent-ticket">{{ ticket.ticket_number|slice:"2:" }}</div>
+          <div class="recent-info">
+            <div class="recent-name">
+              {% if ticket.patient %}{{ ticket.patient.full_name }}{% else %}{{ ticket.patient_name|default:"Paciente" }}{% endif %}
+            </div>
+            <div class="recent-time">{{ ticket.completed_at|timesince }} ago</div>
+          </div>
+          {% if ticket.assigned_doctor %}
+          <span class="recent-status">{{ ticket.assigned_doctor.user.first_name }}</span>
+          {% endif %}
+          <button onclick="reassignTicket({{ ticket.id }}, '{{ ticket.ticket_number }}')"
+            title="Devolver a cola" style="margin-left:6px;background:none;border:none;cursor:pointer;color:#94a3b8;padding:2px;"
+            onmouseover="this.style.color='#f59e0b'" onmouseout="this.style.color='#94a3b8'">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.5"/></svg>
+          </button>
+        </div>
+        {% empty %}
+        <p style="color: #64748b; font-size: 14px; text-align: center; padding: 20px 0;">No hay pacientes atendidos aun</p>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="panel-card">
+      <div class="panel-card-header">
+        <h4>Acciones Rapidas</h4>
+      </div>
+      <div class="panel-card-body">
+        <a href="{% url 'nurse-patient-register' %}" class="quick-action">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+          <span>Registrar Paciente Nuevo</span>
+        </a>
+        <a href="{% url 'nurse-appointments' %}" class="quick-action">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <span>Ver Citas del Dia</span>
+        </a>
+        <a href="{% url 'nurse-invoices' %}" class="quick-action">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          <span>Facturas</span>
+        </a>
+        <a href="{% url 'nurse-emergencias' %}" class="quick-action" style="background:#fef2f2; border:1px solid #fecaca;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:#dc2626;"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+          <span style="color:#dc2626; font-weight:600;">Ir a Emergencias</span>
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Attend Patient Modal -->
+<div class="modal-overlay" id="attendModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Asignar Paciente a Doctor</h3>
+      <button class="modal-close" onclick="closeAttendModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <!-- Patient Summary -->
+      <div class="patient-summary">
+        <div class="patient-avatar" id="modalPatientAvatar">?</div>
+        <div class="patient-data">
+          <h4 id="modalPatientName">Paciente</h4>
+          <p id="modalPatientCedula">Cedula: --</p>
+          <span class="tag registered" id="modalPatientTag">Paciente registrado</span>
+        </div>
+      </div>
+
+      <!-- Alert for new patients -->
+      <div class="new-patient-alert" id="newPatientAlert" style="display:none;">
+        <div class="new-patient-alert-content">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          <div class="new-patient-alert-text">
+            <h5>Paciente no registrado</h5>
+            <p>Debe registrar la historia clinica antes de asignar a un doctor.</p>
+          </div>
+        </div>
+        <a href="{% url 'nurse-patient-register' %}" id="btnRegisterPatient" class="btn btn-primary" style="margin-top:12px; width:100%; justify-content:center; text-decoration:none;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+          Registrar Paciente
+        </a>
+      </div>
+
+      <!-- Appointment Alert (shown if patient has appointment today) -->
+      <div class="appointment-alert" id="appointmentAlert" style="display:none;">
+        <div class="appointment-alert-header">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          <h5>¡Tiene cita programada para hoy!</h5>
+        </div>
+        <div class="appointment-alert-body">
+          <div class="appointment-doctor" id="appointmentDoctor">Dr. Juan Garcia</div>
+          <div class="appointment-time" id="appointmentTime">Hora: 10:00 - 10:30</div>
+          <span class="appointment-type" id="appointmentType">Consulta General</span>
+        </div>
+      </div>
+
+      <!-- No Appointment Alert (shown if patient is registered but has no appointment) -->
+      <div class="no-appointment-alert" id="noAppointmentAlert" style="display:none;">
+        <div class="no-appointment-alert-content">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          <div class="no-appointment-alert-text">
+            <h5>Paciente sin cita programada</h5>
+            <p>Puede buscar doctores disponibles y asignar segun disponibilidad.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Emergency Referral Option -->
+      <div id="emergencyReferralSection" style="display:none; margin-bottom:20px;">
+        <div style="background:#fef2f2; border:1px solid #fecaca; border-radius:10px; padding:16px;">
+          <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:24px; height:24px; color:#dc2626;"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+            <div>
+              <h5 style="font-size:14px; font-weight:600; color:#991b1b; margin:0;">Es una emergencia?</h5>
+              <p style="font-size:13px; color:#b91c1c; margin:2px 0 0;">Puede derivar al paciente directamente a urgencias</p>
+            </div>
+          </div>
+          <button type="button" onclick="referToEmergency()" style="width:100%; padding:12px; background:#dc2626; color:#fff; border:none; border-radius:8px; font-size:14px; font-weight:600; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px; height:18px;"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+            Derivar a Urgencias
+          </button>
+        </div>
+      </div>
+
+      <!-- Lab/Imaging Orders Section -->
+      <div id="labImagingSection" style="display:none; margin-bottom:20px;">
+        <!-- Lab Orders -->
+        <div id="labOrdersSection" style="display:none; margin-bottom:12px;">
+          <div style="background:#f0fdf4; border:1px solid #86efac; border-radius:10px; padding:16px;">
+            <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:24px; height:24px; color:#16a34a;"><path d="M9 3h6v2H9zm0 16h6v2H9zm3-14v12m-4-8h8m-8 4h8"/></svg>
+              <div>
+                <h5 style="font-size:14px; font-weight:600; color:#166534; margin:0;">Tiene ordenes de Laboratorio</h5>
+                <p style="font-size:13px; color:#15803d; margin:2px 0 0;">Puede asignar al paciente a toma de muestras</p>
+              </div>
+            </div>
+            <button type="button" onclick="assignToLab('LABORATORIO')" style="width:100%; padding:12px; background:#16a34a; color:#fff; border:none; border-radius:8px; font-size:14px; font-weight:600; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px;">
+              <svg viewBox="0 0 24 24" fill="currentColor" style="width:18px; height:18px;"><path d="M7 2v2h1v14c0 2.21 1.79 4 4 4s4-1.79 4-4V4h1V2H7zm4 14c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1z"/></svg>
+              Asignar a Laboratorio
+            </button>
+          </div>
+        </div>
+        <!-- Imaging Orders -->
+        <div id="imagingOrdersSection" style="display:none;">
+          <div style="background:#eff6ff; border:1px solid #93c5fd; border-radius:10px; padding:16px;">
+            <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:24px; height:24px; color:#2563eb;"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M3 9h18M9 21V9"/></svg>
+              <div>
+                <h5 style="font-size:14px; font-weight:600; color:#1e40af; margin:0;">Tiene ordenes de Imagenes</h5>
+                <p style="font-size:13px; color:#2563eb; margin:2px 0 0;">Puede asignar al paciente a estudios diagnosticos</p>
+              </div>
+            </div>
+            <button type="button" onclick="assignToLab('IMAGENES')" style="width:100%; padding:12px; background:#2563eb; color:#fff; border:none; border-radius:8px; font-size:14px; font-weight:600; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px;">
+              <svg viewBox="0 0 24 24" fill="currentColor" style="width:18px; height:18px;"><path d="M21 3H3c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H3V5h18v14zM5 15h14v3H5z"/></svg>
+              Asignar a Imagenes
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Select Doctor -->
+      <div class="form-section" id="doctorSection">
+        <h4>Seleccionar Doctor / Consultorio</h4>
+
+        <!-- Button to check availability -->
+        <div class="availability-section" id="availabilitySection">
+          <button type="button" class="availability-btn" onclick="loadDoctorsAvailability()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            Ver Disponibilidad de Doctores
+          </button>
+        </div>
+
+        <!-- Doctors availability list (loaded dynamically) -->
+        <div id="doctorsAvailabilityContainer" style="display:none;">
+          <div class="filter-row">
+            <select class="filter-select" id="filterSpecialty" onchange="filterDoctors()">
+              <option value="">Todas las especialidades</option>
+            </select>
+          </div>
+          <div class="doctors-availability-grid" id="doctorsAvailabilityGrid">
+            <div class="loading-spinner">Cargando doctores...</div>
+          </div>
+        </div>
+
+        <!-- Static doctor grid (fallback) -->
+        <div class="doctor-grid" id="staticDoctorGrid" style="display:none;">
+          {% for doctor in doctors %}
+          <div class="doctor-option" onclick="selectDoctor(this, {{ doctor.id }}, 'Dr. {{ doctor.user.first_name }} {{ doctor.user.last_name }}', 'Cons. {{ forloop.counter }}')" data-doctor-id="{{ doctor.id }}">
+            <div class="doctor-option-name">Dr. {{ doctor.user.first_name }} {{ doctor.user.last_name }}</div>
+            <div class="doctor-option-specialty">{% if doctor.specialty %}{{ doctor.specialty }}{% else %}Medicina General{% endif %}</div>
+            <span class="doctor-option-room">Consultorio {{ forloop.counter }}</span>
+          </div>
+          {% empty %}
+          <p style="grid-column: span 2; text-align: center; color: #64748b; padding: 20px 0;">No hay doctores disponibles</p>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Ticket Preview -->
+      <div class="ticket-preview-modal" id="ticketPreview" style="display:none;">
+        <h5>Ticket para el paciente</h5>
+        <div class="ticket-num" id="doctorTicketNum">C1-001</div>
+        <div class="ticket-room" id="doctorTicketRoom">Consultorio 1</div>
+      </div>
+
+      <!-- Payment Method -->
+      <div id="paymentMethodSection" style="display:none; margin-top:16px;">
+        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:14px 16px;">
+          <div style="font-size:12px; font-weight:600; color:#374151; margin-bottom:10px; text-transform:uppercase; letter-spacing:.4px;">Método de pago</div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" onclick="selectPayMethodModal(this,'CASH')" class="pay-method-btn" style="padding:7px 16px;border:1px solid #d1d5db;border-radius:6px;font-size:13px;cursor:pointer;background:#fff;color:#374151;font-weight:500;">Efectivo</button>
+            <button type="button" onclick="selectPayMethodModal(this,'CARD')" class="pay-method-btn" style="padding:7px 16px;border:1px solid #d1d5db;border-radius:6px;font-size:13px;cursor:pointer;background:#fff;color:#374151;font-weight:500;">Tarjeta</button>
+            <button type="button" onclick="selectPayMethodModal(this,'TRANSFER')" class="pay-method-btn" style="padding:7px 16px;border:1px solid #d1d5db;border-radius:6px;font-size:13px;cursor:pointer;background:#fff;color:#374151;font-weight:500;">Transferencia</button>
+            <button type="button" onclick="selectPayMethodModal(this,'INSURANCE')" class="pay-method-btn" style="padding:7px 16px;border:1px solid #d1d5db;border-radius:6px;font-size:13px;cursor:pointer;background:#fff;color:#374151;font-weight:500;">Seguro</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- Error banner -->
+    <div id="attendErrorBanner" style="display:none;margin:0 20px 12px;padding:10px 14px;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;display:none;align-items:center;justify-content:space-between;gap:10px;">
+      <span id="attendErrorMsg" style="font-size:13px;color:#dc2626;flex:1;"></span>
+      <button onclick="document.getElementById('attendErrorBanner').style.display='none';" style="background:#dc2626;color:#fff;border:none;border-radius:6px;padding:4px 12px;font-size:12px;cursor:pointer;white-space:nowrap;">OK</button>
+    </div>
+    <!-- Footer for registered patients -->
+    <div class="modal-footer" id="footerRegistered">
+      <button class="btn btn-secondary" onclick="closeAttendModal()">Cancelar</button>
+      <button class="btn btn-primary" id="btnAssignDoctor" onclick="completeTicket()" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        Asignar y Completar
+      </button>
+    </div>
+    <!-- Footer for new patients (must register first) -->
+    <div class="modal-footer" id="footerNewPatient" style="display:none;">
+      <button class="btn btn-secondary" onclick="closeAttendModal()">Cancelar</button>
+      <a href="{% url 'nurse-patient-register' %}" id="btnRegisterPatientFooter" class="btn btn-primary" style="text-decoration:none;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+        Registrar Paciente
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- Caja Selection Modal -->
+<div class="modal-overlay" id="cajaSelectModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Cambiar Caja</h3>
+      <button class="modal-close" onclick="closeCajaModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="caja-grid" id="cajaGrid">
+        <p style="grid-column: span 2; text-align: center; color: #64748b;">Cargando cajas...</p>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeCajaModal()">Cancelar</button>
+      <button class="btn btn-primary" id="btnSelectCaja" onclick="selectCaja()" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/></svg>
+        Asignar Caja
+      </button>
+    </div>
+  </div>
+</div>
+<!-- Leave Caja Confirm Modal -->
+<div class="modal-overlay" id="leaveCajaModal">
+  <div class="modal" style="max-width: 420px;">
+    <div class="modal-body" style="text-align: center; padding: 28px 24px;">
+      <div style="width: 60px; height: 60px; margin: 0 auto 16px; border-radius: 50%; background: #dbeafe; display: flex; align-items: center; justify-content: center;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" style="width: 30px; height: 30px;"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      </div>
+      <h3 style="font-size: 18px; font-weight: 700; color: #0f172a; margin: 0 0 8px;">¿Salir de la caja?</h3>
+      <p style="font-size: 14px; color: #64748b; margin: 0; line-height: 1.5;">La caja quedará libre para que otro usuario pueda usarla.</p>
+    </div>
+    <div class="modal-footer" style="justify-content: center; gap: 10px;">
+      <button type="button" onclick="closeLeaveCajaModal()" style="flex: 1; padding: 11px 16px; border-radius: 10px; border: 1px solid #e2e8f0; background: #fff; color: #475569; font-size: 14px; font-weight: 600; cursor: pointer;">Cancelar</button>
+      <button type="button" onclick="confirmLeaveCaja()" style="flex: 1; padding: 11px 16px; border-radius: 10px; border: none; background: #2563eb; color: #fff; font-size: 14px; font-weight: 600; cursor: pointer;">Sí, salir</button>
+    </div>
+  </div>
+</div>
+
+<!-- Reassign Ticket Modal -->
+<div class="modal-overlay" id="reassignModal">
+  <div class="modal" style="max-width:420px;">
+    <div class="modal-header">
+      <h3>Devolver a Cola</h3>
+      <button class="modal-close" onclick="closeReassignModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:15px;color:#374151;margin:0;">¿Devolver ticket <strong id="reassignTicketNumber"></strong> a la cola de recepción?</p>
+      <p style="font-size:13px;color:#64748b;margin:10px 0 0;">El paciente quedará en espera y podrá ser reasignado a otro doctor.</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeReassignModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="confirmReassign()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.5"/></svg>
+        Devolver
+      </button>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+let currentTicketId = null;
+let selectedDoctorId = null;
+let selectedDoctorInfo = null;
+let currentCallingTicket = null; // Track the currently calling ticket for re-call
+let currentPatientCedula = null;
+let currentPatientId = null;
+let allDoctorsData = []; // Store all doctors for filtering
+const csrfToken = '{{ csrf_token }}';
+
+let _reassignTicketId = null;
+
+function reassignTicket(ticketId, ticketNumber) {
+  _reassignTicketId = ticketId;
+  document.getElementById('reassignTicketNumber').textContent = ticketNumber;
+  document.getElementById('reassignModal').classList.add('active');
+}
+
+function closeReassignModal() {
+  document.getElementById('reassignModal').classList.remove('active');
+  _reassignTicketId = null;
+}
+
+function confirmReassign() {
+  if (!_reassignTicketId) return;
+  fetch(`/api/caja/tickets/${_reassignTicketId}/reassign/`, {
+    method: 'POST',
+    headers: { 'X-CSRFToken': csrfToken }
+  })
+  .then(r => r.json())
+  .then(data => {
+    closeReassignModal();
+    if (data.success) { location.reload(); }
+    else { alert(data.error || 'Error al reasignar'); }
+  });
+}
+
+function callTicket(ticketId) {
+  fetch(`/api/caja/tickets/${ticketId}/call/`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRFToken': csrfToken
+    }
+  })
+  .then(response => response.json())
+  .then(data => {
+    if (data.success) {
+      location.reload();
+    } else {
+      alert(data.error || 'Error al llamar el ticket');
+    }
+  })
+  .catch(error => {
+    console.error('Error:', error);
+    alert('Error de conexion');
+  });
+}
+
+function cancelTicket(ticketId) {
+  if (!confirm('¿Quitar este turno de la cola? El paciente saldrá de la fila.')) return;
+  fetch(`/api/caja/tickets/${ticketId}/no-show/`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken }
+  })
+  .then(response => response.json())
+  .then(data => {
+    if (data.success) { location.reload(); }
+    else { alert(data.error || 'No se pudo quitar el turno'); }
+  })
+  .catch(error => { console.error('Error:', error); alert('Error de conexion'); });
+}
+
+function callNextPatient() {
+  // Fetch from API to get the first waiting ticket
+  fetch('/api/caja/tickets/?status=WAITING')
+    .then(response => response.json())
+    .then(data => {
+      if (data.success && data.tickets && data.tickets.length > 0) {
+        // Call the first waiting ticket
+        callTicket(data.tickets[0].id);
+      } else {
+        alert('No hay pacientes en espera');
+      }
+    })
+    .catch(error => {
+      console.error('Error:', error);
+      alert('Error al buscar pacientes');
+    });
+}
+
+function recallTicket(ticketId) {
+  // Use the passed ticketId or fall back to currentCallingTicket
+  const id = ticketId || (currentCallingTicket ? currentCallingTicket.id : null);
+  if (!id) {
+    alert('No hay ticket para re-llamar');
+    return;
+  }
+  // Re-call the same ticket (play audio again)
+  callTicket(id);
+}
+
+function openAttendModal(ticketId) {
+  currentTicketId = ticketId;
+
+  // Reset state
+  currentPatientCedula = null;
+  currentPatientId = null;
+  allDoctorsData = [];
+
+  // Hide all alerts initially
+  document.getElementById('appointmentAlert').style.display = 'none';
+  document.getElementById('noAppointmentAlert').style.display = 'none';
+  document.getElementById('emergencyReferralSection').style.display = 'none';
+  document.getElementById('doctorsAvailabilityContainer').style.display = 'none';
+  document.getElementById('availabilitySection').style.display = 'block';
+  document.getElementById('staticDoctorGrid').style.display = 'none';
+
+  // Get ticket info from the DOM
+  const ticketItem = document.querySelector(`[data-ticket-id="${ticketId}"]`);
+  if (ticketItem) {
+    const name = ticketItem.querySelector('.queue-patient-name').textContent.trim().split('\n')[0].trim();
+    const cedula = ticketItem.querySelector('.queue-patient-cedula').textContent.trim();
+    const isNew = ticketItem.classList.contains('new-patient');
+
+    document.getElementById('modalPatientName').textContent = name;
+    document.getElementById('modalPatientCedula').textContent = cedula;
+
+    const avatar = document.getElementById('modalPatientAvatar');
+    const tag = document.getElementById('modalPatientTag');
+    const alert = document.getElementById('newPatientAlert');
+    const doctorSection = document.getElementById('doctorSection');
+    const btnAssign = document.getElementById('btnAssignDoctor');
+
+    const footerRegistered = document.getElementById('footerRegistered');
+    const footerNew = document.getElementById('footerNewPatient');
+
+    // Extract cedula number
+    const cedulaNum = cedula.replace('Cedula:', '').replace('--', '').trim();
+    currentPatientCedula = cedulaNum;
+
+    if (isNew) {
+      avatar.textContent = '?';
+      avatar.classList.add('new');
+      tag.textContent = 'Paciente nuevo';
+      tag.classList.add('new');
+      tag.classList.remove('registered');
+      alert.style.display = 'block';
+      doctorSection.style.display = 'none';
+      btnAssign.style.display = 'none';
+      footerRegistered.style.display = 'none';
+      footerNew.style.display = 'flex';
+
+      // Update register buttons with cedula and ticket_id
+      const registerUrl = `{% url 'nurse-patient-register' %}?cedula=${encodeURIComponent(cedulaNum)}&ticket_id=${ticketId}`;
+      document.getElementById('btnRegisterPatient').href = registerUrl;
+      document.getElementById('btnRegisterPatientFooter').href = registerUrl;
+    } else {
+      const initials = name.split(' ').map(n => n[0]).filter(Boolean).join('').substring(0,2).toUpperCase();
+      avatar.textContent = initials || '?';
+      avatar.classList.remove('new');
+      tag.textContent = 'Paciente registrado';
+      tag.classList.remove('new');
+      tag.classList.add('registered');
+      alert.style.display = 'none';
+      doctorSection.style.display = 'block';
+      btnAssign.style.display = 'flex';
+      footerRegistered.style.display = 'flex';
+      footerNew.style.display = 'none';
+
+      // Check if patient has appointment for today
+      if (cedulaNum) {
+        checkPatientAppointment(cedulaNum);
+      }
+    }
+  }
+
+  // Reset doctor selection
+  document.querySelectorAll('.doctor-option, .doctor-avail-card').forEach(opt => opt.classList.remove('selected'));
+  selectedDoctorId = null;
+  selectedDoctorInfo = null;
+  document.getElementById('btnAssignDoctor').disabled = true;
+  document.getElementById('ticketPreview').style.display = 'none';
+
+  document.getElementById('attendModal').classList.add('active');
+}
+
+// Check if patient has appointment today
+function checkPatientAppointment(cedula) {
+  fetch(`/api/patient/check-appointment/?cedula=${encodeURIComponent(cedula)}`)
+    .then(response => response.json())
+    .then(data => {
+      if (data.success && data.has_appointment) {
+        // Show appointment alert
+        const apptAlert = document.getElementById('appointmentAlert');
+        const noApptAlert = document.getElementById('noAppointmentAlert');
+
+        document.getElementById('appointmentDoctor').textContent = data.appointment.doctor.name;
+        document.getElementById('appointmentTime').textContent = `Hora: ${data.appointment.start_at} - ${data.appointment.end_at}`;
+        document.getElementById('appointmentType').textContent = data.appointment.type;
+
+        apptAlert.style.display = 'block';
+        noApptAlert.style.display = 'none';
+
+        // Auto-select the doctor from appointment
+        autoSelectAppointmentDoctor(data.appointment.doctor);
+
+        // Store patient ID
+        if (data.patient) {
+          currentPatientId = data.patient.id;
+        }
+      } else if (data.success && data.patient_found) {
+        // Patient found but no appointment
+        document.getElementById('appointmentAlert').style.display = 'none';
+        document.getElementById('noAppointmentAlert').style.display = 'block';
+        document.getElementById('emergencyReferralSection').style.display = 'block';
+
+        // Store patient ID
+        if (data.patient) {
+          currentPatientId = data.patient.id;
+        }
+      }
+
+      // Check for lab/imaging orders regardless of appointment
+      if (data.success && data.patient_found) {
+        const labSection = document.getElementById('labImagingSection');
+        const labOrdersSection = document.getElementById('labOrdersSection');
+        const imagingOrdersSection = document.getElementById('imagingOrdersSection');
+
+        let showLabSection = false;
+
+        if (data.has_lab_orders) {
+          labOrdersSection.style.display = 'block';
+          showLabSection = true;
+        } else {
+          labOrdersSection.style.display = 'none';
+        }
+
+        if (data.has_imaging_orders) {
+          imagingOrdersSection.style.display = 'block';
+          showLabSection = true;
+        } else {
+          imagingOrdersSection.style.display = 'none';
+        }
+
+        labSection.style.display = showLabSection ? 'block' : 'none';
+      }
+    })
+    .catch(err => {
+      console.error('Error checking appointment:', err);
+    });
+}
+
+// Assign patient to lab or imaging
+function assignToLab(category) {
+  if (!currentTicketId) {
+    alert('No hay ticket seleccionado');
+    return;
+  }
+
+  // Get the department for lab or imaging
+  const deptCode = category === 'LABORATORIO' ? 'laboratorio' : 'imagenes';
+
+  fetch(`/api/departments/?code=${deptCode}`)
+    .then(response => response.json())
+    .then(data => {
+      const results = data.results || data;
+      if (!results || results.length === 0) {
+        // Try with alternate codes
+        return fetch(`/api/departments/`)
+          .then(r => r.json())
+          .then(allData => {
+            const allResults = allData.results || allData;
+            const dept = allResults.find(d =>
+              d.name.toLowerCase().includes(category === 'LABORATORIO' ? 'laboratorio' : 'imagen') ||
+              d.name.toLowerCase().includes(category === 'LABORATORIO' ? 'lab' : 'radiolog')
+            );
+            if (!dept) throw new Error(`No se encontro el departamento de ${category}`);
+            return dept;
+          });
+      }
+      return results[0];
+    })
+    .then(dept => {
+      // Complete ticket and redirect to lab/imaging
+      return fetch(`/api/caja/tickets/${currentTicketId}/complete/`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': csrfToken
+        },
+        body: JSON.stringify({
+          assigned_department: dept.id,
+          assigned_to_lab: category === 'LABORATORIO',
+          assigned_to_imaging: category === 'IMAGENES'
+        })
+      });
+    })
+    .then(response => {
+      if (!response.ok) {
+        return response.json().then(data => { throw data; });
+      }
+      return response.json();
+    })
+    .then(() => {
+      const categoryName = category === 'LABORATORIO' ? 'Laboratorio' : 'Imagenes';
+      alert(`Paciente asignado a ${categoryName} exitosamente`);
+      closeAttendModal();
+      location.reload();
+    })
+    .catch(error => {
+      console.error('Error:', error);
+      const errorMsg = error.detail || error.non_field_errors || error.message || 'Error desconocido';
+      alert('Error al asignar paciente: ' + (Array.isArray(errorMsg) ? errorMsg.join(', ') : errorMsg));
+    });
+}
+
+// Refer patient to emergency department
+function referToEmergency() {
+  if (!currentPatientId) {
+    alert('No se ha identificado al paciente');
+    return;
+  }
+
+  const reason = prompt('Motivo de la emergencia:');
+  if (!reason) {
+    return;
+  }
+
+  // Get emergency department ID
+  fetch('/api/departments/?code=emergencias')
+    .then(response => response.json())
+    .then(data => {
+      const results = data.results || data;
+      if (!results || results.length === 0) {
+        throw new Error('No se encontro el departamento de emergencias');
+      }
+      const emergencyDept = results[0];
+
+      return fetch('/api/emergencies/visits/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': csrfToken
+        },
+        body: JSON.stringify({
+          patient: currentPatientId,
+          department: emergencyDept.id,
+          reason_for_visit: reason
+        })
+      });
+    })
+    .then(response => {
+      if (!response.ok) {
+        return response.json().then(data => { throw data; });
+      }
+      return response.json();
+    })
+    .then(data => {
+      // Complete the current ticket if there is one
+      if (currentTicketId) {
+        return fetch(`/api/caja/tickets/${currentTicketId}/complete/`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': csrfToken
+          },
+          body: JSON.stringify({ referred_to_emergency: true })
+        });
+      }
+      return Promise.resolve();
+    })
+    .then(() => {
+      alert('Paciente derivado a urgencias exitosamente');
+      closeAttendModal();
+      location.reload();
+    })
+    .catch(error => {
+      console.error('Error:', error);
+      const errorMsg = error.detail || error.non_field_errors || error.message || 'Error desconocido';
+      alert('Error al derivar paciente: ' + (Array.isArray(errorMsg) ? errorMsg.join(', ') : errorMsg));
+    });
+}
+
+// Auto-select doctor from appointment
+function autoSelectAppointmentDoctor(doctor) {
+  // Hide availability section and show the doctor directly
+  document.getElementById('availabilitySection').style.display = 'none';
+  document.getElementById('doctorsAvailabilityContainer').style.display = 'none';
+
+  // Create a special "appointment doctor" display
+  const doctorSection = document.getElementById('doctorSection');
+
+  // Pre-select this doctor
+  selectedDoctorId = doctor.id;
+  selectedDoctorInfo = { name: doctor.name, room: 'Consultorio', specialty: doctor.specialty };
+
+  // Generate ticket number
+  const ticketNum = 'C' + doctor.id + '-' + String(Math.floor(Math.random() * 99) + 1).padStart(3, '0');
+  document.getElementById('doctorTicketNum').textContent = ticketNum;
+  document.getElementById('doctorTicketRoom').textContent = doctor.specialty + ' - ' + doctor.name;
+  document.getElementById('ticketPreview').style.display = 'block';
+  document.getElementById('paymentMethodSection').style.display = 'block';
+  _updateAssignBtn();
+}
+
+// Load doctors availability
+function loadDoctorsAvailability() {
+  const container = document.getElementById('doctorsAvailabilityContainer');
+  const grid = document.getElementById('doctorsAvailabilityGrid');
+  const availSection = document.getElementById('availabilitySection');
+
+  // Show container
+  container.style.display = 'block';
+  availSection.style.display = 'none';
+
+  // Show loading
+  grid.innerHTML = '<div class="loading-spinner">Cargando doctores disponibles...</div>';
+
+  fetch('/api/doctors/available/')
+    .then(response => {
+      if (!response.ok) {
+        if (response.status === 401) {
+          throw new Error('Sesion expirada. Por favor recargue la pagina.');
+        } else if (response.status === 403) {
+          throw new Error('No tiene permiso para ver la disponibilidad de doctores.');
+        }
+        throw new Error('Error del servidor (' + response.status + ')');
+      }
+      return response.json();
+    })
+    .then(data => {
+      if (data.success) {
+        allDoctorsData = data.doctors;
+
+        // Populate department filter
+        const filterSelect = document.getElementById('filterSpecialty');
+        filterSelect.innerHTML = '<option value="">Todos los departamentos</option>';
+        if (data.filters && data.filters.departments) {
+          data.filters.departments.forEach(dept => {
+            if (dept && dept.name) {
+              filterSelect.innerHTML += `<option value="${dept.id}">${dept.name}</option>`;
+            }
+          });
+        }
+
+        renderDoctorsGrid(data.doctors);
+      } else {
+        const errorMsg = data.error || 'Error al cargar doctores';
+        grid.innerHTML = `<p style="text-align:center; color:#dc2626; padding:20px;">${errorMsg}</p>`;
+      }
+    })
+    .catch(err => {
+      console.error('Error loading doctors:', err);
+      grid.innerHTML = `<p style="text-align:center; color:#dc2626; padding:20px;">${err.message || 'Error de conexion'}</p>`;
+    });
+}
+
+// Render doctors grid
+function renderDoctorsGrid(doctors) {
+  const grid = document.getElementById('doctorsAvailabilityGrid');
+
+  if (!doctors || doctors.length === 0) {
+    grid.innerHTML = '<p style="text-align:center; color:#64748b; padding:20px;">No hay doctores disponibles</p>';
+    return;
+  }
+
+  grid.innerHTML = doctors.map(doc => {
+    const initials = doc.name.replace('Dr. ', '').split(' ').map(n => n[0]).join('').substring(0,2).toUpperCase();
+    const queueClass = doc.patients_in_queue === 0 ? 'low' : (doc.patients_in_queue < 3 ? 'medium' : 'high');
+    const queueText = doc.patients_in_queue === 0 ? 'Sin espera' : `${doc.patients_in_queue} en cola`;
+    const busyClass = doc.patients_in_queue >= 5 ? 'busy' : '';
+    const selectedClass = selectedDoctorId === doc.id ? 'selected' : '';
+    const consultorioNum = doc.consultorio_number || '';
+    const consultorioName = doc.consultorio_name || 'Sin consultorio';
+
+    // Escape quotes in consultorioName for safe JS string
+    const consultorioNameEscaped = consultorioName.replace(/'/g, "\\'");
+
+    return `
+      <div class="doctor-avail-card ${busyClass} ${selectedClass}" onclick="selectAvailableDoctor(${doc.id}, '${doc.name}', '${doc.specialty}', '${consultorioNum}', '${consultorioNameEscaped}')" data-doctor-id="${doc.id}" data-consultorio="${consultorioNum}">
+        <div class="doctor-avail-avatar">${initials}</div>
+        <div class="doctor-avail-info">
+          <div class="doctor-avail-name">${doc.name}</div>
+          <div class="doctor-avail-specialty">${doc.specialty}</div>
+          <div class="doctor-avail-room" style="font-size:11px;color:#64748b;">${consultorioName}</div>
+        </div>
+        <div class="doctor-avail-stats">
+          <div class="doctor-avail-queue ${queueClass}">${queueText}</div>
+          <div class="doctor-avail-completed">${doc.patients_completed} atendidos hoy</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+// Filter doctors by department
+function filterDoctors() {
+  const departmentId = document.getElementById('filterSpecialty').value;
+
+  if (!departmentId) {
+    renderDoctorsGrid(allDoctorsData);
+  } else {
+    const filtered = allDoctorsData.filter(d => d.department_id == departmentId);
+    renderDoctorsGrid(filtered);
+  }
+}
+
+// Select a doctor from availability grid
+function selectAvailableDoctor(doctorId, doctorName, specialty, consultorioNumber, consultorioName) {
+  // Remove previous selection
+  document.querySelectorAll('.doctor-avail-card').forEach(opt => opt.classList.remove('selected'));
+
+  // Select this one
+  const card = document.querySelector(`.doctor-avail-card[data-doctor-id="${doctorId}"]`);
+  if (card) {
+    card.classList.add('selected');
+  }
+
+  // Use name and number: "Consultorio medico 1"
+  let roomDisplay;
+  if (consultorioName && consultorioNumber) {
+    roomDisplay = consultorioName + ' ' + consultorioNumber;
+  } else if (consultorioName) {
+    roomDisplay = consultorioName;
+  } else {
+    roomDisplay = 'Consultorio ' + consultorioNumber;
+  }
+
+  selectedDoctorId = doctorId;
+  selectedDoctorInfo = { name: doctorName, room: roomDisplay, specialty: specialty, consultorioNumber: consultorioNumber, consultorioName: consultorioName };
+
+  // Check if we already have a ticket for this doctor (don't regenerate on every click)
+  if (selectedDoctorInfo.generatedTicket && selectedDoctorInfo.lastDoctorId === doctorId) {
+    document.getElementById('doctorTicketNum').textContent = selectedDoctorInfo.generatedTicket;
+    document.getElementById('doctorTicketRoom').textContent = roomDisplay + ' - ' + doctorName;
+    document.getElementById('ticketPreview').style.display = 'block';
+    document.getElementById('paymentMethodSection').style.display = 'block';
+    _updateAssignBtn();
+    return;
+  }
+
+  // Get next sequential ticket number from API
+  if (consultorioNumber) {
+    document.getElementById('doctorTicketNum').textContent = 'Cargando...';
+    fetch('/api/consultorio/next-ticket/?consultorio_number=' + consultorioNumber)
+      .then(response => response.json())
+      .then(data => {
+        if (data.success) {
+          selectedDoctorInfo.generatedTicket = data.full_ticket;
+          selectedDoctorInfo.lastDoctorId = doctorId;
+          document.getElementById('doctorTicketNum').textContent = data.full_ticket;
+        } else {
+          document.getElementById('doctorTicketNum').textContent = 'C' + consultorioNumber + '-001';
+        }
+      })
+      .catch(err => {
+        console.error('Error getting ticket:', err);
+        document.getElementById('doctorTicketNum').textContent = 'C' + consultorioNumber + '-001';
+      });
+  } else {
+    // No consultorio assigned, use doctor id
+    document.getElementById('doctorTicketNum').textContent = 'C' + doctorId + '-001';
+  }
+
+  document.getElementById('doctorTicketRoom').textContent = roomDisplay + ' - ' + doctorName;
+  document.getElementById('ticketPreview').style.display = 'block';
+  document.getElementById('paymentMethodSection').style.display = 'block';
+  _updateAssignBtn();
+}
+
+function closeAttendModal() {
+  document.getElementById('attendModal').classList.remove('active');
+  document.getElementById('attendErrorBanner').style.display = 'none';
+  currentTicketId = null;
+  selectedDoctorId = null;
+  _selectedPayMethodModal = null;
+  document.getElementById('paymentMethodSection').style.display = 'none';
+  document.querySelectorAll('#paymentMethodSection .pay-method-btn').forEach(b => {
+    b.style.background = '#fff'; b.style.borderColor = '#d1d5db';
+    b.style.color = '#374151'; b.style.fontWeight = '500';
+  });
+}
+
+function selectDoctor(element, doctorId, doctorName, room) {
+  document.querySelectorAll('.doctor-option').forEach(opt => opt.classList.remove('selected'));
+  element.classList.add('selected');
+  selectedDoctorId = doctorId;
+  selectedDoctorInfo = { name: doctorName, room: room };
+
+  const roomNum = room.replace('Cons. ', '');
+  const ticketNum = 'C' + roomNum + '-' + String(Math.floor(Math.random() * 99) + 1).padStart(3, '0');
+
+  document.getElementById('doctorTicketNum').textContent = ticketNum;
+  document.getElementById('doctorTicketRoom').textContent = room + ' - ' + doctorName;
+  document.getElementById('ticketPreview').style.display = 'block';
+  document.getElementById('paymentMethodSection').style.display = 'block';
+
+  // Only enable assign button if payment method is also selected
+  _updateAssignBtn();
+}
+
+let _selectedPayMethodModal = null;
+
+function selectPayMethodModal(btn, method) {
+  _selectedPayMethodModal = method;
+  document.querySelectorAll('#paymentMethodSection .pay-method-btn').forEach(b => {
+    b.style.background = '#fff';
+    b.style.borderColor = '#d1d5db';
+    b.style.color = '#374151';
+    b.style.fontWeight = '500';
+  });
+  btn.style.background = '#2563eb';
+  btn.style.borderColor = '#2563eb';
+  btn.style.color = '#fff';
+  btn.style.fontWeight = '600';
+  _updateAssignBtn();
+}
+
+function _updateAssignBtn() {
+  const btn = document.getElementById('btnAssignDoctor');
+  if (btn) btn.disabled = !(selectedDoctorId && _selectedPayMethodModal);
+}
+
+function completeTicket() {
+  if (!currentTicketId) return;
+
+  const btn = document.getElementById('btnAssignDoctor');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner-small"></span> Procesando...';
+
+  const body = selectedDoctorId ? {
+    doctor_id: selectedDoctorId,
+    doctor_ticket: document.getElementById('doctorTicketNum').textContent,
+    payment_method: _selectedPayMethodModal || ''
+  } : {};
+
+  fetch(`/api/caja/tickets/${currentTicketId}/complete/`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRFToken': csrfToken
+    },
+    body: JSON.stringify(body)
+  })
+  .then(response => response.json())
+  .then(data => {
+    if (data.success) {
+      if (data.invoice_id) {
+        const footer = document.getElementById('footerRegistered');
+        const billingWarn = data.billing_error
+          ? `<div style="font-size:11px;color:#dc2626;margin-top:6px;">⚠ ${data.billing_error}</div>` : '';
+        const methodLabels = { CASH: 'Efectivo', CARD: 'Tarjeta', TRANSFER: 'Transferencia', INSURANCE: 'Seguro' };
+        const methodLabel = methodLabels[_selectedPayMethodModal] ? ` · ${methodLabels[_selectedPayMethodModal]}` : '';
+        footer.innerHTML = `
+          <div style="display:flex;flex-direction:column;gap:10px;width:100%;">
+            <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:10px 14px;">
+              <div style="font-size:13px;color:#15803d;font-weight:700;">Pago registrado — ${data.invoice_number}${methodLabel}</div>
+              <div style="font-size:12px;color:#166534;margin-top:2px;">Total: $${data.invoice_amount || '0.00'} · Factura PAGADA</div>
+              ${billingWarn}
+            </div>
+            <div style="display:flex;gap:8px;justify-content:flex-end;">
+              <a href="/admin/billing/invoices/${data.invoice_id}/print/" target="_blank"
+                 style="display:inline-flex;align-items:center;gap:6px;padding:9px 16px;background:#2563eb;color:#fff;border-radius:7px;text-decoration:none;font-size:13px;font-weight:600;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:15px;height:15px;"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                Imprimir Factura
+              </a>
+              <button onclick="closeAttendModal();location.reload();" style="padding:9px 14px;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:7px;font-size:13px;cursor:pointer;">Cerrar</button>
+            </div>
+          </div>`;
+      } else {
+        closeAttendModal();
+        location.reload();
+      }
+    } else {
+      const banner = document.getElementById('attendErrorBanner');
+      document.getElementById('attendErrorMsg').textContent = data.error || 'Error al completar el ticket';
+      banner.style.display = 'flex';
+      btn.disabled = false;
+      btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg> Asignar y Completar';
+    }
+  })
+  .catch(error => {
+    console.error('Error:', error);
+    const banner = document.getElementById('attendErrorBanner');
+    document.getElementById('attendErrorMsg').textContent = 'Error de conexion';
+    banner.style.display = 'flex';
+    btn.disabled = false;
+    btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg> Asignar y Completar';
+  });
+}
+
+function selectPayMethod(btn, method) {
+  window._selectedPayMethod = method;
+  document.querySelectorAll('.pay-method-btn').forEach(b => {
+    b.style.background = '#fff';
+    b.style.borderColor = '#d1d5db';
+    b.style.color = '#1e293b';
+    b.style.fontWeight = '500';
+  });
+  btn.style.background = '#1d4ed8';
+  btn.style.borderColor = '#1d4ed8';
+  btn.style.color = '#fff';
+  btn.style.fontWeight = '700';
+  const payBtn = document.getElementById('registerPayBtn');
+  payBtn.disabled = false;
+  payBtn.style.opacity = '1';
+}
+
+function registerPayment(invoiceId) {
+  const payBtn = document.getElementById('registerPayBtn');
+  const errMsg = document.getElementById('payErrMsg');
+  if (!window._selectedPayMethod) {
+    errMsg.textContent = 'Selecciona un método de pago';
+    errMsg.style.display = 'inline';
+    return;
+  }
+  payBtn.disabled = true;
+  payBtn.textContent = 'Procesando...';
+  errMsg.style.display = 'none';
+
+  fetch(`/api/billing/invoices/${invoiceId}/pay/`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+    body: JSON.stringify({ payment_method: window._selectedPayMethod })
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.id || data.invoice_number) {
+      const footer = document.getElementById('footerRegistered');
+      const methodLabels = { CASH: 'Efectivo', CARD: 'Tarjeta', TRANSFER: 'Transferencia', INSURANCE: 'Seguro' };
+      footer.innerHTML = `
+        <div style="display:flex;flex-direction:column;gap:10px;width:100%;">
+          <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:10px 14px;">
+            <div style="font-size:13px;color:#15803d;font-weight:700;">✓ Pago registrado — ${methodLabels[window._selectedPayMethod] || window._selectedPayMethod}</div>
+            <div style="font-size:12px;color:#166534;margin-top:2px;">Factura ${data.invoice_number} marcada como PAGADA</div>
+          </div>
+          <div style="display:flex;gap:8px;justify-content:flex-end;">
+            <a href="/admin/billing/invoices/${invoiceId}/print/" target="_blank"
+               style="display:inline-flex;align-items:center;gap:6px;padding:9px 16px;background:#2563eb;color:#fff;border-radius:7px;text-decoration:none;font-size:13px;font-weight:600;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:15px;height:15px;"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+              Imprimir Factura
+            </a>
+            <button onclick="closeAttendModal();location.reload();" style="padding:9px 14px;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:7px;font-size:13px;cursor:pointer;">Cerrar</button>
+          </div>
+        </div>`;
+    } else {
+      payBtn.disabled = false;
+      payBtn.textContent = '✓ Confirmar Pago';
+      errMsg.textContent = data.detail || 'Error al registrar pago';
+      errMsg.style.display = 'inline';
+    }
+  })
+  .catch(() => {
+    payBtn.disabled = false;
+    payBtn.textContent = '✓ Confirmar Pago';
+    errMsg.textContent = 'Error de conexión';
+    errMsg.style.display = 'inline';
+  });
+}
+
+let currentQueueFilter = 'mine';
+
+function filterQueue(mode) {
+  document.querySelectorAll('.queue-tab').forEach(t => t.classList.remove('active'));
+  event.target.classList.add('active');
+  currentQueueFilter = mode;
+  refreshQueue();
+}
+
+// Leave Caja Function
+function leaveCaja() {
+  document.getElementById('leaveCajaModal')?.classList.add('active');
+}
+function closeLeaveCajaModal() {
+  document.getElementById('leaveCajaModal')?.classList.remove('active');
+}
+function confirmLeaveCaja() {
+  closeLeaveCajaModal();
+  fetch('/api/caja/leave/', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRFToken': csrfToken
+    }
+  })
+  .then(response => response.json())
+  .then(data => {
+    if (data.success) {
+      alert('Ha salido de la caja exitosamente');
+      location.reload();
+    } else {
+      alert(data.error || 'Error al salir de la caja');
+    }
+  })
+  .catch(error => {
+    console.error('Error:', error);
+    alert('Error de conexión');
+  });
+}
+
+// Caja Selection Modal Functions
+let selectedCajaId = null;
+
+function openCajaModal() {
+  loadCajas();
+  document.getElementById('cajaSelectModal').classList.add('active');
+}
+
+function closeCajaModal() {
+  document.getElementById('cajaSelectModal').classList.remove('active');
+  selectedCajaId = null;
+}
+
+function loadCajas() {
+  fetch('/api/caja/available/')
+    .then(response => response.json())
+    .then(data => {
+      const grid = document.getElementById('cajaGrid');
+      if (!data.cajas || data.cajas.length === 0) {
+        grid.innerHTML = '<p style="grid-column: span 2; text-align: center; color: #64748b;">No hay cajas configuradas</p>';
+        return;
+      }
+
+      grid.innerHTML = data.cajas.map(caja => {
+        let statusClass = '';
+        let statusText = '';
+        let optionClass = '';
+
+        if (caja.is_current) {
+          statusClass = 'current';
+          statusText = 'Caja Actual';
+          optionClass = 'current';
+        } else if (caja.is_available) {
+          statusClass = 'available';
+          statusText = 'Disponible';
+        } else {
+          statusClass = 'in-use';
+          statusText = 'En uso: ' + caja.assigned_to;
+          optionClass = 'unavailable';
+        }
+
+        return `
+          <div class="caja-option ${optionClass}"
+               onclick="${caja.is_available ? `chooseCaja(${caja.id})` : ''}"
+               data-caja-id="${caja.id}">
+            <div class="caja-option-number">${caja.number}</div>
+            <div class="caja-option-name">${caja.name || 'Caja ' + caja.number}</div>
+            ${caja.location ? `<div class="caja-option-location">${caja.location}</div>` : ''}
+            <span class="caja-option-status ${statusClass}">${statusText}</span>
+          </div>
+        `;
+      }).join('');
+    })
+    .catch(err => {
+      document.getElementById('cajaGrid').innerHTML = '<p style="grid-column: span 2; text-align: center; color: #ef4444;">Error al cargar cajas</p>';
+    });
+}
+
+function chooseCaja(cajaId) {
+  document.querySelectorAll('.caja-option').forEach(opt => opt.classList.remove('selected'));
+  const option = document.querySelector(`[data-caja-id="${cajaId}"]`);
+  if (option && !option.classList.contains('unavailable')) {
+    option.classList.add('selected');
+    selectedCajaId = cajaId;
+    document.getElementById('btnSelectCaja').disabled = false;
+  }
+}
+
+function selectCaja() {
+  if (!selectedCajaId) return;
+
+  const btn = document.getElementById('btnSelectCaja');
+  btn.disabled = true;
+  btn.innerHTML = 'Asignando...';
+
+  fetch('/api/caja/assign/', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRFToken': csrfToken
+    },
+    body: JSON.stringify({ caja_id: selectedCajaId })
+  })
+  .then(response => response.json())
+  .then(data => {
+    if (data.success) {
+      location.reload();
+    } else {
+      alert(data.error || 'Error al asignar caja');
+      btn.disabled = false;
+      btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/></svg> Asignar Caja';
+    }
+  })
+  .catch(err => {
+    alert('Error de conexion');
+    btn.disabled = false;
+    btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/></svg> Asignar Caja';
+  });
+}
+
+document.getElementById('cajaSelectModal')?.addEventListener('click', function(e) {
+  if (e.target === this) closeCajaModal();
+});
+
+// Auto-refresh queue every 5 seconds
+function refreshQueue() {
+  const showAll = currentQueueFilter === 'all' ? '&all=true' : '';
+  fetch(`/api/caja/tickets/?status=WAITING,CALLING${showAll}`)
+    .then(response => response.json())
+    .then(data => {
+      if (!data.success) return;
+
+      const queueList = document.getElementById('queueList');
+      const waitingCount = document.getElementById('waitingCount');
+      const nowCallingCard = document.getElementById('nowCallingCard');
+
+      // Update waiting count
+      if (waitingCount) {
+        waitingCount.textContent = data.tickets.filter(t => t.status === 'WAITING').length;
+      }
+
+      // Find the calling ticket
+      const callingTicket = data.tickets.find(t => t.status === 'CALLING');
+      currentCallingTicket = callingTicket || null;
+
+      // Update "Llamando ahora" sidebar
+      if (nowCallingCard) {
+        if (callingTicket) {
+          nowCallingCard.classList.remove('empty');
+          nowCallingCard.innerHTML = `
+            <div class="now-calling-label">Llamando ahora</div>
+            <div class="now-calling-ticket">${callingTicket.ticket_number}</div>
+            <div class="now-calling-name">${callingTicket.patient_name || 'Paciente Nuevo'}</div>
+            <div class="now-calling-cedula">Cedula: ${callingTicket.patient_cedula || '--'}</div>
+            <div class="now-calling-actions">
+              <button class="now-calling-btn primary" onclick="openAttendModal(${callingTicket.id})">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                Atender
+              </button>
+              <button class="now-calling-btn secondary" onclick="recallTicket(${callingTicket.id})">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72"/></svg>
+                Re-llamar
+              </button>
+            </div>
+          `;
+        } else {
+          nowCallingCard.classList.add('empty');
+          nowCallingCard.innerHTML = `
+            <div class="now-calling-label">Ningun paciente llamado</div>
+            <div class="now-calling-ticket">--</div>
+            <div class="now-calling-name">Presione "Llamar Siguiente" para comenzar</div>
+          `;
+        }
+      }
+
+      // If no tickets, show empty state
+      if (data.tickets.length === 0) {
+        queueList.innerHTML = `
+          <div class="queue-empty" id="emptyState">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+              <circle cx="9" cy="7" r="4"/>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+            <h4>No hay pacientes en espera</h4>
+            <p>Los pacientes apareceran aqui cuando tomen turno</p>
+          </div>`;
+        return;
+      }
+
+      // Update queue list
+      const showingAll = currentQueueFilter === 'all';
+      queueList.innerHTML = data.tickets.map(ticket => {
+        const isCalling = ticket.status === 'CALLING';
+        const isNew = !ticket.is_registered;
+        return `
+          <div class="queue-item ${isCalling ? 'calling' : ''} ${isNew ? 'new-patient' : ''}"
+               data-ticket-id="${ticket.id}"
+               onclick="${isCalling ? `openAttendModal(${ticket.id})` : `callTicket(${ticket.id})`}">
+            <div class="queue-ticket">
+              <span class="queue-ticket-prefix">${ticket.prefix}-</span>
+              <span class="queue-ticket-number">${ticket.ticket_number.replace(ticket.prefix + '-', '')}</span>
+            </div>
+            <div class="queue-patient">
+              <div class="queue-patient-name">
+                ${ticket.patient_name || 'Paciente Nuevo'}
+                <span class="queue-patient-tag ${isNew ? 'new' : 'registered'}">
+                  ${isNew ? 'Sin registrar' : 'Registrado'}
+                </span>
+              </div>
+              <div class="queue-patient-cedula">Cedula: ${ticket.patient_cedula || '--'}</div>
+              ${showingAll && ticket.caja_name ? `<div class="queue-patient-cedula" style="color:#2563eb; font-weight:500;">${ticket.caja_name}</div>` : ''}
+            </div>
+            <div class="queue-time">
+              <div class="queue-time-arrived">Llego: ${ticket.arrived_at}</div>
+              <span class="queue-time-wait ${isCalling ? 'calling' : 'short'}">
+                ${isCalling ? 'Llamando' : 'En espera'}
+              </span>
+            </div>
+            <div class="queue-actions">
+              ${isCalling ? `
+                <button class="queue-btn attend" onclick="event.stopPropagation(); openAttendModal(${ticket.id})">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><polyline points="17 11 19 13 23 9"/></svg>
+                  Atender
+                </button>
+              ` : `
+                <button class="queue-btn call" onclick="event.stopPropagation(); callTicket(${ticket.id})">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72"/></svg>
+                  Llamar
+                </button>
+              `}
+            </div>
+          </div>
+        `;
+      }).join('');
+    })
+    .catch(err => console.error('Error refreshing queue:', err));
+}
+
+// Start polling
+setInterval(refreshQueue, 5000);
+
+// ── Ausencias automáticas: cada 2 minutos marca NO_SHOW las citas +20 min sin presentarse ──
+function checkAutoNoShow() {
+  fetch("{% url 'api-auto-no-show' %}", { method: 'GET', headers: { 'X-CSRFToken': getCsrfToken() } })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      if (data.count > 0) {
+        data.marked.forEach(function(appt) {
+          console.log('[NO_SHOW] ' + appt.patient + ' (' + appt.time + ') marcado como ausente');
+        });
+        // Refrescar la cola para reflejar cambios
+        refreshQueue();
+      }
+    })
+    .catch(function(e) { console.warn('auto-no-show error:', e); });
+}
+// Verificar al cargar y luego cada 2 minutos
+checkAutoNoShow();
+setInterval(checkAutoNoShow, 120000);
+</script>
+{% endblock %}

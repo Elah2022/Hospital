@@ -1,0 +1,93 @@
+{% extends "admin/base_ui.html" %}
+{% load i18n %}
+
+{% block title %}
+  MediCore EMR &mdash; {% if add %}Nueva Especializacion{% else %}Editar Especializacion{% endif %}
+{% endblock %}
+{% block active_nav %}specialty{% endblock %}
+
+{% block extra_style %}
+  .pg-head { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 20px; gap: 16px; }
+  .sep { font-size: 10px; color: #94a3b8; margin: 0 4px; }
+  .page-title { font-size: 20px; font-weight: 700; color: #1e293b; }
+  .page-sub { font-size: 13px; color: #64748b; margin-top: 4px; }
+  .page-actions { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+  .back-link { font-size: 13px; color: #2563eb; text-decoration: none; font-weight: 600; }
+  .back-link:hover { text-decoration: underline; }
+
+  .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 18px; }
+  .card-title { font-size: 15px; font-weight: 700; color: #1e293b; margin-bottom: 12px; }
+  .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  .fg { display: flex; flex-direction: column; gap: 6px; }
+  .fg label { font-size: 12px; font-weight: 600; color: #1e293b; }
+  .fg input, .fg select {
+    width: 100%; padding: 9px 12px; border: 1px solid #e2e8f0; border-radius: 8px;
+    font-size: 13px; font-family: inherit; color: #1e293b; outline: none;
+  }
+  .fg input:focus, .fg select:focus { border-color: #2563eb; }
+  .errorlist { margin: 4px 0 0; padding: 0; list-style: none; color: #b91c1c; font-size: 12px; }
+
+  .form-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 12px; }
+  .btn {
+    padding: 9px 16px; border-radius: 8px; border: 1px solid #e2e8f0; background: #fff; font-size: 13px;
+    font-weight: 600; cursor: pointer; font-family: inherit; text-decoration: none; color: #1e293b;
+  }
+  .btn-primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+  .btn-primary:hover { background: #1d4ed8; }
+
+  @media (max-width: 900px) {
+    .form-grid { grid-template-columns: 1fr; }
+  }
+{% endblock %}
+
+{% block content %}
+  <div class="pg-head" style="align-items:center;">
+    <div>
+      <div class="page-title">{% if add %}Nueva Especializacion{% else %}Editar Especializacion{% endif %}</div>
+      <div class="page-sub">
+        <a href="{% url 'admin:index' %}" style="color:#64748b;text-decoration:none;">Home</a>
+        <span class="sep">&raquo;</span>
+        <a href="{% url 'admin:staff_specialty_changelist' %}" style="color:#64748b;text-decoration:none;">Especializaciones</a>
+        <span class="sep">&raquo;</span>
+        <span>{% if add %}Nueva{% else %}Editar{% endif %}</span>
+      </div>
+    </div>
+    <div class="page-actions">
+      <a class="back-link" href="{% url 'admin:staff_specialty_changelist' %}">&larr; Volver</a>
+    </div>
+  </div>
+
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% for hidden in adminform.form.hidden_fields %}{{ hidden }}{% endfor %}
+    {% if is_popup %}<input type="hidden" name="_popup" value="1">{% endif %}
+    {% if to_field %}<input type="hidden" name="_to_field" value="{{ to_field }}">{% endif %}
+    {{ adminform.form.non_field_errors }}
+
+    <div class="card">
+      <div class="card-title">Especializacion</div>
+      <div class="form-grid">
+        <div class="fg">
+          <label for="{{ adminform.form.staff_type.id_for_label }}">Staff Type</label>
+          {{ adminform.form.staff_type }}
+          {{ adminform.form.staff_type.errors }}
+        </div>
+        <div class="fg">
+          <label for="{{ adminform.form.specialty_choice.id_for_label }}">Specialization</label>
+          {{ adminform.form.specialty_choice }}
+          {{ adminform.form.specialty_choice.errors }}
+        </div>
+        <div class="fg">
+          <label for="{{ adminform.form.specialty_name.id_for_label }}">Nueva especializacion</label>
+          {{ adminform.form.specialty_name }}
+          {{ adminform.form.specialty_name.errors }}
+        </div>
+      </div>
+    </div>
+
+    <div class="form-footer">
+      <a class="btn" href="{% url 'admin:staff_specialty_changelist' %}">Cancelar</a>
+      <button type="submit" class="btn btn-primary" name="_save">Guardar</button>
+    </div>
+  </form>
+{% endblock %}

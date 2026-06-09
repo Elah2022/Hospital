@@ -1,0 +1,1172 @@
+{% extends "doctor/base.html" %}
+{% load i18n static %}
+
+{% block title %}Calendario de Cirugias - MediCore EMR{% endblock %}
+
+{% block active_nav %}surgeries{% endblock %}
+
+{% block extra_style %}
+<style>
+  /* Calendar Header */
+  .calendar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+    flex-wrap: nowrap;
+  }
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: nowrap;
+  }
+  .calendar-header h1 {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--text);
+    margin: 0;
+  }
+  .btn-action {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.2s;
+    text-decoration: none;
+  }
+  .btn-action:hover {
+    background: var(--bg);
+  }
+  .btn-action svg {
+    width: 16px;
+    height: 16px;
+  }
+  .btn-action.btn-primary {
+    background: #2563eb;
+    border-color: #2563eb;
+    color: #fff;
+  }
+  .btn-action.btn-primary:hover {
+    background: #1d4ed8;
+  }
+
+  /* Calendar Navigation */
+  .calendar-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--card);
+    padding: 12px 20px;
+    border-radius: 12px 12px 0 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .nav-btn {
+    width: 32px;
+    height: 32px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    color: var(--text);
+  }
+  .nav-btn:hover {
+    background: var(--bg);
+  }
+  .nav-btn svg {
+    width: 14px;
+    height: 14px;
+  }
+  .btn-today {
+    padding: 6px 14px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    cursor: pointer;
+  }
+  .btn-today:hover {
+    background: var(--bg);
+  }
+  .current-date {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+    margin-left: 8px;
+  }
+  .view-tabs {
+    display: flex;
+    gap: 4px;
+    background: var(--bg);
+    padding: 4px;
+    border-radius: 8px;
+  }
+  .view-tab {
+    padding: 6px 14px;
+    border: none;
+    background: transparent;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .view-tab:hover {
+    color: var(--text);
+  }
+  .view-tab.active {
+    background: var(--card);
+    color: var(--text);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  }
+  .view-tab svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  /* Calendar Container */
+  .calendar-container {
+    background: var(--card);
+    border-radius: 0 0 12px 12px;
+    overflow: hidden;
+  }
+  .calendar-container.scrollable {
+    max-height: 600px;
+    overflow-y: auto;
+  }
+
+  /* ========== MONTH VIEW ========== */
+  .month-view {
+    width: 100%;
+  }
+  .month-view table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+  .month-view th {
+    padding: 14px 8px;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+  }
+  .month-view td {
+    height: 100px;
+    vertical-align: top;
+    padding: 8px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    position: relative;
+  }
+  .month-view td.other-month {
+    opacity: 0.4;
+  }
+  .month-view td.today {
+    background: rgba(59, 130, 246, 0.15);
+  }
+  .month-view .day-num {
+    position: absolute;
+    top: 8px;
+    right: 10px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--muted);
+  }
+  .month-view td.today .day-num {
+    color: var(--text);
+    font-weight: 600;
+  }
+  .month-view .day-events {
+    margin-top: 26px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .event-chip {
+    padding: 3px 6px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 500;
+    color: #fff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+  }
+  .event-chip:hover {
+    opacity: 0.9;
+  }
+  .event-chip.elective { background: #3b82f6; }
+  .event-chip.urgent { background: #f59e0b; }
+  .event-chip.emergency { background: #ef4444; }
+  .event-chip.ambulatory { background: #22c55e; }
+
+  /* ========== WEEK VIEW ========== */
+  .week-view {
+    width: 100%;
+    overflow-x: auto;
+  }
+  .week-view table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    min-width: 800px;
+  }
+  .week-view th {
+    padding: 12px 8px;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+  }
+  .week-view th:first-child {
+    width: 70px;
+  }
+  .week-view th.today-col {
+    background: rgba(59, 130, 246, 0.2);
+    color: var(--text);
+  }
+  .week-view th .day-name {
+    font-size: 11px;
+    text-transform: uppercase;
+    margin-bottom: 2px;
+  }
+  .week-view th .day-date {
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .week-view td {
+    height: 50px;
+    vertical-align: top;
+    padding: 4px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    position: relative;
+  }
+  .week-view td:first-child {
+    text-align: right;
+    padding-right: 10px;
+    font-size: 11px;
+    color: var(--muted);
+    vertical-align: top;
+    padding-top: 6px;
+  }
+  .week-view td.today-col {
+    background: rgba(59, 130, 246, 0.1);
+  }
+  .week-event {
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 500;
+    color: #fff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+    margin-bottom: 2px;
+  }
+  .week-event.elective { background: #3b82f6; }
+  .week-event.urgent { background: #f59e0b; }
+  .week-event.emergency { background: #ef4444; }
+  .week-event.ambulatory { background: #22c55e; }
+
+  /* ========== DAY VIEW ========== */
+  .day-view {
+    width: 100%;
+  }
+  .day-view table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+  .day-view th {
+    padding: 16px;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+  }
+  .day-view th:first-child {
+    width: 70px;
+  }
+  .day-view th.day-col {
+    background: rgba(59, 130, 246, 0.2);
+    color: var(--text);
+  }
+  .day-view th .day-name {
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .day-view th .day-date {
+    font-size: 12px;
+    font-weight: 400;
+    opacity: 0.9;
+    margin-top: 2px;
+  }
+  .day-view td {
+    height: 50px;
+    vertical-align: top;
+    padding: 4px;
+    border-bottom: 1px solid var(--border);
+    background: var(--card);
+  }
+  .day-view td:first-child {
+    text-align: right;
+    padding-right: 10px;
+    font-size: 11px;
+    color: var(--muted);
+    vertical-align: top;
+    padding-top: 6px;
+    border-right: 1px solid var(--border);
+  }
+  .day-view td.day-col {
+    background: rgba(59, 130, 246, 0.05);
+  }
+  .day-event {
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+    color: #fff;
+    cursor: pointer;
+    border-left: 3px solid;
+    margin-bottom: 3px;
+  }
+  .day-event.elective { background: #3b82f6; border-color: #2563eb; }
+  .day-event.urgent { background: #f59e0b; border-color: #d97706; }
+  .day-event.emergency { background: #ef4444; border-color: #dc2626; }
+  .day-event.ambulatory { background: #22c55e; border-color: #16a34a; }
+  .day-event .ev-time {
+    font-size: 11px;
+    opacity: 0.9;
+  }
+  .day-event .ev-title {
+    font-weight: 600;
+    font-size: 12px;
+  }
+  .day-event .ev-location {
+    font-size: 11px;
+    opacity: 0.85;
+  }
+
+  /* ========== LIST VIEW ========== */
+  .list-view {
+    width: 100%;
+  }
+  .list-date-header {
+    padding: 10px 20px;
+    background: rgba(59, 130, 246, 0.15);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    border-left: 3px solid #3b82f6;
+  }
+  .list-event {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    background: var(--card);
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .list-event:hover {
+    background: var(--bg);
+  }
+  .list-event-content {
+    flex: 1;
+  }
+  .list-event-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+  .list-event-time {
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 2px;
+  }
+  .list-event-location {
+    font-size: 13px;
+    color: #3b82f6;
+  }
+  .list-event-description {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+  .list-badge {
+    padding: 5px 14px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 500;
+    color: #fff;
+    margin-left: 16px;
+  }
+  .list-badge.elective { background: #3b82f6; }
+  .list-badge.urgent { background: #f59e0b; }
+  .list-badge.emergency { background: #ef4444; }
+  .list-badge.ambulatory { background: #22c55e; }
+
+  .empty-state {
+    padding: 60px 20px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  /* ========== LEGEND ========== */
+  .calendar-legend {
+    display: flex;
+    gap: 20px;
+    padding: 12px 20px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--text);
+  }
+  .legend-color {
+    width: 14px;
+    height: 14px;
+    border-radius: 4px;
+  }
+  .legend-color.elective { background: #3b82f6; }
+  .legend-color.urgent { background: #f59e0b; }
+  .legend-color.emergency { background: #ef4444; }
+  .legend-color.ambulatory { background: #22c55e; }
+
+  /* ========== SEARCH BOX ========== */
+  .search-box-cal {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 14px;
+    min-width: 200px;
+  }
+  .search-box-cal svg {
+    width: 16px;
+    height: 16px;
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+  .search-box-cal input {
+    border: none;
+    background: transparent;
+    outline: none;
+    font-size: 14px;
+    color: var(--text);
+    width: 100%;
+  }
+  .search-box-cal input::placeholder {
+    color: var(--muted);
+  }
+
+  /* ========== FILTER DROPDOWN ========== */
+  .filter-btn-wrapper {
+    position: relative;
+  }
+  .filter-dropdown {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+    padding: 16px;
+    min-width: 260px;
+    z-index: 100;
+    display: none;
+  }
+  .filter-dropdown.active {
+    display: block;
+  }
+  .filter-dropdown h4 {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+    margin: 0 0 12px 0;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .filter-checkbox {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    cursor: pointer;
+  }
+  .filter-checkbox input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+  .filter-checkbox span {
+    font-size: 14px;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .filter-checkbox .color-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+  }
+  .filter-section {
+    margin-bottom: 12px;
+  }
+  .filter-section label {
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .filter-section select {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 13px;
+    background: var(--bg);
+    color: var(--text);
+  }
+  .filter-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+  .filter-actions button {
+    flex: 1;
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .btn-filter-reset {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+  .btn-filter-reset:hover {
+    background: var(--bg);
+  }
+  .btn-filter-apply {
+    background: #3b82f6;
+    border: none;
+    color: #fff;
+  }
+  .btn-filter-apply:hover {
+    background: #2563eb;
+  }
+  .filter-count {
+    display: none;
+    background: #ef4444;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 6px;
+    border-radius: 10px;
+    margin-left: 6px;
+  }
+  .filter-count.active {
+    display: inline;
+  }
+
+  /* ========== TOAST ========== */
+  .toast-container {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 2000;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .toast {
+    padding: 14px 20px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    animation: slideIn 0.3s ease;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transition: opacity 0.3s, transform 0.3s;
+  }
+  .toast.success { background: #22c55e; }
+  .toast.error { background: #ef4444; }
+  .toast.warning { background: #f59e0b; }
+  .toast.info { background: #3b82f6; }
+  @keyframes slideIn {
+    from { transform: translateX(100%); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="calendar-header">
+  <div style="display:flex;align-items:center;gap:10px;margin-bottom:24px;">
+    <a href="{% url 'doctor-dashboard' %}" title="Inicio" style="color:#64748b;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    </a>
+    <span style="color:#94a3b8;font-size:18px;">/</span>
+    <h1>Mis Cirugias - Calendario</h1>
+  </div>
+
+  <div class="header-actions">
+    <!-- Busqueda -->
+    <div class="search-box-cal">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <input type="text" id="filterSearch" placeholder="Buscar cirugias...">
+    </div>
+
+    <!-- Boton de Filtro con dropdown -->
+    <div class="filter-btn-wrapper">
+      <button class="btn-action" id="filterBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+        Filtrar
+        <span class="filter-count" id="filterCount"></span>
+      </button>
+      <div class="filter-dropdown" id="filterDropdown">
+        <h4>Filtrar Cirugias</h4>
+        <div class="filter-section">
+          <label>Tipo de Cirugia</label>
+          <div class="filter-checkbox">
+            <input type="checkbox" id="filterElective" checked>
+            <span><span class="color-dot" style="background:#3b82f6"></span> Electiva</span>
+          </div>
+          <div class="filter-checkbox">
+            <input type="checkbox" id="filterUrgent" checked>
+            <span><span class="color-dot" style="background:#f59e0b"></span> Urgente</span>
+          </div>
+          <div class="filter-checkbox">
+            <input type="checkbox" id="filterEmergency" checked>
+            <span><span class="color-dot" style="background:#ef4444"></span> Emergencia</span>
+          </div>
+          <div class="filter-checkbox">
+            <input type="checkbox" id="filterAmbulatory" checked>
+            <span><span class="color-dot" style="background:#22c55e"></span> Ambulatoria</span>
+          </div>
+        </div>
+        <div class="filter-section">
+          <label>Quirofano</label>
+          <select id="filterOR">
+            <option value="">Todos</option>
+            {% for room in operating_rooms %}
+            <option value="{{ room.id }}">{{ room.code }} - {{ room.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="filter-actions">
+          <button class="btn-filter-reset" id="filterReset">Limpiar</button>
+          <button class="btn-filter-apply" id="filterApply">Aplicar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Botones de accion -->
+    <a href="{% url 'doctor-surgeries' %}" class="btn-action">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      Lista
+    </a>
+  </div>
+</div>
+
+<!-- Leyenda de colores -->
+<div class="calendar-legend">
+  <div class="legend-item">
+    <div class="legend-color elective"></div>
+    <span>Electiva</span>
+  </div>
+  <div class="legend-item">
+    <div class="legend-color urgent"></div>
+    <span>Urgente</span>
+  </div>
+  <div class="legend-item">
+    <div class="legend-color emergency"></div>
+    <span>Emergencia</span>
+  </div>
+  <div class="legend-item">
+    <div class="legend-color ambulatory"></div>
+    <span>Ambulatoria</span>
+  </div>
+</div>
+
+<div class="calendar-nav">
+  <div class="nav-left">
+    <button class="nav-btn" id="prevBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+    <button class="btn-today" id="todayBtn">Hoy</button>
+    <button class="nav-btn" id="nextBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+    </button>
+    <span class="current-date" id="currentDateDisplay">Mayo 2026</span>
+  </div>
+  <div class="view-tabs">
+    <button class="view-tab active" data-view="month">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V9h14v11zM7 11h5v5H7v-5z"/></svg>
+      Mes
+    </button>
+    <button class="view-tab" data-view="week">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V9h14v11z"/></svg>
+      Semana
+    </button>
+    <button class="view-tab" data-view="day">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67V7z"/></svg>
+      Dia
+    </button>
+    <button class="view-tab" data-view="list">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z"/></svg>
+      Lista
+    </button>
+  </div>
+</div>
+
+<div class="calendar-container" id="calendarContainer"></div>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toastContainer"></div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  var currentView = 'month';
+  var currentDate = new Date();
+  var surgeries = [];
+  var filteredSurgeries = [];
+
+  // Filter state
+  var filters = {
+    search: '',
+    showElective: true,
+    showUrgent: true,
+    showEmergency: true,
+    showAmbulatory: true,
+    operatingRoom: ''
+  };
+
+  var container = document.getElementById('calendarContainer');
+  var dateDisplay = document.getElementById('currentDateDisplay');
+  var viewTabs = document.querySelectorAll('.view-tab');
+
+  var MONTHS = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  var DAYS = ['Domingo','Lunes','Martes','Miercoles','Jueves','Viernes','Sabado'];
+  var DAYS_SHORT = ['Dom','Lun','Mar','Mie','Jue','Vie','Sab'];
+
+  // Fetch surgeries - filtered by surgeon or anesthesiologist
+  async function fetchSurgeries() {
+    try {
+      // For list view, fetch all surgeries; for other views, limit date range
+      var url = '/api/surgery/surgeries/calendar/';
+      var params = [];
+
+      if (currentView !== 'list') {
+        var start = new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, 1);
+        var end = new Date(currentDate.getFullYear(), currentDate.getMonth() + 2, 0);
+        params.push('date_from=' + start.toISOString().split('T')[0]);
+        params.push('date_to=' + end.toISOString().split('T')[0]);
+      }
+
+      if (filters.operatingRoom) {
+        params.push('operating_room=' + filters.operatingRoom);
+      }
+
+      if (params.length > 0) {
+        url += '?' + params.join('&');
+      }
+
+      var res = await fetch(url, { credentials: 'same-origin' });
+      if (res.ok) {
+        surgeries = await res.json();
+      } else {
+        surgeries = [];
+      }
+    } catch (e) {
+      console.error(e);
+      surgeries = [];
+    }
+    applyFilters();
+    render();
+  }
+
+  // Apply filters
+  function applyFilters() {
+    filteredSurgeries = surgeries.filter(function(s) {
+      // Search filter
+      if (filters.search) {
+        var searchLower = filters.search.toLowerCase();
+        var matchesSearch = (s.procedure_name && s.procedure_name.toLowerCase().includes(searchLower)) ||
+                           (s.patient_name && s.patient_name.toLowerCase().includes(searchLower)) ||
+                           (s.surgeon_name && s.surgeon_name.toLowerCase().includes(searchLower));
+        if (!matchesSearch) return false;
+      }
+      // Type filters
+      var type = s.surgery_type ? s.surgery_type.toUpperCase() : '';
+      if (type === 'ELECTIVE' && !filters.showElective) return false;
+      if (type === 'URGENT' && !filters.showUrgent) return false;
+      if (type === 'EMERGENCY' && !filters.showEmergency) return false;
+      if (type === 'AMBULATORY' && !filters.showAmbulatory) return false;
+      return true;
+    });
+  }
+
+  function getSurgeriesForDate(d) {
+    var ds = d.toISOString().split('T')[0];
+    return filteredSurgeries.filter(function(s) { return s.scheduled_date === ds; });
+  }
+
+  function updateDateDisplay() {
+    if (currentView === 'month') {
+      dateDisplay.textContent = MONTHS[currentDate.getMonth()] + ' ' + currentDate.getFullYear();
+    } else if (currentView === 'week') {
+      var ws = new Date(currentDate);
+      ws.setDate(currentDate.getDate() - currentDate.getDay());
+      var we = new Date(ws);
+      we.setDate(ws.getDate() + 6);
+      dateDisplay.textContent = 'Semana del ' + ws.getDate() + ' ' + MONTHS[ws.getMonth()].slice(0,3) + ' - ' + we.getDate() + ' ' + MONTHS[we.getMonth()].slice(0,3) + ', ' + currentDate.getFullYear();
+    } else if (currentView === 'day') {
+      dateDisplay.textContent = currentDate.getDate() + ' de ' + MONTHS[currentDate.getMonth()] + ' ' + currentDate.getFullYear();
+    } else {
+      dateDisplay.textContent = 'Lista de Cirugias';
+    }
+  }
+
+  function getTypeClass(type) {
+    return (type || 'elective').toLowerCase();
+  }
+
+  function getSurgeryDetailUrl(id) {
+    return '/doctor/cirugias/' + id + '/';
+  }
+
+  // MONTH VIEW
+  function renderMonth() {
+    var today = new Date();
+    var firstDay = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
+    var lastDay = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0);
+    var startDay = firstDay.getDay();
+    var daysInMonth = lastDay.getDate();
+    var prevMonthLast = new Date(currentDate.getFullYear(), currentDate.getMonth(), 0);
+
+    var html = '<div class="month-view"><table><thead><tr>';
+    DAYS_SHORT.forEach(function(d) { html += '<th>' + d + '</th>'; });
+    html += '</tr></thead><tbody>';
+
+    var day = 1;
+    var nextDay = 1;
+    for (var row = 0; row < 6; row++) {
+      html += '<tr>';
+      for (var col = 0; col < 7; col++) {
+        var cellIdx = row * 7 + col;
+        if (cellIdx < startDay) {
+          var pd = prevMonthLast.getDate() - (startDay - 1 - col);
+          html += '<td class="other-month"><span class="day-num">' + pd + '</span></td>';
+        } else if (day > daysInMonth) {
+          html += '<td class="other-month"><span class="day-num">' + (nextDay++) + '</span></td>';
+        } else {
+          var date = new Date(currentDate.getFullYear(), currentDate.getMonth(), day);
+          var isToday = date.toDateString() === today.toDateString();
+          var evts = getSurgeriesForDate(date);
+          var cls = isToday ? ' today' : '';
+
+          html += '<td class="' + cls + '"><span class="day-num">' + day + '</span><div class="day-events">';
+          evts.slice(0,3).forEach(function(s) {
+            html += '<div class="event-chip ' + getTypeClass(s.surgery_type) + '" onclick="window.location.href=\'' + getSurgeryDetailUrl(s.id) + '\'">' + (s.scheduled_start || '') + ' - ' + s.procedure_name + '</div>';
+          });
+          if (evts.length > 3) {
+            html += '<div class="event-chip" style="background:rgba(100,100,100,0.3);">+' + (evts.length-3) + ' mas</div>';
+          }
+          html += '</div></td>';
+          day++;
+        }
+      }
+      html += '</tr>';
+      if (day > daysInMonth && row >= 4) break;
+    }
+    html += '</tbody></table></div>';
+    return html;
+  }
+
+  // WEEK VIEW
+  function renderWeek() {
+    var today = new Date();
+    var ws = new Date(currentDate);
+    ws.setDate(currentDate.getDate() - currentDate.getDay());
+
+    var html = '<div class="week-view"><table><thead><tr><th>Hora</th>';
+    for (var i = 0; i < 7; i++) {
+      var d = new Date(ws);
+      d.setDate(ws.getDate() + i);
+      var isToday = d.toDateString() === today.toDateString();
+      html += '<th class="' + (isToday ? 'today-col' : '') + '"><div class="day-name">' + DAYS_SHORT[i] + '</div><div class="day-date">' + MONTHS[d.getMonth()].slice(0,3) + ' ' + d.getDate() + '</div></th>';
+    }
+    html += '</tr></thead><tbody>';
+
+    for (var h = 7; h <= 20; h++) {
+      html += '<tr><td>' + (h < 10 ? '0' : '') + h + ':00</td>';
+      for (var j = 0; j < 7; j++) {
+        var dd = new Date(ws);
+        dd.setDate(ws.getDate() + j);
+        var isToday = dd.toDateString() === today.toDateString();
+        var evts = getSurgeriesForDate(dd).filter(function(s) {
+          return parseInt((s.scheduled_start || '00:00').split(':')[0]) === h;
+        });
+        html += '<td class="' + (isToday ? 'today-col' : '') + '">';
+        evts.forEach(function(s) {
+          html += '<div class="week-event ' + getTypeClass(s.surgery_type) + '" onclick="window.location.href=\'' + getSurgeryDetailUrl(s.id) + '\'">' + s.scheduled_start + ' - ' + s.procedure_name + '</div>';
+        });
+        html += '</td>';
+      }
+      html += '</tr>';
+    }
+    html += '</tbody></table></div>';
+    return html;
+  }
+
+  // DAY VIEW
+  function renderDay() {
+    var html = '<div class="day-view"><table><thead><tr><th>Hora</th>';
+    html += '<th class="day-col"><div class="day-name">' + DAYS[currentDate.getDay()] + '</div><div class="day-date">' + MONTHS[currentDate.getMonth()] + ' ' + currentDate.getDate() + ', ' + currentDate.getFullYear() + '</div></th>';
+    html += '</tr></thead><tbody>';
+
+    for (var h = 7; h <= 20; h++) {
+      var evts = getSurgeriesForDate(currentDate).filter(function(s) {
+        return parseInt((s.scheduled_start || '00:00').split(':')[0]) === h;
+      });
+      html += '<tr><td>' + (h < 10 ? '0' : '') + h + ':00</td><td class="day-col">';
+      evts.forEach(function(s) {
+        html += '<div class="day-event ' + getTypeClass(s.surgery_type) + '" onclick="window.location.href=\'' + getSurgeryDetailUrl(s.id) + '\'">' +
+          '<div class="ev-time">' + s.scheduled_start + ' - ' + (s.scheduled_end || '') + '</div>' +
+          '<div class="ev-title">' + s.procedure_name + '</div>' +
+          '<div class="ev-location">' + (s.patient_name || '') + ' - ' + (s.operating_room_code || '') + '</div>' +
+        '</div>';
+      });
+      html += '</td></tr>';
+    }
+    html += '</tbody></table></div>';
+    return html;
+  }
+
+  // LIST VIEW
+  function renderList() {
+    var grouped = {};
+    filteredSurgeries.forEach(function(s) {
+      if (!grouped[s.scheduled_date]) grouped[s.scheduled_date] = [];
+      grouped[s.scheduled_date].push(s);
+    });
+    var dates = Object.keys(grouped).sort();
+
+    if (dates.length === 0) {
+      return '<div class="list-view"><div class="empty-state">No se encontraron cirugias</div></div>';
+    }
+
+    var html = '<div class="list-view">';
+    dates.forEach(function(ds) {
+      var d = new Date(ds + 'T00:00:00');
+      html += '<div class="list-date-header">' + DAYS[d.getDay()] + ', ' + MONTHS[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear() + '</div>';
+      grouped[ds].forEach(function(s) {
+        html += '<div class="list-event" onclick="window.location.href=\'' + getSurgeryDetailUrl(s.id) + '\'">' +
+          '<div class="list-event-content">' +
+            '<div class="list-event-title">' + s.procedure_name + '</div>' +
+            '<div class="list-event-time">' + s.scheduled_start + ' - ' + (s.scheduled_end || '') + '</div>' +
+            '<div class="list-event-location">' + (s.operating_room_code || '') + '</div>' +
+            '<div class="list-event-description">' + (s.patient_name || '') + '</div>' +
+          '</div>' +
+          '<div class="list-badge ' + getTypeClass(s.surgery_type) + '">' + (s.surgery_type_display || s.surgery_type) + '</div>' +
+        '</div>';
+      });
+    });
+    html += '</div>';
+    return html;
+  }
+
+  function render() {
+    updateDateDisplay();
+    if (currentView === 'week' || currentView === 'day') {
+      container.classList.add('scrollable');
+    } else {
+      container.classList.remove('scrollable');
+    }
+    switch(currentView) {
+      case 'month': container.innerHTML = renderMonth(); break;
+      case 'week': container.innerHTML = renderWeek(); break;
+      case 'day': container.innerHTML = renderDay(); break;
+      case 'list': container.innerHTML = renderList(); break;
+    }
+  }
+
+  function navigate(dir) {
+    if (currentView === 'month') currentDate.setMonth(currentDate.getMonth() + dir);
+    else if (currentView === 'week') currentDate.setDate(currentDate.getDate() + dir * 7);
+    else if (currentView === 'day') currentDate.setDate(currentDate.getDate() + dir);
+    fetchSurgeries();
+  }
+
+  // Event listeners
+  viewTabs.forEach(function(t) {
+    t.addEventListener('click', function() {
+      var previousView = currentView;
+      viewTabs.forEach(function(x) { x.classList.remove('active'); });
+      this.classList.add('active');
+      currentView = this.dataset.view;
+      // Refetch if switching to/from list view (different date ranges)
+      if ((previousView === 'list') !== (currentView === 'list')) {
+        fetchSurgeries();
+      } else {
+        render();
+      }
+    });
+  });
+
+  document.getElementById('prevBtn').addEventListener('click', function() { navigate(-1); });
+  document.getElementById('nextBtn').addEventListener('click', function() { navigate(1); });
+  document.getElementById('todayBtn').addEventListener('click', function() { currentDate = new Date(); fetchSurgeries(); });
+
+  // Filter dropdown
+  var filterBtn = document.getElementById('filterBtn');
+  var filterDropdown = document.getElementById('filterDropdown');
+  var filterCount = document.getElementById('filterCount');
+
+  filterBtn.addEventListener('click', function(e) {
+    e.stopPropagation();
+    filterDropdown.classList.toggle('active');
+  });
+
+  document.addEventListener('click', function(e) {
+    if (!filterDropdown.contains(e.target) && e.target !== filterBtn) {
+      filterDropdown.classList.remove('active');
+    }
+  });
+
+  filterDropdown.addEventListener('click', function(e) {
+    e.stopPropagation();
+  });
+
+  // Search filter
+  document.getElementById('filterSearch').addEventListener('input', function() {
+    filters.search = this.value;
+    applyFilters();
+    render();
+  });
+
+  // Update filter count
+  function updateFilterCount() {
+    var count = 0;
+    if (!document.getElementById('filterElective').checked) count++;
+    if (!document.getElementById('filterUrgent').checked) count++;
+    if (!document.getElementById('filterEmergency').checked) count++;
+    if (!document.getElementById('filterAmbulatory').checked) count++;
+    if (document.getElementById('filterOR').value) count++;
+
+    if (count > 0) {
+      filterCount.textContent = count;
+      filterCount.classList.add('active');
+    } else {
+      filterCount.classList.remove('active');
+    }
+  }
+
+  // Apply filters
+  document.getElementById('filterApply').addEventListener('click', function() {
+    filters.showElective = document.getElementById('filterElective').checked;
+    filters.showUrgent = document.getElementById('filterUrgent').checked;
+    filters.showEmergency = document.getElementById('filterEmergency').checked;
+    filters.showAmbulatory = document.getElementById('filterAmbulatory').checked;
+    filters.operatingRoom = document.getElementById('filterOR').value;
+    applyFilters();
+    render();
+    updateFilterCount();
+    filterDropdown.classList.remove('active');
+    showToast('Filtros aplicados', 'success');
+  });
+
+  // Reset filters
+  document.getElementById('filterReset').addEventListener('click', function() {
+    document.getElementById('filterElective').checked = true;
+    document.getElementById('filterUrgent').checked = true;
+    document.getElementById('filterEmergency').checked = true;
+    document.getElementById('filterAmbulatory').checked = true;
+    document.getElementById('filterOR').value = '';
+    filters.showElective = true;
+    filters.showUrgent = true;
+    filters.showEmergency = true;
+    filters.showAmbulatory = true;
+    filters.operatingRoom = '';
+    applyFilters();
+    render();
+    updateFilterCount();
+    showToast('Filtros limpiados', 'info');
+  });
+
+  // Toast notification
+  function showToast(message, type) {
+    type = type || 'info';
+    var container = document.getElementById('toastContainer');
+    var toast = document.createElement('div');
+    toast.className = 'toast ' + type;
+    toast.innerHTML = '<span>' + message + '</span>';
+    container.appendChild(toast);
+    setTimeout(function() {
+      toast.style.opacity = '0';
+      toast.style.transform = 'translateX(100%)';
+      setTimeout(function() { toast.remove(); }, 300);
+    }, 3000);
+  }
+
+  render();
+  fetchSurgeries();
+});
+</script>
+{% endblock %}

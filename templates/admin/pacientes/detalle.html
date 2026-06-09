@@ -1,0 +1,967 @@
+{% extends "admin/base_ui.html" %}
+{% load i18n static %}
+
+{% block title %}{{ patient.first_name }} {{ patient.last_name }}{% endblock %}
+{% block active_nav %}patients{% endblock %}
+
+{% block extra_style %}
+  .content { padding-top: 18px; gap: 16px; }
+
+  .pg-head { display: flex; align-items: center; gap: 16px; margin-bottom: 24px; }
+  .back-btn {
+    width: 40px; height: 40px; display: flex; align-items: center; justify-content: center;
+    background: #fff; border: 1px solid #e2e8f0; border-radius: 8px;
+    color: #64748b; cursor: pointer; text-decoration: none;
+  }
+  .back-btn:hover { background: #f8fafc; color: #1e293b; }
+  .back-btn svg { width: 20px; height: 20px; }
+  .pg-head-text h1 { font-size: 24px; font-weight: 700; color: #1e293b; margin: 0; }
+  .pg-head-text p { color: #64748b; font-size: 14px; margin: 4px 0 0; }
+
+  .patient-layout { display: grid; grid-template-columns: 320px 1fr; gap: 24px; }
+
+  /* Left Sidebar - Patient Profile */
+  .patient-sidebar { display: flex; flex-direction: column; gap: 16px; }
+  .profile-card {
+    background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 24px;
+  }
+  .profile-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+  .profile-header h3 { font-size: 16px; font-weight: 600; color: #1e293b; margin: 0; }
+  .profile-menu-wrap { position: relative; }
+  .profile-menu-btn {
+    width: 32px; height: 32px; border-radius: 6px; border: none;
+    background: transparent; cursor: pointer; color: #64748b;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .profile-menu-btn:hover { background: #f1f5f9; color: #1e293b; }
+  .profile-dropdown {
+    position: absolute; right: 0; top: calc(100% + 4px); background: white;
+    border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 0;
+    min-width: 180px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    display: none; z-index: 100;
+  }
+  .profile-dropdown.open { display: block; }
+  .profile-dropdown-header {
+    padding: 8px 16px; font-size: 12px; font-weight: 600; color: #64748b;
+    border-bottom: 1px solid #e2e8f0; margin-bottom: 4px;
+  }
+  .profile-dropdown a, .profile-dropdown button {
+    display: flex; align-items: center; gap: 10px; width: 100%;
+    padding: 10px 16px; font-size: 14px; color: #1e293b;
+    text-decoration: none; border: none; background: none;
+    cursor: pointer; text-align: left;
+  }
+  .profile-dropdown a:hover, .profile-dropdown button:hover { background: #f8fafc; }
+  .profile-dropdown svg { width: 16px; height: 16px; color: #64748b; }
+  .profile-dropdown .danger { color: #dc2626; }
+  .profile-dropdown .danger svg { color: #dc2626; }
+  .profile-dropdown .success { color: #16a34a; }
+  .profile-dropdown .success svg { color: #16a34a; }
+  .patient-id { color: #64748b; font-size: 13px; margin-bottom: 20px; }
+
+  .profile-photo-section { text-align: center; margin-bottom: 20px; }
+  .profile-avatar {
+    width: 120px; height: 120px; border-radius: 50%; margin: 0 auto 16px;
+    background: linear-gradient(135deg, #3b82f6, #1d4ed8); border: 3px solid #3b82f6;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 40px; font-weight: 600; color: white;
+  }
+  .profile-avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+  .profile-name { font-size: 20px; font-weight: 600; color: #1e293b; margin: 0 0 4px; }
+  .profile-meta { color: #64748b; font-size: 14px; margin-bottom: 12px; }
+  .profile-badges { display: flex; justify-content: center; gap: 8px; }
+  .badge { padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 500; }
+  .badge.active { background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; }
+  .badge.inactive { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+  .badge.blood { background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; }
+
+  .info-section { margin-top: 20px; padding-top: 20px; border-top: 1px solid #e2e8f0; }
+  .info-section-header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .info-section-header svg { width: 18px; height: 18px; color: #64748b; }
+  .info-section-header h4 { font-size: 14px; font-weight: 600; color: #1e293b; margin: 0; }
+  .info-row { display: flex; flex-direction: column; gap: 2px; margin-bottom: 10px; }
+  .info-label { font-size: 12px; color: #64748b; }
+  .info-value { font-size: 14px; color: #1e293b; }
+  .info-value.highlight { color: #2563eb; }
+  .info-value.warning { color: #f59e0b; }
+  .info-value.danger { color: #ef4444; }
+
+  .profile-footer { margin-top: 20px; padding-top: 16px; border-top: 1px solid #e2e8f0; display: flex; gap: 16px; }
+  .footer-item { flex: 1; }
+  .footer-label { font-size: 11px; color: #64748b; margin-bottom: 2px; }
+  .footer-value { font-size: 12px; color: #1e293b; }
+
+  /* Right Content - Tabs */
+  .patient-content { display: flex; flex-direction: column; }
+  .content-tabs {
+    display: flex; gap: 0; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 4px; margin-bottom: 20px;
+  }
+  .content-tab {
+    padding: 10px 20px; font-size: 14px; font-weight: 500; color: #64748b;
+    border: none; background: transparent; cursor: pointer; border-radius: 6px;
+  }
+  .content-tab:hover { color: #1e293b; }
+  .content-tab.active { background: #fff; color: #1e293b; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* Overview Tab */
+  .summary-card {
+    background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 24px; margin-bottom: 20px;
+  }
+  .summary-header { margin-bottom: 16px; }
+  .summary-header h3 { font-size: 18px; font-weight: 600; color: #1e293b; margin: 0 0 4px; }
+  .summary-header p { font-size: 14px; color: #64748b; margin: 0; }
+
+  .summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .summary-item {
+    background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 20px;
+  }
+  .summary-item-header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .summary-item-header svg { width: 18px; height: 18px; color: #64748b; }
+  .summary-item-title { font-size: 14px; font-weight: 600; color: #1e293b; }
+  .summary-item-value { font-size: 16px; font-weight: 600; color: #1e293b; margin-bottom: 4px; }
+  .summary-item-meta { font-size: 12px; color: #64748b; }
+  .summary-item-link { font-size: 13px; color: #2563eb; text-decoration: none; margin-top: 8px; display: inline-block; }
+  .summary-item-link:hover { text-decoration: underline; }
+
+  .appointments-section { margin-bottom: 20px; }
+  .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .section-header h3 { font-size: 16px; font-weight: 600; color: #1e293b; margin: 0; }
+
+  .appointment-list { display: flex; flex-direction: column; gap: 12px; }
+  .appointment-item {
+    background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px;
+    display: flex; align-items: center; gap: 16px;
+  }
+  .appointment-dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; flex-shrink: 0; }
+  .appointment-info { flex: 1; }
+  .appointment-type { font-size: 14px; font-weight: 500; color: #1e293b; margin-bottom: 4px; }
+  .appointment-meta { font-size: 12px; color: #64748b; display: flex; align-items: center; gap: 8px; }
+  .appointment-meta svg { width: 14px; height: 14px; }
+  .appointment-status {
+    padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 500;
+    background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0;
+  }
+
+  .view-all-btn {
+    width: 100%; padding: 12px; background: #f8fafc; border: 1px solid #e2e8f0;
+    border-radius: 8px; color: #1e293b; font-size: 14px; font-weight: 500;
+    cursor: pointer; margin-top: 12px;
+  }
+  .view-all-btn:hover { background: #f1f5f9; }
+
+  .vitals-section { }
+  .vitals-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .vitals-header h3 { font-size: 16px; font-weight: 600; color: #1e293b; margin: 0; }
+  .view-history-btn {
+    padding: 8px 16px; background: #fff; border: 1px solid #e2e8f0;
+    border-radius: 6px; color: #1e293b; font-size: 13px; cursor: pointer;
+  }
+  .view-history-btn:hover { background: #f8fafc; }
+
+  .vitals-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .vital-card {
+    background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 20px;
+  }
+  .vital-title { font-size: 14px; font-weight: 600; color: #1e293b; margin-bottom: 12px; }
+  .vital-value { font-size: 24px; font-weight: 700; color: #1e293b; margin-bottom: 4px; }
+  .vital-meta { font-size: 12px; color: #64748b; margin-bottom: 8px; }
+  .vital-bar { height: 4px; background: #e2e8f0; border-radius: 2px; margin-bottom: 8px; }
+  .vital-bar-fill { height: 100%; border-radius: 2px; }
+  .vital-bar-fill.warning { background: #eab308; }
+  .vital-bar-fill.danger { background: #ef4444; }
+  .vital-bar-fill.success { background: #22c55e; }
+  .vital-status { font-size: 12px; font-weight: 500; color: #64748b; }
+  .vital-status.warning { color: #eab308; }
+  .vital-status.danger { color: #ef4444; }
+  .vital-status.success { color: #22c55e; }
+  .vital-status.neutral { color: #64748b; }
+
+  /* Table Styles */
+  .data-table { width: 100%; border-collapse: collapse; }
+  .data-table th {
+    text-align: left; padding: 12px 16px; font-size: 12px; font-weight: 600;
+    color: #64748b; border-bottom: 1px solid #e2e8f0; background: #f8fafc;
+  }
+  .data-table td {
+    padding: 16px; border-bottom: 1px solid #e2e8f0; color: #1e293b; font-size: 14px;
+  }
+  .data-table tr:hover { background: #f8fafc; }
+
+  .table-card {
+    background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 24px;
+  }
+  .table-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+  .table-header h3 { font-size: 18px; font-weight: 600; color: #1e293b; margin: 0 0 4px; }
+  .table-header p { font-size: 14px; color: #64748b; margin: 0; }
+  .add-btn {
+    display: flex; align-items: center; gap: 8px; padding: 10px 16px;
+    background: #2563eb; color: white; border: none; border-radius: 8px;
+    font-size: 14px; font-weight: 500; cursor: pointer; text-decoration: none;
+  }
+  .add-btn:hover { background: #1d4ed8; }
+  .add-btn svg { width: 16px; height: 16px; }
+
+  .status-badge { padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 500; }
+  .status-badge.completed { background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; }
+  .status-badge.active { background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; }
+  .status-badge.pending { background: #fffbeb; color: #d97706; border: 1px solid #fde68a; }
+  .status-badge.paid { background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; }
+  .status-badge.normal { background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; }
+  .status-badge.high { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+  .status-badge.low { background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; }
+
+  .action-btn {
+    width: 32px; height: 32px; border-radius: 6px; border: none;
+    background: transparent; cursor: pointer; color: #64748b;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .action-btn:hover { background: #f1f5f9; color: #1e293b; }
+
+  .med-name { color: #16a34a; font-weight: 500; }
+  .date-primary { color: #1e293b; font-weight: 500; }
+  .date-secondary { color: #64748b; font-size: 12px; }
+
+  /* Lab Results */
+  .lab-panel {
+    background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 20px; margin-bottom: 16px;
+  }
+  .lab-panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .lab-panel-title { font-size: 16px; font-weight: 600; color: #1e293b; }
+  .lab-panel-meta { font-size: 13px; color: #64748b; margin-top: 4px; }
+
+  .export-btn {
+    display: flex; align-items: center; gap: 8px; padding: 10px 16px;
+    background: #fff; border: 1px solid #e2e8f0; border-radius: 8px;
+    color: #1e293b; font-size: 14px; font-weight: 500; cursor: pointer;
+  }
+  .export-btn:hover { background: #f8fafc; }
+  .export-btn svg { width: 16px; height: 16px; }
+
+  /* Pagination */
+  .table-foot {
+    display: flex; align-items: center; justify-content: flex-end; gap: 20px;
+    padding: 12px 0; border-top: 1px solid #e2e8f0; margin-top: 16px;
+  }
+  .foot-per-page { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #64748b; }
+  .per-page-select select {
+    padding: 6px 10px; border: 1px solid #e2e8f0; border-radius: 4px;
+    font-size: 13px; color: #1e293b; cursor: pointer;
+  }
+  .foot-info { font-size: 13px; color: #64748b; }
+  .pg-nav { display: flex; align-items: center; gap: 8px; }
+  .pg-arrow {
+    background: none; border: none; padding: 4px 8px;
+    cursor: pointer; color: #94a3b8; font-size: 18px;
+  }
+  .pg-arrow:hover:not(:disabled) { color: #1e293b; }
+  .pg-arrow:disabled { color: #e2e8f0; cursor: not-allowed; }
+
+  .empty-state { text-align: center; color: #64748b; padding: 40px; }
+
+  /* Deactivate Modal */
+  .modal-overlay {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.4); display: none; align-items: center;
+    justify-content: center; z-index: 1000;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal-box {
+    background: white; border-radius: 12px; padding: 24px;
+    min-width: 320px; max-width: 400px; box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+  }
+  .modal-icon {
+    width: 48px; height: 48px; border-radius: 50%; background: #fef2f2;
+    display: flex; align-items: center; justify-content: center; margin: 0 auto 16px;
+  }
+  .modal-icon svg { width: 24px; height: 24px; color: #ef4444; }
+  .modal-title { font-size: 18px; font-weight: 600; color: #1e293b; margin-bottom: 8px; text-align: center; }
+  .modal-desc { font-size: 14px; color: #64748b; text-align: center; margin-bottom: 20px; }
+  .modal-info { margin-bottom: 20px; background: #f8fafc; padding: 12px; border-radius: 8px; }
+  .modal-info p { font-size: 14px; color: #64748b; margin: 4px 0; }
+  .modal-info span { color: #1e293b; font-weight: 500; }
+  .modal-actions { display: flex; gap: 12px; }
+  .modal-btn {
+    flex: 1; padding: 10px 16px; border-radius: 8px; font-size: 14px;
+    font-weight: 600; cursor: pointer; border: none; font-family: inherit;
+  }
+  .modal-btn-danger { background: #dc2626; color: white; }
+  .modal-btn-danger:hover { background: #b91c1c; }
+  .modal-btn-cancel { background: #f1f5f9; color: #1e293b; }
+  .modal-btn-cancel:hover { background: #e2e8f0; }
+{% endblock %}
+
+{% block content %}
+<div class="pg-head">
+  <a href="{% url 'admin-pacientes' %}" class="back-btn">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+  </a>
+  <div class="pg-head-text">
+    <h1>{% if hospital_settings.language == 'es' %}Detalles del Paciente{% else %}Patient Details{% endif %}</h1>
+    <p>{% if hospital_settings.language == 'es' %}Ver y gestionar información del paciente.{% else %}View and manage patient information.{% endif %}</p>
+  </div>
+</div>
+
+<div class="patient-layout">
+  <!-- Left Sidebar -->
+  <div class="patient-sidebar">
+    <div class="profile-card">
+      <div class="profile-header">
+        <h3>{% if hospital_settings.language == 'es' %}Perfil del Paciente{% else %}Patient Profile{% endif %}</h3>
+        <div class="profile-menu-wrap">
+          <button class="profile-menu-btn" id="profile-menu-toggle">
+            <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>
+          </button>
+          <div class="profile-dropdown" id="profile-dropdown">
+            <div class="profile-dropdown-header">{% if hospital_settings.language == 'es' %}Acciones{% else %}Actions{% endif %}</div>
+            <a href="{% url 'admin-pacientes-editar' patient.id %}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+              {% if hospital_settings.language == 'es' %}Editar Paciente{% else %}Edit Patient{% endif %}
+            </a>
+            <button type="button" onclick="window.print()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+              {% if hospital_settings.language == 'es' %}Imprimir Perfil{% else %}Print Profile{% endif %}
+            </button>
+            <button type="button" onclick="exportPatientData()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              {% if hospital_settings.language == 'es' %}Exportar Datos{% else %}Export Data{% endif %}
+            </button>
+            {% if patient.is_active %}
+            <button type="button" class="danger" onclick="togglePatientStatus(false)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+              {% if hospital_settings.language == 'es' %}Desactivar Paciente{% else %}Deactivate Patient{% endif %}
+            </button>
+            {% else %}
+            <button type="button" class="success" onclick="togglePatientStatus(true)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+              {% if hospital_settings.language == 'es' %}Activar Paciente{% else %}Activate Patient{% endif %}
+            </button>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      <p class="patient-id">{% if hospital_settings.language == 'es' %}ID Paciente{% else %}Patient ID{% endif %}: #{{ patient.medical_record_number }}</p>
+
+      <div class="profile-photo-section">
+        <div class="profile-avatar">
+          {% if patient.photo %}
+            <img src="{{ patient.photo.url }}" alt="{{ patient.first_name }}">
+          {% else %}
+            {{ patient.first_name|slice:":1" }}{{ patient.last_name|slice:":1" }}
+          {% endif %}
+        </div>
+        <h2 class="profile-name">{{ patient.first_name }} {{ patient.last_name }}</h2>
+        <p class="profile-meta"><span id="patient-age">--</span> {% if hospital_settings.language == 'es' %}años{% else %}years{% endif %} &bull; {% if patient.gender == 'M' %}{% if hospital_settings.language == 'es' %}Masculino{% else %}Male{% endif %}{% elif patient.gender == 'F' %}{% if hospital_settings.language == 'es' %}Femenino{% else %}Female{% endif %}{% else %}N/A{% endif %}</p>
+        <div class="profile-badges">
+          {% if patient.is_active %}
+          <span class="badge active">{% if hospital_settings.language == 'es' %}Activo{% else %}Active{% endif %}</span>
+          {% else %}
+          <span class="badge inactive">{% if hospital_settings.language == 'es' %}Inactivo{% else %}Inactive{% endif %}</span>
+          {% endif %}
+          {% if patient.blood_type %}
+          <span class="badge blood">{{ patient.blood_type }}</span>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="info-section">
+        <div class="info-section-header">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <h4>{% if hospital_settings.language == 'es' %}Información Personal{% else %}Personal Information{% endif %}</h4>
+        </div>
+        <div class="info-row">
+          <span class="info-label">{% if hospital_settings.language == 'es' %}Fecha de Nacimiento{% else %}Date of Birth{% endif %}</span>
+          <span class="info-value">{{ patient.date_of_birth|date:"Y-m-d" }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">{% if hospital_settings.language == 'es' %}Teléfono{% else %}Phone{% endif %}</span>
+          <span class="info-value">{{ patient.phone|default:"-" }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Email</span>
+          <span class="info-value">{{ patient.email|default:"-" }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">{% if hospital_settings.language == 'es' %}Dirección{% else %}Address{% endif %}</span>
+          <span class="info-value">{{ patient.address|default:"-" }}</span>
+        </div>
+      </div>
+
+      <div class="info-section">
+        <div class="info-section-header">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+          <h4>{% if hospital_settings.language == 'es' %}Información Médica{% else %}Medical Information{% endif %}</h4>
+        </div>
+        <div class="info-row">
+          <span class="info-label">{% if hospital_settings.language == 'es' %}Tipo de Sangre{% else %}Blood Type{% endif %}</span>
+          <span class="info-value">{{ patient.blood_type|default:"-" }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">{% if hospital_settings.language == 'es' %}Alergias{% else %}Allergies{% endif %}</span>
+          <span class="info-value">{{ patient.allergy_notes|default:"-" }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">{% if hospital_settings.language == 'es' %}Condiciones{% else %}Conditions{% endif %}</span>
+          <span class="info-value">{{ patient.medical_history|truncatewords:10|default:"-" }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">{% if hospital_settings.language == 'es' %}Doctor Principal{% else %}Primary Doctor{% endif %}</span>
+          <span class="info-value">{{ patient.primary_doctor|default:"-" }}</span>
+        </div>
+      </div>
+
+      <div class="info-section">
+        <div class="info-section-header">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 15h0M2 9.5h20"/></svg>
+          <h4>{% if hospital_settings.language == 'es' %}Información del Seguro{% else %}Insurance Information{% endif %}</h4>
+        </div>
+        <div class="info-row">
+          <span class="info-label">{% if hospital_settings.language == 'es' %}Proveedor{% else %}Provider{% endif %}</span>
+          <span class="info-value">{{ patient.eps_provider|default:"-" }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">{% if hospital_settings.language == 'es' %}Número de Póliza{% else %}Policy Number{% endif %}</span>
+          <span class="info-value">{{ patient.eps_member_id|default:"-" }}</span>
+        </div>
+      </div>
+
+      <div class="info-section">
+        <div class="info-section-header">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <h4>{% if hospital_settings.language == 'es' %}Contacto de Emergencia{% else %}Emergency Contact{% endif %}</h4>
+        </div>
+        <div class="info-row">
+          <span class="info-label">{% if hospital_settings.language == 'es' %}Nombre{% else %}Name{% endif %}</span>
+          <span class="info-value">{{ patient.emergency_contact_name|default:"-" }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">{% if hospital_settings.language == 'es' %}Relación{% else %}Relationship{% endif %}</span>
+          <span class="info-value">{{ patient.emergency_contact_relationship|default:"-" }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">{% if hospital_settings.language == 'es' %}Teléfono{% else %}Phone{% endif %}</span>
+          <span class="info-value">{{ patient.emergency_contact_phone|default:"-" }}</span>
+        </div>
+      </div>
+
+      <div class="profile-footer">
+        <div class="footer-item">
+          <div class="footer-label">{% if hospital_settings.language == 'es' %}Registrado{% else %}Registered on{% endif %}</div>
+          <div class="footer-value">{{ patient.created_at|date:"Y-m-d" }}</div>
+        </div>
+        <div class="footer-item">
+          <div class="footer-label">{% if hospital_settings.language == 'es' %}Última Actualización{% else %}Last Updated{% endif %}</div>
+          <div class="footer-value">{{ patient.updated_at|date:"Y-m-d" }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Content -->
+  <div class="patient-content">
+    <div class="content-tabs">
+      <button type="button" class="content-tab active" data-tab="overview">Overview</button>
+      <button type="button" class="content-tab" data-tab="appointments">{% if hospital_settings.language == 'es' %}Citas{% else %}Appointments{% endif %}</button>
+      <button type="button" class="content-tab" data-tab="prescriptions">{% if hospital_settings.language == 'es' %}Prescripciones{% else %}Prescriptions{% endif %}</button>
+      <button type="button" class="content-tab" data-tab="lab-results">{% if hospital_settings.language == 'es' %}Resultados de Lab{% else %}Lab Results{% endif %}</button>
+      <button type="button" class="content-tab" data-tab="billing">{% if hospital_settings.language == 'es' %}Facturación{% else %}Billing{% endif %}</button>
+    </div>
+
+    <!-- Overview Tab -->
+    <div class="tab-panel active" id="panel-overview">
+      <div class="summary-card">
+        <div class="summary-header">
+          <h3>{% if hospital_settings.language == 'es' %}Resumen del Paciente{% else %}Patient Summary{% endif %}</h3>
+          <p>{% if hospital_settings.language == 'es' %}Resumen del estado de salud y actividades recientes.{% else %}Overview of patient's health status and recent activities.{% endif %}</p>
+        </div>
+        <div class="summary-grid">
+          <div class="summary-item">
+            <div class="summary-item-header">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              <span class="summary-item-title">{% if hospital_settings.language == 'es' %}Próxima Cita{% else %}Next Appointment{% endif %}</span>
+            </div>
+            {% if upcoming_appointment %}
+            <div class="summary-item-value">{{ upcoming_appointment.start_at|date:"d M, Y" }}</div>
+            <div class="summary-item-meta">{{ upcoming_appointment.start_at|time:"H:i" }} - Dr. {{ upcoming_appointment.doctor.user.first_name }} {{ upcoming_appointment.doctor.user.last_name }}</div>
+            {% else %}
+            <div class="summary-item-value">{% if hospital_settings.language == 'es' %}Sin programar{% else %}No upcoming{% endif %}</div>
+            <div class="summary-item-meta">{% if hospital_settings.language == 'es' %}Programar una cita{% else %}Schedule an appointment{% endif %}</div>
+            {% endif %}
+          </div>
+          <div class="summary-item">
+            <div class="summary-item-header">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+              <span class="summary-item-title">{% if hospital_settings.language == 'es' %}Medicamentos Activos{% else %}Active Medications{% endif %}</span>
+            </div>
+            <div class="summary-item-value">0 {% if hospital_settings.language == 'es' %}Prescripciones Activas{% else %}Active Prescriptions{% endif %}</div>
+            <div class="summary-item-meta">{% if hospital_settings.language == 'es' %}Sin medicamentos activos{% else %}No active medications{% endif %}</div>
+            <a href="#" class="summary-item-link" onclick="document.querySelector('[data-tab=prescriptions]').click(); return false;">{% if hospital_settings.language == 'es' %}Ver todos los medicamentos{% else %}View all medications{% endif %}</a>
+          </div>
+          <div class="summary-item">
+            <div class="summary-item-header">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              <span class="summary-item-title">{% if hospital_settings.language == 'es' %}Resultados de Lab Recientes{% else %}Recent Lab Results{% endif %}</span>
+            </div>
+            <div class="summary-item-value">{% if hospital_settings.language == 'es' %}Sin resultados recientes{% else %}No recent results{% endif %}</div>
+            <div class="summary-item-meta">{% if hospital_settings.language == 'es' %}Ordenar una prueba de laboratorio{% else %}Order a lab test{% endif %}</div>
+            <a href="#" class="summary-item-link" onclick="document.querySelector('[data-tab=lab-results]').click(); return false;">{% if hospital_settings.language == 'es' %}Ver resultados{% else %}View results{% endif %}</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="appointments-section">
+        <div class="section-header">
+          <h3>{% if hospital_settings.language == 'es' %}Citas Recientes{% else %}Recent Appointments{% endif %}</h3>
+        </div>
+        <div class="appointment-list">
+          {% for appointment in recent_appointments %}
+          <div class="appointment-item">
+            <div class="appointment-dot" style="background: {% if appointment.status == 'COMPLETED' %}#22c55e{% elif appointment.status == 'CANCELLED' %}#ef4444{% elif appointment.status == 'CONFIRMED' %}#3b82f6{% elif appointment.status == 'IN_PROGRESS' %}#f59e0b{% else %}#94a3b8{% endif %};"></div>
+            <div class="appointment-info">
+              <div class="appointment-type">{% if appointment.reason %}{{ appointment.reason|truncatewords:5 }}{% else %}Consulta{% endif %}</div>
+              <div class="appointment-meta">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                {{ appointment.start_at|date:"d M, Y" }}
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+                {{ appointment.start_at|time:"H:i" }}
+                - Dr. {{ appointment.doctor.user.first_name }} {{ appointment.doctor.user.last_name }}
+              </div>
+            </div>
+            <span class="appointment-status" style="background: {% if appointment.status == 'COMPLETED' %}#f0fdf4{% elif appointment.status == 'CANCELLED' %}#fef2f2{% elif appointment.status == 'CONFIRMED' %}#eff6ff{% elif appointment.status == 'IN_PROGRESS' %}#fefce8{% else %}#f8fafc{% endif %}; color: {% if appointment.status == 'COMPLETED' %}#16a34a{% elif appointment.status == 'CANCELLED' %}#dc2626{% elif appointment.status == 'CONFIRMED' %}#2563eb{% elif appointment.status == 'IN_PROGRESS' %}#ca8a04{% else %}#64748b{% endif %}; border-color: {% if appointment.status == 'COMPLETED' %}#bbf7d0{% elif appointment.status == 'CANCELLED' %}#fecaca{% elif appointment.status == 'CONFIRMED' %}#bfdbfe{% elif appointment.status == 'IN_PROGRESS' %}#fef08a{% else %}#e2e8f0{% endif %};">
+              {{ appointment.get_status_display }}
+            </span>
+          </div>
+          {% empty %}
+          <p class="empty-state">{% if hospital_settings.language == 'es' %}No se encontraron citas para este paciente.{% else %}No appointments found for this patient.{% endif %}</p>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="vitals-section">
+        <div class="vitals-header">
+          <h3>{% if hospital_settings.language == 'es' %}Tendencia de Signos Vitales{% else %}Vital Signs Trend{% endif %}</h3>
+          <button class="view-history-btn">{% if hospital_settings.language == 'es' %}Ver Historial{% else %}View History{% endif %}</button>
+        </div>
+        <div class="vitals-grid">
+          <div class="vital-card">
+            <div class="vital-title">{% if hospital_settings.language == 'es' %}Presión Arterial{% else %}Blood Pressure{% endif %}</div>
+            <div class="vital-value">--/--</div>
+            <div class="vital-meta">{% if hospital_settings.language == 'es' %}Sin datos disponibles{% else %}No data available{% endif %}</div>
+            <div class="vital-bar"><div class="vital-bar-fill" style="width: 0%;"></div></div>
+            <div class="vital-status neutral">{% if hospital_settings.language == 'es' %}Sin datos{% else %}No data{% endif %}</div>
+          </div>
+          <div class="vital-card">
+            <div class="vital-title">{% if hospital_settings.language == 'es' %}Glucosa en Sangre{% else %}Blood Glucose{% endif %}</div>
+            <div class="vital-value">-- mg/dL</div>
+            <div class="vital-meta">{% if hospital_settings.language == 'es' %}Sin datos disponibles{% else %}No data available{% endif %}</div>
+            <div class="vital-bar"><div class="vital-bar-fill" style="width: 0%;"></div></div>
+            <div class="vital-status neutral">{% if hospital_settings.language == 'es' %}Sin datos{% else %}No data{% endif %}</div>
+          </div>
+          <div class="vital-card">
+            <div class="vital-title">{% if hospital_settings.language == 'es' %}Peso{% else %}Weight{% endif %}</div>
+            <div class="vital-value">-- kg</div>
+            <div class="vital-meta">{% if hospital_settings.language == 'es' %}Sin datos disponibles{% else %}No data available{% endif %}</div>
+            <div class="vital-bar"><div class="vital-bar-fill" style="width: 0%;"></div></div>
+            <div class="vital-status neutral">{% if hospital_settings.language == 'es' %}Sin datos{% else %}No data{% endif %}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Appointments Tab -->
+    <div class="tab-panel" id="panel-appointments">
+      <div class="table-card">
+        <div class="table-header">
+          <div>
+            <h3>{% if hospital_settings.language == 'es' %}Historial de Citas{% else %}Appointment History{% endif %}</h3>
+            <p>{% if hospital_settings.language == 'es' %}Ver todas las citas y visitas médicas.{% else %}View all appointments and medical visits.{% endif %}</p>
+          </div>
+          <a href="{% url 'admin-citas-nueva' %}" class="add-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            {% if hospital_settings.language == 'es' %}Programar Cita{% else %}Schedule Appointment{% endif %}
+          </a>
+        </div>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>{% if hospital_settings.language == 'es' %}Fecha y Hora{% else %}Date & Time{% endif %}</th>
+              <th>{% if hospital_settings.language == 'es' %}Motivo{% else %}Reason{% endif %}</th>
+              <th>{% if hospital_settings.language == 'es' %}Doctor{% else %}Doctor{% endif %}</th>
+              <th>{% if hospital_settings.language == 'es' %}Estado{% else %}Status{% endif %}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for appointment in appointments %}
+            <tr style="cursor: pointer;" onclick="window.location.href='{% url 'admin-citas' %}'">
+              <td>
+                <div style="font-weight: 500;">{{ appointment.start_at|date:"d M, Y" }}</div>
+                <div style="font-size: 12px; color: #64748b;">{{ appointment.start_at|time:"H:i" }} - {{ appointment.end_at|time:"H:i" }}</div>
+              </td>
+              <td>{% if appointment.reason %}{{ appointment.reason|truncatewords:5 }}{% else %}Consulta{% endif %}</td>
+              <td>Dr. {{ appointment.doctor.user.first_name }} {{ appointment.doctor.user.last_name }}</td>
+              <td>
+                <span class="status-badge" style="padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 500; background: {% if appointment.status == 'COMPLETED' %}#f0fdf4{% elif appointment.status == 'CANCELLED' %}#fef2f2{% elif appointment.status == 'CONFIRMED' %}#eff6ff{% elif appointment.status == 'IN_PROGRESS' %}#fefce8{% else %}#f8fafc{% endif %}; color: {% if appointment.status == 'COMPLETED' %}#16a34a{% elif appointment.status == 'CANCELLED' %}#dc2626{% elif appointment.status == 'CONFIRMED' %}#2563eb{% elif appointment.status == 'IN_PROGRESS' %}#ca8a04{% else %}#64748b{% endif %};">
+                  {{ appointment.get_status_display }}
+                </span>
+              </td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="4" class="empty-state">{% if hospital_settings.language == 'es' %}No se encontraron citas.{% else %}No appointments found.{% endif %}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        <div class="table-foot">
+          <div class="foot-per-page">
+            {% if hospital_settings.language == 'es' %}Elementos por página:{% else %}Items per page:{% endif %}
+            <div class="per-page-select">
+              <select>
+                <option value="10">10</option>
+                <option value="20">20</option>
+                <option value="50">50</option>
+              </select>
+            </div>
+          </div>
+          <div class="foot-info">1 - 1 of 1</div>
+          <div class="pg-nav">
+            <button class="pg-arrow" type="button" disabled>&lt;</button>
+            <button class="pg-arrow" type="button" disabled>&gt;</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Prescriptions Tab -->
+    <div class="tab-panel" id="panel-prescriptions">
+      <div class="table-card">
+        <div class="table-header">
+          <div>
+            <h3>{% if hospital_settings.language == 'es' %}Prescripciones{% else %}Prescriptions{% endif %}</h3>
+            <p>{% if hospital_settings.language == 'es' %}Ver todos los medicamentos y prescripciones.{% else %}View all medications and prescriptions.{% endif %}</p>
+          </div>
+        </div>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>{% if hospital_settings.language == 'es' %}Medicamento{% else %}Medication{% endif %}</th>
+              <th>{% if hospital_settings.language == 'es' %}Dosis y Frecuencia{% else %}Dosage & Frequency{% endif %}</th>
+              <th>{% if hospital_settings.language == 'es' %}Rango de Fechas{% else %}Date Range{% endif %}</th>
+              <th>{% if hospital_settings.language == 'es' %}Doctor{% else %}Doctor{% endif %}</th>
+              <th>{% if hospital_settings.language == 'es' %}Estado{% else %}Status{% endif %}</th>
+              <th>{% if hospital_settings.language == 'es' %}Acciones{% else %}Actions{% endif %}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td colspan="6" class="empty-state">{% if hospital_settings.language == 'es' %}No se encontraron prescripciones.{% else %}No prescriptions found.{% endif %}</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="table-foot">
+          <div class="foot-per-page">
+            {% if hospital_settings.language == 'es' %}Elementos por página:{% else %}Items per page:{% endif %}
+            <div class="per-page-select">
+              <select>
+                <option value="10">10</option>
+                <option value="20">20</option>
+                <option value="50">50</option>
+              </select>
+            </div>
+          </div>
+          <div class="foot-info">1 - 1 of 1</div>
+          <div class="pg-nav">
+            <button class="pg-arrow" type="button" disabled>&lt;</button>
+            <button class="pg-arrow" type="button" disabled>&gt;</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Lab Results Tab -->
+    <div class="tab-panel" id="panel-lab-results">
+      <div class="table-card">
+        <div class="table-header">
+          <div>
+            <h3>{% if hospital_settings.language == 'es' %}Resultados de Laboratorio{% else %}Lab Results{% endif %}</h3>
+            <p>{% if hospital_settings.language == 'es' %}Ver todos los resultados de pruebas de laboratorio.{% else %}View all laboratory test results.{% endif %}</p>
+          </div>
+        </div>
+        <p class="empty-state">{% if hospital_settings.language == 'es' %}No se encontraron resultados de laboratorio para este paciente.{% else %}No lab results found for this patient.{% endif %}</p>
+        <div class="table-foot">
+          <div class="foot-per-page">
+            {% if hospital_settings.language == 'es' %}Elementos por página:{% else %}Items per page:{% endif %}
+            <div class="per-page-select">
+              <select>
+                <option value="10">10</option>
+                <option value="20">20</option>
+                <option value="50">50</option>
+              </select>
+            </div>
+          </div>
+          <div class="foot-info">1 - 1 of 1</div>
+          <div class="pg-nav">
+            <button class="pg-arrow" type="button" disabled>&lt;</button>
+            <button class="pg-arrow" type="button" disabled>&gt;</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Billing Tab -->
+    <div class="tab-panel" id="panel-billing">
+      <div class="table-card">
+        <div class="table-header">
+          <div>
+            <h3>{% if hospital_settings.language == 'es' %}Historial de Facturación{% else %}Billing History{% endif %}</h3>
+            <p>{% if hospital_settings.language == 'es' %}Ver toda la información de facturación y pagos.{% else %}View all billing and payment information.{% endif %}</p>
+          </div>
+          <button class="export-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            {% if hospital_settings.language == 'es' %}Exportar Historial{% else %}Export History{% endif %}
+          </button>
+        </div>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>{% if hospital_settings.language == 'es' %}Fecha{% else %}Date{% endif %}</th>
+              <th>{% if hospital_settings.language == 'es' %}Descripción{% else %}Description{% endif %}</th>
+              <th>{% if hospital_settings.language == 'es' %}Monto{% else %}Amount{% endif %}</th>
+              <th>{% if hospital_settings.language == 'es' %}Seguro{% else %}Insurance{% endif %}</th>
+              <th>{% if hospital_settings.language == 'es' %}Responsabilidad del Paciente{% else %}Patient Responsibility{% endif %}</th>
+              <th>{% if hospital_settings.language == 'es' %}Estado{% else %}Status{% endif %}</th>
+              <th>{% if hospital_settings.language == 'es' %}Acciones{% else %}Actions{% endif %}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td colspan="7" class="empty-state">{% if hospital_settings.language == 'es' %}No se encontraron registros de facturación.{% else %}No billing records found.{% endif %}</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="table-foot">
+          <div class="foot-per-page">
+            {% if hospital_settings.language == 'es' %}Elementos por página:{% else %}Items per page:{% endif %}
+            <div class="per-page-select">
+              <select>
+                <option value="10">10</option>
+                <option value="20">20</option>
+                <option value="50">50</option>
+              </select>
+            </div>
+          </div>
+          <div class="foot-info">1 - 1 of 1</div>
+          <div class="pg-nav">
+            <button class="pg-arrow" type="button" disabled>&lt;</button>
+            <button class="pg-arrow" type="button" disabled>&gt;</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toggle Status Confirmation Modal -->
+<div class="modal-overlay" id="status-modal">
+  <div class="modal-box">
+    <div class="modal-icon" id="modal-icon-container">
+      {% if patient.is_active %}
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+      {% else %}
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:#16a34a"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+      {% endif %}
+    </div>
+    <div class="modal-title" id="modal-status-title">
+      {% if patient.is_active %}
+      {% if hospital_settings.language == 'es' %}Desactivar Paciente{% else %}Deactivate Patient{% endif %}
+      {% else %}
+      {% if hospital_settings.language == 'es' %}Activar Paciente{% else %}Activate Patient{% endif %}
+      {% endif %}
+    </div>
+    <div class="modal-desc">
+      {% if patient.is_active %}
+      {% if hospital_settings.language == 'es' %}¿Está seguro de que desea desactivar este paciente? Esta acción se puede revertir.{% else %}Are you sure you want to deactivate this patient? This action can be reversed.{% endif %}
+      {% else %}
+      {% if hospital_settings.language == 'es' %}¿Está seguro de que desea activar este paciente?{% else %}Are you sure you want to activate this patient?{% endif %}
+      {% endif %}
+    </div>
+    <div class="modal-info">
+      <p>{% if hospital_settings.language == 'es' %}Nombre:{% else %}Name:{% endif %} <span>{{ patient.first_name }} {{ patient.last_name }}</span></p>
+      <p>ID: <span>#{{ patient.medical_record_number }}</span></p>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="modal-btn modal-btn-cancel" id="status-cancel">{% if hospital_settings.language == 'es' %}Cancelar{% else %}Cancel{% endif %}</button>
+      {% if patient.is_active %}
+      <button type="button" class="modal-btn modal-btn-danger" id="status-confirm">{% if hospital_settings.language == 'es' %}Desactivar{% else %}Deactivate{% endif %}</button>
+      {% else %}
+      <button type="button" class="modal-btn" id="status-confirm" style="background:#16a34a;color:white;">{% if hospital_settings.language == 'es' %}Activar{% else %}Activate{% endif %}</button>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function() {
+  // Calculate patient age in years
+  function calculateAge(dobString) {
+    var dob = new Date(dobString);
+    var today = new Date();
+    var age = today.getFullYear() - dob.getFullYear();
+    var monthDiff = today.getMonth() - dob.getMonth();
+    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < dob.getDate())) {
+      age--;
+    }
+    return age;
+  }
+
+  // Set patient age
+  var dobString = '{{ patient.date_of_birth|date:"Y-m-d" }}';
+  if (dobString) {
+    var age = calculateAge(dobString);
+    document.getElementById('patient-age').textContent = age;
+  }
+
+  // Tab switching
+  document.querySelectorAll('.content-tab').forEach(function(tab) {
+    tab.addEventListener('click', function(e) {
+      e.preventDefault();
+      var targetTab = this.getAttribute('data-tab');
+
+      // Remove active from all tabs and panels
+      document.querySelectorAll('.content-tab').forEach(function(t) { t.classList.remove('active'); });
+      document.querySelectorAll('.tab-panel').forEach(function(p) { p.classList.remove('active'); });
+
+      // Add active to clicked tab and corresponding panel
+      this.classList.add('active');
+      var panel = document.getElementById('panel-' + targetTab);
+      if (panel) {
+        panel.classList.add('active');
+      }
+    });
+  });
+
+  // Profile menu dropdown
+  var menuToggle = document.getElementById('profile-menu-toggle');
+  var dropdown = document.getElementById('profile-dropdown');
+  if (menuToggle && dropdown) {
+    menuToggle.addEventListener('click', function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      dropdown.classList.toggle('open');
+    });
+    document.addEventListener('click', function(e) {
+      if (!menuToggle.contains(e.target) && !dropdown.contains(e.target)) {
+        dropdown.classList.remove('open');
+      }
+    });
+  }
+
+  // Export patient data
+  window.exportPatientData = function() {
+    alert('{% if hospital_settings.language == "es" %}Exportando datos del paciente...{% else %}Exporting patient data...{% endif %}');
+    dropdown.classList.remove('open');
+  };
+
+  // Toggle patient status modal
+  var statusModal = document.getElementById('status-modal');
+  var statusCancel = document.getElementById('status-cancel');
+  var statusConfirm = document.getElementById('status-confirm');
+  var pendingActivate = {% if patient.is_active %}false{% else %}true{% endif %};
+
+  window.togglePatientStatus = function(activate) {
+    dropdown.classList.remove('open');
+    pendingActivate = activate;
+    statusModal.classList.add('open');
+  };
+
+  if (statusCancel) {
+    statusCancel.addEventListener('click', function() {
+      statusModal.classList.remove('open');
+    });
+  }
+
+  if (statusConfirm) {
+    statusConfirm.addEventListener('click', function() {
+      fetch('/api/patients/{{ patient.id }}/', {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': '{{ csrf_token }}'
+        },
+        body: JSON.stringify({ is_active: pendingActivate })
+      }).then(function(resp) {
+        if (resp.ok) {
+          location.reload();
+        } else {
+          alert('Error');
+        }
+      });
+      statusModal.classList.remove('open');
+    });
+  }
+
+  if (statusModal) {
+    statusModal.addEventListener('click', function(e) {
+      if (e.target === statusModal) {
+        statusModal.classList.remove('open');
+      }
+    });
+  }
+
+  // Generic client-side pagination for every table-card with a data table
+  function setupTablePagination(card) {
+    var table = card.querySelector('table.data-table');
+    var foot = card.querySelector('.table-foot');
+    if (!foot) return;
+    var select = foot.querySelector('.foot-per-page select');
+    var info = foot.querySelector('.foot-info');
+    var arrows = foot.querySelectorAll('.pg-nav .pg-arrow');
+    var prevBtn = arrows[0], nextBtn = arrows[1];
+    var tbody = table ? table.querySelector('tbody') : null;
+
+    var rows = [];
+    if (tbody) {
+      rows = Array.prototype.filter.call(tbody.querySelectorAll('tr'), function (tr) {
+        return !tr.querySelector('.empty-state');
+      });
+    }
+
+    if (rows.length === 0) {
+      if (select) select.disabled = true;
+      if (prevBtn) prevBtn.disabled = true;
+      if (nextBtn) nextBtn.disabled = true;
+      if (info) info.textContent = '0 - 0 de 0';
+      return;
+    }
+
+    var perPage = select ? (parseInt(select.value, 10) || 10) : 10;
+    var page = 1;
+
+    function render() {
+      var total = rows.length;
+      var pages = Math.max(1, Math.ceil(total / perPage));
+      if (page > pages) page = pages;
+      var start = (page - 1) * perPage;
+      var end = Math.min(start + perPage, total);
+      rows.forEach(function (tr, i) { tr.style.display = (i >= start && i < end) ? '' : 'none'; });
+      if (info) info.textContent = (start + 1) + ' - ' + end + ' de ' + total;
+      if (prevBtn) prevBtn.disabled = (page <= 1);
+      if (nextBtn) nextBtn.disabled = (page >= pages);
+    }
+
+    if (select) {
+      select.disabled = false;
+      select.addEventListener('change', function () { perPage = parseInt(this.value, 10) || 10; page = 1; render(); });
+    }
+    if (prevBtn) prevBtn.addEventListener('click', function () { if (page > 1) { page--; render(); } });
+    if (nextBtn) nextBtn.addEventListener('click', function () { var pages = Math.ceil(rows.length / perPage); if (page < pages) { page++; render(); } });
+    render();
+  }
+  document.querySelectorAll('.table-card').forEach(setupTablePagination);
+})();
+</script>
+{% endblock %}

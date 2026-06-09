@@ -1,0 +1,96 @@
+﻿{% extends "ui/staff_base.html" %}
+
+{% block title %}Ocupacion{% endblock %}
+{% block header_title %}Ocupacion{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="section-title">Ocupacion del departamento</div>
+  <div id="occupancy-info" class="muted">Cargando...</div>
+</div>
+
+<div class="card" style="margin-top: 18px;">
+  <div class="section-title">Cobertura por unidad</div>
+  <ul id="unit-coverage" class="list"></ul>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  function extractItems(data) {
+    if (Array.isArray(data)) return data;
+    return data?.results || [];
+  }
+
+  async function loadOccupancy() {
+    const box = document.getElementById("occupancy-info");
+    const departmentId = "{{ department.id|default:'' }}";
+    if (!departmentId) {
+      box.textContent = "No hay departamento asignado.";
+      return;
+    }
+    try {
+      const res = await fetch("/api/reports/departments/occupancy/");
+      const data = await res.json();
+      const match = (data || []).find((item) => String(item.department_id) === String(departmentId));
+      if (!match) {
+        box.textContent = "Sin datos de ocupacion.";
+        return;
+      }
+      box.innerHTML = `
+        <div><strong>Departamento:</strong> ${match.department_name}</div>
+        <div><strong>Capacidad:</strong> ${match.max_capacity}</div>
+        <div><strong>Ocupacion:</strong> ${match.current_occupancy}</div>
+        <div><strong>Porcentaje:</strong> ${match.occupancy_percent}%</div>
+      `;
+    } catch (error) {
+      box.textContent = "No se pudo cargar la ocupacion.";
+    }
+  }
+
+  function formatCoverage(coverage) {
+    const missing = coverage.filter((item) => item.missing > 0);
+    if (!missing.length) {
+      return "<span class=\"muted\">Cobertura completa.</span>";
+    }
+    return missing.map((item) => (
+      `${item.staff_type} (${item.shift_block}): falta ${item.missing}`
+    )).join(" | ");
+  }
+
+  async function loadUnitCoverage() {
+    const list = document.getElementById("unit-coverage");
+    const departmentId = "{{ department.id|default:'' }}";
+    if (!departmentId) {
+      list.innerHTML = "<li>No hay departamento asignado.</li>";
+      return;
+    }
+    try {
+      const res = await fetch(`/api/departments/units/?department=${departmentId}&is_active=true`);
+      const units = extractItems(await res.json());
+      if (!units.length) {
+        list.innerHTML = "<li>No hay unidades activas.</li>";
+        return;
+      }
+      const rows = [];
+      for (const unit of units) {
+        const coverageRes = await fetch(`/api/departments/units/${unit.id}/coverage/`);
+        const coverageData = await coverageRes.json();
+        rows.push(`
+          <li>
+            <strong>${unit.name}</strong>
+            <div class="muted">${formatCoverage(coverageData.coverage || [])}</div>
+          </li>
+        `);
+      }
+      list.innerHTML = rows.join("");
+    } catch (error) {
+      list.innerHTML = "<li>Error cargando cobertura.</li>";
+    }
+  }
+
+  loadOccupancy();
+  loadUnitCoverage();
+  setInterval(loadUnitCoverage, 20000);
+</script>
+{% endblock %}

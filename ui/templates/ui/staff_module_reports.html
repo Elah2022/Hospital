@@ -1,0 +1,85 @@
+﻿{% extends "ui/staff_base.html" %}
+
+{% block title %}Reportes{% endblock %}
+{% block header_title %}Reportes{% endblock %}
+
+{% block content %}
+<div class="grid">
+  <div class="card">
+    <div class="section-title">Citas</div>
+    <div id="report-appointments" class="muted">Cargando...</div>
+  </div>
+  <div class="card">
+    <div class="section-title">Pacientes</div>
+    <div id="report-patients" class="muted">Cargando...</div>
+  </div>
+</div>
+
+<div class="grid" style="margin-top: 18px;">
+  <div class="card">
+    <div class="section-title">Ocupacion</div>
+    <div id="report-occupancy" class="muted">Cargando...</div>
+  </div>
+  <div class="card">
+    <div class="section-title">Carga de trabajo</div>
+    <div id="report-workload" class="muted">Cargando...</div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  async function loadReports() {
+    const appointmentBox = document.getElementById("report-appointments");
+    const patientsBox = document.getElementById("report-patients");
+    const occupancyBox = document.getElementById("report-occupancy");
+    const workloadBox = document.getElementById("report-workload");
+
+    try {
+      const [apptRes, patientRes, occRes, workRes] = await Promise.all([
+        fetch("/api/reports/appointments/"),
+        fetch("/api/reports/patients/"),
+        fetch("/api/reports/departments/occupancy/"),
+        fetch("/api/reports/departments/workload/"),
+      ]);
+      const apptData = await apptRes.json();
+      const patientData = await patientRes.json();
+      const occData = await occRes.json();
+      const workData = await workRes.json();
+
+      appointmentBox.innerHTML = `
+        <div><strong>Total:</strong> ${apptData.total_appointments ?? 0}</div>
+        ${(apptData.by_status || []).map((item) => `<div>${item.status}: ${item.total}</div>`).join("")}
+      `;
+
+      patientsBox.innerHTML = `
+        <div><strong>Total:</strong> ${patientData.total_patients ?? 0}</div>
+        ${(patientData.by_medical_status || []).map((item) => `<div>${item.medical_status}: ${item.total}</div>`).join("")}
+      `;
+
+      if (Array.isArray(occData) && occData.length) {
+        occupancyBox.innerHTML = occData.slice(0, 4).map((item) => (
+          `<div>${item.department_name}: ${item.current_occupancy}/${item.max_capacity}</div>`
+        )).join("");
+      } else {
+        occupancyBox.textContent = "Sin datos de ocupacion.";
+      }
+
+      if (workData?.workload?.length) {
+        workloadBox.innerHTML = workData.workload.slice(0, 4).map((item) => (
+          `<div>${item.department__name}: ${item.active_visits}</div>`
+        )).join("");
+      } else {
+        workloadBox.textContent = "Sin datos de carga.";
+      }
+    } catch (error) {
+      appointmentBox.textContent = "No se pudo cargar.";
+      patientsBox.textContent = "No se pudo cargar.";
+      occupancyBox.textContent = "No se pudo cargar.";
+      workloadBox.textContent = "No se pudo cargar.";
+    }
+  }
+
+  loadReports();
+</script>
+{% endblock %}

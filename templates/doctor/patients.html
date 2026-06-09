@@ -1,0 +1,554 @@
+{% extends "doctor/base.html" %}
+{% load i18n static %}
+
+{% block title %}Pacientes{% endblock %}
+{% block active_nav %}patients{% endblock %}
+
+{% block extra_style %}
+  .content { padding-top: 18px; gap: 16px; }
+
+  /* Page header */
+  .pg-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .pg-head-left { display: flex; align-items: center; gap: 8px; }
+  .pg-title { font-size: 21px; font-weight: 700; color: var(--text); }
+
+  .pg-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .pa-btn {
+    width: 34px; height: 34px; background: var(--card); border: 1px solid var(--border); border-radius: 6px;
+    display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all .12s;
+  }
+  .pa-btn:hover { background: var(--bg); }
+  .pa-btn svg { width: 16px; height: 16px; color: var(--muted); }
+
+  /* Table card */
+  .tcard { background: var(--card); border-radius: 10px; border: 1px solid var(--border); max-width: 100%; overflow: hidden; }
+  .tcard-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 14px 20px; border-bottom: 1px solid var(--border);
+    background: #DAE1F3;
+  }
+  .tcard-left { display: flex; align-items: center; gap: 12px; }
+  .tcard-left > span { color: var(--text); }
+  .tcard-right { display: flex; align-items: center; gap: 12px; }
+
+  /* Table search */
+  .table-search {
+    display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+    background: white; border: 1px solid var(--border); border-radius: 6px;
+    min-width: 200px;
+  }
+  .table-search svg { width: 16px; height: 16px; color: var(--muted); flex-shrink: 0; }
+  .table-search input {
+    border: none; outline: none; font-size: 13px; color: var(--text);
+    background: transparent; width: 100%; font-family: inherit;
+  }
+  .table-search input::placeholder { color: #94a3b8; }
+
+  /* Sort dropdown */
+  .sort-dropdown { position: relative; display: inline-block; }
+  .sort-btn {
+    display: flex; align-items: center; gap: 6px; padding: 8px 12px;
+    background: white; border: 1px solid var(--border); border-radius: 6px;
+    font-size: 13px; font-weight: 500; color: var(--text); cursor: pointer; font-family: inherit;
+  }
+  .sort-btn:hover { background: #f8fafc; }
+  .sort-btn svg { width: 14px; height: 14px; color: var(--muted); }
+  .sort-menu {
+    position: absolute; top: calc(100% + 4px); left: 0; background: white;
+    border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    min-width: 120px; z-index: 100; display: none;
+  }
+  .sort-menu.open { display: block; }
+  .sort-menu a {
+    display: block; padding: 10px 14px; font-size: 13px; color: var(--text);
+    text-decoration: none; transition: background 0.1s;
+  }
+  .sort-menu a:hover { background: var(--bg); }
+  .sort-menu a.active { background: #eff6ff; color: var(--accent); }
+
+  /* Table container */
+  .table-wrapper {
+    overflow-x: auto; overflow-y: auto; max-height: calc(100vh - 320px); position: relative;
+  }
+  .table-wrapper::-webkit-scrollbar { width: 8px; height: 8px; }
+  .table-wrapper::-webkit-scrollbar-track { background: #f1f5f9; }
+  .table-wrapper::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+  .table-wrapper::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+  /* Table */
+  table { width: 100%; border-collapse: collapse; min-width: 900px; table-layout: fixed; }
+  thead tr { background: #f8fafc; }
+  thead th {
+    padding: 12px 14px; text-align: left; font-size: 13px; font-weight: 700;
+    color: var(--text); border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; background: #f8fafc; z-index: 10;
+  }
+  tbody tr { border-bottom: 1px solid var(--border); transition: background .1s; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: #f8fafc; }
+  tbody td {
+    padding: 14px; font-size: 13.5px; vertical-align: middle;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    max-width: 0; color: var(--text);
+  }
+
+  /* Column widths */
+  thead th:nth-child(1), tbody td:nth-child(1) { width: 45px; min-width: 44px; }
+  thead th:nth-child(2), tbody td:nth-child(2) { width: 100px; min-width: 90px; }
+  thead th:nth-child(3), tbody td:nth-child(3) { width: 200px; min-width: 170px; }
+  thead th:nth-child(4), tbody td:nth-child(4) { width: 120px; min-width: 100px; }
+  thead th:nth-child(5), tbody td:nth-child(5) { width: 100px; min-width: 90px; }
+  thead th:nth-child(6), tbody td:nth-child(6) { width: 140px; min-width: 120px; }
+  thead th:nth-child(7), tbody td:nth-child(7) { width: 180px; min-width: 150px; }
+  thead th:nth-child(8), tbody td:nth-child(8) { width: 100px; min-width: 80px; }
+
+  /* Actions column */
+  .actions-cell { display: flex; gap: 6px; }
+  .action-btn {
+    width: 30px; height: 30px; border-radius: 6px; border: none;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+  }
+  .action-btn svg { width: 14px; height: 14px; }
+  .action-btn.view { background: #eff6ff; color: var(--accent); }
+  .action-btn.view:hover { background: #dbeafe; }
+  .action-btn.edit { background: #f0fdf4; color: #16a34a; }
+  .action-btn.edit:hover { background: #dcfce7; }
+
+  .t-name { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .t-av {
+    width: 32px; height: 32px; min-width: 32px; min-height: 32px;
+    border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; border: 2px solid var(--border);
+    background: #eff6ff; color: var(--accent); overflow: hidden;
+  }
+  .t-nm {
+    font-weight: 600; font-size: 13.5px; color: var(--text);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    flex: 1; min-width: 0;
+  }
+  .t-nm a { color: inherit; text-decoration: none; }
+  .t-nm a:hover { color: var(--accent); }
+  .t-id { font-size: 12px; color: var(--muted); font-weight: 500; }
+  .t-muted { color: var(--muted); }
+
+  .t-phone { display: flex; align-items: center; gap: 4px; min-width: 0; }
+  .t-phone svg { color: var(--accent2); width: 14px; height: 14px; flex-shrink: 0; }
+  .t-phone span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+
+  .b-active { display: inline-block; padding: 3px 11px; background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; border-radius: 20px; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+  .b-inactive { display: inline-block; padding: 3px 11px; background: #fff1f2; color: #be123c; border: 1px solid #fecdd3; border-radius: 20px; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+
+  /* Pagination footer */
+  .tcard-foot {
+    display: flex; align-items: center; justify-content: flex-end; gap: 20px;
+    padding: 12px 20px; border-top: 1px solid var(--border);
+  }
+  .foot-per-page { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+  .per-page-select { position: relative; display: inline-block; }
+  .per-page-btn {
+    display: flex; align-items: center; gap: 8px; padding: 6px 10px;
+    background: white; border: 1px solid var(--border); border-radius: 4px;
+    font-size: 13px; color: var(--text); cursor: pointer; font-family: inherit;
+  }
+  .per-page-btn:hover { border-color: var(--accent); }
+  .per-page-btn svg { width: 16px; height: 16px; color: var(--accent); }
+  .per-page-menu {
+    position: absolute; bottom: calc(100% + 4px); left: 0; background: white;
+    border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    min-width: 60px; z-index: 100; display: none;
+  }
+  .per-page-menu.open { display: block; }
+  .per-page-menu a {
+    display: block; padding: 8px 14px; font-size: 13px; color: var(--text);
+    text-decoration: none; text-align: center;
+  }
+  .per-page-menu a:hover { background: var(--bg); }
+  .per-page-menu a.active { background: #eff6ff; color: var(--accent); }
+  .foot-info { font-size: 13px; color: var(--muted); }
+  .pg-nav { display: flex; align-items: center; gap: 8px; }
+  .pg-arrow {
+    background: none; border: none; padding: 4px 8px;
+    cursor: pointer; color: #94a3b8; font-size: 18px; transition: color 0.15s;
+  }
+  .pg-arrow:hover:not(:disabled) { color: var(--text); }
+  .pg-arrow:disabled { color: var(--border); cursor: not-allowed; }
+
+  .empty-row { text-align: center; color: var(--muted); font-size: 13px; padding: 40px; }
+
+  /* Filter dropdown */
+  .filter-dropdown { position: relative; display: inline-block; }
+  .filter-btn {
+    display: flex; align-items: center; gap: 6px; padding: 8px 12px;
+    background: white; border: 1px solid var(--border); border-radius: 6px;
+    font-size: 13px; font-weight: 500; color: var(--text); cursor: pointer; font-family: inherit;
+  }
+  .filter-btn:hover { background: #f8fafc; }
+  .filter-btn.active { background: #eff6ff; border-color: var(--accent); color: var(--accent); }
+  .filter-btn svg { width: 16px; height: 16px; color: var(--muted); }
+  .filter-btn.active svg { color: var(--accent); }
+  .filter-menu {
+    position: absolute; top: calc(100% + 4px); right: 0; background: white;
+    border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    min-width: 160px; z-index: 100; display: none;
+  }
+  .filter-menu.open { display: block; }
+  .filter-menu a {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 14px; font-size: 13px; color: var(--text); text-decoration: none;
+  }
+  .filter-menu a:hover { background: var(--bg); }
+  .filter-menu a.active { background: #eff6ff; color: var(--accent); }
+  .filter-menu .count { font-size: 11px; color: var(--muted); background: #f1f5f9; padding: 2px 8px; border-radius: 10px; }
+  .filter-menu a.active .count { background: #dbeafe; color: var(--accent); }
+{% endblock %}
+
+{% block content %}
+<div class="pg-head">
+  <div class="pg-head-left">
+    <a href="{% url 'doctor-dashboard' %}" title="Inicio" style="color:var(--muted);">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    </a>
+    <div class="pg-title">Pacientes</div>
+  </div>
+  <div class="pg-actions">
+    <button class="pa-btn" type="button" onclick="location.reload()" title="Actualizar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+    </button>
+  </div>
+</div>
+
+<div class="tcard">
+  <div class="tcard-top">
+    <div class="tcard-left">
+      <span style="font-weight: 600; font-size: 14px;">Pacientes</span>
+      <div class="table-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input type="text" id="table-filter" placeholder="Buscar...">
+      </div>
+    </div>
+    <div class="tcard-right">
+      <div class="sort-dropdown">
+        <button class="sort-btn" type="button" id="sort-toggle">
+          Ordenar: <span id="sort-label">Nombre A-Z</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="sort-menu" id="sort-menu">
+          <a href="#" data-sort="name" class="active">Nombre A-Z</a>
+          <a href="#" data-sort="-name">Nombre Z-A</a>
+          <a href="#" data-sort="-date">Mas Reciente</a>
+          <a href="#" data-sort="date">Mas Antiguo</a>
+        </div>
+      </div>
+      <div class="filter-dropdown">
+        <button class="filter-btn {% if status_filter == 'inactive' %}active{% endif %}" type="button" id="filter-toggle">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+          {% if status_filter == 'inactive' %}Inactivos{% endif %}
+        </button>
+        <div class="filter-menu" id="filter-menu">
+          <a href="{% url 'doctor-patients' %}?status=active" {% if status_filter == 'active' %}class="active"{% endif %}>
+            Activos
+            <span class="count">{{ active_count|default:"0" }}</span>
+          </a>
+          <a href="{% url 'doctor-patients' %}?status=inactive" {% if status_filter == 'inactive' %}class="active"{% endif %}>
+            Inactivos
+            <span class="count">{{ inactive_count|default:"0" }}</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th><input type="checkbox" id="select-all" /></th>
+          <th>ID</th>
+          <th>Nombre</th>
+          <th>Edad/Genero</th>
+          <th>Estado</th>
+          <th>Telefono</th>
+          <th>Email</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody id="patients-tbody">
+        {% for patient in patients %}
+        <tr data-pk="{{ patient.id }}">
+          <td><input type="checkbox" class="row-select" value="{{ patient.id }}" /></td>
+          <td><span class="t-id">#{{ patient.medical_record_number }}</span></td>
+          <td>
+            <div class="t-name">
+              <div class="t-av">
+                {% if patient.photo %}
+                  <img src="{{ patient.photo.url }}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">
+                {% else %}
+                  {{ patient.first_name|slice:":1"|upper }}{{ patient.last_name|slice:":1"|upper }}
+                {% endif %}
+              </div>
+              <span class="t-nm">
+                <a href="{% url 'doctor-patient-detail' patient.id %}">{{ patient.first_name }} {{ patient.last_name }}</a>
+              </span>
+            </div>
+          </td>
+          <td class="t-muted"><span class="patient-age" data-dob="{{ patient.date_of_birth|date:'Y-m-d' }}">--</span> anos &bull; {% if patient.gender == 'M' %}M{% elif patient.gender == 'F' %}F{% else %}N/A{% endif %}</td>
+          <td>
+            {% if patient.is_active %}
+            <span class="b-active">Activo</span>
+            {% else %}
+            <span class="b-inactive">Inactivo</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if patient.phone %}
+            <div class="t-phone">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+              <span>{{ patient.phone }}</span>
+            </div>
+            {% else %}
+            <span class="t-muted">-</span>
+            {% endif %}
+          </td>
+          <td class="t-muted">{{ patient.email|default:"-" }}</td>
+          <td>
+            <div class="actions-cell">
+              <a href="{% url 'doctor-patient-detail' patient.id %}" class="action-btn view" title="Ver Detalle">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </a>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td class="empty-row" colspan="8">No hay pacientes para mostrar.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="tcard-foot">
+    <div class="foot-per-page">
+      Elementos por pagina:
+      <div class="per-page-select">
+        <button class="per-page-btn" type="button" id="per-page-toggle">
+          10
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="per-page-menu" id="per-page-menu">
+          <a href="#" data-value="10" class="active">10</a>
+          <a href="#" data-value="20">20</a>
+          <a href="#" data-value="50">50</a>
+        </div>
+      </div>
+    </div>
+    <div class="foot-info" id="pagination-info">1 - {{ patients|length }} de {{ patients|length }}</div>
+    <div class="pg-nav">
+      <button class="pg-arrow" type="button" id="pg-prev" title="Anterior">&lt;</button>
+      <button class="pg-arrow" type="button" id="pg-next" title="Siguiente">&gt;</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function() {
+  // Calculate ages from date of birth
+  function calculateAge(dobString) {
+    var dob = new Date(dobString);
+    var today = new Date();
+    var age = today.getFullYear() - dob.getFullYear();
+    var monthDiff = today.getMonth() - dob.getMonth();
+    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < dob.getDate())) {
+      age--;
+    }
+    return age;
+  }
+
+  document.querySelectorAll('.patient-age').forEach(function(el) {
+    var dob = el.dataset.dob;
+    if (dob) {
+      el.textContent = calculateAge(dob);
+    }
+  });
+
+  var allRows = Array.from(document.querySelectorAll('tbody tr[data-pk]'));
+  var currentPerPage = 10;
+  var currentPage = 0;
+
+  // Pagination
+  function updatePagination() {
+    var filteredRows = allRows.filter(function(r) { return r.dataset.filtered !== 'true'; });
+    var totalItems = filteredRows.length;
+    var totalPages = Math.ceil(totalItems / currentPerPage) || 1;
+    var startIdx = currentPage * currentPerPage;
+    var endIdx = startIdx + currentPerPage;
+
+    var visibleCount = 0;
+    allRows.forEach(function(row) {
+      if (row.dataset.filtered === 'true') {
+        row.style.display = 'none';
+      } else {
+        if (visibleCount >= startIdx && visibleCount < endIdx) {
+          row.style.display = '';
+        } else {
+          row.style.display = 'none';
+        }
+        visibleCount++;
+      }
+    });
+
+    var displayStart = totalItems > 0 ? startIdx + 1 : 0;
+    var displayEnd = Math.min(endIdx, totalItems);
+    var paginationInfo = document.getElementById('pagination-info');
+    if (paginationInfo) {
+      paginationInfo.textContent = displayStart + ' - ' + displayEnd + ' de ' + totalItems;
+    }
+
+    var prevBtn = document.getElementById('pg-prev');
+    var nextBtn = document.getElementById('pg-next');
+    if (prevBtn) prevBtn.disabled = currentPage <= 0;
+    if (nextBtn) nextBtn.disabled = currentPage >= totalPages - 1;
+  }
+
+  // Per page dropdown
+  var perPageToggle = document.getElementById('per-page-toggle');
+  var perPageMenu = document.getElementById('per-page-menu');
+  if (perPageToggle && perPageMenu) {
+    perPageToggle.onclick = function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      perPageMenu.classList.toggle('open');
+    };
+    perPageMenu.querySelectorAll('a').forEach(function(a) {
+      a.onclick = function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        perPageMenu.querySelectorAll('a').forEach(function(l) { l.classList.remove('active'); });
+        a.classList.add('active');
+        currentPerPage = parseInt(a.dataset.value);
+        currentPage = 0;
+        perPageToggle.firstChild.textContent = currentPerPage + ' ';
+        perPageMenu.classList.remove('open');
+        updatePagination();
+      };
+    });
+  }
+
+  // Pagination arrows
+  var prevBtn = document.getElementById('pg-prev');
+  var nextBtn = document.getElementById('pg-next');
+  if (prevBtn) {
+    prevBtn.onclick = function() {
+      if (currentPage > 0) {
+        currentPage--;
+        updatePagination();
+      }
+    };
+  }
+  if (nextBtn) {
+    nextBtn.onclick = function() {
+      var filteredRows = allRows.filter(function(r) { return r.dataset.filtered !== 'true'; });
+      var totalPages = Math.ceil(filteredRows.length / currentPerPage);
+      if (currentPage < totalPages - 1) {
+        currentPage++;
+        updatePagination();
+      }
+    };
+  }
+
+  // Search filter
+  var tableFilter = document.getElementById('table-filter');
+  if (tableFilter) {
+    tableFilter.addEventListener('input', function() {
+      var query = this.value.toLowerCase();
+      allRows.forEach(function(row) {
+        var text = row.textContent.toLowerCase();
+        row.dataset.filtered = text.includes(query) ? 'false' : 'true';
+      });
+      currentPage = 0;
+      updatePagination();
+    });
+  }
+
+  // Sort dropdown
+  var sortToggle = document.getElementById('sort-toggle');
+  var sortMenu = document.getElementById('sort-menu');
+  var sortLabel = document.getElementById('sort-label');
+  if (sortToggle && sortMenu) {
+    sortToggle.onclick = function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      sortMenu.classList.toggle('open');
+    };
+    sortMenu.querySelectorAll('a').forEach(function(link) {
+      link.onclick = function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        sortMenu.querySelectorAll('a').forEach(function(l) { l.classList.remove('active'); });
+        link.classList.add('active');
+        if (sortLabel) sortLabel.textContent = link.textContent;
+        sortMenu.classList.remove('open');
+        // Sort rows
+        var sortType = link.dataset.sort;
+        allRows.sort(function(a, b) {
+          var aText = (a.cells[2] ? a.cells[2].textContent : '').trim().toLowerCase();
+          var bText = (b.cells[2] ? b.cells[2].textContent : '').trim().toLowerCase();
+          if (sortType === '-name') return bText.localeCompare(aText);
+          return aText.localeCompare(bText);
+        });
+        var tbody = document.getElementById('patients-tbody');
+        allRows.forEach(function(row) { tbody.appendChild(row); });
+        updatePagination();
+      };
+    });
+  }
+
+  // Filter dropdown
+  var filterToggle = document.getElementById('filter-toggle');
+  var filterMenu = document.getElementById('filter-menu');
+  if (filterToggle && filterMenu) {
+    filterToggle.onclick = function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      filterMenu.classList.toggle('open');
+    };
+  }
+
+  // Close dropdowns on outside click
+  document.addEventListener('click', function(e) {
+    if (filterMenu && filterToggle && !filterToggle.contains(e.target) && !filterMenu.contains(e.target)) {
+      filterMenu.classList.remove('open');
+    }
+    if (perPageMenu && perPageToggle && !perPageToggle.contains(e.target) && !perPageMenu.contains(e.target)) {
+      perPageMenu.classList.remove('open');
+    }
+    if (sortMenu && sortToggle && !sortToggle.contains(e.target) && !sortMenu.contains(e.target)) {
+      sortMenu.classList.remove('open');
+    }
+  });
+
+  // Select all checkbox
+  var selectAll = document.getElementById('select-all');
+  var rowCheckboxes = document.querySelectorAll('.row-select');
+
+  if (selectAll) {
+    selectAll.addEventListener('change', function() {
+      rowCheckboxes.forEach(function(cb) { cb.checked = selectAll.checked; });
+    });
+  }
+  rowCheckboxes.forEach(function(cb) {
+    cb.addEventListener('change', function() {
+      var allChecked = Array.from(rowCheckboxes).every(function(c) { return c.checked; });
+      if (selectAll) selectAll.checked = allChecked;
+    });
+  });
+
+  // Initialize pagination
+  updatePagination();
+})();
+</script>
+{% endblock %}

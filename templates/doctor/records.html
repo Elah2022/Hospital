@@ -1,0 +1,519 @@
+{% extends "doctor/base.html" %}
+
+{% block title %}Historiales Médicos - Portal Médico{% endblock %}
+
+{% block page_title %}Historiales Médicos{% endblock %}
+{% block page_subtitle %}Expedientes clínicos de pacientes{% endblock %}
+
+{% block extra_style %}
+.records-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: white;
+  padding: 20px 24px;
+  border-radius: 16px;
+  margin-bottom: 24px;
+}
+.search-records {
+  display: flex;
+  gap: 12px;
+  flex: 1;
+  max-width: 500px;
+}
+.search-records input {
+  flex: 1;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 14px;
+  font-family: inherit;
+}
+.search-records input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.records-grid {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  gap: 24px;
+}
+.records-list {
+  background: white;
+  border-radius: 16px;
+  overflow: hidden;
+}
+.records-list-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.records-list-header h3 {
+  font-size: 15px;
+  font-weight: 600;
+}
+.records-count {
+  font-size: 13px;
+  color: var(--muted);
+}
+.record-items {
+  max-height: 600px;
+  overflow-y: auto;
+}
+.record-item {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.record-item:hover {
+  background: #f8fafc;
+}
+.record-item.active {
+  background: #eff6ff;
+  border-left: 3px solid var(--accent);
+}
+.record-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), var(--accent5));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-weight: 600;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+.record-info {
+  flex: 1;
+  min-width: 0;
+}
+.record-info h4 {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.record-info p {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.record-badge {
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 600;
+}
+.record-badge.active { background: #dcfce7; color: #16a34a; }
+.record-badge.critical { background: #fee2e2; color: #dc2626; }
+.record-badge.followup { background: #fef3c7; color: #b45309; }
+
+/* Record Detail */
+.record-detail {
+  background: white;
+  border-radius: 16px;
+  overflow: hidden;
+}
+.record-detail-header {
+  padding: 24px;
+  background: linear-gradient(135deg, var(--sidebar), #1e293b);
+  color: white;
+}
+.patient-profile {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.patient-avatar-lg {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.15);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  font-weight: 700;
+}
+.patient-main h2 {
+  font-size: 22px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.patient-main p {
+  opacity: 0.7;
+  font-size: 14px;
+}
+.patient-quick-info {
+  display: flex;
+  gap: 24px;
+  margin-top: 12px;
+}
+.quick-info-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  opacity: 0.9;
+}
+.quick-info-item svg {
+  width: 16px;
+  height: 16px;
+  opacity: 0.7;
+}
+
+.record-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  padding: 0 24px;
+}
+.record-tab {
+  padding: 16px 20px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: all 0.2s;
+}
+.record-tab:hover {
+  color: var(--text);
+}
+.record-tab.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+.record-content {
+  padding: 24px;
+}
+.section-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.section-title svg {
+  width: 18px;
+  height: 18px;
+  color: var(--accent);
+}
+
+.info-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.info-item {
+  padding: 14px;
+  background: var(--bg);
+  border-radius: 10px;
+}
+.info-label {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+.info-value {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.history-timeline {
+  position: relative;
+  padding-left: 24px;
+}
+.history-timeline::before {
+  content: '';
+  position: absolute;
+  left: 8px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--border);
+}
+.timeline-item {
+  position: relative;
+  padding-bottom: 20px;
+}
+.timeline-item::before {
+  content: '';
+  position: absolute;
+  left: -20px;
+  top: 4px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: white;
+  border: 2px solid var(--accent);
+}
+.timeline-date {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+.timeline-content {
+  padding: 14px;
+  background: var(--bg);
+  border-radius: 10px;
+}
+.timeline-content h4 {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+.timeline-content p {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.vital-signs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.vital-card {
+  padding: 16px;
+  background: var(--bg);
+  border-radius: 12px;
+  text-align: center;
+}
+.vital-icon {
+  width: 40px;
+  height: 40px;
+  margin: 0 auto 8px;
+  background: white;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.vital-icon svg { width: 20px; height: 20px; }
+.vital-icon.heart { color: #dc2626; }
+.vital-icon.temp { color: #f59e0b; }
+.vital-icon.pressure { color: #2563eb; }
+.vital-icon.oxygen { color: #0891b2; }
+.vital-value {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text);
+}
+.vital-label {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+{% endblock %}
+
+{% block content %}
+<div class="pg-head" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+  <div class="pg-head-left" style="display:flex;align-items:center;gap:8px;">
+    <a href="{% url 'doctor-dashboard' %}" title="Inicio" style="color:var(--muted);">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    </a>
+    <div style="font-size:21px;font-weight:700;color:var(--text);">Expedientes</div>
+  </div>
+</div>
+
+<div class="records-header">
+  <div class="search-records">
+    <input type="text" placeholder="Buscar paciente por nombre, expediente o cédula...">
+    <button class="btn btn-primary">
+      <svg viewBox="0 0 24 24" fill="currentColor" style="width:18px;height:18px;"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+      Buscar
+    </button>
+  </div>
+</div>
+
+<div class="records-grid">
+  <div class="records-list">
+    <div class="records-list-header">
+      <h3>Pacientes Recientes</h3>
+      <span class="records-count">24 pacientes</span>
+    </div>
+    <div class="record-items">
+      <div class="record-item active">
+        <div class="record-avatar">MG</div>
+        <div class="record-info">
+          <h4>María García López</h4>
+          <p>PAC-2024-0145 • 45 años</p>
+        </div>
+        <span class="record-badge active">Activo</span>
+      </div>
+      <div class="record-item">
+        <div class="record-avatar">JP</div>
+        <div class="record-info">
+          <h4>Juan Pérez Rodríguez</h4>
+          <p>PAC-2024-0089 • 32 años</p>
+        </div>
+        <span class="record-badge followup">Seguimiento</span>
+      </div>
+      <div class="record-item">
+        <div class="record-avatar">AS</div>
+        <div class="record-info">
+          <h4>Ana Sofía Martínez</h4>
+          <p>PAC-2024-0234 • 28 años</p>
+        </div>
+        <span class="record-badge critical">Crítico</span>
+      </div>
+      <div class="record-item">
+        <div class="record-avatar">RC</div>
+        <div class="record-info">
+          <h4>Roberto Carlos Díaz</h4>
+          <p>PAC-2024-0178 • 55 años</p>
+        </div>
+        <span class="record-badge active">Activo</span>
+      </div>
+      <div class="record-item">
+        <div class="record-avatar">LF</div>
+        <div class="record-info">
+          <h4>Laura Fernández Torres</h4>
+          <p>PAC-2024-0312 • 38 años</p>
+        </div>
+        <span class="record-badge active">Activo</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="record-detail">
+    <div class="record-detail-header">
+      <div class="patient-profile">
+        <div class="patient-avatar-lg">MG</div>
+        <div class="patient-main">
+          <h2>María García López</h2>
+          <p>Expediente: PAC-2024-0145</p>
+          <div class="patient-quick-info">
+            <span class="quick-info-item">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/></svg>
+              45 años, Femenino
+            </span>
+            <span class="quick-info-item">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c-5.33 4.55-8 8.48-8 11.8 0 4.98 3.8 8.2 8 8.2s8-3.22 8-8.2c0-3.32-2.67-7.25-8-11.8z"/></svg>
+              Tipo: O+
+            </span>
+            <span class="quick-info-item">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>
+              +507 6789-0123
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="record-tabs">
+      <div class="record-tab active">Resumen</div>
+      <div class="record-tab">Historia Clínica</div>
+      <div class="record-tab">Consultas</div>
+      <div class="record-tab">Laboratorios</div>
+      <div class="record-tab">Recetas</div>
+      <div class="record-tab">Archivos</div>
+    </div>
+
+    <div class="record-content">
+      <div class="section-title">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.5 3c-1.74 0-3.41.81-4.5 2.09C10.91 3.81 9.24 3 7.5 3 4.42 3 2 5.42 2 8.5c0 3.78 3.4 6.86 8.55 11.54L12 21.35l1.45-1.32C18.6 15.36 22 12.28 22 8.5 22 5.42 19.58 3 16.5 3zm-4.4 15.55l-.1.1-.1-.1C7.14 14.24 4 11.39 4 8.5 4 6.5 5.5 5 7.5 5c1.54 0 3.04.99 3.57 2.36h1.87C13.46 5.99 14.96 5 16.5 5c2 0 3.5 1.5 3.5 3.5 0 2.89-3.14 5.74-7.9 10.05z"/></svg>
+        Signos Vitales (Última consulta)
+      </div>
+      <div class="vital-signs">
+        <div class="vital-card">
+          <div class="vital-icon heart">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+          </div>
+          <div class="vital-value">78</div>
+          <div class="vital-label">Pulso (bpm)</div>
+        </div>
+        <div class="vital-card">
+          <div class="vital-icon temp">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M15 13V5c0-1.66-1.34-3-3-3S9 3.34 9 5v8c-1.21.91-2 2.37-2 4 0 2.76 2.24 5 5 5s5-2.24 5-5c0-1.63-.79-3.09-2-4zm-4-8c0-.55.45-1 1-1s1 .45 1 1h-1v1h1v2h-1v1h1v2h-2V5z"/></svg>
+          </div>
+          <div class="vital-value">36.5°</div>
+          <div class="vital-label">Temperatura</div>
+        </div>
+        <div class="vital-card">
+          <div class="vital-icon pressure">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.5 6c-1.31 0-2.37 1.01-2.48 2.3-1.88-.5-2.84-1.8-5.02-1.8-2.19 0-3.14 1.3-5.02 1.8C6.87 7.01 5.81 6 4.5 6A2.5 2.5 0 002 8.5v9C2 18.88 3.12 20 4.5 20h15c1.38 0 2.5-1.12 2.5-2.5v-9C22 7.12 20.88 6 19.5 6z"/></svg>
+          </div>
+          <div class="vital-value">120/80</div>
+          <div class="vital-label">Presión (mmHg)</div>
+        </div>
+        <div class="vital-card">
+          <div class="vital-icon oxygen">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+          </div>
+          <div class="vital-value">98%</div>
+          <div class="vital-label">SpO2</div>
+        </div>
+      </div>
+
+      <div class="section-title">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>
+        Información del Paciente
+      </div>
+      <div class="info-grid">
+        <div class="info-item">
+          <div class="info-label">Fecha de Nacimiento</div>
+          <div class="info-value">15 de Marzo, 1979</div>
+        </div>
+        <div class="info-item">
+          <div class="info-label">Documento de Identidad</div>
+          <div class="info-value">8-845-1234</div>
+        </div>
+        <div class="info-item">
+          <div class="info-label">Alergias</div>
+          <div class="info-value">Penicilina, Mariscos</div>
+        </div>
+        <div class="info-item">
+          <div class="info-label">Condiciones Crónicas</div>
+          <div class="info-value">Diabetes Tipo 2, Hipertensión</div>
+        </div>
+      </div>
+
+      <div class="section-title">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 3c-4.97 0-9 4.03-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42C8.27 19.99 10.51 21 13 21c4.97 0 9-4.03 9-9s-4.03-9-9-9zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/></svg>
+        Historial Reciente
+      </div>
+      <div class="history-timeline">
+        <div class="timeline-item">
+          <div class="timeline-date">02 Abril 2024</div>
+          <div class="timeline-content">
+            <h4>Consulta de Seguimiento</h4>
+            <p>Control de diabetes. Ajuste de medicación de Metformina a 850mg.</p>
+          </div>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-date">15 Marzo 2024</div>
+          <div class="timeline-content">
+            <h4>Laboratorios - Química Sanguínea</h4>
+            <p>Glucosa: 145 mg/dL, HbA1c: 7.2%</p>
+          </div>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-date">01 Marzo 2024</div>
+          <div class="timeline-content">
+            <h4>Consulta General</h4>
+            <p>Evaluación inicial. Diagnóstico de diabetes tipo 2.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

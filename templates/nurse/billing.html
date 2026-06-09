@@ -1,0 +1,824 @@
+{% extends "nurse/base.html" %}
+{% load static %}
+
+{% block title %}Facturación - Recepción{% endblock %}
+
+{% block page_header %}
+<div class="d-flex justify-content-between align-items-center">
+    <div>
+        <h2 class="mb-1">💳 Facturación</h2>
+        <p class="text-muted mb-0">Gestión de pagos y facturas</p>
+    </div>
+    <div>
+        <button class="btn btn-success me-2" data-bs-toggle="modal" data-bs-target="#newInvoiceModal">
+            <i class="fas fa-plus"></i> Nueva Factura
+        </button>
+        <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#paymentModal">
+            <i class="fas fa-credit-card"></i> Registrar Pago
+        </button>
+    </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <!-- Stats Cards -->
+    <div class="col-md-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-subtitle mb-2 opacity-75">Facturado Hoy</h6>
+                        <h3 class="mb-0">$15,420.00</h3>
+                    </div>
+                    <div class="display-6 opacity-50">
+                        <i class="fas fa-file-invoice-dollar"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-subtitle mb-2 opacity-75">Pagos Recibidos</h6>
+                        <h3 class="mb-0">$12,850.00</h3>
+                    </div>
+                    <div class="display-6 opacity-50">
+                        <i class="fas fa-money-bill-wave"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-warning text-dark">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-subtitle mb-2 opacity-75">Pendiente</h6>
+                        <h3 class="mb-0">$2,570.00</h3>
+                    </div>
+                    <div class="display-6 opacity-50">
+                        <i class="fas fa-clock"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-danger text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-subtitle mb-2 opacity-75">Vencido</h6>
+                        <h3 class="mb-0">$890.00</h3>
+                    </div>
+                    <div class="display-6 opacity-50">
+                        <i class="fas fa-exclamation-triangle"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Tabs -->
+<ul class="nav nav-tabs mb-4" id="billingTabs" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link active" id="invoices-tab" data-bs-toggle="tab" data-bs-target="#invoices" type="button">
+            <i class="fas fa-file-invoice"></i> Facturas
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="payments-tab" data-bs-toggle="tab" data-bs-target="#payments" type="button">
+            <i class="fas fa-credit-card"></i> Pagos
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="pending-tab" data-bs-toggle="tab" data-bs-target="#pending" type="button">
+            <i class="fas fa-hourglass-half"></i> Cuentas Pendientes
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="services-tab" data-bs-toggle="tab" data-bs-target="#services" type="button">
+            <i class="fas fa-list"></i> Servicios/Precios
+        </button>
+    </li>
+</ul>
+
+<div class="tab-content" id="billingTabsContent">
+    <!-- Facturas Tab -->
+    <div class="tab-pane fade show active" id="invoices" role="tabpanel">
+        <div class="card">
+            <div class="card-header">
+                <div class="row align-items-center">
+                    <div class="col-md-4">
+                        <input type="text" class="form-control" placeholder="Buscar factura..." id="searchInvoice">
+                    </div>
+                    <div class="col-md-3">
+                        <select class="form-select" id="filterStatus">
+                            <option value="">Todos los estados</option>
+                            <option value="paid">Pagada</option>
+                            <option value="partial">Pago parcial</option>
+                            <option value="pending">Pendiente</option>
+                            <option value="overdue">Vencida</option>
+                            <option value="cancelled">Cancelada</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <input type="date" class="form-control" id="filterDate">
+                    </div>
+                    <div class="col-md-2 text-end">
+                        <button class="btn btn-outline-secondary btn-sm">
+                            <i class="fas fa-download"></i> Exportar
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Nº Factura</th>
+                                <th>Paciente</th>
+                                <th>Fecha</th>
+                                <th>Concepto</th>
+                                <th>Total</th>
+                                <th>Pagado</th>
+                                <th>Estado</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>FAC-2026-0421</strong></td>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="avatar-sm bg-primary text-white rounded-circle me-2 d-flex align-items-center justify-content-center" style="width: 32px; height: 32px;">
+                                            MG
+                                        </div>
+                                        María García
+                                    </div>
+                                </td>
+                                <td>08/04/2026</td>
+                                <td>Consulta + Laboratorio</td>
+                                <td>$450.00</td>
+                                <td>$450.00</td>
+                                <td><span class="badge bg-success">Pagada</span></td>
+                                <td>
+                                    <button class="btn btn-sm btn-outline-primary" title="Ver"><i class="fas fa-eye"></i></button>
+                                    <button class="btn btn-sm btn-outline-secondary" title="Imprimir"><i class="fas fa-print"></i></button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong>FAC-2026-0420</strong></td>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="avatar-sm bg-info text-white rounded-circle me-2 d-flex align-items-center justify-content-center" style="width: 32px; height: 32px;">
+                                            JR
+                                        </div>
+                                        Juan Rodríguez
+                                    </div>
+                                </td>
+                                <td>08/04/2026</td>
+                                <td>Hospitalización (3 días)</td>
+                                <td>$3,200.00</td>
+                                <td>$1,500.00</td>
+                                <td><span class="badge bg-warning text-dark">Parcial</span></td>
+                                <td>
+                                    <button class="btn btn-sm btn-outline-primary" title="Ver"><i class="fas fa-eye"></i></button>
+                                    <button class="btn btn-sm btn-outline-success" title="Pagar"><i class="fas fa-dollar-sign"></i></button>
+                                    <button class="btn btn-sm btn-outline-secondary" title="Imprimir"><i class="fas fa-print"></i></button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong>FAC-2026-0419</strong></td>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="avatar-sm bg-success text-white rounded-circle me-2 d-flex align-items-center justify-content-center" style="width: 32px; height: 32px;">
+                                            AL
+                                        </div>
+                                        Ana López
+                                    </div>
+                                </td>
+                                <td>07/04/2026</td>
+                                <td>Emergencia + Medicamentos</td>
+                                <td>$890.00</td>
+                                <td>$0.00</td>
+                                <td><span class="badge bg-danger">Vencida</span></td>
+                                <td>
+                                    <button class="btn btn-sm btn-outline-primary" title="Ver"><i class="fas fa-eye"></i></button>
+                                    <button class="btn btn-sm btn-outline-success" title="Pagar"><i class="fas fa-dollar-sign"></i></button>
+                                    <button class="btn btn-sm btn-outline-warning" title="Notificar"><i class="fas fa-bell"></i></button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong>FAC-2026-0418</strong></td>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="avatar-sm bg-secondary text-white rounded-circle me-2 d-flex align-items-center justify-content-center" style="width: 32px; height: 32px;">
+                                            CM
+                                        </div>
+                                        Carlos Méndez
+                                    </div>
+                                </td>
+                                <td>07/04/2026</td>
+                                <td>Cirugía menor</td>
+                                <td>$1,250.00</td>
+                                <td>$0.00</td>
+                                <td><span class="badge bg-secondary">Pendiente</span></td>
+                                <td>
+                                    <button class="btn btn-sm btn-outline-primary" title="Ver"><i class="fas fa-eye"></i></button>
+                                    <button class="btn btn-sm btn-outline-success" title="Pagar"><i class="fas fa-dollar-sign"></i></button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="card-footer">
+                <nav aria-label="Paginación">
+                    <ul class="pagination pagination-sm mb-0 justify-content-end">
+                        <li class="page-item disabled"><a class="page-link" href="#">Anterior</a></li>
+                        <li class="page-item active"><a class="page-link" href="#">1</a></li>
+                        <li class="page-item"><a class="page-link" href="#">2</a></li>
+                        <li class="page-item"><a class="page-link" href="#">3</a></li>
+                        <li class="page-item"><a class="page-link" href="#">Siguiente</a></li>
+                    </ul>
+                </nav>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pagos Tab -->
+    <div class="tab-pane fade" id="payments" role="tabpanel">
+        <div class="card">
+            <div class="card-header">
+                <div class="row align-items-center">
+                    <div class="col-md-6">
+                        <h5 class="mb-0">Historial de Pagos</h5>
+                    </div>
+                    <div class="col-md-6 text-end">
+                        <input type="date" class="form-control d-inline-block w-auto" id="paymentDateFilter">
+                    </div>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Recibo</th>
+                                <th>Factura</th>
+                                <th>Paciente</th>
+                                <th>Fecha/Hora</th>
+                                <th>Monto</th>
+                                <th>Método</th>
+                                <th>Recibido por</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>REC-2026-0521</strong></td>
+                                <td>FAC-2026-0421</td>
+                                <td>María García</td>
+                                <td>08/04/2026 10:30</td>
+                                <td class="text-success fw-bold">$450.00</td>
+                                <td><i class="fas fa-credit-card text-primary"></i> Tarjeta</td>
+                                <td>Admin01</td>
+                                <td>
+                                    <button class="btn btn-sm btn-outline-secondary" title="Imprimir"><i class="fas fa-print"></i></button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong>REC-2026-0520</strong></td>
+                                <td>FAC-2026-0420</td>
+                                <td>Juan Rodríguez</td>
+                                <td>08/04/2026 09:15</td>
+                                <td class="text-success fw-bold">$1,500.00</td>
+                                <td><i class="fas fa-money-bill text-success"></i> Efectivo</td>
+                                <td>Admin01</td>
+                                <td>
+                                    <button class="btn btn-sm btn-outline-secondary" title="Imprimir"><i class="fas fa-print"></i></button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong>REC-2026-0519</strong></td>
+                                <td>FAC-2026-0415</td>
+                                <td>Pedro Sánchez</td>
+                                <td>07/04/2026 16:45</td>
+                                <td class="text-success fw-bold">$320.00</td>
+                                <td><i class="fas fa-exchange-alt text-info"></i> Transferencia</td>
+                                <td>Admin02</td>
+                                <td>
+                                    <button class="btn btn-sm btn-outline-secondary" title="Imprimir"><i class="fas fa-print"></i></button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cuentas Pendientes Tab -->
+    <div class="tab-pane fade" id="pending" role="tabpanel">
+        <div class="row">
+            <div class="col-md-8">
+                <div class="card">
+                    <div class="card-header bg-warning bg-opacity-25">
+                        <h5 class="mb-0"><i class="fas fa-exclamation-circle text-warning"></i> Cuentas por Cobrar</h5>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="list-group list-group-flush">
+                            <div class="list-group-item">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <h6 class="mb-1">Ana López</h6>
+                                        <small class="text-muted">FAC-2026-0419 | Vencida hace 1 día</small>
+                                    </div>
+                                    <div class="text-end">
+                                        <h5 class="text-danger mb-1">$890.00</h5>
+                                        <button class="btn btn-sm btn-outline-success">Cobrar</button>
+                                        <button class="btn btn-sm btn-outline-warning">Recordar</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="list-group-item">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <h6 class="mb-1">Juan Rodríguez</h6>
+                                        <small class="text-muted">FAC-2026-0420 | Saldo pendiente</small>
+                                    </div>
+                                    <div class="text-end">
+                                        <h5 class="text-warning mb-1">$1,700.00</h5>
+                                        <button class="btn btn-sm btn-outline-success">Cobrar</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="list-group-item">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <h6 class="mb-1">Carlos Méndez</h6>
+                                        <small class="text-muted">FAC-2026-0418 | Vence en 3 días</small>
+                                    </div>
+                                    <div class="text-end">
+                                        <h5 class="text-secondary mb-1">$1,250.00</h5>
+                                        <button class="btn btn-sm btn-outline-success">Cobrar</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-header">
+                        <h6 class="mb-0">Resumen de Cuentas</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between">
+                                <span>Por vencer:</span>
+                                <span class="fw-bold">$1,250.00</span>
+                            </div>
+                            <div class="progress mt-1" style="height: 5px;">
+                                <div class="progress-bar bg-secondary" style="width: 30%"></div>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between">
+                                <span>Parciales:</span>
+                                <span class="fw-bold text-warning">$1,700.00</span>
+                            </div>
+                            <div class="progress mt-1" style="height: 5px;">
+                                <div class="progress-bar bg-warning" style="width: 45%"></div>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between">
+                                <span>Vencidas:</span>
+                                <span class="fw-bold text-danger">$890.00</span>
+                            </div>
+                            <div class="progress mt-1" style="height: 5px;">
+                                <div class="progress-bar bg-danger" style="width: 25%"></div>
+                            </div>
+                        </div>
+                        <hr>
+                        <div class="d-flex justify-content-between">
+                            <strong>Total pendiente:</strong>
+                            <strong class="text-primary">$3,840.00</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card mt-3">
+                    <div class="card-header">
+                        <h6 class="mb-0">Acciones Rápidas</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-grid gap-2">
+                            <button class="btn btn-outline-warning btn-sm">
+                                <i class="fas fa-bell"></i> Enviar Recordatorios
+                            </button>
+                            <button class="btn btn-outline-info btn-sm">
+                                <i class="fas fa-file-export"></i> Exportar Reporte
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Servicios/Precios Tab -->
+    <div class="tab-pane fade" id="services" role="tabpanel">
+        <div class="card">
+            <div class="card-header">
+                <div class="row align-items-center">
+                    <div class="col">
+                        <h5 class="mb-0">Catálogo de Servicios y Precios</h5>
+                    </div>
+                    <div class="col-auto">
+                        <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#addServiceModal">
+                            <i class="fas fa-plus"></i> Agregar Servicio
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body">
+                <!-- Consultas -->
+                <h6 class="text-primary mb-3"><i class="fas fa-stethoscope"></i> Consultas</h6>
+                <div class="table-responsive mb-4">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Código</th>
+                                <th>Servicio</th>
+                                <th>Precio</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>CON-001</td>
+                                <td>Consulta General</td>
+                                <td>$150.00</td>
+                                <td>
+                                    <button class="btn btn-sm btn-link text-primary"><i class="fas fa-edit"></i></button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>CON-002</td>
+                                <td>Consulta Especializada</td>
+                                <td>$250.00</td>
+                                <td>
+                                    <button class="btn btn-sm btn-link text-primary"><i class="fas fa-edit"></i></button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>CON-003</td>
+                                <td>Consulta de Emergencia</td>
+                                <td>$350.00</td>
+                                <td>
+                                    <button class="btn btn-sm btn-link text-primary"><i class="fas fa-edit"></i></button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Laboratorio -->
+                <h6 class="text-success mb-3"><i class="fas fa-flask"></i> Laboratorio</h6>
+                <div class="table-responsive mb-4">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Código</th>
+                                <th>Servicio</th>
+                                <th>Precio</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>LAB-001</td>
+                                <td>Hemograma Completo</td>
+                                <td>$80.00</td>
+                                <td>
+                                    <button class="btn btn-sm btn-link text-primary"><i class="fas fa-edit"></i></button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>LAB-002</td>
+                                <td>Química Sanguínea</td>
+                                <td>$120.00</td>
+                                <td>
+                                    <button class="btn btn-sm btn-link text-primary"><i class="fas fa-edit"></i></button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>LAB-003</td>
+                                <td>Examen de Orina</td>
+                                <td>$50.00</td>
+                                <td>
+                                    <button class="btn btn-sm btn-link text-primary"><i class="fas fa-edit"></i></button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Hospitalización -->
+                <h6 class="text-info mb-3"><i class="fas fa-bed"></i> Hospitalización</h6>
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Código</th>
+                                <th>Servicio</th>
+                                <th>Precio/Día</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>HOS-001</td>
+                                <td>Habitación Individual</td>
+                                <td>$800.00</td>
+                                <td>
+                                    <button class="btn btn-sm btn-link text-primary"><i class="fas fa-edit"></i></button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>HOS-002</td>
+                                <td>Habitación Compartida</td>
+                                <td>$500.00</td>
+                                <td>
+                                    <button class="btn btn-sm btn-link text-primary"><i class="fas fa-edit"></i></button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>HOS-003</td>
+                                <td>UCI</td>
+                                <td>$2,500.00</td>
+                                <td>
+                                    <button class="btn btn-sm btn-link text-primary"><i class="fas fa-edit"></i></button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Nueva Factura -->
+<div class="modal fade" id="newInvoiceModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-file-invoice"></i> Nueva Factura</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="invoiceForm">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Paciente *</label>
+                            <select class="form-select" required>
+                                <option value="">Seleccionar paciente...</option>
+                                <option value="1">María García - ID: 001</option>
+                                <option value="2">Juan Rodríguez - ID: 002</option>
+                                <option value="3">Ana López - ID: 003</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Fecha de Emisión</label>
+                            <input type="date" class="form-control" value="2026-04-08">
+                        </div>
+                    </div>
+
+                    <h6 class="mb-3">Servicios</h6>
+                    <div id="invoiceItems">
+                        <div class="row mb-2 invoice-item">
+                            <div class="col-md-6">
+                                <select class="form-select" onchange="updatePrice(this)">
+                                    <option value="">Seleccionar servicio...</option>
+                                    <option value="150" data-code="CON-001">Consulta General - $150.00</option>
+                                    <option value="250" data-code="CON-002">Consulta Especializada - $250.00</option>
+                                    <option value="80" data-code="LAB-001">Hemograma Completo - $80.00</option>
+                                    <option value="120" data-code="LAB-002">Química Sanguínea - $120.00</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <input type="number" class="form-control" value="1" min="1" placeholder="Cant.">
+                            </div>
+                            <div class="col-md-3">
+                                <input type="text" class="form-control" placeholder="$0.00" readonly>
+                            </div>
+                            <div class="col-md-1">
+                                <button type="button" class="btn btn-outline-danger btn-sm" onclick="removeItem(this)">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="button" class="btn btn-outline-primary btn-sm mb-3" onclick="addItem()">
+                        <i class="fas fa-plus"></i> Agregar Servicio
+                    </button>
+
+                    <hr>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <label class="form-label">Observaciones</label>
+                            <textarea class="form-control" rows="2"></textarea>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="bg-light p-3 rounded">
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span>Subtotal:</span>
+                                    <span id="subtotal">$0.00</span>
+                                </div>
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span>IVA (16%):</span>
+                                    <span id="tax">$0.00</span>
+                                </div>
+                                <hr>
+                                <div class="d-flex justify-content-between">
+                                    <strong>Total:</strong>
+                                    <strong id="total" class="text-primary">$0.00</strong>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary">
+                    <i class="fas fa-save"></i> Generar Factura
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Registrar Pago -->
+<div class="modal fade" id="paymentModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-credit-card"></i> Registrar Pago</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="paymentForm">
+                    <div class="mb-3">
+                        <label class="form-label">Factura *</label>
+                        <select class="form-select" required id="paymentInvoice">
+                            <option value="">Seleccionar factura...</option>
+                            <option value="FAC-2026-0420" data-pending="1700">FAC-2026-0420 - Juan Rodríguez - Pendiente: $1,700.00</option>
+                            <option value="FAC-2026-0419" data-pending="890">FAC-2026-0419 - Ana López - Pendiente: $890.00</option>
+                            <option value="FAC-2026-0418" data-pending="1250">FAC-2026-0418 - Carlos Méndez - Pendiente: $1,250.00</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Monto a Pagar *</label>
+                        <div class="input-group">
+                            <span class="input-group-text">$</span>
+                            <input type="number" class="form-control" step="0.01" required id="paymentAmount">
+                        </div>
+                        <small class="text-muted">Monto pendiente: <span id="pendingAmount">$0.00</span></small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Método de Pago *</label>
+                        <div class="row">
+                            <div class="col-4">
+                                <input type="radio" class="btn-check" name="paymentMethod" id="methodCash" value="cash">
+                                <label class="btn btn-outline-success w-100" for="methodCash">
+                                    <i class="fas fa-money-bill"></i><br>Efectivo
+                                </label>
+                            </div>
+                            <div class="col-4">
+                                <input type="radio" class="btn-check" name="paymentMethod" id="methodCard" value="card" checked>
+                                <label class="btn btn-outline-primary w-100" for="methodCard">
+                                    <i class="fas fa-credit-card"></i><br>Tarjeta
+                                </label>
+                            </div>
+                            <div class="col-4">
+                                <input type="radio" class="btn-check" name="paymentMethod" id="methodTransfer" value="transfer">
+                                <label class="btn btn-outline-info w-100" for="methodTransfer">
+                                    <i class="fas fa-exchange-alt"></i><br>Transferencia
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3" id="cardDetails" style="display: none;">
+                        <label class="form-label">Últimos 4 dígitos de tarjeta</label>
+                        <input type="text" class="form-control" maxlength="4" placeholder="XXXX">
+                    </div>
+
+                    <div class="mb-3" id="transferDetails" style="display: none;">
+                        <label class="form-label">Referencia de transferencia</label>
+                        <input type="text" class="form-control" placeholder="Número de referencia">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Observaciones</label>
+                        <textarea class="form-control" rows="2"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-success">
+                    <i class="fas fa-check"></i> Registrar Pago
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.avatar-sm {
+    font-size: 12px;
+    font-weight: 600;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Payment method toggle
+    const methodInputs = document.querySelectorAll('input[name="paymentMethod"]');
+    methodInputs.forEach(input => {
+        input.addEventListener('change', function() {
+            document.getElementById('cardDetails').style.display = this.value === 'card' ? 'block' : 'none';
+            document.getElementById('transferDetails').style.display = this.value === 'transfer' ? 'block' : 'none';
+        });
+    });
+
+    // Invoice selection for payment
+    document.getElementById('paymentInvoice').addEventListener('change', function() {
+        const selected = this.options[this.selectedIndex];
+        const pending = selected.dataset.pending || 0;
+        document.getElementById('pendingAmount').textContent = '$' + parseFloat(pending).toFixed(2);
+        document.getElementById('paymentAmount').max = pending;
+    });
+});
+
+function addItem() {
+    const container = document.getElementById('invoiceItems');
+    const newItem = container.querySelector('.invoice-item').cloneNode(true);
+    newItem.querySelectorAll('select, input').forEach(el => {
+        if (el.tagName === 'SELECT') el.selectedIndex = 0;
+        else if (el.type === 'number') el.value = 1;
+        else el.value = '';
+    });
+    container.appendChild(newItem);
+}
+
+function removeItem(btn) {
+    const items = document.querySelectorAll('.invoice-item');
+    if (items.length > 1) {
+        btn.closest('.invoice-item').remove();
+        calculateTotal();
+    }
+}
+
+function updatePrice(select) {
+    const row = select.closest('.invoice-item');
+    const price = select.value || 0;
+    const qty = row.querySelector('input[type="number"]').value || 1;
+    row.querySelector('input[readonly]').value = '$' + (price * qty).toFixed(2);
+    calculateTotal();
+}
+
+function calculateTotal() {
+    let subtotal = 0;
+    document.querySelectorAll('.invoice-item').forEach(item => {
+        const priceText = item.querySelector('input[readonly]').value;
+        const price = parseFloat(priceText.replace('$', '')) || 0;
+        subtotal += price;
+    });
+    const tax = subtotal * 0.16;
+    const total = subtotal + tax;
+
+    document.getElementById('subtotal').textContent = '$' + subtotal.toFixed(2);
+    document.getElementById('tax').textContent = '$' + tax.toFixed(2);
+    document.getElementById('total').textContent = '$' + total.toFixed(2);
+}
+</script>
+{% endblock %}

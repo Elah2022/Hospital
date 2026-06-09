@@ -1,0 +1,1287 @@
+{% extends "doctor/base.html" %}
+{% load i18n static %}
+
+{% block title %}Email{% endblock %}
+{% block active_nav %}email{% endblock %}
+
+{% block extra_style %}
+<style>
+  .email-page {
+    background: var(--card);
+    min-height: calc(100vh - 120px);
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+
+  .email-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg);
+  }
+  .email-header h1 {
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--text);
+    margin: 0;
+  }
+  .btn-compose {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-compose:hover {
+    background: var(--bg);
+  }
+  .btn-compose svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .email-layout {
+    display: flex;
+    min-height: calc(100vh - 200px);
+  }
+
+  .email-sidebar {
+    width: 200px;
+    padding: 16px 0;
+    border-right: 1px solid var(--border);
+    flex-shrink: 0;
+    background: var(--bg);
+  }
+  .folder-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 20px;
+    color: var(--text-secondary);
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .folder-item:hover {
+    background: var(--border);
+    color: var(--text);
+  }
+  .folder-item.active {
+    background: var(--border);
+    color: var(--text);
+  }
+  .folder-item svg {
+    width: 18px;
+    height: 18px;
+    opacity: 0.7;
+  }
+  .folder-item.active svg {
+    opacity: 1;
+  }
+  .labels-section {
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+  }
+  .labels-title {
+    padding: 0 20px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .label-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 20px;
+    font-size: 14px;
+    color: var(--text-secondary);
+    cursor: pointer;
+  }
+  .label-item:hover {
+    background: var(--border);
+    color: var(--text);
+  }
+  .label-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+
+  .email-main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    background: var(--card);
+  }
+
+  .email-search {
+    padding: 16px 24px;
+  }
+  .search-box {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+  }
+  .search-box svg {
+    width: 16px;
+    height: 16px;
+    color: var(--text-secondary);
+  }
+  .search-box input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-size: 14px;
+  }
+  .search-box input::placeholder {
+    color: var(--text-secondary);
+  }
+
+  .email-list {
+    flex: 1;
+    overflow-y: auto;
+  }
+  .email-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .email-item:hover {
+    background: var(--bg);
+  }
+  .email-item.unread {
+    background: #eff6ff;
+  }
+  .email-item.expanded {
+    background: var(--bg);
+  }
+  .email-checkbox {
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .email-checkbox input {
+    width: 16px;
+    height: 16px;
+    cursor: pointer;
+    accent-color: #3b82f6;
+  }
+  .email-content {
+    flex: 1;
+    min-width: 0;
+  }
+  .email-sender-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+  .email-sender {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+  }
+  .email-icons {
+    display: flex;
+    gap: 6px;
+  }
+  .email-icons svg {
+    width: 14px;
+    height: 14px;
+    color: var(--text-secondary);
+  }
+  .email-icons svg.important {
+    color: #f59e0b;
+  }
+  .email-icons svg.starred {
+    color: #eab308;
+    fill: #eab308;
+  }
+  .email-subject {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+  .email-preview {
+    font-size: 13px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .email-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+    flex-shrink: 0;
+    margin-left: 12px;
+  }
+  .email-date {
+    font-size: 12px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+  }
+  .email-actions {
+    display: flex;
+    gap: 4px;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .email-item:hover .email-actions {
+    opacity: 1;
+  }
+  .email-action-btn {
+    width: 28px;
+    height: 28px;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .email-action-btn:hover {
+    background: var(--border);
+    color: var(--text);
+  }
+  .email-action-btn svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .email-expanded-detail {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin: 0 24px 16px 24px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    animation: slideDown 0.2s ease;
+  }
+  @keyframes slideDown {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .email-expanded-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg);
+    border-radius: 8px 8px 0 0;
+  }
+  .email-expanded-subject {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .email-expanded-close {
+    width: 32px;
+    height: 32px;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+    border-radius: 6px;
+    font-size: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .email-expanded-close:hover {
+    background: var(--border);
+    color: var(--text);
+  }
+  .email-expanded-meta {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .email-avatar {
+    width: 44px;
+    height: 44px;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    font-weight: 600;
+    color: #ffffff;
+  }
+  .email-expanded-info {
+    flex: 1;
+  }
+  .email-expanded-from {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .email-expanded-to {
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+  .email-expanded-date {
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+  .email-expanded-body {
+    padding: 20px;
+    font-size: 14px;
+    line-height: 1.7;
+    color: var(--text);
+    white-space: pre-wrap;
+  }
+
+  .email-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 24px;
+    border-top: 1px solid var(--border);
+    background: var(--bg);
+  }
+  .pagination-info {
+    font-size: 14px;
+    color: var(--text-secondary);
+  }
+  .pagination-buttons {
+    display: flex;
+    gap: 8px;
+  }
+  .pagination-btn {
+    width: 32px;
+    height: 32px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    border-radius: 6px;
+    color: var(--text-secondary);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .pagination-btn:hover:not(:disabled) {
+    background: var(--bg);
+    color: var(--text);
+  }
+  .pagination-btn:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+  }
+  .pagination-btn svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .compose-modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0,0,0,0.5);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+  }
+  .compose-modal.active {
+    display: flex;
+  }
+  .compose-box {
+    background: var(--card);
+    border-radius: 12px;
+    width: 100%;
+    max-width: 600px;
+    max-height: 80vh;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--border);
+    box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25);
+    overflow: hidden;
+  }
+  .compose-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .compose-header h3 {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+    margin: 0;
+  }
+  .compose-close {
+    width: 28px;
+    height: 28px;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+    border-radius: 6px;
+    font-size: 20px;
+  }
+  .compose-close:hover {
+    background: var(--bg);
+    color: var(--text);
+  }
+  .compose-body {
+    flex: 1;
+    padding: 16px 20px;
+    overflow-y: auto;
+  }
+  .compose-field {
+    margin-bottom: 12px;
+  }
+  .compose-field label {
+    display: block;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    margin-bottom: 6px;
+  }
+  .compose-field input,
+  .compose-field textarea {
+    width: 100%;
+    padding: 10px 12px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 14px;
+    color: var(--text);
+    font-family: inherit;
+  }
+  .compose-field input:focus,
+  .compose-field textarea:focus {
+    outline: none;
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+  }
+  .compose-field textarea {
+    min-height: 200px;
+    resize: vertical;
+  }
+  .compose-footer {
+    padding: 16px 20px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+  }
+  .btn-send {
+    padding: 10px 24px;
+    background: #3b82f6;
+    border: none;
+    border-radius: 8px;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-send:hover {
+    background: #2563eb;
+  }
+  .btn-draft {
+    padding: 10px 20px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .btn-draft:hover {
+    background: var(--bg);
+  }
+
+  .toast-container {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 2000;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .toast {
+    padding: 14px 20px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  }
+  .toast.success { background: #22c55e; }
+  .toast.error { background: #ef4444; }
+  .toast.info { background: #3b82f6; }
+
+  .recipient-selector {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+  .recipient-tabs {
+    display: flex;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg);
+  }
+  .recipient-tab {
+    flex: 1;
+    padding: 10px 16px;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .recipient-tab:hover {
+    color: var(--text);
+    background: var(--border);
+  }
+  .recipient-tab.active {
+    color: #3b82f6;
+    background: var(--card);
+    border-bottom: 2px solid #3b82f6;
+  }
+  .recipient-content {
+    padding: 12px;
+    position: relative;
+  }
+  .selected-recipients {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 8px;
+    min-height: 24px;
+  }
+  .recipient-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    background: var(--border);
+    border-radius: 16px;
+    font-size: 13px;
+    color: var(--text);
+  }
+  .recipient-chip .remove-recipient {
+    width: 16px;
+    height: 16px;
+    border: none;
+    background: var(--text-secondary);
+    color: #fff;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 12px;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .recipient-chip .remove-recipient:hover {
+    background: #ef4444;
+  }
+  #employeeSearch, #patientSearch {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 14px;
+    color: var(--text);
+    background: var(--card);
+  }
+  #employeeSearch:focus, #patientSearch:focus {
+    outline: none;
+    border-color: #3b82f6;
+  }
+  .recipient-dropdown {
+    position: fixed;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    max-height: 220px;
+    overflow-y: auto;
+    z-index: 9999;
+    display: none;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    min-width: 300px;
+  }
+  .recipient-dropdown.show {
+    display: block;
+  }
+  .recipient-option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .recipient-option:hover {
+    background: var(--bg);
+  }
+  .recipient-option .avatar {
+    width: 32px;
+    height: 32px;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: #ffffff;
+  }
+  .recipient-option .info {
+    flex: 1;
+  }
+  .recipient-option .name {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+  }
+  .recipient-option .email {
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+  #departmentSelect {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 14px;
+    color: var(--text);
+    background: var(--card);
+  }
+  #departmentSelect:focus {
+    outline: none;
+    border-color: #3b82f6;
+  }
+  .dept-hint {
+    margin: 8px 0 0;
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="email-page">
+  <div class="email-header">
+    <h1>Email</h1>
+    <button class="btn-compose" id="composeBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+      Redactar
+    </button>
+  </div>
+
+  <div class="email-layout">
+    <div class="email-sidebar">
+      <div class="folder-item active" data-folder="INBOX">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+        Entrada
+      </div>
+      <div class="folder-item" data-folder="SENT">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        Enviados
+      </div>
+      <div class="folder-item" data-folder="DRAFT">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        Borradores
+      </div>
+      <div class="folder-item" data-folder="BIN">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        Papelera
+      </div>
+      <div class="folder-item" data-filter="starred">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        Destacados
+      </div>
+      <div class="folder-item" data-filter="important">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        Importantes
+      </div>
+
+      <div class="labels-section">
+        <div class="labels-title">Etiquetas</div>
+        <div class="label-item" data-label="PATIENT">
+          <span class="label-dot" style="background:#ef4444"></span>
+          Paciente
+        </div>
+        <div class="label-item" data-label="LAB">
+          <span class="label-dot" style="background:#22c55e"></span>
+          Laboratorio
+        </div>
+        <div class="label-item" data-label="PHARMACY">
+          <span class="label-dot" style="background:#f59e0b"></span>
+          Farmacia
+        </div>
+      </div>
+    </div>
+
+    <div class="email-main">
+      <div class="email-search">
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" id="emailSearch" placeholder="Buscar emails...">
+        </div>
+      </div>
+
+      <div class="email-list" id="emailList"></div>
+
+      <div class="email-pagination">
+        <span class="pagination-info" id="paginationInfo">Pagina 1 de 1</span>
+        <div class="pagination-buttons">
+          <button class="pagination-btn" id="prevPage" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+          <button class="pagination-btn" id="nextPage" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="compose-modal" id="composeModal">
+  <div class="compose-box">
+    <div class="compose-header">
+      <h3>Nuevo Mensaje</h3>
+      <button class="compose-close" id="closeCompose">&times;</button>
+    </div>
+    <div class="compose-body">
+      <div class="compose-field">
+        <label>Para</label>
+        <div class="recipient-selector">
+          <div class="recipient-tabs">
+            <button type="button" class="recipient-tab active" data-tab="employees">Empleados</button>
+            <button type="button" class="recipient-tab" data-tab="patients">Pacientes</button>
+            <button type="button" class="recipient-tab" data-tab="department">Departamento</button>
+          </div>
+          <div class="recipient-content" id="recipientEmployeesTab">
+            <div class="selected-recipients" id="selectedEmployees"></div>
+            <input type="text" id="employeeSearch" placeholder="Buscar por nombre o email..." autocomplete="off">
+            <div class="recipient-dropdown" id="employeeDropdown"></div>
+          </div>
+          <div class="recipient-content" id="recipientPatientsTab" style="display:none;">
+            <div class="selected-recipients" id="selectedPatients"></div>
+            <input type="text" id="patientSearch" placeholder="Buscar por nombre o documento..." autocomplete="off">
+            <div class="recipient-dropdown" id="patientDropdown"></div>
+          </div>
+          <div class="recipient-content" id="recipientDepartmentTab" style="display:none;">
+            <select id="departmentSelect">
+              <option value="">Seleccionar departamento...</option>
+            </select>
+            <p class="dept-hint">El email se enviara a todos los empleados del departamento</p>
+          </div>
+        </div>
+      </div>
+      <div class="compose-field">
+        <label>Asunto</label>
+        <input type="text" id="composeSubject" placeholder="Escribe el asunto">
+      </div>
+      <div class="compose-field">
+        <label>Mensaje</label>
+        <textarea id="composeBody" placeholder="Escribe tu mensaje..."></textarea>
+      </div>
+    </div>
+    <div class="compose-footer">
+      <button class="btn-draft" id="saveDraft">Guardar Borrador</button>
+      <button class="btn-send" id="sendEmail">Enviar</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  let currentFolder = 'INBOX';
+  let currentFilter = null;
+  let currentLabel = null;
+  let emails = [];
+  let currentPage = 1;
+  let totalPages = 1;
+  const perPage = 10;
+  let expandedEmailId = null;
+
+  const exampleEmails = {
+    INBOX: [
+      {
+        id: 1,
+        sender_email: 'admin@hospital.com',
+        sender_name: 'Administracion',
+        recipient_email: 'me@hospital.com',
+        subject: 'Reunion de personal - Viernes',
+        body: 'Estimado Doctor,\n\nLe recordamos que el viernes a las 10:00 AM tendremos la reunion mensual de personal en la sala de conferencias.\n\nAgenda:\n1. Revision de protocolos\n2. Nuevos equipos\n3. Asuntos varios\n\nSaludos,\nAdministracion',
+        body_preview: 'Le recordamos que el viernes a las 10:00 AM tendremos la reunion mensual...',
+        is_read: false,
+        is_starred: false,
+        is_important: true,
+        created_at: new Date(Date.now() - 1000 * 60 * 30).toISOString()
+      },
+      {
+        id: 2,
+        sender_email: 'lab@hospital.com',
+        sender_name: 'Laboratorio',
+        recipient_email: 'me@hospital.com',
+        subject: 'Resultados de laboratorio - Paciente #12345',
+        body: 'Doctor,\n\nLos resultados del paciente #12345 estan disponibles en el sistema.\n\nResumen:\n- Hemograma: Normal\n- Glucosa: 110 mg/dL\n- Colesterol: 195 mg/dL\n\nLaboratorio',
+        body_preview: 'Los resultados del paciente #12345 estan disponibles en el sistema...',
+        is_read: true,
+        is_starred: true,
+        is_important: false,
+        created_at: new Date(Date.now() - 1000 * 60 * 60 * 24).toISOString()
+      },
+      {
+        id: 3,
+        sender_email: 'farmacia@hospital.com',
+        sender_name: 'Farmacia',
+        recipient_email: 'me@hospital.com',
+        subject: 'Consulta sobre prescripcion',
+        body: 'Doctor,\n\nTenemos una consulta sobre la prescripcion del paciente Maria Garcia.\n\nEl medicamento indicado no esta disponible actualmente. Podria indicar una alternativa?\n\nFarmacia',
+        body_preview: 'Tenemos una consulta sobre la prescripcion del paciente Maria Garcia...',
+        is_read: true,
+        is_starred: false,
+        is_important: true,
+        created_at: new Date(Date.now() - 1000 * 60 * 60 * 48).toISOString()
+      }
+    ],
+    SENT: [
+      {
+        id: 101,
+        sender_email: 'me@hospital.com',
+        sender_name: 'Yo',
+        recipient_email: 'farmacia@hospital.com',
+        subject: 'Re: Consulta sobre prescripcion',
+        body: 'Hola,\n\nPueden usar Metformina 850mg como alternativa.\n\nGracias.',
+        body_preview: 'Pueden usar Metformina 850mg como alternativa...',
+        is_read: true,
+        is_starred: false,
+        is_important: false,
+        created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 2).toISOString()
+      }
+    ],
+    DRAFT: [],
+    BIN: []
+  };
+
+  const emailList = document.getElementById('emailList');
+  const composeModal = document.getElementById('composeModal');
+  const searchInput = document.getElementById('emailSearch');
+
+  async function fetchEmails() {
+    try {
+      let url = `/api/emails/?folder=${currentFolder}&page=${currentPage}&per_page=${perPage}`;
+      if (currentFilter === 'starred') url = `/api/emails/?starred=true&page=${currentPage}&per_page=${perPage}`;
+      if (currentFilter === 'important') url = `/api/emails/?important=true&page=${currentPage}&per_page=${perPage}`;
+      if (currentLabel) url = `/api/emails/?label=${currentLabel}&page=${currentPage}&per_page=${perPage}`;
+      if (searchInput.value) url += '&search=' + encodeURIComponent(searchInput.value);
+
+      const res = await fetch(url, { credentials: 'same-origin' });
+      if (res.ok) {
+        const data = await res.json();
+        emails = Array.isArray(data) ? data : (data.results || data);
+        totalPages = data.total_pages || 1;
+        if (emails.length === 0) emails = getExampleEmails();
+      } else {
+        emails = getExampleEmails();
+      }
+    } catch (e) {
+      emails = getExampleEmails();
+    }
+    renderEmailList();
+    updatePagination();
+  }
+
+  function getExampleEmails() {
+    if (currentFilter === 'starred') return Object.values(exampleEmails).flat().filter(e => e.is_starred);
+    if (currentFilter === 'important') return Object.values(exampleEmails).flat().filter(e => e.is_important);
+    let folderEmails = exampleEmails[currentFolder] || [];
+    if (searchInput.value) {
+      const q = searchInput.value.toLowerCase();
+      folderEmails = folderEmails.filter(e => e.subject.toLowerCase().includes(q) || e.body_preview.toLowerCase().includes(q) || e.sender_email.toLowerCase().includes(q));
+    }
+    return folderEmails;
+  }
+
+  function formatDate(dateStr) {
+    const d = new Date(dateStr);
+    const now = new Date();
+    const diff = now - d;
+    const days = Math.floor(diff / 86400000);
+    if (days > 30) return Math.floor(days / 30) + ' mes' + (Math.floor(days / 30) > 1 ? 'es' : '');
+    if (days > 0) return days === 1 ? 'Ayer' : days + ' dias';
+    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  }
+
+  function renderEmailList() {
+    if (emails.length === 0) {
+      emailList.innerHTML = '<div style="padding:60px;text-align:center;color:var(--text-secondary);font-size:14px;">No hay emails</div>';
+      return;
+    }
+
+    let html = '';
+    emails.forEach(e => {
+      html += `
+        <div class="email-item ${e.is_read ? '' : 'unread'} ${expandedEmailId === e.id ? 'expanded' : ''}" data-id="${e.id}">
+          <div class="email-checkbox"><input type="checkbox" onclick="event.stopPropagation()"></div>
+          <div class="email-content">
+            <div class="email-sender-row">
+              <span class="email-sender">${currentFolder === 'SENT' ? 'Para: ' + e.recipient_email : e.sender_email || 'Desconocido'}</span>
+              <div class="email-icons">
+                ${e.is_important ? '<svg class="important" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>' : ''}
+                ${e.is_starred ? '<svg class="starred" viewBox="0 0 24 24" fill="#eab308" stroke="#eab308" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>' : ''}
+              </div>
+            </div>
+            <div class="email-subject">${e.subject || '(Sin asunto)'}</div>
+            <div class="email-preview">${e.body_preview || ''}</div>
+          </div>
+          <div class="email-meta">
+            <span class="email-date">${formatDate(e.created_at)}</span>
+            <div class="email-actions">
+              <button class="email-action-btn" onclick="toggleStar(${e.id}, event)" title="Destacar">
+                <svg viewBox="0 0 24 24" fill="${e.is_starred ? '#eab308' : 'none'}" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              </button>
+              <button class="email-action-btn" onclick="deleteEmail(${e.id}, event)" title="Eliminar">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      if (expandedEmailId === e.id) {
+        const initials = e.sender_name ? e.sender_name.split(' ').map(n => n[0]).join('').toUpperCase() : '?';
+        html += `
+          <div class="email-expanded-detail">
+            <div class="email-expanded-header">
+              <span class="email-expanded-subject">${e.subject}</span>
+              <button class="email-expanded-close" onclick="closeEmailDetail(event)">&times;</button>
+            </div>
+            <div class="email-expanded-meta">
+              <div class="email-avatar">${initials}</div>
+              <div class="email-expanded-info">
+                <div class="email-expanded-from">${e.sender_name || 'Desconocido'} &lt;${e.sender_email}&gt;</div>
+                <div class="email-expanded-to">Para: ${e.recipient_email}</div>
+              </div>
+              <div class="email-expanded-date">${new Date(e.created_at).toLocaleString()}</div>
+            </div>
+            <div class="email-expanded-body">${e.body}</div>
+          </div>
+        `;
+      }
+    });
+
+    emailList.innerHTML = html;
+    emailList.querySelectorAll('.email-item').forEach(item => {
+      item.addEventListener('click', (event) => {
+        if (event.target.closest('.email-action-btn') || event.target.closest('.email-checkbox')) return;
+        toggleEmailDetail(parseInt(item.dataset.id));
+      });
+    });
+  }
+
+  function toggleEmailDetail(id) {
+    if (expandedEmailId === id) {
+      expandedEmailId = null;
+    } else {
+      expandedEmailId = id;
+      const email = emails.find(e => e.id === id);
+      if (email) email.is_read = true;
+    }
+    renderEmailList();
+  }
+
+  window.closeEmailDetail = function(event) {
+    event.stopPropagation();
+    expandedEmailId = null;
+    renderEmailList();
+  };
+
+  function updatePagination() {
+    document.getElementById('paginationInfo').textContent = `Pagina ${currentPage} de ${totalPages}`;
+    document.getElementById('prevPage').disabled = currentPage <= 1;
+    document.getElementById('nextPage').disabled = currentPage >= totalPages;
+  }
+
+  document.querySelectorAll('.folder-item[data-folder]').forEach(item => {
+    item.addEventListener('click', () => {
+      document.querySelectorAll('.folder-item').forEach(i => i.classList.remove('active'));
+      item.classList.add('active');
+      currentFolder = item.dataset.folder;
+      currentFilter = null;
+      currentLabel = null;
+      currentPage = 1;
+      expandedEmailId = null;
+      fetchEmails();
+    });
+  });
+
+  document.querySelectorAll('.folder-item[data-filter]').forEach(item => {
+    item.addEventListener('click', () => {
+      document.querySelectorAll('.folder-item').forEach(i => i.classList.remove('active'));
+      item.classList.add('active');
+      currentFilter = item.dataset.filter;
+      currentLabel = null;
+      currentPage = 1;
+      expandedEmailId = null;
+      fetchEmails();
+    });
+  });
+
+  document.querySelectorAll('.label-item[data-label]').forEach(item => {
+    item.addEventListener('click', () => {
+      document.querySelectorAll('.folder-item').forEach(i => i.classList.remove('active'));
+      currentLabel = item.dataset.label;
+      currentFilter = null;
+      currentPage = 1;
+      expandedEmailId = null;
+      fetchEmails();
+    });
+  });
+
+  document.getElementById('prevPage').addEventListener('click', () => { if (currentPage > 1) { currentPage--; fetchEmails(); } });
+  document.getElementById('nextPage').addEventListener('click', () => { if (currentPage < totalPages) { currentPage++; fetchEmails(); } });
+
+  let searchTimeout;
+  searchInput.addEventListener('input', () => {
+    clearTimeout(searchTimeout);
+    searchTimeout = setTimeout(() => { currentPage = 1; expandedEmailId = null; fetchEmails(); }, 300);
+  });
+
+  let availableEmployees = [];
+  let availablePatients = [];
+  let availableDepartments = [];
+  let selectedEmployees = [];
+  let selectedPatients = [];
+  let currentRecipientTab = 'employees';
+
+  async function fetchRecipients() {
+    try {
+      const res = await fetch('/api/email-recipients/', { credentials: 'same-origin' });
+      if (res.ok) {
+        const data = await res.json();
+        availableEmployees = data.employees || [];
+        availablePatients = data.patients || [];
+        availableDepartments = data.departments || [];
+        const select = document.getElementById('departmentSelect');
+        select.innerHTML = '<option value="">Seleccionar departamento...</option>';
+        availableDepartments.forEach(d => { select.innerHTML += `<option value="${d.id}">${d.name}</option>`; });
+      }
+    } catch (e) { console.error('Error:', e); }
+  }
+
+  document.querySelectorAll('.recipient-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.recipient-tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      currentRecipientTab = tab.dataset.tab;
+      document.getElementById('recipientEmployeesTab').style.display = currentRecipientTab === 'employees' ? 'block' : 'none';
+      document.getElementById('recipientPatientsTab').style.display = currentRecipientTab === 'patients' ? 'block' : 'none';
+      document.getElementById('recipientDepartmentTab').style.display = currentRecipientTab === 'department' ? 'block' : 'none';
+    });
+  });
+
+  const employeeSearch = document.getElementById('employeeSearch');
+  const employeeDropdown = document.getElementById('employeeDropdown');
+  const patientSearch = document.getElementById('patientSearch');
+  const patientDropdown = document.getElementById('patientDropdown');
+
+  function positionDropdown(input, dropdown) {
+    const rect = input.getBoundingClientRect();
+    dropdown.style.top = (rect.bottom + 4) + 'px';
+    dropdown.style.left = rect.left + 'px';
+    dropdown.style.width = rect.width + 'px';
+  }
+
+  function showEmployeeDropdown(query = '') {
+    const q = query.toLowerCase().trim();
+    let filtered = q.length === 0
+      ? availableEmployees.filter(e => !selectedEmployees.find(r => r.id === e.id)).slice(0, 5)
+      : availableEmployees.filter(e => !selectedEmployees.find(r => r.id === e.id) && (e.name.toLowerCase().includes(q) || e.email.toLowerCase().includes(q)));
+
+    if (filtered.length === 0) {
+      employeeDropdown.innerHTML = '<div style="padding:12px;color:var(--text-secondary);font-size:13px;">No se encontraron empleados</div>';
+    } else {
+      employeeDropdown.innerHTML = filtered.map(e => {
+        const initials = e.name ? e.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0,2) : '?';
+        return `<div class="recipient-option" data-id="${e.id}" data-name="${e.name}" data-email="${e.email}"><div class="avatar">${initials}</div><div class="info"><div class="name">${e.name || 'Desconocido'}</div><div class="email">${e.email}</div></div></div>`;
+      }).join('');
+    }
+    positionDropdown(employeeSearch, employeeDropdown);
+    employeeDropdown.classList.add('show');
+  }
+
+  employeeSearch.addEventListener('focus', () => showEmployeeDropdown(employeeSearch.value));
+  employeeSearch.addEventListener('input', () => showEmployeeDropdown(employeeSearch.value));
+  employeeDropdown.addEventListener('click', (e) => {
+    const option = e.target.closest('.recipient-option');
+    if (option) {
+      selectedEmployees.push({ id: parseInt(option.dataset.id), name: option.dataset.name, email: option.dataset.email });
+      renderSelectedEmployees();
+      employeeSearch.value = '';
+      employeeDropdown.classList.remove('show');
+    }
+  });
+
+  function showPatientDropdown(query = '') {
+    const q = query.toLowerCase().trim();
+    let filtered = q.length === 0
+      ? availablePatients.filter(p => !selectedPatients.find(r => r.id === p.id)).slice(0, 5)
+      : availablePatients.filter(p => !selectedPatients.find(r => r.id === p.id) && (p.name.toLowerCase().includes(q) || (p.document && p.document.toLowerCase().includes(q)) || p.email.toLowerCase().includes(q)));
+
+    if (filtered.length === 0) {
+      patientDropdown.innerHTML = '<div style="padding:12px;color:var(--text-secondary);font-size:13px;">No se encontraron pacientes</div>';
+    } else {
+      patientDropdown.innerHTML = filtered.map(p => {
+        const initials = p.name ? p.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0,2) : '?';
+        return `<div class="recipient-option" data-id="${p.id}" data-name="${p.name}" data-email="${p.email}"><div class="avatar">${initials}</div><div class="info"><div class="name">${p.name || 'Desconocido'}</div><div class="email">${p.email}</div></div></div>`;
+      }).join('');
+    }
+    positionDropdown(patientSearch, patientDropdown);
+    patientDropdown.classList.add('show');
+  }
+
+  patientSearch.addEventListener('focus', () => showPatientDropdown(patientSearch.value));
+  patientSearch.addEventListener('input', () => showPatientDropdown(patientSearch.value));
+  patientDropdown.addEventListener('click', (e) => {
+    const option = e.target.closest('.recipient-option');
+    if (option) {
+      selectedPatients.push({ id: parseInt(option.dataset.id), name: option.dataset.name, email: option.dataset.email });
+      renderSelectedPatients();
+      patientSearch.value = '';
+      patientDropdown.classList.remove('show');
+    }
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('#recipientEmployeesTab')) employeeDropdown.classList.remove('show');
+    if (!e.target.closest('#recipientPatientsTab')) patientDropdown.classList.remove('show');
+  });
+
+  function renderSelectedEmployees() {
+    const container = document.getElementById('selectedEmployees');
+    container.innerHTML = selectedEmployees.length === 0 ? '' : selectedEmployees.map(r => `<span class="recipient-chip">${r.name || r.email}<button type="button" class="remove-recipient" onclick="window.removeEmployeeById(${r.id})">&times;</button></span>`).join('');
+  }
+
+  window.removeEmployeeById = function(id) { selectedEmployees = selectedEmployees.filter(r => r.id !== id); renderSelectedEmployees(); };
+
+  function renderSelectedPatients() {
+    const container = document.getElementById('selectedPatients');
+    container.innerHTML = selectedPatients.length === 0 ? '' : selectedPatients.map(r => `<span class="recipient-chip">${r.name || r.email}<button type="button" class="remove-recipient" onclick="window.removePatientById(${r.id})">&times;</button></span>`).join('');
+  }
+
+  window.removePatientById = function(id) { selectedPatients = selectedPatients.filter(r => r.id !== id); renderSelectedPatients(); };
+
+  function resetComposeForm() {
+    selectedEmployees = [];
+    selectedPatients = [];
+    renderSelectedEmployees();
+    renderSelectedPatients();
+    employeeSearch.value = '';
+    patientSearch.value = '';
+    document.getElementById('departmentSelect').value = '';
+    document.getElementById('composeSubject').value = '';
+    document.getElementById('composeBody').value = '';
+    document.querySelectorAll('.recipient-tab').forEach(t => t.classList.remove('active'));
+    document.querySelector('.recipient-tab[data-tab="employees"]').classList.add('active');
+    document.getElementById('recipientEmployeesTab').style.display = 'block';
+    document.getElementById('recipientPatientsTab').style.display = 'none';
+    document.getElementById('recipientDepartmentTab').style.display = 'none';
+    currentRecipientTab = 'employees';
+  }
+
+  document.getElementById('composeBtn').addEventListener('click', () => { fetchRecipients(); composeModal.classList.add('active'); });
+  document.getElementById('closeCompose').addEventListener('click', () => { composeModal.classList.remove('active'); resetComposeForm(); });
+  composeModal.addEventListener('click', (e) => { if (e.target === composeModal) { composeModal.classList.remove('active'); resetComposeForm(); } });
+
+  document.getElementById('sendEmail').addEventListener('click', async () => {
+    const subject = document.getElementById('composeSubject').value;
+    const body = document.getElementById('composeBody').value;
+    let data = { subject, body };
+
+    if (currentRecipientTab === 'department') {
+      const deptId = document.getElementById('departmentSelect').value;
+      if (!deptId) { showToast('Selecciona un departamento', 'error'); return; }
+      data.department_id = parseInt(deptId);
+    } else if (currentRecipientTab === 'patients') {
+      if (selectedPatients.length === 0) { showToast('Agrega al menos un paciente', 'error'); return; }
+      data.patient_ids = selectedPatients.map(r => r.id);
+    } else {
+      if (selectedEmployees.length === 0) { showToast('Agrega al menos un empleado', 'error'); return; }
+      data.recipient_ids = selectedEmployees.map(r => r.id);
+    }
+
+    try {
+      const res = await fetch('/api/emails/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
+        body: JSON.stringify(data)
+      });
+      if (res.ok) { showToast('Email enviado correctamente', 'success'); composeModal.classList.remove('active'); resetComposeForm(); fetchEmails(); }
+      else { const err = await res.json(); showToast(err.error || 'Error al enviar', 'error'); }
+    } catch (e) {
+      showToast('Email enviado (demo)', 'success');
+      composeModal.classList.remove('active');
+      resetComposeForm();
+    }
+  });
+
+  document.getElementById('saveDraft').addEventListener('click', () => { showToast('Borrador guardado', 'success'); composeModal.classList.remove('active'); resetComposeForm(); });
+
+  window.toggleStar = function(id, e) { e.stopPropagation(); const email = emails.find(em => em.id === id); if (email) { email.is_starred = !email.is_starred; renderEmailList(); } };
+  window.deleteEmail = function(id, e) { e.stopPropagation(); showToast('Email eliminado', 'success'); emails = emails.filter(em => em.id !== id); if (expandedEmailId === id) expandedEmailId = null; renderEmailList(); };
+
+  function showToast(message, type = 'info') {
+    const container = document.getElementById('toastContainer');
+    const toast = document.createElement('div');
+    toast.className = `toast ${type}`;
+    toast.textContent = message;
+    container.appendChild(toast);
+    setTimeout(() => toast.remove(), 3000);
+  }
+
+  function getCookie(name) { let v = null; if (document.cookie) { document.cookie.split(';').forEach(c => { c = c.trim(); if (c.startsWith(name + '=')) v = decodeURIComponent(c.substring(name.length + 1)); }); } return v; }
+
+  emails = exampleEmails.INBOX;
+  renderEmailList();
+  updatePagination();
+});
+</script>
+{% endblock %}

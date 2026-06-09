@@ -1,0 +1,562 @@
+{% extends "nurse/base.html" %}
+
+{% block title %}{{ title }} - Enfermeria{% endblock %}
+{% block page_title %}Medicacion{% endblock %}
+{% block page_subtitle %}{{ patient.first_name }} {{ patient.last_name }}{% endblock %}
+
+{% block page_actions %}
+{% endblock %}
+
+{% block extra_style %}
+<style>
+/* Patient Header - Inline Layout */
+.patient-header {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.patient-header > a.back-btn {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  border-radius: 10px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text);
+  text-decoration: none;
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+.patient-header > a.back-btn:hover { background: var(--bg); color: var(--accent); }
+.patient-header > .patient-header-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+}
+.patient-header > .patient-header-info h1 {
+  font-size: 20px;
+  font-weight: 600;
+  margin: 0;
+  line-height: 1.2;
+}
+.patient-header > .patient-header-info p {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0;
+}
+
+/* Action Icon Button */
+.action-icon-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  transition: all 0.2s;
+}
+.action-icon-btn:hover {
+  background: var(--bg);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+/* Medications Table */
+.meds-table-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.meds-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.meds-table th {
+  background: #f8fafc;
+  padding: 12px 16px;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  color: #1e293b;
+  border-bottom: 1px solid var(--border);
+}
+.meds-table td {
+  padding: 12px 16px;
+  font-size: 13px;
+  color: var(--text);
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+.meds-table tr:last-child td {
+  border-bottom: none;
+}
+.meds-table tr.done td {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+.meds-table tr.done .med-name-cell {
+  color: var(--muted);
+}
+.meds-table .med-name-cell {
+  font-weight: 600;
+  color: #1e293b;
+}
+.meds-table .med-type {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.med-status-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.med-status-badge.pending { background: #dbeafe; color: #1e40af; }
+.med-status-badge.done { background: #dbeafe; color: #1e40af; }
+.med-status-badge.delayed { background: #dbeafe; color: #1e40af; }
+.next-dose-time {
+  font-weight: 600;
+  color: #1e293b;
+}
+.check-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  font-size: 14px;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.check-btn.done {
+  background: #f3f4f6;
+  color: #9ca3af;
+  cursor: not-allowed;
+}
+.check-btn.pending {
+  background: #dbeafe;
+  color: #2563eb;
+}
+.check-btn.pending:hover {
+  background: #bfdbfe;
+  transform: scale(1.1);
+}
+
+/* Tabs Navigation */
+.tabs-container {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.tabs-nav {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  padding: 0 20px;
+}
+.tab-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 20px;
+  background: none;
+  border: none;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  transition: all 0.2s;
+}
+.tab-btn:hover { color: var(--text); }
+.tab-btn.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+.tab-btn i { font-size: 14px; }
+
+.tab-content {
+  display: none;
+  padding: 20px;
+}
+.tab-content.active { display: block; }
+
+/* Table Footer */
+.table-footer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  padding: 12px 20px;
+  border-top: 1px solid var(--border);
+  gap: 20px;
+  background: var(--bg);
+}
+.pagination-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.pagination-info select {
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 13px;
+  background: var(--card);
+}
+.pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.pagination-controls span { font-size: 13px; color: var(--muted); }
+.pagination-buttons { display: flex; gap: 4px; }
+.pagination-btn {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--card);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  font-size: 12px;
+}
+.pagination-btn:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); }
+.pagination-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* Modal */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.5);
+  z-index: 1000;
+  align-items: center;
+  justify-content: center;
+}
+.modal-overlay.open { display: flex; }
+.med-modal {
+  background: var(--card);
+  border-radius: 16px;
+  width: 100%;
+  max-width: 500px;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+.modal-header {
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--border);
+}
+.modal-header h2 { font-size: 18px; font-weight: 600; margin: 0; }
+.modal-header p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+.modal-body { padding: 20px 24px; }
+.modal-footer {
+  padding: 16px 24px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.med-input-group { margin-bottom: 14px; }
+.med-input-group label {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  margin-bottom: 6px;
+}
+.med-input-group select,
+.med-input-group input,
+.med-input-group textarea {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 14px;
+}
+.med-input-group textarea {
+  min-height: 80px;
+  resize: vertical;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Patient Header -->
+<div class="patient-header" style="display: flex; flex-direction: row; align-items: center; gap: 16px;">
+  <a href="{% url 'nurse-medications' %}" class="back-btn" style="display: flex; width: 40px; height: 40px; flex-shrink: 0;"><i class="fas fa-chevron-left"></i></a>
+  <div class="patient-header-info" style="display: flex; flex-direction: column;">
+    <h1>Detalles del Paciente</h1>
+    <p>Ver y gestionar medicamentos del paciente.</p>
+  </div>
+</div>
+
+
+<!-- Tabs Container -->
+<div class="tabs-container">
+  <!-- Tabs Navigation -->
+  <div class="tabs-nav" style="display: flex; align-items: center; justify-content: space-between;">
+    <div style="display: flex;">
+      <button class="tab-btn active" onclick="switchTab('medications')">
+        <i class="fas fa-pills"></i> Medicamentos
+      </button>
+      <button class="tab-btn" onclick="switchTab('history')">
+        <i class="fas fa-clipboard-list"></i> Historial de Administracion
+      </button>
+    </div>
+    <div style="display: flex; align-items: center; gap: 8px; padding-right: 16px;">
+      <button class="action-icon-btn" title="Recargar" onclick="location.reload()"><i class="fas fa-sync-alt"></i></button>
+      <button class="action-icon-btn" title="Descargar" onclick="downloadHistory()"><i class="fas fa-download"></i></button>
+    </div>
+  </div>
+
+  <!-- Tab 1: Medicamentos -->
+  <div class="tab-content active" id="tab-medications">
+    <div class="meds-table-card">
+      <table class="meds-table">
+        <thead>
+          <tr>
+            <th>Medicamento</th>
+            <th>Dosis</th>
+            <th>Via</th>
+            <th>Frecuencia</th>
+            <th>Proxima Dosis</th>
+            <th>Estado</th>
+            <th style="width: 50px;"></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for med in medications %}
+          <tr data-med-id="{{ med.id }}" data-med-type="{{ med.type }}" class="{% if med.status == 'COMPLETED' or med.status == 'done' %}done{% endif %}">
+            <td>
+              <div class="med-name-cell">
+                {{ med.name }}
+                {% if med.priority == 'STAT' %}
+                <span style="background:#fee2e2;color:#b91c1c;padding:2px 6px;border-radius:4px;font-size:10px;font-weight:600;margin-left:6px;">STAT</span>
+                {% elif med.priority == 'URGENT' %}
+                <span style="background:#fef3c7;color:#b45309;padding:2px 6px;border-radius:4px;font-size:10px;font-weight:600;margin-left:6px;">URGENTE</span>
+                {% endif %}
+              </div>
+              <div class="med-type">
+                {% if med.type == 'hospital_order' %}
+                <span style="color:#2563eb;">Orden: {{ med.order_number }}</span> - {{ med.doctor_name }}
+                {% else %}
+                Receta: {{ med.order_number }} - {{ med.doctor_name }}
+                {% endif %}
+              </div>
+              {% if med.notes %}<div class="med-type" style="color:#b45309;">Nota: {{ med.notes }}</div>{% endif %}
+            </td>
+            <td>{{ med.dosage }}</td>
+            <td>{{ med.route }}</td>
+            <td>
+              {{ med.frequency }}
+              {% if med.duration %}<div style="font-size:11px;color:var(--muted);">{{ med.duration }}</div>{% endif %}
+            </td>
+            <td><span class="next-dose-time">--</span></td>
+            <td>
+              {% if med.status == 'COMPLETED' or med.status == 'done' %}
+              <span class="med-status-badge done">Administrado</span>
+              {% elif med.status == 'IN_PROGRESS' %}
+              <span class="med-status-badge" style="background:#dbeafe;color:#1e40af;">En Proceso</span>
+              {% else %}
+              <span class="med-status-badge pending">Pendiente</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if med.status == 'COMPLETED' or med.status == 'done' %}
+              <button class="check-btn done" disabled title="Ya administrado"><i class="fas fa-check"></i></button>
+              {% elif med.type == 'hospital_order' %}
+              <button class="check-btn pending" onclick="administerMedication(this, {{ med.id }})" title="Registrar administracion"><i class="fas fa-check"></i></button>
+              {% else %}
+              <button class="check-btn pending" onclick="markAsAdministered(this)" title="Marcar como administrado"><i class="fas fa-check"></i></button>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="7" style="text-align: center; padding: 40px; color: var(--muted);">
+              <i class="fas fa-pills" style="font-size: 32px; margin-bottom: 12px; display: block;"></i>
+              No hay medicamentos recetados para este paciente
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Tab 2: Historial de Administracion -->
+  <div class="tab-content" id="tab-history">
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Fecha/Hora</th>
+        <th>Medicamento</th>
+        <th>Dosis</th>
+        <th>Enfermero/a</th>
+        <th>Estado</th>
+        <th>Notas</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for admin in administrations %}
+      <tr>
+        <td style="font-size: 12px;">{{ admin.administered_at|date:"d/m/Y H:i" }}</td>
+        <td>{{ admin.hospital_order.medication_name }}</td>
+        <td>{{ admin.actual_dosage|default:admin.hospital_order.medication_dosage }}</td>
+        <td>{% if admin.nurse %}{{ admin.nurse.first_name }} {{ admin.nurse.last_name }}{% else %}--{% endif %}</td>
+        <td>
+          {% if admin.status == 'given' %}
+          <span class="badge success" style="background:#dcfce7;color:#15803d;padding:4px 8px;border-radius:6px;font-size:11px;">Administrado</span>
+          {% elif admin.status == 'refused' %}
+          <span class="badge warning" style="background:#fef3c7;color:#b45309;padding:4px 8px;border-radius:6px;font-size:11px;">Rechazado</span>
+          {% elif admin.status == 'held' %}
+          <span class="badge" style="background:#dbeafe;color:#1e40af;padding:4px 8px;border-radius:6px;font-size:11px;">Retenido</span>
+          {% else %}
+          <span class="badge" style="background:#f1f5f9;color:#64748b;padding:4px 8px;border-radius:6px;font-size:11px;">No Disponible</span>
+          {% endif %}
+        </td>
+        <td style="font-size:12px;color:var(--muted);">{{ admin.notes|default:"-"|truncatechars:30 }}</td>
+      </tr>
+      {% empty %}
+      <tr>
+        <td colspan="6" style="text-align: center; padding: 40px; color: var(--muted);">
+          <i class="fas fa-clipboard-list" style="font-size: 32px; margin-bottom: 12px; display: block;"></i>
+          No hay registros de administracion
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <div class="table-footer">
+    <div class="pagination-info">
+      <span>Elementos por pagina:</span>
+      <select id="perPage">
+        <option value="10">10</option>
+        <option value="25">25</option>
+        <option value="50">50</option>
+      </select>
+    </div>
+    <div class="pagination-controls">
+      <span>1 - {% if administrations %}{{ administrations|length }}{% else %}5{% endif %} of {% if administrations %}{{ administrations|length }}{% else %}5{% endif %}</span>
+      <div class="pagination-buttons">
+        <button class="pagination-btn" disabled><i class="fas fa-chevron-left"></i></button>
+        <button class="pagination-btn" disabled><i class="fas fa-chevron-right"></i></button>
+      </div>
+    </div>
+  </div>
+  </div><!-- end tab-history -->
+</div><!-- end tabs-container -->
+
+
+<script>
+// Mark medication as administered (for prescriptions - local only)
+function markAsAdministered(btn) {
+  const row = btn.closest('tr');
+  row.classList.add('done');
+  const statusBadge = row.querySelector('.med-status-badge');
+  statusBadge.className = 'med-status-badge done';
+  statusBadge.textContent = 'Administrado';
+  btn.classList.remove('pending');
+  btn.classList.add('done');
+  btn.disabled = true;
+  btn.title = 'Ya administrado';
+  btn.onclick = null;
+}
+
+// Administer hospital order medication (calls API)
+function administerMedication(btn, orderId) {
+  if (!confirm('Confirmar administracion del medicamento?')) return;
+
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+
+  fetch('{% url "api-nurse-administer-medication" %}', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRFToken': '{{ csrf_token }}'
+    },
+    body: JSON.stringify({
+      order_id: orderId,
+      status: 'given',
+      notes: ''
+    })
+  })
+  .then(response => response.json())
+  .then(result => {
+    if (result.success) {
+      const row = btn.closest('tr');
+      row.classList.add('done');
+      const statusBadge = row.querySelector('.med-status-badge');
+      statusBadge.className = 'med-status-badge done';
+      statusBadge.textContent = 'Administrado';
+      btn.classList.remove('pending');
+      btn.classList.add('done');
+      btn.innerHTML = '<i class="fas fa-check"></i>';
+      btn.title = 'Ya administrado';
+    } else {
+      alert('Error: ' + result.error);
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fas fa-check"></i>';
+    }
+  })
+  .catch(error => {
+    alert('Error de conexion');
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fas fa-check"></i>';
+  });
+}
+
+// Download History
+function downloadHistory() {
+  var table = document.querySelector('#tab-history table');
+  var rows = table.querySelectorAll('tr');
+  var csv = [];
+  rows.forEach(function(row) {
+    var cols = row.querySelectorAll('th, td');
+    var rowData = [];
+    cols.forEach(function(col) {
+      rowData.push('"' + col.textContent.trim().replace(/"/g, '""') + '"');
+    });
+    csv.push(rowData.join(','));
+  });
+  var blob = new Blob([csv.join('\n')], { type: 'text/csv' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = 'historial_medicamentos.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// Tab Switching
+function switchTab(tabName) {
+  document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+  document.querySelector(`[onclick="switchTab('${tabName}')"]`).classList.add('active');
+  document.getElementById('tab-' + tabName).classList.add('active');
+}
+
+</script>
+{% endblock %}

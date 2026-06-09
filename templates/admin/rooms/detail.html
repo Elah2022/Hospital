@@ -1,0 +1,822 @@
+{% extends "admin/base_ui.html" %}
+
+{% block title %}Detalles de Habitacion {{ room.room_number }}{% endblock %}
+{% block page_title %}{% endblock %}
+{% block page_subtitle %}{% endblock %}
+
+{% block extra_style %}
+<style>
+/* Page Header */
+.btn-back {
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+  color: var(--muted);
+  text-decoration: none;
+}
+.btn-back:hover { background: var(--border); color: var(--text); }
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 14px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.status-badge.available { background: rgba(59, 130, 246, 0.15); color: #3b82f6; border: 1px solid rgba(59, 130, 246, 0.3); }
+.status-badge.occupied { background: rgba(59, 130, 246, 0.15); color: #3b82f6; border: 1px solid rgba(59, 130, 246, 0.3); }
+.status-badge.maintenance { background: rgba(234, 179, 8, 0.15); color: #eab308; border: 1px solid rgba(234, 179, 8, 0.3); }
+.status-badge.cleaning { background: rgba(168, 85, 247, 0.15); color: #a855f7; border: 1px solid rgba(168, 85, 247, 0.3); }
+.btn-action {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  color: var(--text);
+  text-decoration: none;
+  transition: all 0.15s;
+}
+.btn-action:hover { background: var(--bg); border-color: var(--text); }
+.btn-action i { font-size: 14px; }
+.btn-discharge {
+  background: #dc2626;
+  border: 1px solid #dc2626;
+  color: white;
+}
+.btn-discharge:hover { background: #b91c1c; border-color: #b91c1c; color: white; }
+
+/* Info Grid - Two columns */
+.info-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  margin-bottom: 20px;
+}
+.info-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px;
+}
+.info-card-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 20px;
+}
+.info-card-title i { color: var(--muted); }
+.info-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  margin-bottom: 16px;
+}
+.info-row:last-child { margin-bottom: 0; }
+.info-item label {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+.info-item span {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+.info-item.full { grid-column: 1 / -1; }
+
+/* Facilities Tags */
+.facilities-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.facility-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+/* Patient Card */
+.patient-info {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 20px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--border);
+}
+.patient-avatar {
+  width: 56px;
+  height: 56px;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 20px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+img.patient-avatar {
+  object-fit: cover;
+  border: 2px solid var(--border);
+}
+.patient-name {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text);
+  margin: 0;
+}
+.patient-meta {
+  font-size: 14px;
+  color: var(--muted);
+  margin: 4px 0 0 0;
+}
+.patient-details {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.patient-detail-item {
+  margin-bottom: 12px;
+}
+.patient-detail-item label {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+.patient-detail-item span {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+.btn-view-patient {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 16px;
+  padding: 8px 16px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--text);
+  text-decoration: none;
+}
+.btn-view-patient:hover { background: var(--border); }
+
+/* Tabs */
+.tabs-container {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.tabs-header {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+}
+.tab-btn {
+  padding: 14px 24px;
+  background: transparent;
+  border: none;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  transition: all 0.15s;
+}
+.tab-btn:hover { color: var(--text); }
+.tab-btn.active {
+  color: var(--text);
+  border-bottom-color: #2563eb;
+  background: var(--card);
+}
+.tab-content {
+  padding: 24px;
+}
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* History Table */
+.history-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.history-table th {
+  text-align: left;
+  padding: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  border-bottom: 1px solid var(--border);
+}
+.history-table td {
+  padding: 14px 12px;
+  font-size: 14px;
+  color: var(--text);
+  border-bottom: 1px solid var(--border);
+}
+.history-table tr:last-child td { border-bottom: none; }
+.empty-state {
+  text-align: center;
+  padding: 40px;
+  color: var(--muted);
+}
+.empty-state i { font-size: 32px; margin-bottom: 12px; }
+
+/* Discharge Modal */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.5);
+  z-index: 1000;
+  align-items: center;
+  justify-content: center;
+}
+.modal-overlay.open { display: flex; }
+.modal-box {
+  background: var(--card);
+  border-radius: 12px;
+  padding: 24px;
+  width: 100%;
+  max-width: 500px;
+}
+.modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+.modal-title { font-size: 18px; font-weight: 700; color: var(--text); margin: 0; }
+.modal-subtitle { font-size: 14px; color: var(--muted); margin-top: 4px; }
+.modal-close {
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: var(--bg);
+  border-radius: 8px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+}
+.modal-close:hover { background: var(--border); }
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 24px;
+}
+.btn-cancel {
+  padding: 10px 20px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 14px;
+  cursor: pointer;
+  color: var(--text);
+}
+.btn-cancel:hover { background: var(--bg); }
+.btn-confirm {
+  padding: 10px 20px;
+  background: #2563eb;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  color: white;
+}
+.btn-confirm:hover { background: #1d4ed8; }
+
+@media (max-width: 1024px) {
+  .info-grid { grid-template-columns: 1fr; }
+}
+.table-wrapper { overflow-x: auto; }
+@media (max-width: 768px) {
+  .info-grid, .info-row, .patient-details { grid-template-columns: 1fr; }
+  .history-table, table.paginated { min-width: 640px; }
+  /* Encabezado: apilar titulo y botones */
+  .page-header { flex-direction: column; align-items: flex-start !important; gap: 14px; }
+  .page-header > div { flex-wrap: wrap; max-width: 100%; }
+  .page-header h1 { font-size: 20px !important; }
+}
+
+/* Print styles */
+@media print {
+  body { background: white !important; }
+  .sidebar, .topbar, .no-print { display: none !important; }
+  .main { margin-left: 0 !important; }
+  .content { padding: 0 !important; }
+  .info-grid { grid-template-columns: 1fr 1fr; }
+  .info-card, .tabs-container { border: 1px solid #ddd !important; box-shadow: none !important; }
+  .tab-btn { display: none; }
+  .tab-panel { display: block !important; page-break-inside: avoid; }
+  .tabs-header { display: none; }
+  .btn-back { display: none !important; }
+  .page-header { margin-bottom: 10px !important; }
+  h1 { font-size: 20px !important; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Page Header -->
+<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;" class="page-header">
+  <div style="display:flex;align-items:center;gap:12px;">
+    <a href="{% url 'admin-rooms-allotments' %}" class="btn-back no-print">
+      <i class="fas fa-arrow-left"></i>
+    </a>
+    <div>
+      <h1 style="font-size:24px;font-weight:700;color:var(--text);margin:0;">Detalles de la habitacion {{ room.room_number }}</h1>
+      <p style="font-size:14px;color:var(--muted);margin:4px 0 0 0;">
+        Departamento de {{ room.department.name }} - {{ room.floor }}{% if room.floor == 1 %}ra{% elif room.floor == 2 %}da{% elif room.floor == 3 %}ra{% else %}ta{% endif %} planta
+      </p>
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;gap:10px;" class="no-print">
+    <a href="{% url 'admin-room-edit' room.id %}" class="btn-action"><i class="fas fa-edit"></i> Editar</a>
+    <button class="btn-action" onclick="printPage()"><i class="fas fa-print"></i> Imprimir</button>
+    <button class="btn-action" onclick="exportData()"><i class="fas fa-download"></i> Exportar</button>
+  </div>
+</div>
+
+<!-- Info Grid -->
+<div class="info-grid">
+  <!-- Room Information -->
+  <div class="info-card">
+    <h3 class="info-card-title">
+      <i class="fas fa-door-open"></i>
+      Informacion de la habitacion
+    </h3>
+    <div class="info-row">
+      <div class="info-item">
+        <label>Numero de habitacion</label>
+        <span>{{ room.room_number }}</span>
+      </div>
+      <div class="info-item">
+        <label>Tipo de habitacion</label>
+        <span>{{ room.get_room_type_display }}</span>
+      </div>
+    </div>
+    <div class="info-row">
+      <div class="info-item">
+        <label>Departamento</label>
+        <span>{{ room.department.name }}</span>
+      </div>
+      <div class="info-item">
+        <label>Estado</label>
+        <span class="status-badge {% if room.status == 'AVAILABLE' %}available{% elif room.status == 'OCCUPIED' %}occupied{% elif room.status == 'MAINTENANCE' %}maintenance{% else %}cleaning{% endif %}">
+          {{ room.get_status_display }}
+        </span>
+      </div>
+    </div>
+    <div class="info-row">
+      <div class="info-item full">
+        <label>Caracteristicas de la habitacion</label>
+        <div class="facilities-tags">
+          {% if room.has_bathroom %}<span class="facility-tag">Bano privado</span>{% endif %}
+          {% if room.has_tv %}<span class="facility-tag">Televisor</span>{% endif %}
+          {% if room.has_wifi %}<span class="facility-tag">WiFi</span>{% endif %}
+          {% if room.has_ac %}<span class="facility-tag">Aire acondicionado</span>{% endif %}
+          {% if room.has_phone %}<span class="facility-tag">Telefono</span>{% endif %}
+          {% if room.has_fridge %}<span class="facility-tag">Refrigerador</span>{% endif %}
+          {% if not room.has_bathroom and not room.has_tv and not room.has_wifi and not room.has_ac and not room.has_phone and not room.has_fridge %}
+          <span style="color:var(--muted);">Sin caracteristicas especiales</span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    <div class="info-row">
+      <div class="info-item">
+        <label>Capacidad</label>
+        <span>{{ room.capacity }} cama{% if room.capacity != 1 %}s{% endif %} ({{ room.occupied_beds }} ocupada{% if room.occupied_beds != 1 %}s{% endif %})</span>
+      </div>
+      <div class="info-item">
+        <label>Precio por dia</label>
+        <span style="color:var(--text);">${{ room.price_per_day|floatformat:2 }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Current Patient -->
+  <div class="info-card">
+    <h3 class="info-card-title">
+      <i class="fas fa-user-injured"></i>
+      Paciente actual
+    </h3>
+    {% if allotment %}
+    <div class="patient-info">
+      {% if allotment.patient.photo %}
+      <img src="{{ allotment.patient.photo.url }}" alt="{{ allotment.patient.first_name }}" class="patient-avatar" style="object-fit:cover;">
+      {% else %}
+      <div class="patient-avatar">
+        {{ allotment.patient.first_name|slice:":1"|upper }}{{ allotment.patient.last_name|slice:":1"|upper }}
+      </div>
+      {% endif %}
+      <div>
+        <h4 class="patient-name">{{ allotment.patient.first_name }} {{ allotment.patient.last_name }}</h4>
+        <p class="patient-meta">
+          {% if allotment.patient.date_of_birth %}{{ allotment.patient.age }} anos{% endif %}
+          {% if allotment.patient.gender %} - {{ allotment.patient.get_gender_display }}{% endif %}
+        </p>
+      </div>
+    </div>
+    <div class="patient-details">
+      <div class="patient-detail-item">
+        <label>Fecha de admision</label>
+        <span><i class="far fa-calendar" style="margin-right:6px;color:var(--muted);"></i>{{ allotment.allotment_date|date:"d \d\e F \d\e Y, H:i" }}</span>
+      </div>
+      <div class="patient-detail-item">
+        <label>Medico tratante</label>
+        <span>
+          {% if allotment.attending_doctor %}
+          Dr{% if allotment.attending_doctor.gender == 'F' %}a{% endif %}. {% if allotment.attending_doctor.user %}{{ allotment.attending_doctor.user.first_name }} {{ allotment.attending_doctor.user.last_name }}{% else %}{{ allotment.attending_doctor.first_name }} {{ allotment.attending_doctor.last_name }}{% endif %}
+          {% else %}
+          Sin asignar
+          {% endif %}
+        </span>
+      </div>
+      <div class="patient-detail-item" style="grid-column: 1 / -1;">
+        <label>Diagnostico / Razon de ingreso</label>
+        <span>{{ allotment.reason|default:"No especificado" }}</span>
+      </div>
+      <div class="patient-detail-item">
+        <label>Numero de contacto</label>
+        <span>{{ allotment.patient.phone|default:"-" }}</span>
+      </div>
+      <div class="patient-detail-item">
+        <label>Contacto de emergencia</label>
+        <span>{{ allotment.patient.emergency_contact_name|default:"-" }}{% if allotment.patient.emergency_contact_phone %} ({{ allotment.patient.emergency_contact_phone }}){% endif %}</span>
+      </div>
+    </div>
+    <a href="{% url 'admin-pacientes-detalle' allotment.patient.id %}" class="btn-view-patient">
+      Ver perfil completo del paciente <i class="fas fa-arrow-right"></i>
+    </a>
+    {% else %}
+    <div class="empty-state">
+      <i class="fas fa-bed"></i>
+      <p>No hay paciente asignado actualmente</p>
+      <a href="{% url 'admin-rooms-new-allotment' %}" class="btn-action" style="display:inline-flex;margin-top:12px;">
+        <i class="fas fa-plus"></i> Nueva Asignacion
+      </a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- History Tabs -->
+<div class="tabs-container">
+  <div class="tabs-header">
+    <button class="tab-btn active" data-tab="patient-history">Historial del paciente</button>
+    <button class="tab-btn" data-tab="occupancy-history">Historial de ocupación</button>
+    <button class="tab-btn" data-tab="maintenance-history">Historial de mantenimiento</button>
+    <button class="tab-btn" data-tab="cleaning-history">Historial de limpieza</button>
+  </div>
+  <div class="tab-content">
+    <!-- Patient History Tab -->
+    <div class="tab-panel active" id="patient-history">
+      <h4 style="font-size:16px;font-weight:700;color:var(--text);margin:0 0 8px 0;">Historial de la habitacion del paciente</h4>
+      <p style="color:var(--muted);font-size:14px;margin:0 0 20px 0;">Historial de eventos del paciente actual en esta habitacion.</p>
+      {% if allotment %}
+      <div class="table-wrapper">
+      <table class="history-table paginated">
+        <thead>
+          <tr>
+            <th>Fecha y hora</th>
+            <th>Evento</th>
+            <th>Realizado por</th>
+            <th>Notas</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>{{ allotment.allotment_date|date:"d \d\e F \d\e Y, H:i" }}</td>
+            <td><span style="display:inline-flex;align-items:center;gap:6px;"><i class="fas fa-sign-in-alt" style="color:#22c55e;"></i> Paciente ingresado</span></td>
+            <td>
+              {% if allotment.created_by %}
+                <span style="display:inline-flex;align-items:center;gap:6px;">
+                  <span style="width:28px;height:28px;border-radius:50%;background:#eff6ff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:#2563eb;">{{ allotment.created_by.first_name|slice:":1" }}{{ allotment.created_by.last_name|slice:":1" }}</span>
+                  {{ allotment.created_by.first_name }} {{ allotment.created_by.last_name }}
+                  {% if allotment.created_by.role %}
+                  <span style="font-size:11px;padding:2px 8px;background:#f1f5f9;border-radius:10px;color:#64748b;">{{ allotment.created_by.get_role_display }}</span>
+                  {% endif %}
+                </span>
+              {% else %}-{% endif %}
+            </td>
+            <td>{{ allotment.reason|default:"Paciente ingresado a la habitacion." }}</td>
+          </tr>
+          {% if allotment.attending_doctor %}
+          <tr>
+            <td>{{ allotment.allotment_date|date:"d \d\e F \d\e Y, H:i" }}</td>
+            <td><span style="display:inline-flex;align-items:center;gap:6px;"><i class="fas fa-user-md" style="color:#3b82f6;"></i> Medico asignado</span></td>
+            <td>
+              <span style="display:inline-flex;align-items:center;gap:6px;">
+                <span style="width:28px;height:28px;border-radius:50%;background:#dbeafe;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:#2563eb;">
+                  {% if allotment.attending_doctor.user %}{{ allotment.attending_doctor.user.first_name|slice:":1" }}{{ allotment.attending_doctor.user.last_name|slice:":1" }}{% else %}{{ allotment.attending_doctor.first_name|slice:":1" }}{{ allotment.attending_doctor.last_name|slice:":1" }}{% endif %}
+                </span>
+                Dr{% if allotment.attending_doctor.gender == 'F' %}a{% endif %}. {% if allotment.attending_doctor.user %}{{ allotment.attending_doctor.user.first_name }} {{ allotment.attending_doctor.user.last_name }}{% else %}{{ allotment.attending_doctor.first_name }} {{ allotment.attending_doctor.last_name }}{% endif %}
+                <span style="font-size:11px;padding:2px 8px;background:#dbeafe;border-radius:10px;color:#2563eb;">Doctor</span>
+              </span>
+            </td>
+            <td>Medico tratante asignado al paciente</td>
+          </tr>
+          {% endif %}
+          {% if allotment.notes %}
+          <tr>
+            <td>{{ allotment.created_at|date:"d \d\e F \d\e Y, H:i" }}</td>
+            <td><span style="display:inline-flex;align-items:center;gap:6px;"><i class="fas fa-sticky-note" style="color:#8b5cf6;"></i> Nota agregada</span></td>
+            <td>
+              {% if allotment.created_by %}
+                <span style="display:inline-flex;align-items:center;gap:6px;">
+                  <span style="width:28px;height:28px;border-radius:50%;background:#eff6ff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:#2563eb;">{{ allotment.created_by.first_name|slice:":1" }}{{ allotment.created_by.last_name|slice:":1" }}</span>
+                  {{ allotment.created_by.first_name }} {{ allotment.created_by.last_name }}
+                </span>
+              {% else %}-{% endif %}
+            </td>
+            <td>{{ allotment.notes }}</td>
+          </tr>
+          {% endif %}
+        </tbody>
+      </table>
+      </div>
+      {% else %}
+      <div class="empty-state">
+        <i class="fas fa-clipboard-list"></i>
+        <p>No hay historial disponible - No hay paciente asignado</p>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Occupancy History Tab -->
+    <div class="tab-panel" id="occupancy-history">
+      <h4 style="font-size:16px;font-weight:700;color:var(--text);margin:0 0 8px 0;">Historial de ocupación</h4>
+      <p style="color:var(--muted);font-size:14px;margin:0 0 20px 0;">Línea de tiempo de movimientos: ingresos, salidas a cirugía/URPA, regresos y altas.</p>
+      {% if occupancy_movements %}
+      <div class="table-wrapper">
+      <table class="paginated" style="width:100%;border-collapse:collapse;font-size:14px;">
+        <thead>
+          <tr style="text-align:left;border-bottom:2px solid var(--border);color:var(--muted);font-size:12px;text-transform:uppercase;">
+            <th style="padding:10px 8px;">Fecha y hora</th>
+            <th style="padding:10px 8px;">Evento</th>
+            <th style="padding:10px 8px;">Paciente</th>
+            <th style="padding:10px 8px;">Cama</th>
+            <th style="padding:10px 8px;">Detalle</th>
+            <th style="padding:10px 8px;">Registrado por</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for m in occupancy_movements %}
+          <tr style="border-bottom:1px solid var(--border);">
+            <td style="padding:10px 8px;white-space:nowrap;">{{ m.occurred_at|date:"d/m/Y H:i" }}</td>
+            <td style="padding:10px 8px;">
+              {% if m.event_type == 'ADMISSION' %}
+              <span style="background:#dbeafe;color:#1d4ed8;padding:3px 10px;border-radius:12px;font-size:12px;font-weight:600;">Ingreso</span>
+              {% elif m.event_type == 'RETURN' %}
+              <span style="background:#dcfce7;color:#15803d;padding:3px 10px;border-radius:12px;font-size:12px;font-weight:600;">Regreso</span>
+              {% elif m.event_type == 'TO_SURGERY' %}
+              <span style="background:#fae8ff;color:#a21caf;padding:3px 10px;border-radius:12px;font-size:12px;font-weight:600;">Salida a cirugía</span>
+              {% elif m.event_type == 'TO_URPA' %}
+              <span style="background:#fef3c7;color:#d97706;padding:3px 10px;border-radius:12px;font-size:12px;font-weight:600;">Salida a URPA</span>
+              {% elif m.event_type == 'DISCHARGE' %}
+              <span style="background:#f1f5f9;color:#64748b;padding:3px 10px;border-radius:12px;font-size:12px;font-weight:600;">Alta</span>
+              {% else %}
+              <span style="background:#f1f5f9;color:#64748b;padding:3px 10px;border-radius:12px;font-size:12px;font-weight:600;">{{ m.get_event_type_display }}</span>
+              {% endif %}
+            </td>
+            <td style="padding:10px 8px;font-weight:600;color:var(--text);">{{ m.patient.first_name }} {{ m.patient.last_name }}</td>
+            <td style="padding:10px 8px;">{% if m.bed_number %}Cama {{ m.bed_number }}{% else %}--{% endif %}</td>
+            <td style="padding:10px 8px;color:var(--muted);">{{ m.detail|default:"—" }}</td>
+            <td style="padding:10px 8px;">{% if m.created_by %}{{ m.created_by.first_name }} {{ m.created_by.last_name }}{% else %}--{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      {% else %}
+      <div class="empty-state">
+        <i class="fas fa-bed"></i>
+        <p>No hay historial de ocupación para esta habitación</p>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Maintenance History Tab -->
+    <div class="tab-panel" id="maintenance-history">
+      <h4 style="font-size:16px;font-weight:700;color:var(--text);margin:0 0 8px 0;">Historial de mantenimiento</h4>
+      <p style="color:var(--muted);font-size:14px;margin:0 0 20px 0;">Registro de mantenimientos realizados en esta habitacion.</p>
+      <div class="empty-state">
+        <i class="fas fa-tools"></i>
+        <p>No hay registros de mantenimiento</p>
+      </div>
+    </div>
+
+    <!-- Cleaning History Tab -->
+    <div class="tab-panel" id="cleaning-history">
+      <h4 style="font-size:16px;font-weight:700;color:var(--text);margin:0 0 8px 0;">Historial de limpieza</h4>
+      <p style="color:var(--muted);font-size:14px;margin:0 0 20px 0;">Registro de limpiezas realizadas en esta habitacion.</p>
+      <div class="empty-state">
+        <i class="fas fa-broom"></i>
+        <p>No hay registros de limpieza</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if allotment and allotment.status == 'ACTIVE' %}
+<!-- Discharge Modal -->
+<div class="modal-overlay" id="dischargeModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div>
+        <h3 class="modal-title">Dar de Alta al Paciente</h3>
+        <p class="modal-subtitle">Complete el proceso de alta para {{ allotment.patient.first_name }} {{ allotment.patient.last_name }} de la habitacion {{ room.room_number }}.</p>
+      </div>
+      <button class="modal-close" onclick="closeDischargeModal()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <p style="color:var(--muted);margin-bottom:20px;">Esta accion dara de alta al paciente y liberara la habitacion.</p>
+    <div class="modal-footer">
+      <button type="button" class="btn-cancel" onclick="closeDischargeModal()">Cancelar</button>
+      <button type="button" class="btn-confirm" onclick="confirmDischarge()">Confirmar Alta</button>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<script>
+// Tabs functionality
+document.querySelectorAll('.tab-btn').forEach(function(btn) {
+  btn.addEventListener('click', function() {
+    // Remove active from all buttons and panels
+    document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
+    document.querySelectorAll('.tab-panel').forEach(function(p) { p.classList.remove('active'); });
+    // Add active to clicked button and corresponding panel
+    this.classList.add('active');
+    document.getElementById(this.dataset.tab).classList.add('active');
+  });
+});
+
+// Paginación genérica para tablas con clase .paginated
+function setupTablePagination(table) {
+  var tbody = table.querySelector('tbody');
+  if (!tbody) return;
+  var rows = Array.prototype.slice.call(tbody.querySelectorAll('tr'));
+  if (rows.length === 0) return;
+
+  var foot = document.createElement('div');
+  foot.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 4px;flex-wrap:wrap;font-size:13px;color:#64748b;';
+  foot.innerHTML =
+    '<div style="display:flex;align-items:center;gap:8px;">Elementos por página:' +
+      '<select style="padding:6px 8px;border:1px solid #e2e8f0;border-radius:6px;font-size:13px;cursor:pointer;">' +
+        '<option value="10">10</option><option value="25">25</option><option value="50">50</option></select></div>' +
+    '<div style="display:flex;align-items:center;gap:12px;"><span class="pg-info"></span>' +
+      '<button type="button" class="pg-prev" style="padding:4px 10px;border:1px solid #e2e8f0;border-radius:6px;background:#fff;cursor:pointer;">&lsaquo;</button>' +
+      '<button type="button" class="pg-next" style="padding:4px 10px;border:1px solid #e2e8f0;border-radius:6px;background:#fff;cursor:pointer;">&rsaquo;</button></div>';
+  table.parentNode.insertBefore(foot, table.nextSibling);
+
+  var select = foot.querySelector('select');
+  var info = foot.querySelector('.pg-info');
+  var prev = foot.querySelector('.pg-prev');
+  var next = foot.querySelector('.pg-next');
+  var perPage = parseInt(select.value, 10);
+  var page = 1;
+
+  function render() {
+    var total = rows.length;
+    var pages = Math.max(1, Math.ceil(total / perPage));
+    if (page > pages) page = pages;
+    var start = (page - 1) * perPage, end = Math.min(start + perPage, total);
+    rows.forEach(function(r, i){ r.style.display = (i >= start && i < end) ? '' : 'none'; });
+    info.textContent = (start + 1) + ' - ' + end + ' de ' + total;
+    prev.disabled = (page <= 1); prev.style.opacity = page <= 1 ? '0.4' : '1';
+    next.disabled = (page >= pages); next.style.opacity = page >= pages ? '0.4' : '1';
+  }
+  select.addEventListener('change', function(){ perPage = parseInt(this.value, 10); page = 1; render(); });
+  prev.addEventListener('click', function(){ if (page > 1) { page--; render(); } });
+  next.addEventListener('click', function(){ var pages = Math.ceil(rows.length / perPage); if (page < pages) { page++; render(); } });
+  render();
+}
+document.querySelectorAll('table.paginated').forEach(setupTablePagination);
+
+// Print function
+function printPage() {
+  window.print();
+}
+
+// Export function
+function exportData() {
+  var roomData = {
+    habitacion: '{{ room.room_number }}',
+    tipo: '{{ room.get_room_type_display }}',
+    departamento: '{{ room.department.name }}',
+    piso: '{{ room.floor }}',
+    capacidad: '{{ room.capacity }}',
+    camas_ocupadas: '{{ room.occupied_beds }}',
+    precio_dia: '{{ room.price_per_day }}',
+    estado: '{{ room.get_status_display }}',
+    {% if allotment %}
+    paciente: {
+      nombre: '{{ allotment.patient.first_name }} {{ allotment.patient.last_name }}',
+      fecha_ingreso: '{{ allotment.allotment_date|date:"Y-m-d H:i" }}',
+      motivo: '{{ allotment.reason|escapejs }}',
+      medico: '{% if allotment.attending_doctor %}{% if allotment.attending_doctor.user %}{{ allotment.attending_doctor.user.first_name }} {{ allotment.attending_doctor.user.last_name }}{% else %}{{ allotment.attending_doctor.first_name }} {{ allotment.attending_doctor.last_name }}{% endif %}{% endif %}',
+      ingresado_por: '{% if allotment.created_by %}{{ allotment.created_by.first_name }} {{ allotment.created_by.last_name }}{% endif %}'
+    }
+    {% endif %}
+  };
+
+  // Create CSV content
+  var csv = 'Campo,Valor\n';
+  csv += 'Habitacion,' + roomData.habitacion + '\n';
+  csv += 'Tipo,' + roomData.tipo + '\n';
+  csv += 'Departamento,' + roomData.departamento + '\n';
+  csv += 'Piso,' + roomData.piso + '\n';
+  csv += 'Capacidad,' + roomData.capacidad + '\n';
+  csv += 'Camas Ocupadas,' + roomData.camas_ocupadas + '\n';
+  csv += 'Precio/Dia,$' + roomData.precio_dia + '\n';
+  csv += 'Estado,' + roomData.estado + '\n';
+  {% if allotment %}
+  csv += '\nPaciente Actual\n';
+  csv += 'Nombre,' + roomData.paciente.nombre + '\n';
+  csv += 'Fecha Ingreso,' + roomData.paciente.fecha_ingreso + '\n';
+  csv += 'Motivo,"' + roomData.paciente.motivo + '"\n';
+  csv += 'Medico Tratante,' + roomData.paciente.medico + '\n';
+  csv += 'Ingresado Por,' + roomData.paciente.ingresado_por + '\n';
+  {% endif %}
+
+  // Download CSV
+  var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  var link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = 'habitacion_{{ room.room_number }}_{{ room.id }}.csv';
+  link.click();
+}
+
+{% if allotment and allotment.status == 'ACTIVE' %}
+function openDischargeModal() {
+  document.getElementById('dischargeModal').classList.add('open');
+}
+function closeDischargeModal() {
+  document.getElementById('dischargeModal').classList.remove('open');
+}
+document.getElementById('dischargeModal').addEventListener('click', function(e) {
+  if (e.target === this) closeDischargeModal();
+});
+
+function confirmDischarge() {
+  fetch('/api/rooms/allotments/{{ allotment.id }}/discharge/', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRFToken': '{{ csrf_token }}'
+    }
+  })
+  .then(function(r) {
+    if (r.ok) {
+      closeDischargeModal();
+      window.location.reload();
+    } else {
+      alert('Error al dar de alta al paciente');
+    }
+  })
+  .catch(function(err) {
+    alert('Error de conexion');
+  });
+}
+{% endif %}
+</script>
+{% endblock %}

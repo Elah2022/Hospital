@@ -1,0 +1,655 @@
+{% extends "admin/base_ui.html" %}
+{% load i18n static %}
+
+{% block title %}Unidades{% endblock %}
+{% block active_nav %}gestion_units{% endblock %}
+
+{% block extra_style %}
+  .content { padding-top: 18px; gap: 16px; }
+
+  .pg-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .pg-head-left { display: flex; align-items: center; gap: 8px; }
+  .pg-title { font-size: 21px; font-weight: 700; color: #1e293b; }
+
+  .pg-actions { display: flex; align-items: center; gap: 6px; }
+  .pa-btn {
+    width: 34px; height: 34px; background: #fff; border: 1px solid #e2e8f0; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+  }
+  .pa-btn:hover { background: #f0f4f8; }
+  .pa-btn svg { width: 16px; height: 16px; color: #64748b; }
+  .pa-new {
+    display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; height: 34px;
+    background: #2563eb; color: white; border: none; border-radius: 6px;
+    font-size: 13.5px; font-weight: 600; cursor: pointer; font-family: inherit;
+    text-decoration: none;
+  }
+  .pa-new:hover { background: #1d4ed8; color: white; }
+  .pa-new svg { width: 14px; height: 14px; }
+  .action-btn { text-decoration: none; }
+
+  /* Table card */
+  .tcard { background: #fff; border-radius: 10px; border: 1px solid #e2e8f0; overflow: hidden; }
+  .tcard-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 14px 20px; border-bottom: 1px solid #e2e8f0; background: #DAE1F3;
+  }
+  .tcard-left { display: flex; align-items: center; gap: 12px; }
+  .tcard-left > span { font-weight: 600; font-size: 14px; color: #1e293b; }
+  .tcard-right { display: flex; align-items: center; gap: 12px; }
+
+  .status-tabs { display: flex; gap: 4px; }
+  .status-tab {
+    padding: 6px 14px; border-radius: 6px; font-size: 13px; font-weight: 500;
+    background: transparent; border: none; cursor: pointer; color: #64748b;
+  }
+  .status-tab:hover { background: rgba(255,255,255,0.5); }
+  .status-tab.active { background: white; color: #1e293b; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+
+  .table-search {
+    display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+    background: white; border: 1px solid #e2e8f0; border-radius: 6px; min-width: 200px;
+  }
+  .table-search svg { width: 16px; height: 16px; color: #64748b; flex-shrink: 0; }
+  .table-search input {
+    border: none; outline: none; font-size: 13px; color: #1e293b;
+    background: transparent; width: 100%; font-family: inherit;
+  }
+  .table-search input::placeholder { color: #94a3b8; }
+
+  .bulk-actions { display: none; align-items: center; gap: 12px; }
+  .bulk-actions.show { display: flex; }
+  .bulk-actions span { font-size: 13px; color: #64748b; }
+  .bulk-delete-btn {
+    display: flex; align-items: center; gap: 6px; padding: 6px 12px;
+    background: #fee2e2; color: #b91c1c; border: none; border-radius: 6px;
+    font-size: 13px; font-weight: 500; cursor: pointer;
+  }
+  .bulk-delete-btn:hover { background: #fecaca; }
+  .bulk-delete-btn svg { width: 14px; height: 14px; }
+
+  /* Table */
+  .table-wrapper { overflow-x: auto; max-height: calc(100vh - 280px); }
+  table { width: 100%; border-collapse: collapse; min-width: 700px; }
+  thead tr { background: #f8fafc; }
+  thead th {
+    padding: 12px 14px; text-align: left; font-size: 13px; font-weight: 700;
+    color: #1e293b; border-bottom: 1px solid #e2e8f0;
+    position: sticky; top: 0; background: #f8fafc; z-index: 10;
+  }
+  thead th input[type="checkbox"] { width: 16px; height: 16px; cursor: pointer; }
+  tbody tr { border-bottom: 1px solid #e2e8f0; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: #f8fafc; }
+  tbody td { padding: 14px; font-size: 13.5px; color: #1e293b; }
+  tbody td input[type="checkbox"] { width: 16px; height: 16px; cursor: pointer; }
+
+  .t-name { display: flex; align-items: center; gap: 12px; }
+  .t-icon {
+    width: 40px; height: 40px; border-radius: 10px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%);
+    border: 2px solid #e2e8f0;
+  }
+  .t-icon svg { width: 20px; height: 20px; color: white; }
+  .t-nm { font-weight: 600; font-size: 14px; color: #1e293b; }
+  .t-muted { color: #64748b; }
+
+  .dept-badge {
+    display: inline-block; padding: 4px 10px; border-radius: 6px;
+    font-size: 12px; background: #eff6ff; color: #2563eb; font-weight: 500;
+  }
+
+  .b-active { display: inline-block; padding: 3px 11px; background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; border-radius: 20px; font-size: 11.5px; font-weight: 600; }
+  .b-inactive { display: inline-block; padding: 3px 11px; background: #fff1f2; color: #be123c; border: 1px solid #fecdd3; border-radius: 20px; font-size: 11.5px; font-weight: 600; }
+
+  .t-actions { display: flex; gap: 6px; }
+  .action-btn {
+    width: 30px; height: 30px; border: none; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+    transition: all 0.15s;
+  }
+  .action-btn svg { width: 15px; height: 15px; }
+  .action-edit { background: #eff6ff; color: #2563eb; }
+  .action-edit:hover { background: #dbeafe; }
+  .action-delete { background: #fef2f2; color: #dc2626; }
+  .action-delete:hover { background: #fee2e2; }
+
+  /* Pagination footer */
+  .tcard-foot {
+    display: flex; align-items: center; justify-content: flex-end; gap: 20px;
+    padding: 12px 20px; border-top: 1px solid #e2e8f0;
+  }
+  .foot-per-page { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #64748b; }
+  .per-page-select { position: relative; }
+  .per-page-btn {
+    display: flex; align-items: center; gap: 8px; padding: 6px 10px;
+    background: white; border: 1px solid #e2e8f0; border-radius: 4px;
+    font-size: 13px; color: #1e293b; cursor: pointer;
+  }
+  .per-page-btn:hover { border-color: #2563eb; }
+  .per-page-btn svg { width: 16px; height: 16px; color: #2563eb; }
+  .per-page-menu {
+    position: absolute; bottom: calc(100% + 4px); left: 0; background: white;
+    border: 1px solid #e2e8f0; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    min-width: 60px; z-index: 100; display: none;
+  }
+  .per-page-menu.open { display: block; }
+  .per-page-menu a { display: block; padding: 8px 14px; font-size: 13px; color: #1e293b; text-decoration: none; text-align: center; }
+  .per-page-menu a:hover { background: #f0f4f8; }
+  .per-page-menu a.active { background: #eff6ff; color: #2563eb; }
+  .foot-info { font-size: 13px; color: #64748b; }
+  .pg-nav { display: flex; align-items: center; gap: 8px; }
+  .pg-arrow {
+    background: none; border: none; padding: 4px 8px;
+    cursor: pointer; color: #94a3b8; font-size: 18px;
+  }
+  .pg-arrow:hover:not(:disabled) { color: #1e293b; }
+  .pg-arrow:disabled { color: #e2e8f0; cursor: not-allowed; }
+
+  /* Modal */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(15,23,42,0.6);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 1000; opacity: 0; visibility: hidden; transition: all 0.2s;
+  }
+  .modal-overlay.show { opacity: 1; visibility: visible; }
+  .modal {
+    background: white; border-radius: 16px; width: 100%; max-width: 500px;
+    max-height: 90vh; overflow: hidden; transform: scale(0.95);
+    transition: transform 0.2s;
+  }
+  .modal-overlay.show .modal { transform: scale(1); }
+  .modal-header { padding: 20px 24px; border-bottom: 1px solid #e2e8f0; }
+  .modal-header h2 { font-size: 18px; font-weight: 700; color: #1e293b; margin: 0 0 4px; }
+  .modal-header p { font-size: 13px; color: #64748b; margin: 0; }
+  .modal-body { padding: 20px 24px; overflow-y: auto; max-height: calc(90vh - 180px); }
+  .modal-footer {
+    padding: 16px 24px; border-top: 1px solid #e2e8f0;
+    display: flex; justify-content: flex-end; gap: 10px;
+  }
+  .form-group { margin-bottom: 16px; }
+  .form-label { display: block; font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 6px; }
+  .form-control {
+    width: 100%; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 8px;
+    font-size: 14px; color: #1e293b; background: white; transition: border-color 0.15s;
+  }
+  .form-control:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,0.1); }
+  .form-hint { font-size: 12px; color: #9ca3af; margin-top: 4px; }
+  .btn {
+    padding: 10px 20px; border-radius: 8px; font-size: 14px; font-weight: 600;
+    cursor: pointer; transition: all 0.15s; border: none;
+  }
+  .btn-cancel { background: #f1f5f9; color: #475569; }
+  .btn-cancel:hover { background: #e2e8f0; }
+  .btn-primary { background: #2563eb; color: white; }
+  .btn-primary:hover { background: #1d4ed8; }
+{% endblock %}
+
+{% block content %}
+<!-- Page header -->
+<div class="pg-head">
+  <div class="pg-head-left">
+    <a href="{% url 'admin:index' %}" title="Inicio" style="color:#64748b;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    </a>
+    <div class="pg-title">Unidades</div>
+  </div>
+  <div class="pg-actions">
+    <button class="pa-btn" type="button" onclick="location.reload()" title="Actualizar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+    </button>
+    <a href="{% url 'admin-gestion-unit-new' %}" class="pa-new">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+      Agregar Unidad
+    </a>
+  </div>
+</div>
+
+<!-- Table card -->
+<div class="tcard">
+  <div class="tcard-top">
+    <div class="tcard-left">
+      <div class="status-tabs">
+        <button class="status-tab active" data-filter="all">Todos</button>
+        <button class="status-tab" data-filter="active">Activos</button>
+        <button class="status-tab" data-filter="inactive">Inactivos</button>
+      </div>
+      <div class="table-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input type="text" id="table-filter" placeholder="Buscar...">
+      </div>
+    </div>
+    <div class="tcard-right">
+      <div class="bulk-actions" id="bulk-actions">
+        <span><span id="selected-count">0</span> seleccionados</span>
+        <button class="bulk-delete-btn" type="button" onclick="openDeleteConfirm()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+          Eliminar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:45px;"><input type="checkbox" id="select-all" /></th>
+          <th>Nombre de Unidad</th>
+          <th>Departamento</th>
+          <th>Piso</th>
+          <th>Sección</th>
+          <th>Estado</th>
+          <th style="width:120px;">Acciones</th>
+        </tr>
+      </thead>
+      <tbody id="units-table">
+        {% for unit in units %}
+        <tr data-pk="{{ unit.pk }}" data-status="{% if unit.is_active %}active{% else %}inactive{% endif %}" data-url="{% url 'admin-gestion-unit-detail' unit.pk %}" style="cursor:pointer;">
+          <td><input type="checkbox" class="row-select" value="{{ unit.pk }}" /></td>
+          <td>
+            <div class="t-name">
+              <div class="t-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                  <line x1="3" y1="9" x2="21" y2="9"/>
+                  <line x1="9" y1="21" x2="9" y2="9"/>
+                </svg>
+              </div>
+              <span class="t-nm">{{ unit.name }}</span>
+            </div>
+          </td>
+          <td><span class="dept-badge">{{ unit.department.name|default:"-" }}</span></td>
+          <td class="t-muted">{{ unit.floor|default:"-" }}</td>
+          <td class="t-muted">{{ unit.section|default:"-" }}</td>
+          <td>
+            {% if unit.is_active %}
+              <span class="b-active">Activo</span>
+            {% else %}
+              <span class="b-inactive">Inactivo</span>
+            {% endif %}
+          </td>
+          <td>
+            <div class="t-actions">
+              {% if unit.unit_type in 'PREOP,RECOVERY,ICU' %}
+              <a href="{% url 'admin-gestion-unit-posts' unit.pk %}" class="action-btn action-view" title="Ver Puestos" style="background:#dbeafe;color:#2563eb;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+              </a>
+              {% endif %}
+              <a href="{% url 'admin-gestion-unit-edit' unit.pk %}" class="action-btn action-edit" title="Editar">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+              </a>
+              <button type="button" class="action-btn action-delete" title="Eliminar" data-id="{{ unit.pk }}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+              </button>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="7" style="text-align: center; color: #64748b; padding: 40px;">No se encontraron unidades</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="tcard-foot">
+    <div class="foot-per-page">
+      Items por pagina:
+      <div class="per-page-select">
+        <button class="per-page-btn" type="button" id="per-page-toggle">
+          10
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="per-page-menu" id="per-page-menu">
+          <a href="#" data-value="10" class="active">10</a>
+          <a href="#" data-value="20">20</a>
+          <a href="#" data-value="50">50</a>
+        </div>
+      </div>
+    </div>
+    <div class="foot-info" id="pagination-info">1 - {{ units|length }} de {{ units|length }}</div>
+    <div class="pg-nav">
+      <button class="pg-arrow" type="button" id="pg-prev" disabled>&lt;</button>
+      <button class="pg-arrow" type="button" id="pg-next" disabled>&gt;</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal de Confirmacion de Eliminacion -->
+<div class="modal-overlay" id="delete-modal">
+  <div class="modal" style="max-width: 400px;">
+    <div class="modal-header">
+      <h2>Confirmar Eliminacion</h2>
+      <p>Esta accion no se puede deshacer</p>
+    </div>
+    <div class="modal-body">
+      <p style="margin: 0;">Esta seguro de que desea eliminar <strong id="delete-count">0</strong> unidad(es)?</p>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-cancel" onclick="closeDeleteModal()">Cancelar</button>
+      <button type="button" class="btn" style="background:#ef4444;color:white;" onclick="confirmBulkDelete()">Eliminar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Agregar/Editar Unidad -->
+<div class="modal-overlay" id="add-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Informacion de la Unidad</h2>
+      <p>Ingrese los datos de la nueva unidad</p>
+    </div>
+    <form id="unit-form">
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Nombre de la Unidad</label>
+          <input type="text" class="form-control" id="unit_name" placeholder="Ej. Unidad de Cuidados Intensivos" required>
+          <div class="form-hint">El nombre de la unidad</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Departamento</label>
+          <select class="form-control" id="unit_department" required>
+            <option value="">Seleccionar departamento</option>
+            {% for dept in departments %}
+            <option value="{{ dept.id }}">{{ dept.name }}</option>
+            {% endfor %}
+          </select>
+          <div class="form-hint">El departamento al que pertenece esta unidad</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Piso</label>
+          <input type="text" class="form-control" id="unit_floor" placeholder="Ej. Piso 1, Piso 3, Sotano">
+          <div class="form-hint">Piso donde se encuentra (opcional)</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Sección / Ala</label>
+          <input type="text" class="form-control" id="unit_section" placeholder="Ej. Ala Norte, Edificio B, Sector 2">
+          <div class="form-hint">Sección o ala del edificio (opcional)</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Estado</label>
+          <select class="form-control" id="unit_status">
+            <option value="true">Activo</option>
+            <option value="false">Inactivo</option>
+          </select>
+          <div class="form-hint">Estado de la unidad</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Descripcion</label>
+          <textarea class="form-control" id="unit_description" rows="3" placeholder="Descripcion de la unidad..."></textarea>
+          <div class="form-hint">Una breve descripcion de la unidad</div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-cancel" onclick="closeModal()">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Agregar Unidad</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function() {
+  var allRows = Array.from(document.querySelectorAll('#units-table tr[data-pk]'));
+  var currentPage = 1;
+  var perPage = 10;
+  var currentFilter = 'all';
+  var searchQuery = '';
+  var deleteIds = [];
+
+  // Modal functions
+  var editingUnitId = null;
+
+  window.openModal = function() {
+    editingUnitId = null;
+    document.getElementById('unit-form').reset();
+    document.querySelector('#add-modal .modal-header h2').textContent = 'Informacion de la Unidad';
+    document.querySelector('#add-modal .modal-header p').textContent = 'Ingrese los datos de la nueva unidad';
+    document.querySelector('#add-modal .btn-primary').textContent = 'Agregar Unidad';
+    document.getElementById('add-modal').classList.add('show');
+  };
+
+  window.openEditModal = function(id, name, deptId, floor, section, isActive, description) {
+    editingUnitId = id;
+    document.getElementById('unit_name').value = name || '';
+    document.getElementById('unit_department').value = deptId || '';
+    document.getElementById('unit_floor').value = floor || '';
+    document.getElementById('unit_section').value = section || '';
+    document.getElementById('unit_status').value = isActive;
+    document.getElementById('unit_description').value = description || '';
+    document.querySelector('#add-modal .modal-header h2').textContent = 'Editar Unidad';
+    document.querySelector('#add-modal .modal-header p').textContent = 'Modifique los datos de la unidad';
+    document.querySelector('#add-modal .btn-primary').textContent = 'Guardar Cambios';
+    document.getElementById('add-modal').classList.add('show');
+  };
+
+  window.closeModal = function() {
+    document.getElementById('add-modal').classList.remove('show');
+    document.getElementById('unit-form').reset();
+    editingUnitId = null;
+  };
+  document.getElementById('add-modal').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+  });
+
+  // Delete Modal
+  window.openDeleteConfirm = function() {
+    var selected = getSelectedIds();
+    if (selected.length === 0) return;
+    deleteIds = selected;
+    document.getElementById('delete-count').textContent = selected.length;
+    document.getElementById('delete-modal').classList.add('show');
+  };
+  window.closeDeleteModal = function() {
+    document.getElementById('delete-modal').classList.remove('show');
+  };
+  document.getElementById('delete-modal').addEventListener('click', function(e) {
+    if (e.target === this) closeDeleteModal();
+  });
+
+  // Single delete buttons
+  document.querySelectorAll('.action-delete').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      var id = this.dataset.id;
+      deleteIds = [id];
+      document.getElementById('delete-count').textContent = 1;
+      document.getElementById('delete-modal').classList.add('show');
+    });
+  });
+
+  function deleteUnit(id) {
+    return fetch(window.location.pathname, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' },
+      body: JSON.stringify({ action: 'delete', id: id })
+    }).then(function(r) {
+      return r.json().then(function(json) {
+        if (r.ok && json.success) { return true; }
+        else { throw json; }
+      });
+    }).catch(function(err) { alert('Error: ' + (err.error || JSON.stringify(err))); });
+  }
+
+  window.confirmBulkDelete = function() {
+    if (deleteIds.length === 0) return;
+    var promises = deleteIds.map(function(id) { return deleteUnit(id); });
+    Promise.all(promises).then(function() {
+      window.location.reload();
+    });
+  };
+
+  function getSelectedIds() {
+    return Array.from(document.querySelectorAll('.row-select:checked')).map(function(cb) {
+      return cb.value;
+    });
+  }
+
+  // Checkbox logic
+  var selectAll = document.getElementById('select-all');
+  var bulkActions = document.getElementById('bulk-actions');
+  var selectedCount = document.getElementById('selected-count');
+
+  function updateBulkUI() {
+    var checked = document.querySelectorAll('.row-select:checked').length;
+    selectedCount.textContent = checked;
+    if (checked > 0) {
+      bulkActions.classList.add('show');
+    } else {
+      bulkActions.classList.remove('show');
+    }
+  }
+
+  if (selectAll) {
+    selectAll.addEventListener('change', function() {
+      var visible = getVisibleRows();
+      visible.forEach(function(row) {
+        var cb = row.querySelector('.row-select');
+        if (cb) cb.checked = selectAll.checked;
+      });
+      updateBulkUI();
+    });
+  }
+
+  document.querySelectorAll('.row-select').forEach(function(cb) {
+    cb.addEventListener('change', updateBulkUI);
+  });
+
+  // Filter tabs
+  document.querySelectorAll('.status-tab').forEach(function(tab) {
+    tab.addEventListener('click', function() {
+      document.querySelectorAll('.status-tab').forEach(function(t) { t.classList.remove('active'); });
+      this.classList.add('active');
+      currentFilter = this.dataset.filter;
+      currentPage = 1;
+      applyFilters();
+    });
+  });
+
+  // Search filter
+  var tableFilter = document.getElementById('table-filter');
+  if (tableFilter) {
+    tableFilter.addEventListener('input', function() {
+      searchQuery = this.value.toLowerCase();
+      currentPage = 1;
+      applyFilters();
+    });
+  }
+
+  function getVisibleRows() {
+    return allRows.filter(function(row) {
+      var status = row.dataset.status;
+      var text = row.textContent.toLowerCase();
+      var matchFilter = currentFilter === 'all' || status === currentFilter;
+      var matchSearch = !searchQuery || text.includes(searchQuery);
+      return matchFilter && matchSearch;
+    });
+  }
+
+  function applyFilters() {
+    var visible = getVisibleRows();
+    allRows.forEach(function(row) { row.style.display = 'none'; });
+    var start = (currentPage - 1) * perPage;
+    var end = start + perPage;
+    visible.slice(start, end).forEach(function(row) { row.style.display = ''; });
+    updatePaginationInfo(visible.length);
+  }
+
+  function updatePaginationInfo(total) {
+    var start = Math.min((currentPage - 1) * perPage + 1, total);
+    var end = Math.min(currentPage * perPage, total);
+    var info = document.getElementById('pagination-info');
+    if (info) info.textContent = start + ' - ' + end + ' de ' + total;
+
+    var totalPages = Math.ceil(total / perPage);
+    document.getElementById('pg-prev').disabled = currentPage <= 1;
+    document.getElementById('pg-next').disabled = currentPage >= totalPages;
+  }
+
+  // Pagination
+  document.getElementById('pg-prev').addEventListener('click', function() {
+    if (currentPage > 1) { currentPage--; applyFilters(); }
+  });
+  document.getElementById('pg-next').addEventListener('click', function() {
+    var visible = getVisibleRows();
+    var totalPages = Math.ceil(visible.length / perPage);
+    if (currentPage < totalPages) { currentPage++; applyFilters(); }
+  });
+
+  // Per page dropdown
+  var perPageToggle = document.getElementById('per-page-toggle');
+  var perPageMenu = document.getElementById('per-page-menu');
+
+  if (perPageToggle && perPageMenu) {
+    perPageToggle.onclick = function(e) {
+      e.stopPropagation();
+      perPageMenu.classList.toggle('open');
+    };
+    perPageMenu.querySelectorAll('a').forEach(function(a) {
+      a.onclick = function(e) {
+        e.preventDefault();
+        perPageMenu.querySelectorAll('a').forEach(function(l) { l.classList.remove('active'); });
+        this.classList.add('active');
+        perPage = parseInt(this.dataset.value);
+        perPageToggle.firstChild.textContent = this.dataset.value + ' ';
+        currentPage = 1;
+        applyFilters();
+        perPageMenu.classList.remove('open');
+      };
+    });
+    document.addEventListener('click', function() { perPageMenu.classList.remove('open'); });
+  }
+
+  // Form submit
+  document.getElementById('unit-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    var data = {
+      name: document.getElementById('unit_name').value,
+      department: document.getElementById('unit_department').value,
+      floor: document.getElementById('unit_floor').value || '',
+      section: document.getElementById('unit_section').value || '',
+      is_active: document.getElementById('unit_status').value === 'true',
+      description: document.getElementById('unit_description').value || ''
+    };
+
+    if (editingUnitId) {
+      data.id = editingUnitId;
+    }
+
+    fetch(window.location.pathname, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' },
+      body: JSON.stringify(data)
+    })
+    .then(function(r) {
+      return r.json().then(function(json) {
+        if (r.ok && json.success) { window.location.reload(); }
+        else { throw json; }
+      });
+    })
+    .catch(function(err) { alert('Error: ' + (err.error || JSON.stringify(err))); });
+  });
+
+  // Row click to navigate to unit details
+  document.querySelectorAll('#units-table tr[data-url]').forEach(function(row) {
+    row.addEventListener('click', function(e) {
+      // Don't navigate if clicking on checkbox, buttons, or links
+      if (e.target.closest('input[type="checkbox"]') ||
+          e.target.closest('.action-btn') ||
+          e.target.closest('a') ||
+          e.target.closest('button')) {
+        return;
+      }
+      window.location.href = this.dataset.url;
+    });
+  });
+
+  // Initial render
+  applyFilters();
+})();
+</script>
+{% endblock %}

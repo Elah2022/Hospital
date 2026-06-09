@@ -1,0 +1,973 @@
+{% extends "doctor/base.html" %}
+{% load i18n static %}
+
+{% block title %}{{ patient.first_name }} {{ patient.last_name }}{% endblock %}
+{% block page_title %}Detalles del Paciente{% endblock %}
+{% block page_subtitle %}Ver y gestionar informacion del paciente{% endblock %}
+
+{% block extra_style %}
+  .content { padding-top: 18px; gap: 16px; }
+
+  .pg-head { display: flex; align-items: center; gap: 16px; margin-bottom: 24px; }
+  .back-btn {
+    width: 40px; height: 40px; display: flex; align-items: center; justify-content: center;
+    background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+    color: var(--muted); cursor: pointer; text-decoration: none;
+  }
+  .back-btn:hover { background: var(--bg); color: var(--text); }
+  .back-btn svg { width: 20px; height: 20px; }
+  .pg-head-text h1 { font-size: 24px; font-weight: 700; color: var(--text); margin: 0; }
+  .pg-head-text p { color: var(--muted); font-size: 14px; margin: 4px 0 0; }
+
+  .patient-layout { display: grid; grid-template-columns: 320px 1fr; gap: 24px; }
+
+  /* Left Sidebar - Patient Profile */
+  .patient-sidebar { display: flex; flex-direction: column; gap: 16px; }
+  .profile-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 24px;
+  }
+  .profile-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+  .profile-header h3 { font-size: 16px; font-weight: 600; color: var(--text); margin: 0; }
+  .profile-menu-wrap { position: relative; }
+  .profile-menu-btn {
+    width: 32px; height: 32px; border-radius: 6px; border: none;
+    background: transparent; cursor: pointer; color: var(--muted);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .profile-menu-btn:hover { background: var(--bg); color: var(--text); }
+  .profile-dropdown {
+    position: absolute; right: 0; top: calc(100% + 4px); background: var(--card);
+    border: 1px solid var(--border); border-radius: 8px; padding: 8px 0;
+    min-width: 180px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    display: none; z-index: 100;
+  }
+  .profile-dropdown.open { display: block; }
+  .profile-dropdown-header {
+    padding: 8px 16px; font-size: 12px; font-weight: 600; color: var(--muted);
+    border-bottom: 1px solid var(--border); margin-bottom: 4px;
+  }
+  .profile-dropdown a, .profile-dropdown button {
+    display: flex; align-items: center; gap: 10px; width: 100%;
+    padding: 10px 16px; font-size: 14px; color: var(--text);
+    text-decoration: none; border: none; background: none;
+    cursor: pointer; text-align: left;
+  }
+  .profile-dropdown a:hover, .profile-dropdown button:hover { background: var(--bg); }
+  .profile-dropdown svg { width: 16px; height: 16px; color: var(--muted); }
+  .patient-id { color: var(--muted); font-size: 13px; margin-bottom: 20px; }
+
+  .profile-photo-section { text-align: center; margin-bottom: 20px; }
+  .profile-avatar {
+    width: 120px; height: 120px; border-radius: 50%; margin: 0 auto 16px;
+    background: linear-gradient(135deg, #3b82f6, #1d4ed8); border: 3px solid #3b82f6;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 40px; font-weight: 600; color: white;
+  }
+  .profile-avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+  .profile-name { font-size: 20px; font-weight: 600; color: var(--text); margin: 0 0 4px; }
+  .profile-meta { color: var(--muted); font-size: 14px; margin-bottom: 12px; }
+  .profile-badges { display: flex; justify-content: center; gap: 8px; }
+  .badge { padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 500; }
+  .badge.active { background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; }
+  .badge.inactive { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+  .badge.blood { background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; }
+
+  .info-section { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border); }
+  .info-section-header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .info-section-header svg { width: 18px; height: 18px; color: var(--muted); }
+  .info-section-header h4 { font-size: 14px; font-weight: 600; color: var(--text); margin: 0; }
+  .info-row { display: flex; flex-direction: column; gap: 2px; margin-bottom: 10px; }
+  .info-label { font-size: 12px; color: var(--muted); }
+  .info-value { font-size: 14px; color: var(--text); }
+  .info-value.highlight { color: var(--accent); }
+  .info-value.warning { color: #f59e0b; }
+  .info-value.danger { color: #ef4444; }
+
+  .profile-footer { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); display: flex; gap: 16px; }
+  .footer-item { flex: 1; }
+  .footer-label { font-size: 11px; color: var(--muted); margin-bottom: 2px; }
+  .footer-value { font-size: 12px; color: var(--text); }
+
+  /* Right Content - Tabs */
+  .patient-content { display: flex; flex-direction: column; }
+  .content-tabs {
+    display: flex; gap: 0; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 4px; margin-bottom: 20px;
+  }
+  .content-tab {
+    padding: 10px 20px; font-size: 14px; font-weight: 500; color: var(--muted);
+    border: none; background: transparent; cursor: pointer; border-radius: 6px;
+  }
+  .content-tab:hover { color: var(--text); }
+  .content-tab.active { background: var(--card); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* Overview Tab */
+  .summary-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 24px; margin-bottom: 20px;
+  }
+  .summary-header { margin-bottom: 16px; }
+  .summary-header h3 { font-size: 18px; font-weight: 600; color: var(--text); margin: 0 0 4px; }
+  .summary-header p { font-size: 14px; color: var(--muted); margin: 0; }
+
+  .summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .summary-item {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 20px;
+  }
+  .summary-item-header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .summary-item-header svg { width: 18px; height: 18px; color: var(--muted); }
+  .summary-item-title { font-size: 14px; font-weight: 600; color: var(--text); }
+  .summary-item-value { font-size: 16px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .summary-item-meta { font-size: 12px; color: var(--muted); }
+  .summary-item-link { font-size: 13px; color: var(--accent); text-decoration: none; margin-top: 8px; display: inline-block; }
+  .summary-item-link:hover { text-decoration: underline; }
+
+  .appointments-section { margin-bottom: 20px; }
+  .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .section-header h3 { font-size: 16px; font-weight: 600; color: var(--text); margin: 0; }
+
+  .appointment-list { display: flex; flex-direction: column; gap: 12px; }
+  .appointment-item {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 16px;
+    display: flex; align-items: center; gap: 16px;
+  }
+  .appointment-dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; flex-shrink: 0; }
+  .appointment-info { flex: 1; }
+  .appointment-type { font-size: 14px; font-weight: 500; color: var(--text); margin-bottom: 4px; }
+  .appointment-meta { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+  .appointment-meta svg { width: 14px; height: 14px; }
+  .appointment-status {
+    padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 500;
+    background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0;
+  }
+
+  .view-all-btn {
+    width: 100%; padding: 12px; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 8px; color: var(--text); font-size: 14px; font-weight: 500;
+    cursor: pointer; margin-top: 12px;
+  }
+  .view-all-btn:hover { background: #f1f5f9; }
+
+  .vitals-section { }
+  .vitals-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .vitals-header h3 { font-size: 16px; font-weight: 600; color: var(--text); margin: 0; }
+  .view-history-btn {
+    padding: 8px 16px; background: var(--card); border: 1px solid var(--border);
+    border-radius: 6px; color: var(--text); font-size: 13px; cursor: pointer;
+  }
+  .view-history-btn:hover { background: var(--bg); }
+
+  .vitals-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .vital-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 20px;
+  }
+  .vital-title { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 12px; }
+  .vital-value { font-size: 24px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+  .vital-meta { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+  .vital-bar { height: 4px; background: var(--border); border-radius: 2px; margin-bottom: 8px; }
+  .vital-bar-fill { height: 100%; border-radius: 2px; }
+  .vital-bar-fill.warning { background: #eab308; }
+  .vital-bar-fill.danger { background: #ef4444; }
+  .vital-bar-fill.success { background: #22c55e; }
+  .vital-status { font-size: 12px; font-weight: 500; color: var(--muted); }
+  .vital-status.warning { color: #eab308; }
+  .vital-status.danger { color: #ef4444; }
+  .vital-status.success { color: #22c55e; }
+  .vital-status.neutral { color: var(--muted); }
+
+  /* Table Styles */
+  .data-table { width: 100%; border-collapse: collapse; }
+  .data-table th {
+    text-align: left; padding: 12px 16px; font-size: 12px; font-weight: 600;
+    color: var(--muted); border-bottom: 1px solid var(--border); background: var(--bg);
+  }
+  .data-table td {
+    padding: 16px; border-bottom: 1px solid var(--border); color: var(--text); font-size: 14px;
+  }
+  .data-table tr:hover { background: var(--bg); }
+
+  .table-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 24px;
+  }
+  .table-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+  .table-header h3 { font-size: 18px; font-weight: 600; color: var(--text); margin: 0 0 4px; }
+  .table-header p { font-size: 14px; color: var(--muted); margin: 0; }
+  .add-btn {
+    display: flex; align-items: center; gap: 8px; padding: 10px 16px;
+    background: var(--accent); color: white; border: none; border-radius: 8px;
+    font-size: 14px; font-weight: 500; cursor: pointer; text-decoration: none;
+  }
+  .add-btn:hover { background: #1d4ed8; }
+  .add-btn svg { width: 16px; height: 16px; }
+
+  .status-badge { padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 500; }
+  .status-badge.completed { background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; }
+  .status-badge.active { background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; }
+  .status-badge.pending { background: #fffbeb; color: #d97706; border: 1px solid #fde68a; }
+  .status-badge.paid { background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; }
+  .status-badge.normal { background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; }
+  .status-badge.high { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+  .status-badge.low { background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; }
+
+  .action-btn {
+    width: 32px; height: 32px; border-radius: 6px; border: none;
+    background: transparent; cursor: pointer; color: var(--muted);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .action-btn:hover { background: var(--bg); color: var(--text); }
+
+  .med-name { color: #16a34a; font-weight: 500; }
+  .date-primary { color: var(--text); font-weight: 500; }
+  .date-secondary { color: var(--muted); font-size: 12px; }
+
+  /* Pagination */
+  .table-foot {
+    display: flex; align-items: center; justify-content: flex-end; gap: 20px;
+    padding: 12px 0; border-top: 1px solid var(--border); margin-top: 16px;
+  }
+  .foot-per-page { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+  .per-page-select select {
+    padding: 6px 10px; border: 1px solid var(--border); border-radius: 4px;
+    font-size: 13px; color: var(--text); cursor: pointer;
+  }
+  .foot-info { font-size: 13px; color: var(--muted); }
+  .pg-nav { display: flex; align-items: center; gap: 8px; }
+  .pg-arrow {
+    background: none; border: none; padding: 4px 8px;
+    cursor: pointer; color: #94a3b8; font-size: 18px;
+  }
+  .pg-arrow:hover:not(:disabled) { color: var(--text); }
+  .pg-arrow:disabled { color: var(--border); cursor: not-allowed; }
+
+  .empty-state { text-align: center; color: var(--muted); padding: 40px; }
+
+  @media (max-width: 1024px) {
+    .patient-layout { grid-template-columns: 1fr; }
+    .summary-grid { grid-template-columns: 1fr; }
+    .vitals-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  /* Hospitalization Modal */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 1000;
+    align-items: flex-start;
+    justify-content: center;
+    overflow-y: auto;
+    padding: 40px 20px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal-box {
+    background: var(--card);
+    border-radius: 16px;
+    width: 100%;
+    max-width: 600px;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+  }
+  .modal-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+  }
+  .modal-back {
+    width: 36px; height: 36px;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--bg); border: none; border-radius: 8px; cursor: pointer;
+  }
+  .modal-back:hover { background: var(--border); }
+  .modal-title { font-size: 20px; font-weight: 700; color: var(--text); }
+  .modal-body { padding: 24px; }
+  .form-label { display: block; font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 8px; }
+  .form-control {
+    width: 100%; padding: 12px 14px;
+    border: 1px solid var(--border); border-radius: 8px;
+    font-size: 14px; background: var(--card); color: var(--text);
+  }
+  .form-control:focus { outline: none; border-color: #2563eb; }
+  .form-group { margin-bottom: 16px; }
+
+  .room-option {
+    padding: 14px; border: 2px solid var(--border); border-radius: 10px;
+    cursor: pointer; transition: all 0.15s; background: var(--card);
+  }
+  .room-option:hover { border-color: #93c5fd; background: #f0f9ff; }
+  .room-option.selected { border-color: #2563eb; background: #eff6ff; }
+  .room-option-number { font-size: 18px; font-weight: 700; color: var(--text); }
+  .room-option-type { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .room-option-beds { font-size: 12px; color: #2563eb; margin-top: 6px; font-weight: 500; }
+  .room-option-price { font-size: 11px; color: var(--muted); }
+{% endblock %}
+
+{% block content %}
+<div class="pg-head">
+  <a href="{% url 'doctor-patients' %}" class="back-btn">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+  </a>
+  <div class="pg-head-text">
+    <h1>Detalles del Paciente</h1>
+    <p>Ver y gestionar informacion del paciente</p>
+  </div>
+</div>
+
+<div class="patient-layout">
+  <!-- Left Sidebar -->
+  <div class="patient-sidebar">
+    <div class="profile-card">
+      <div class="profile-header">
+        <h3>Perfil del Paciente</h3>
+        <div class="profile-menu-wrap">
+          <button class="profile-menu-btn" id="profile-menu-toggle">
+            <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>
+          </button>
+          <div class="profile-dropdown" id="profile-dropdown">
+            <div class="profile-dropdown-header">Acciones</div>
+            <button type="button" onclick="window.print()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+              Imprimir Perfil
+            </button>
+            <button type="button" onclick="openHospitalizeModal()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 16l4-4 4 4 5-6"/></svg>
+              Hospitalizar Paciente
+            </button>
+          </div>
+        </div>
+      </div>
+      <p class="patient-id">ID Paciente: #{{ patient.medical_record_number }}</p>
+
+      <div class="profile-photo-section">
+        <div class="profile-avatar">
+          {% if patient.photo %}
+            <img src="{{ patient.photo.url }}" alt="{{ patient.first_name }}">
+          {% else %}
+            {{ patient.first_name|slice:":1" }}{{ patient.last_name|slice:":1" }}
+          {% endif %}
+        </div>
+        <h2 class="profile-name">{{ patient.first_name }} {{ patient.last_name }}</h2>
+        <p class="profile-meta"><span id="patient-age">--</span> años &bull; {% if patient.gender == 'M' %}Masculino{% elif patient.gender == 'F' %}Femenino{% else %}N/A{% endif %}</p>
+        <div class="profile-badges">
+          {% if patient.is_active %}
+          <span class="badge active">Activo</span>
+          {% else %}
+          <span class="badge inactive">Inactivo</span>
+          {% endif %}
+          {% if patient.blood_type %}
+          <span class="badge blood">{{ patient.blood_type }}</span>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="info-section">
+        <div class="info-section-header">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <h4>Informacion Personal</h4>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Fecha de Nacimiento</span>
+          <span class="info-value">{{ patient.date_of_birth|date:"Y-m-d" }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Telefono</span>
+          <span class="info-value">{{ patient.phone|default:"-" }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Email</span>
+          <span class="info-value">{{ patient.email|default:"-" }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Direccion</span>
+          <span class="info-value">{{ patient.address|default:"-" }}</span>
+        </div>
+      </div>
+
+      <div class="info-section">
+        <div class="info-section-header">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+          <h4>Informacion Medica</h4>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Tipo de Sangre</span>
+          <span class="info-value">{{ patient.blood_type|default:"-" }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Alergias</span>
+          <span class="info-value {% if patient.allergy_notes %}danger{% endif %}">{{ patient.allergy_notes|default:"-" }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Condiciones</span>
+          <span class="info-value">{{ patient.medical_history|truncatewords:10|default:"-" }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Doctor Principal</span>
+          <span class="info-value">{{ patient.primary_doctor|default:"-" }}</span>
+        </div>
+      </div>
+
+      <div class="info-section">
+        <div class="info-section-header">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 15h0M2 9.5h20"/></svg>
+          <h4>Informacion del Seguro</h4>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Proveedor</span>
+          <span class="info-value">{{ patient.eps_provider|default:"-" }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Numero de Poliza</span>
+          <span class="info-value">{{ patient.eps_member_id|default:"-" }}</span>
+        </div>
+      </div>
+
+      <div class="info-section">
+        <div class="info-section-header">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <h4>Contacto de Emergencia</h4>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Nombre</span>
+          <span class="info-value">{{ patient.emergency_contact_name|default:"-" }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Relacion</span>
+          <span class="info-value">{{ patient.emergency_contact_relationship|default:"-" }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Telefono</span>
+          <span class="info-value">{{ patient.emergency_contact_phone|default:"-" }}</span>
+        </div>
+      </div>
+
+      <div class="profile-footer">
+        <div class="footer-item">
+          <div class="footer-label">Registrado</div>
+          <div class="footer-value">{{ patient.created_at|date:"Y-m-d" }}</div>
+        </div>
+        <div class="footer-item">
+          <div class="footer-label">Ultima Actualizacion</div>
+          <div class="footer-value">{{ patient.updated_at|date:"Y-m-d" }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Content -->
+  <div class="patient-content">
+    <div class="content-tabs">
+      <button type="button" class="content-tab active" data-tab="overview">Overview</button>
+      <button type="button" class="content-tab" data-tab="appointments">Citas</button>
+      <button type="button" class="content-tab" data-tab="prescriptions">Prescripciones</button>
+      <button type="button" class="content-tab" data-tab="lab-results">Resultados de Lab</button>
+    </div>
+
+    <!-- Overview Tab -->
+    <div class="tab-panel active" id="panel-overview">
+      <div class="summary-card">
+        <div class="summary-header">
+          <h3>Resumen del Paciente</h3>
+          <p>Resumen del estado de salud y actividades recientes</p>
+        </div>
+        <div class="summary-grid">
+          <div class="summary-item">
+            <div class="summary-item-header">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              <span class="summary-item-title">Proxima Cita</span>
+            </div>
+            <div class="summary-item-value">Sin programar</div>
+            <div class="summary-item-meta">Programar una cita</div>
+          </div>
+          <div class="summary-item">
+            <div class="summary-item-header">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+              <span class="summary-item-title">Medicamentos Activos</span>
+            </div>
+            <div class="summary-item-value">0 Prescripciones Activas</div>
+            <div class="summary-item-meta">Sin medicamentos activos</div>
+            <a href="#" class="summary-item-link" onclick="document.querySelector('[data-tab=prescriptions]').click(); return false;">Ver todos los medicamentos</a>
+          </div>
+          <div class="summary-item">
+            <div class="summary-item-header">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              <span class="summary-item-title">Resultados de Lab Recientes</span>
+            </div>
+            <div class="summary-item-value">Sin resultados recientes</div>
+            <div class="summary-item-meta">Ordenar una prueba de laboratorio</div>
+            <a href="#" class="summary-item-link" onclick="document.querySelector('[data-tab=lab-results]').click(); return false;">Ver resultados</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="appointments-section">
+        <div class="section-header">
+          <h3>Citas Recientes</h3>
+        </div>
+        <div class="appointment-list">
+          {% for appointment in appointments %}
+          <div class="appointment-item">
+            <div class="appointment-dot" style="background: {% if appointment.status == 'COMPLETED' %}#22c55e{% elif appointment.status == 'CANCELLED' %}#ef4444{% else %}#f59e0b{% endif %};"></div>
+            <div class="appointment-info">
+              <div class="appointment-type">{{ appointment.reason|default:"Consulta General" }}</div>
+              <div class="appointment-meta">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                {{ appointment.appointment_date|date:"d M Y" }} - {{ appointment.appointment_time|time:"H:i" }}
+              </div>
+            </div>
+            <span class="appointment-status" style="{% if appointment.status == 'CANCELLED' %}background:#fef2f2;color:#dc2626;border-color:#fecaca;{% elif appointment.status == 'PENDING' %}background:#fffbeb;color:#d97706;border-color:#fde68a;{% endif %}">
+              {{ appointment.get_status_display }}
+            </span>
+          </div>
+          {% empty %}
+          <p class="empty-state">No se encontraron citas para este paciente</p>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="vitals-section">
+        <div class="vitals-header">
+          <h3>Tendencia de Signos Vitales</h3>
+          <button class="view-history-btn">Ver Historial</button>
+        </div>
+        <div class="vitals-grid">
+          <div class="vital-card">
+            <div class="vital-title">Presion Arterial</div>
+            <div class="vital-value">--/--</div>
+            <div class="vital-meta">Sin datos disponibles</div>
+            <div class="vital-bar"><div class="vital-bar-fill" style="width: 0%;"></div></div>
+            <div class="vital-status neutral">Sin datos</div>
+          </div>
+          <div class="vital-card">
+            <div class="vital-title">Glucosa en Sangre</div>
+            <div class="vital-value">-- mg/dL</div>
+            <div class="vital-meta">Sin datos disponibles</div>
+            <div class="vital-bar"><div class="vital-bar-fill" style="width: 0%;"></div></div>
+            <div class="vital-status neutral">Sin datos</div>
+          </div>
+          <div class="vital-card">
+            <div class="vital-title">Peso</div>
+            <div class="vital-value">-- kg</div>
+            <div class="vital-meta">Sin datos disponibles</div>
+            <div class="vital-bar"><div class="vital-bar-fill" style="width: 0%;"></div></div>
+            <div class="vital-status neutral">Sin datos</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Appointments Tab -->
+    <div class="tab-panel" id="panel-appointments">
+      <div class="table-card">
+        <div class="table-header">
+          <div>
+            <h3>Historial de Citas</h3>
+            <p>Ver todas las citas y visitas medicas</p>
+          </div>
+          <a href="{% url 'doctor-agenda' %}" class="add-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Nueva Cita
+          </a>
+        </div>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Fecha y Hora</th>
+              <th>Tipo</th>
+              <th>Doctor</th>
+              <th>Estado</th>
+              <th>Notas</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for appointment in appointments %}
+            <tr>
+              <td>
+                <span class="date-primary">{{ appointment.appointment_date|date:"d M Y" }}</span>
+                <span class="date-secondary">{{ appointment.appointment_time|time:"H:i" }}</span>
+              </td>
+              <td>{{ appointment.reason|default:"Consulta" }}</td>
+              <td>{% if appointment.doctor %}Dr. {{ appointment.doctor.user.first_name }} {{ appointment.doctor.user.last_name }}{% else %}-{% endif %}</td>
+              <td><span class="status-badge {% if appointment.status == 'COMPLETED' %}completed{% elif appointment.status == 'CANCELLED' %}high{% else %}pending{% endif %}">{{ appointment.get_status_display }}</span></td>
+              <td>{{ appointment.notes|default:"-"|truncatechars:30 }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="5" class="empty-state">No se encontraron citas</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Prescriptions Tab -->
+    <div class="tab-panel" id="panel-prescriptions">
+      <div class="table-card">
+        <div class="table-header">
+          <div>
+            <h3>Prescripciones</h3>
+            <p>Ver todos los medicamentos y prescripciones</p>
+          </div>
+          <a href="{% url 'doctor-prescription-create' %}" class="add-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Nueva Prescripcion
+          </a>
+        </div>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Medicamento</th>
+              <th>Dosis y Frecuencia</th>
+              <th>Fecha</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for prescription in prescriptions %}
+            <tr>
+              <td>
+                <span class="med-name">
+                  {% for med in prescription.medications.all %}
+                    {{ med.medication_name }}{% if not forloop.last %}, {% endif %}
+                  {% empty %}
+                    -
+                  {% endfor %}
+                </span>
+              </td>
+              <td>
+                {% for med in prescription.medications.all %}
+                  {{ med.dosage }} - {{ med.get_frequency_display }}{% if not forloop.last %}<br>{% endif %}
+                {% empty %}
+                  -
+                {% endfor %}
+              </td>
+              <td>{{ prescription.prescription_date|date:"d M Y" }}</td>
+              <td><span class="status-badge {% if prescription.status == 'ACTIVE' %}active{% elif prescription.status == 'COMPLETED' %}completed{% else %}pending{% endif %}">{{ prescription.get_status_display }}</span></td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="4" class="empty-state">No se encontraron prescripciones</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Lab Results Tab -->
+    <div class="tab-panel" id="panel-lab-results">
+      <div class="table-card">
+        <div class="table-header">
+          <div>
+            <h3>Resultados de Laboratorio</h3>
+            <p>Ver todos los resultados de pruebas de laboratorio</p>
+          </div>
+        </div>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Examen</th>
+              <th>Fecha</th>
+              <th>Estado</th>
+              <th>Resultado</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for lab in lab_orders %}
+            <tr>
+              <td>{{ lab.exam.name }}</td>
+              <td>{{ lab.ordered_at|date:"d M Y" }}</td>
+              <td><span class="status-badge {% if lab.status == 'COMPLETED' %}completed{% elif lab.status == 'PENDING' %}pending{% else %}active{% endif %}">{{ lab.get_status_display }}</span></td>
+              <td>{% if lab.result_summary %}{{ lab.result_summary|truncatechars:30 }}{% else %}-{% endif %}</td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="4" class="empty-state">No se encontraron resultados de laboratorio</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Hospitalizar Paciente -->
+<div class="modal-overlay" id="hospitalizeModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <button class="modal-back" onclick="closeHospitalizeModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <h2 class="modal-title">Hospitalizar Paciente</h2>
+    </div>
+    <div class="modal-body">
+      <div class="patient-summary" style="background:#eff6ff; padding:16px; border-radius:10px; margin-bottom:20px; display:flex; align-items:center; gap:14px;">
+        <div style="width:48px; height:48px; background:#2563eb; border-radius:50%; display:flex; align-items:center; justify-content:center; color:#fff; font-weight:600; font-size:18px;">
+          {{ patient.first_name|slice:":1" }}{{ patient.last_name|slice:":1" }}
+        </div>
+        <div>
+          <div style="font-weight:600; color:#1e40af;">{{ patient.first_name }} {{ patient.last_name }}</div>
+          <div style="font-size:13px; color:#3b82f6;">{{ patient.medical_record_number }} · {{ patient.blood_type|default:"--" }}</div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Motivo de Hospitalizacion *</label>
+        <textarea class="form-control" id="hosp-reason" rows="2" placeholder="Describa el motivo de hospitalizacion..."></textarea>
+      </div>
+
+      <div class="form-row" style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+        <div class="form-group">
+          <label class="form-label">Departamento</label>
+          <select class="form-control" id="hosp-department" onchange="loadAvailableRooms()">
+            <option value="">Seleccionar...</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Alta Esperada</label>
+          <input type="date" class="form-control" id="hosp-expected-discharge">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Habitacion Disponible *</label>
+        <div id="rooms-loading" style="color:#64748b; font-size:14px; padding:20px; text-align:center;">
+          Seleccione un departamento para ver habitaciones disponibles
+        </div>
+        <div id="rooms-grid" style="display:none; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:12px;"></div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Notas Adicionales</label>
+        <textarea class="form-control" id="hosp-notes" rows="2" placeholder="Notas adicionales..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer" style="display:flex; justify-content:flex-end; gap:12px; padding:16px 24px; border-top:1px solid var(--border); background:var(--bg);">
+      <button class="btn btn-secondary" onclick="closeHospitalizeModal()" style="padding:10px 20px; background:#f1f5f9; border:1px solid #e2e8f0; border-radius:8px; cursor:pointer;">Cancelar</button>
+      <button class="btn btn-primary" id="btn-hospitalize" onclick="submitHospitalization()" style="padding:10px 20px; background:#2563eb; color:#fff; border:none; border-radius:8px; cursor:pointer; font-weight:500;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px; height:16px; margin-right:6px; vertical-align:middle;"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+        Hospitalizar
+      </button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function() {
+  // Calculate patient age in years
+  function calculateAge(dobString) {
+    var dob = new Date(dobString);
+    var today = new Date();
+    var age = today.getFullYear() - dob.getFullYear();
+    var monthDiff = today.getMonth() - dob.getMonth();
+    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < dob.getDate())) {
+      age--;
+    }
+    return age;
+  }
+
+  // Set patient age
+  var dobString = '{{ patient.date_of_birth|date:"Y-m-d" }}';
+  if (dobString) {
+    var age = calculateAge(dobString);
+    document.getElementById('patient-age').textContent = age;
+  }
+
+  // Tab switching
+  document.querySelectorAll('.content-tab').forEach(function(tab) {
+    tab.addEventListener('click', function(e) {
+      e.preventDefault();
+      var targetTab = this.getAttribute('data-tab');
+
+      // Remove active from all tabs and panels
+      document.querySelectorAll('.content-tab').forEach(function(t) { t.classList.remove('active'); });
+      document.querySelectorAll('.tab-panel').forEach(function(p) { p.classList.remove('active'); });
+
+      // Add active to clicked tab and corresponding panel
+      this.classList.add('active');
+      var panel = document.getElementById('panel-' + targetTab);
+      if (panel) {
+        panel.classList.add('active');
+      }
+    });
+  });
+
+  // Profile menu dropdown
+  var menuToggle = document.getElementById('profile-menu-toggle');
+  var dropdown = document.getElementById('profile-dropdown');
+  if (menuToggle && dropdown) {
+    menuToggle.addEventListener('click', function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      dropdown.classList.toggle('open');
+    });
+    document.addEventListener('click', function(e) {
+      if (!menuToggle.contains(e.target) && !dropdown.contains(e.target)) {
+        dropdown.classList.remove('open');
+      }
+    });
+  }
+})();
+
+// Hospitalization Modal Functions
+let selectedRoomId = null;
+
+function openHospitalizeModal() {
+  document.getElementById('profile-dropdown').classList.remove('open');
+  loadDepartments();
+  document.getElementById('hospitalizeModal').classList.add('open');
+}
+
+function closeHospitalizeModal() {
+  document.getElementById('hospitalizeModal').classList.remove('open');
+  selectedRoomId = null;
+}
+
+async function loadDepartments() {
+  try {
+    const resp = await fetch('/api/departments/core/');
+    const data = await resp.json();
+    const select = document.getElementById('hosp-department');
+    select.innerHTML = '<option value="">Seleccionar...</option>';
+
+    const departments = data.results || data || [];
+    departments.forEach(dept => {
+      select.innerHTML += `<option value="${dept.id}">${dept.name}</option>`;
+    });
+  } catch (e) {
+    console.error('Error loading departments:', e);
+  }
+}
+
+async function loadAvailableRooms() {
+  const deptId = document.getElementById('hosp-department').value;
+  const grid = document.getElementById('rooms-grid');
+  const loading = document.getElementById('rooms-loading');
+
+  if (!deptId) {
+    grid.style.display = 'none';
+    loading.style.display = 'block';
+    loading.textContent = 'Seleccione un departamento para ver habitaciones disponibles';
+    return;
+  }
+
+  loading.textContent = 'Cargando habitaciones...';
+  loading.style.display = 'block';
+  grid.style.display = 'none';
+
+  try {
+    const resp = await fetch(`/api/rooms/available/?department=${deptId}`);
+    const data = await resp.json();
+
+    if (!data.success || !data.rooms || data.rooms.length === 0) {
+      loading.textContent = 'No hay habitaciones disponibles en este departamento';
+      return;
+    }
+
+    loading.style.display = 'none';
+    grid.style.display = 'grid';
+    grid.innerHTML = data.rooms.map(room => `
+      <div class="room-option" data-room-id="${room.id}" onclick="selectRoom(${room.id})">
+        <div class="room-option-number">${room.room_number}</div>
+        <div class="room-option-type">${room.room_type_display}</div>
+        <div class="room-option-beds">${room.available_beds} cama(s) disponible(s)</div>
+        <div class="room-option-price">$${room.price_per_day}/día</div>
+      </div>
+    `).join('');
+  } catch (e) {
+    loading.textContent = 'Error al cargar habitaciones';
+    console.error('Error:', e);
+  }
+}
+
+function selectRoom(roomId) {
+  document.querySelectorAll('.room-option').forEach(opt => opt.classList.remove('selected'));
+  const option = document.querySelector(`[data-room-id="${roomId}"]`);
+  if (option) {
+    option.classList.add('selected');
+    selectedRoomId = roomId;
+  }
+}
+
+async function submitHospitalization() {
+  const reason = document.getElementById('hosp-reason').value.trim();
+  const departmentId = document.getElementById('hosp-department').value;
+  const expectedDischarge = document.getElementById('hosp-expected-discharge').value;
+  const notes = document.getElementById('hosp-notes').value.trim();
+
+  if (!reason) {
+    alert('Por favor ingrese el motivo de hospitalizacion');
+    return;
+  }
+  if (!selectedRoomId) {
+    alert('Por favor seleccione una habitacion');
+    return;
+  }
+
+  const btn = document.getElementById('btn-hospitalize');
+  btn.disabled = true;
+  btn.innerHTML = 'Procesando...';
+
+  try {
+    const resp = await fetch('/api/admissions/', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': getCookie('csrftoken')
+      },
+      body: JSON.stringify({
+        patient_id: {{ patient.id }},
+        room_id: selectedRoomId,
+        department_id: departmentId || null,
+        reason: reason,
+        notes: notes,
+        expected_discharge: expectedDischarge || null
+      })
+    });
+
+    const data = await resp.json();
+
+    if (data.success) {
+      alert('Paciente hospitalizado exitosamente');
+      closeHospitalizeModal();
+      // Optionally redirect to admission view
+      // window.location.href = '/enfermera/admision/';
+    } else {
+      alert(data.error || 'Error al hospitalizar paciente');
+    }
+  } catch (e) {
+    alert('Error de conexion');
+    console.error('Error:', e);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px; height:16px; margin-right:6px; vertical-align:middle;"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg> Hospitalizar';
+  }
+}
+
+function getCookie(name) {
+  let cookieValue = null;
+  if (document.cookie && document.cookie !== '') {
+    const cookies = document.cookie.split(';');
+    for (let i = 0; i < cookies.length; i++) {
+      const cookie = cookies[i].trim();
+      if (cookie.substring(0, name.length + 1) === (name + '=')) {
+        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+        break;
+      }
+    }
+  }
+  return cookieValue;
+}
+
+// Close modal on outside click
+document.getElementById('hospitalizeModal')?.addEventListener('click', function(e) {
+  if (e.target === this) closeHospitalizeModal();
+});
+</script>
+{% endblock %}

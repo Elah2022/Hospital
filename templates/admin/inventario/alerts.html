@@ -1,0 +1,485 @@
+{% extends "admin/base_ui.html" %}
+{% load i18n static %}
+
+{% block title %}Stock Alerts{% endblock %}
+{% block active_nav %}inventory{% endblock %}
+
+{% block extra_style %}
+  .content { padding-top: 18px; gap: 16px; }
+
+  /* Page header */
+  .pg-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .pg-head-left { display: flex; align-items: center; gap: 12px; }
+  .pg-back {
+    width: 32px; height: 32px; background: #f1f5f9; border: none; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+    color: #64748b; transition: all 0.15s;
+  }
+  .pg-back:hover { background: #e2e8f0; color: #1e293b; }
+  .pg-back svg { width: 18px; height: 18px; }
+  .pg-info h1 { font-size: 20px; font-weight: 700; color: #1e293b; margin: 0; }
+  .pg-info p { font-size: 13px; color: #64748b; margin: 4px 0 0 0; }
+
+  .pg-actions { display: flex; align-items: center; gap: 8px; }
+  .btn-export {
+    display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px;
+    background: #2563eb; color: white; border: none; border-radius: 6px;
+    font-size: 13px; font-weight: 500; cursor: pointer; font-family: inherit;
+  }
+  .btn-export:hover { background: #1d4ed8; }
+  .btn-export svg { width: 14px; height: 14px; }
+  .btn-icon {
+    width: 34px; height: 34px; background: #f1f5f9; border: none; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+    color: #64748b; transition: all 0.15s;
+  }
+  .btn-icon:hover { background: #e2e8f0; color: #1e293b; }
+  .btn-icon svg { width: 16px; height: 16px; }
+
+  /* Stats row */
+  .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
+  .stat-card { background: white; border-radius: 12px; border: 1px solid #e2e8f0; padding: 20px; }
+  .stat-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 12px; }
+  .stat-header h3 { font-size: 14px; color: #64748b; font-weight: 500; margin: 0; }
+  .stat-header .icon { width: 28px; height: 28px; border-radius: 6px; display: flex; align-items: center; justify-content: center; }
+  .stat-header .icon svg { width: 16px; height: 16px; }
+  .stat-header .icon.warning { background: #fef3c7; color: #d97706; }
+  .stat-header .icon.danger { background: #fee2e2; color: #dc2626; }
+  .stat-header .icon.info { background: #dbeafe; color: #2563eb; }
+  .stat-header .icon.purple { background: #f3e8ff; color: #7c3aed; }
+  .stat-card .value { font-size: 32px; font-weight: 700; color: #1e293b; }
+  .stat-card .value.warning { color: #d97706; }
+  .stat-card .value.danger { color: #dc2626; }
+  .stat-card .sub { font-size: 12px; color: #64748b; margin-top: 6px; }
+  .stat-card .sub.positive { color: #d97706; }
+  .stat-card .sub a { color: #2563eb; text-decoration: none; }
+  .stat-card .sub a:hover { text-decoration: underline; }
+
+  /* Filter bar */
+  .filter-bar {
+    display: flex; align-items: center; gap: 12px; padding: 12px 16px;
+    background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; margin-bottom: 16px;
+  }
+  .filter-search {
+    flex: 1; display: flex; align-items: center; gap: 8px;
+    background: white; border: 1px solid #e2e8f0; border-radius: 6px; padding: 8px 12px;
+  }
+  .filter-search svg { width: 16px; height: 16px; color: #94a3b8; flex-shrink: 0; }
+  .filter-search input {
+    flex: 1; border: none; outline: none; background: transparent;
+    font-size: 13px; color: #1e293b; font-family: inherit;
+  }
+  .filter-search input::placeholder { color: #94a3b8; }
+  .filter-dropdown {
+    padding: 8px 12px; background: white; border: 1px solid #e2e8f0;
+    border-radius: 6px; font-size: 13px; color: #1e293b; cursor: pointer;
+    font-family: inherit; appearance: none; min-width: 130px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 10px center; padding-right: 30px;
+  }
+  .filter-dropdown:focus { outline: none; border-color: #2563eb; }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 4px; margin-bottom: 16px; }
+  .tab {
+    padding: 10px 16px; background: #f1f5f9; border: none; border-radius: 6px;
+    font-size: 13px; color: #64748b; cursor: pointer; font-family: inherit;
+    transition: all 0.15s; font-weight: 500;
+  }
+  .tab:hover { background: #e2e8f0; color: #1e293b; }
+  .tab.active { background: #1e293b; color: white; }
+
+  /* Table card */
+  .tcard { background: #fff; border-radius: 10px; border: 1px solid #e2e8f0; overflow: hidden; }
+  .tcard-header {
+    padding: 16px 20px; border-bottom: 1px solid #e2e8f0;
+  }
+  .tcard-header h2 { font-size: 16px; font-weight: 600; color: #1e293b; margin: 0 0 4px 0; }
+  .tcard-header p { font-size: 13px; color: #64748b; margin: 0; }
+
+  /* Table */
+  .table-wrapper { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; min-width: 900px; }
+  thead tr { background: #f8fafc; }
+  thead th {
+    padding: 12px 14px; text-align: left; font-size: 12px; font-weight: 600;
+    color: #64748b; border-bottom: 1px solid #e2e8f0; text-transform: uppercase;
+  }
+  tbody tr { border-bottom: 1px solid #e2e8f0; transition: background .1s; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: #f8fafc; }
+  tbody td { padding: 14px; font-size: 13.5px; vertical-align: middle; color: #1e293b; }
+
+  .t-code { color: #2563eb; font-weight: 600; font-size: 12px; }
+  .t-name { font-weight: 500; }
+  .t-muted { color: #64748b; }
+
+  .category-badge { padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; display: inline-block; background: #e0f2fe; color: #0369a1; }
+
+  .status-badge { padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; display: inline-block; }
+  .status-badge.low { background: #fef3c7; color: #d97706; }
+  .status-badge.out { background: #fee2e2; color: #dc2626; }
+  .status-badge.expiring { background: #fce7f3; color: #be185d; }
+
+  .t-actions { display: flex; align-items: center; justify-content: center; }
+  .action-btn {
+    width: 28px; height: 28px; border: none; background: transparent;
+    border-radius: 4px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+    color: #64748b; transition: all 0.15s;
+  }
+  .action-btn:hover { background: #f1f5f9; color: #1e293b; }
+  .action-btn svg { width: 16px; height: 16px; }
+
+  /* Pagination footer */
+  .tcard-foot {
+    display: flex; align-items: center; justify-content: flex-end; gap: 20px;
+    padding: 12px 20px; border-top: 1px solid #e2e8f0;
+  }
+  .foot-per-page { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #64748b; }
+  .foot-per-page select {
+    padding: 6px 10px; border: 1px solid #e2e8f0; border-radius: 4px;
+    font-size: 13px; background: white; cursor: pointer;
+  }
+  .foot-info { font-size: 13px; color: #64748b; }
+  .pg-nav { display: flex; align-items: center; gap: 8px; }
+  .pg-arrow {
+    background: none; border: none; padding: 4px 8px;
+    cursor: pointer; color: #94a3b8; font-size: 18px; transition: color 0.15s;
+  }
+  .pg-arrow:hover:not(:disabled) { color: #1e293b; }
+  .pg-arrow:disabled { color: #e2e8f0; cursor: not-allowed; }
+
+  .empty-row { text-align: center; color: #64748b; font-size: 13px; padding: 40px; }
+
+  @media (max-width: 1024px) {
+    .stats-row { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 768px) {
+    .stats-row { grid-template-columns: 1fr; }
+    .filter-bar { flex-wrap: wrap; }
+  }
+{% endblock %}
+
+{% block content %}
+<!-- Page header -->
+<div class="pg-head">
+  <div class="pg-head-left">
+    <a href="{% url 'admin-inventario' %}" class="pg-back" title="Volver">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+    </a>
+    <div class="pg-info">
+      <h1>Stock Alerts</h1>
+      <p>Monitorear y gestionar alertas de inventario</p>
+    </div>
+  </div>
+  <div class="pg-actions">
+    <button class="btn-export" onclick="exportAlerts()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Export
+    </button>
+    <button class="btn-icon" title="Configuración">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
+  </div>
+</div>
+
+<!-- Statistics -->
+<div class="stats-row">
+  <div class="stat-card">
+    <div class="stat-header">
+      <h3>Low Stock Items</h3>
+      <div class="icon warning">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      </div>
+    </div>
+    <div class="value warning">{{ low_stock_count }}</div>
+    <div class="sub positive">+{{ low_stock_week|default:0 }} desde la semana pasada</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-header">
+      <h3>Out of Stock Items</h3>
+      <div class="icon danger">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      </div>
+    </div>
+    <div class="value danger">{{ out_of_stock_count }}</div>
+    <div class="sub positive">+{{ out_stock_week|default:0 }} desde la semana pasada</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-header">
+      <h3>Expiring Soon</h3>
+      <div class="icon info">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      </div>
+    </div>
+    <div class="value">{{ expiring_soon|default:0 }}</div>
+    <div class="sub">En los próximos 30 días</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-header">
+      <h3>Pending Orders</h3>
+      <div class="icon purple">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+      </div>
+    </div>
+    <div class="value">{{ pending_orders|default:0 }}</div>
+    <div class="sub"><a href="#">Ver órdenes</a></div>
+  </div>
+</div>
+
+<!-- Filter bar -->
+<div class="filter-bar">
+  <div class="filter-search">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+    <input type="text" id="search-input" placeholder="Buscar alertas...">
+  </div>
+  <select class="filter-dropdown" id="alert-filter">
+    <option value="">Todas las Alertas</option>
+    <option value="low">Low Stock</option>
+    <option value="out">Out of Stock</option>
+    <option value="expiring">Expiring Soon</option>
+  </select>
+  <select class="filter-dropdown" id="category-filter">
+    <option value="">Todas las Categorías</option>
+    {% for cat in categories %}
+    <option value="{{ cat.id }}">{{ cat.name }}</option>
+    {% endfor %}
+  </select>
+</div>
+
+<!-- Tabs -->
+<div class="tabs">
+  <button class="tab active" data-tab="low">Low Stock</button>
+  <button class="tab" data-tab="out">Out of Stock</button>
+  <button class="tab" data-tab="expiring">Expiring Soon</button>
+  <button class="tab" data-tab="">All Alerts</button>
+</div>
+
+<!-- Table card -->
+<div class="tcard">
+  <div class="tcard-header">
+    <h2 id="table-title">Low Stock Items</h2>
+    <p id="table-subtitle">Items que han caído por debajo de su nivel mínimo de stock</p>
+  </div>
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Item ID</th>
+          <th>Nombre</th>
+          <th>Categoría</th>
+          <th>Stock Actual</th>
+          <th>Nivel Mín.</th>
+          <th>Estado</th>
+          <th>Ubicación</th>
+          <th style="text-align:center;">Acciones</th>
+        </tr>
+      </thead>
+      <tbody id="alerts-tbody">
+        {% for item in alert_items %}
+        <tr data-id="{{ item.id }}" data-alert="{% if item.stock == 0 %}out{% else %}low{% endif %}" data-category="{{ item.category_id|default:'' }}">
+          <td><span class="t-code">{{ item.code }}</span></td>
+          <td class="t-name">{{ item.name }}</td>
+          <td>{% if item.category %}<span class="category-badge">{{ item.category.name }}</span>{% else %}<span class="t-muted">-</span>{% endif %}</td>
+          <td>{{ item.stock }}</td>
+          <td class="t-muted">{{ item.min_stock }}</td>
+          <td>
+            {% if item.stock == 0 %}
+            <span class="status-badge out">Out of Stock</span>
+            {% else %}
+            <span class="status-badge low">Low Stock</span>
+            {% endif %}
+          </td>
+          <td class="t-muted">{{ item.location|default:"-" }}</td>
+          <td>
+            <div class="t-actions">
+              <button class="action-btn" title="Más opciones">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></svg>
+              </button>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="8" class="empty-row">No hay alertas de stock</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="tcard-foot">
+    <div class="foot-per-page">
+      Items por página:
+      <select id="per-page-select">
+        <option value="10">10</option>
+        <option value="20">20</option>
+        <option value="50">50</option>
+      </select>
+    </div>
+    <div class="foot-info" id="pagination-info">1 - {{ alert_items|length }} de {{ alert_items|length }}</div>
+    <div class="pg-nav">
+      <button class="pg-arrow" type="button" id="pg-prev" disabled>&lt;</button>
+      <button class="pg-arrow" type="button" id="pg-next" disabled>&gt;</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  var allRows = Array.from(document.querySelectorAll('#alerts-tbody tr[data-id]'));
+  var currentPage = 1;
+  var perPage = 10;
+  var currentAlert = 'low';
+  var currentCategory = '';
+  var searchQuery = '';
+
+  var tabTitles = {
+    'low': { title: 'Low Stock Items', subtitle: 'Items que han caído por debajo de su nivel mínimo de stock' },
+    'out': { title: 'Out of Stock Items', subtitle: 'Items que están completamente agotados' },
+    'expiring': { title: 'Expiring Soon', subtitle: 'Items que expirarán en los próximos 30 días' },
+    '': { title: 'All Alerts', subtitle: 'Todas las alertas de inventario' }
+  };
+
+  // Tabs
+  document.querySelectorAll('.tab').forEach(function(tab) {
+    tab.addEventListener('click', function() {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      this.classList.add('active');
+      currentAlert = this.dataset.tab;
+      currentPage = 1;
+
+      var info = tabTitles[currentAlert];
+      document.getElementById('table-title').textContent = info.title;
+      document.getElementById('table-subtitle').textContent = info.subtitle;
+
+      applyFilters();
+    });
+  });
+
+  // Search filter
+  var searchInput = document.getElementById('search-input');
+  if (searchInput) {
+    searchInput.addEventListener('input', function() {
+      searchQuery = this.value.toLowerCase();
+      currentPage = 1;
+      applyFilters();
+    });
+  }
+
+  // Alert filter dropdown
+  var alertFilter = document.getElementById('alert-filter');
+  if (alertFilter) {
+    alertFilter.addEventListener('change', function() {
+      currentAlert = this.value;
+      // Update active tab
+      document.querySelectorAll('.tab').forEach(function(tab) {
+        tab.classList.toggle('active', tab.dataset.tab === currentAlert);
+      });
+      var info = tabTitles[currentAlert] || tabTitles[''];
+      document.getElementById('table-title').textContent = info.title;
+      document.getElementById('table-subtitle').textContent = info.subtitle;
+      currentPage = 1;
+      applyFilters();
+    });
+  }
+
+  // Category filter
+  var categoryFilter = document.getElementById('category-filter');
+  if (categoryFilter) {
+    categoryFilter.addEventListener('change', function() {
+      currentCategory = this.value;
+      currentPage = 1;
+      applyFilters();
+    });
+  }
+
+  // Per page
+  var perPageSelect = document.getElementById('per-page-select');
+  if (perPageSelect) {
+    perPageSelect.addEventListener('change', function() {
+      perPage = parseInt(this.value);
+      currentPage = 1;
+      applyFilters();
+    });
+  }
+
+  // Pagination
+  document.getElementById('pg-prev').addEventListener('click', function() {
+    if (currentPage > 1) { currentPage--; applyFilters(); }
+  });
+  document.getElementById('pg-next').addEventListener('click', function() {
+    currentPage++;
+    applyFilters();
+  });
+
+  function applyFilters() {
+    var filteredRows = allRows.filter(function(row) {
+      var matchesAlert = !currentAlert || row.dataset.alert === currentAlert;
+      var matchesCategory = !currentCategory || row.dataset.category === currentCategory;
+      var matchesSearch = !searchQuery || row.textContent.toLowerCase().includes(searchQuery);
+      return matchesAlert && matchesCategory && matchesSearch;
+    });
+
+    allRows.forEach(function(row) { row.style.display = 'none'; });
+
+    var totalItems = filteredRows.length;
+    var totalPages = Math.ceil(totalItems / perPage);
+    if (currentPage > totalPages && totalPages > 0) currentPage = totalPages;
+
+    var startIdx = (currentPage - 1) * perPage;
+    var endIdx = Math.min(startIdx + perPage, totalItems);
+
+    for (var i = startIdx; i < endIdx; i++) {
+      filteredRows[i].style.display = '';
+    }
+
+    var info = document.getElementById('pagination-info');
+    if (info) {
+      if (totalItems === 0) {
+        info.textContent = '0 de 0';
+      } else {
+        info.textContent = (startIdx + 1) + ' - ' + endIdx + ' de ' + totalItems;
+      }
+    }
+
+    var prevBtn = document.getElementById('pg-prev');
+    var nextBtn = document.getElementById('pg-next');
+    if (prevBtn) prevBtn.disabled = currentPage <= 1;
+    if (nextBtn) nextBtn.disabled = currentPage >= totalPages;
+  }
+
+  applyFilters();
+
+  // Export function
+  window.exportAlerts = function() {
+    var headers = ['Item ID', 'Nombre', 'Categoría', 'Stock Actual', 'Nivel Mín.', 'Estado', 'Ubicación'];
+    var rows = [headers.join(',')];
+
+    allRows.forEach(function(row) {
+      if (row.style.display !== 'none') {
+        var cells = row.querySelectorAll('td');
+        var rowData = [
+          cells[0].textContent.trim(),
+          cells[1].textContent.trim(),
+          cells[2].textContent.trim(),
+          cells[3].textContent.trim(),
+          cells[4].textContent.trim(),
+          cells[5].textContent.trim(),
+          cells[6].textContent.trim()
+        ];
+        rows.push(rowData.map(function(d) {
+          return '"' + d.replace(/"/g, '""') + '"';
+        }).join(','));
+      }
+    });
+
+    var blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    var link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = 'stock_alerts_' + new Date().toISOString().split('T')[0] + '.csv';
+    link.click();
+  };
+})();
+</script>
+{% endblock %}

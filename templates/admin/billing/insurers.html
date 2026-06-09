@@ -1,0 +1,630 @@
+{% extends "admin/base_ui.html" %}
+{% load i18n static %}
+
+{% block title %}Aseguradoras{% endblock %}
+{% block active_nav %}billing_insurers{% endblock %}
+
+{% block extra_style %}
+  /* Page header */
+  .pg-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .pg-head-left { display: flex; align-items: center; gap: 8px; }
+  .pg-title { font-size: 21px; font-weight: 700; color: #1e293b; }
+  .pg-actions { display: flex; align-items: center; gap: 6px; }
+
+  .btn { padding: 10px 20px; border: none; border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer; display: flex; align-items: center; gap: 8px; transition: all 0.2s; }
+  .btn-primary { background: var(--accent); color: white; }
+  .btn-primary:hover { background: #1d4ed8; }
+  .btn-secondary { background: white; color: var(--text); border: 1px solid var(--border); }
+  .btn-secondary:hover { background: var(--bg); }
+  .btn svg { width: 18px; height: 18px; }
+
+  /* Cards Grid */
+  .insurers-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; }
+  .insurer-card { background: white; border-radius: 12px; border: 1px solid var(--border); overflow: hidden; transition: all 0.2s; }
+  .insurer-card:hover { border-color: var(--accent); box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+  .insurer-header { padding: 20px; display: flex; align-items: flex-start; gap: 16px; }
+  .insurer-logo { width: 56px; height: 56px; border-radius: 12px; background: var(--bg); display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; color: var(--accent); flex-shrink: 0; }
+  .insurer-logo img { width: 100%; height: 100%; object-fit: cover; border-radius: 12px; }
+  .insurer-info { flex: 1; min-width: 0; }
+  .insurer-name { font-size: 16px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .insurer-code { font-size: 13px; color: var(--muted); }
+  .insurer-status { padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+  .insurer-status.active { background: rgba(37, 99, 235, 0.1); color: #2563eb; }
+  .insurer-status.inactive { background: rgba(100, 116, 139, 0.1); color: var(--muted); }
+
+  .insurer-details { padding: 0 20px 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .detail-item { }
+  .detail-label { font-size: 11px; color: var(--muted); text-transform: uppercase; margin-bottom: 2px; }
+  .detail-value { font-size: 14px; font-weight: 500; color: var(--text); }
+
+  .insurer-stats { padding: 16px 20px; background: var(--bg); display: flex; gap: 20px; }
+  .insurer-stat { }
+  .insurer-stat .stat-num { font-size: 16px; font-weight: 700; color: var(--text); }
+  .insurer-stat .stat-txt { font-size: 11px; color: var(--muted); }
+
+  .insurer-actions { padding: 12px 20px; border-top: 1px solid var(--border); display: flex; gap: 8px; justify-content: flex-end; }
+  .action-btn {
+    padding: 6px 12px; border-radius: 6px; border: none;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    cursor: pointer; transition: all 0.2s; text-decoration: none;
+    font-size: 13px; font-weight: 500;
+  }
+  .action-btn svg { width: 16px; height: 16px; }
+  .action-edit { background: #eff6ff; color: #2563eb; }
+  .action-edit:hover { background: #2563eb; color: white; }
+  .action-delete { background: #fef2f2; color: #ef4444; }
+  .action-delete:hover { background: #ef4444; color: white; }
+
+  /* Delete Modal */
+  .delete-modal-overlay {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.4); display: none; align-items: center;
+    justify-content: center; z-index: 1001;
+  }
+  .delete-modal-overlay.open { display: flex; }
+  .delete-modal-box {
+    background: white; border-radius: 12px; padding: 24px;
+    min-width: 320px; max-width: 400px; box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+  }
+  .delete-modal-title { font-size: 18px; font-weight: 600; color: #1e293b; margin-bottom: 16px; }
+  .delete-modal-info { margin-bottom: 20px; }
+  .delete-modal-info p { font-size: 14px; color: #64748b; margin: 8px 0; }
+  .delete-modal-info span { color: #1e293b; font-weight: 500; }
+  .delete-modal-actions { display: flex; gap: 12px; justify-content: flex-start; }
+  .delete-modal-btn {
+    padding: 10px 24px; border-radius: 8px; font-size: 14px;
+    font-weight: 600; cursor: pointer; border: none; font-family: inherit;
+  }
+  .delete-modal-btn-delete { background: #dc2626; color: white; }
+  .delete-modal-btn-delete:hover { background: #b91c1c; }
+  .delete-modal-btn-cancel { background: #2563eb; color: white; }
+  .delete-modal-btn-cancel:hover { background: #1d4ed8; }
+
+  /* Modal */
+  .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); display: none; align-items: center; justify-content: center; z-index: 1000; }
+  .modal-overlay.active { display: flex; }
+  .modal { background: white; border-radius: 12px; width: 100%; max-width: 500px; max-height: 90vh; overflow: auto; }
+  .modal-header { padding: 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .modal-title { font-size: 18px; font-weight: 600; }
+  .modal-close { background: none; border: none; cursor: pointer; padding: 4px; }
+  .modal-close svg { width: 20px; height: 20px; color: var(--muted); }
+  .modal-body { padding: 20px; }
+  .modal-footer { padding: 16px 20px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 12px; }
+
+  .form-group { margin-bottom: 16px; position: relative; }
+  .form-label { display: block; font-size: 13px; font-weight: 500; color: var(--text); margin-bottom: 6px; }
+  .form-control { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; }
+  .form-control:focus { outline: none; border-color: var(--accent); }
+  .form-control.error { border-color: #ef4444; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .field-error { display: none; color: #ef4444; font-size: 12px; margin-top: 4px; align-items: center; gap: 4px; }
+  .field-error.show { display: flex; }
+  .field-error svg { width: 14px; height: 14px; }
+
+  .empty-state { padding: 80px 40px; text-align: center; background: white; border-radius: 12px; border: 1px solid var(--border); }
+  .empty-state svg { width: 64px; height: 64px; color: var(--muted); opacity: 0.4; margin-bottom: 16px; }
+  .empty-state h3 { font-size: 18px; color: var(--text); margin-bottom: 8px; }
+  .empty-state p { font-size: 14px; color: var(--muted); margin-bottom: 20px; }
+
+  /* Toast notification */
+  .toast {
+    position: fixed; top: 20px; right: 20px; z-index: 2000;
+    padding: 14px 20px; border-radius: 8px; font-size: 14px; font-weight: 500;
+    display: flex; align-items: center; gap: 10px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    transform: translateX(120%); transition: transform 0.3s ease;
+  }
+  .toast.show { transform: translateX(0); }
+  .toast.success { background: #10b981; color: white; }
+  .toast.error { background: #ef4444; color: white; }
+  .toast svg { width: 20px; height: 20px; }
+{% endblock %}
+
+{% block content %}
+<div class="pg-head">
+  <div class="pg-head-left">
+    <a href="{% url 'admin:index' %}" title="Inicio" style="color:#64748b;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    </a>
+    <div class="pg-title">Aseguradoras</div>
+  </div>
+  <div class="pg-actions">
+    <button class="btn btn-primary" onclick="openModal('add-modal')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Nueva Aseguradora
+    </button>
+  </div>
+</div>
+
+<!-- Insurers Grid -->
+{% if insurers %}
+<div class="insurers-grid">
+  {% for insurer in insurers %}
+  <div class="insurer-card">
+    <div class="insurer-header">
+      <div class="insurer-logo">
+        {% if insurer.logo_url %}
+        <img src="{{ insurer.logo_url }}" alt="{{ insurer.name }}">
+        {% else %}
+        {{ insurer.name|slice:":2"|upper }}
+        {% endif %}
+      </div>
+      <div class="insurer-info">
+        <div class="insurer-name">{{ insurer.name }}</div>
+        <div class="insurer-code">{{ insurer.code }}</div>
+      </div>
+      <span class="insurer-status {% if insurer.is_active %}active{% else %}inactive{% endif %}">
+        {% if insurer.is_active %}Activo{% else %}Inactivo{% endif %}
+      </span>
+    </div>
+    <div class="insurer-details">
+      <div class="detail-item">
+        <div class="detail-label">Cobertura</div>
+        <div class="detail-value">{{ insurer.coverage_percentage|default:"80" }}%</div>
+      </div>
+      <div class="detail-item">
+        <div class="detail-label">Contacto</div>
+        <div class="detail-value">{{ insurer.contact_phone|default:"-" }}</div>
+      </div>
+      <div class="detail-item">
+        <div class="detail-label">Email</div>
+        <div class="detail-value">{{ insurer.contact_email|default:"-" }}</div>
+      </div>
+      <div class="detail-item">
+        <div class="detail-label">Plazo pago</div>
+        <div class="detail-value">{{ insurer.payment_days|default:"30" }} días</div>
+      </div>
+    </div>
+    <div class="insurer-stats">
+      <div class="insurer-stat">
+        <div class="stat-num">{{ insurer.patients_count|default:"0" }}</div>
+        <div class="stat-txt">Pacientes</div>
+      </div>
+      <div class="insurer-stat">
+        <div class="stat-num">{{ insurer.invoices_month|default:"0" }}</div>
+        <div class="stat-txt">Facturas/mes</div>
+      </div>
+      <div class="insurer-stat">
+        <div class="stat-num">${{ insurer.billed_month|default:"0" }}</div>
+        <div class="stat-txt">Facturado/mes</div>
+      </div>
+    </div>
+    <div class="insurer-actions">
+      <button class="action-btn action-edit" title="Editar" onclick="editInsurer({{ insurer.id }})">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+        Editar
+      </button>
+      <button class="action-btn action-delete" title="Eliminar" data-id="{{ insurer.id }}" data-name="{{ insurer.name }}" data-code="{{ insurer.code }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        Eliminar
+      </button>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+  <h3>No hay aseguradoras registradas</h3>
+  <p>Agrega las aseguradoras con las que el hospital tiene convenio usando el botón "Nueva Aseguradora" en la parte superior.</p>
+</div>
+{% endif %}
+
+<!-- Modal Agregar/Editar -->
+<div class="modal-overlay" id="add-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="modal-title">Nueva Aseguradora</span>
+      <button class="modal-close" onclick="closeModal('add-modal')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <form id="insurer-form" enctype="multipart/form-data">
+        <input type="hidden" id="insurer-id">
+        <div class="form-group">
+          <label class="form-label">Nombre *</label>
+          <input type="text" class="form-control" id="insurer-name" required placeholder="Ej: Seguros Pacífico">
+          <div class="field-error" id="error-name">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            Campo requerido
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Código *</label>
+            <input type="text" class="form-control" id="insurer-code" required pattern="[0-9]*" inputmode="numeric" placeholder="Ej: 001" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+            <div class="field-error" id="error-code">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+              Campo requerido
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">RUC/NIT *</label>
+            <input type="text" class="form-control" id="insurer-ruc" required pattern="[0-9]*" inputmode="numeric" placeholder="Número fiscal" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+            <div class="field-error" id="error-ruc">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+              Campo requerido
+            </div>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">% Cobertura *</label>
+            <input type="number" class="form-control" id="insurer-coverage" required min="0" max="100" placeholder="0-100">
+            <div class="field-error" id="error-coverage">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+              Campo requerido (0-100)
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Plazo de Pago (días) *</label>
+            <input type="number" class="form-control" id="insurer-days" required min="1" placeholder="Días">
+            <div class="field-error" id="error-days">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+              Campo requerido
+            </div>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Teléfono</label>
+            <input type="tel" class="form-control" id="insurer-phone" pattern="[0-9+\-\s]*" inputmode="tel" placeholder="999 999 999" oninput="this.value = this.value.replace(/[^0-9+\-\s]/g, '')">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Email</label>
+            <input type="email" class="form-control" id="insurer-email" placeholder="contacto@aseguradora.com">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Dirección</label>
+          <input type="text" class="form-control" id="insurer-address" placeholder="Dirección de la aseguradora">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Logo de la Aseguradora</label>
+          <input type="file" class="form-control" id="insurer-logo" accept="image/*" onchange="validateImageSize(this)">
+          <small style="color: var(--muted); font-size: 12px;">Máximo 1MB. Formatos: JPG, PNG, GIF</small>
+          <div id="logo-preview" style="margin-top: 8px; display: none;">
+            <div style="display: flex; align-items: flex-start; gap: 8px;">
+              <img id="logo-preview-img" style="max-width: 100px; max-height: 100px; border-radius: 8px; border: 1px solid var(--border);">
+              <button type="button" onclick="clearLogo()" style="background: #fef2f2; color: #ef4444; border: none; border-radius: 6px; padding: 6px 10px; cursor: pointer; font-size: 12px; display: flex; align-items: center; gap: 4px;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 14px; height: 14px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                Quitar
+              </button>
+            </div>
+          </div>
+          <input type="hidden" id="insurer-remove-logo" value="false">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Notas del Convenio</label>
+          <textarea class="form-control" id="insurer-notes" rows="3" placeholder="Notas adicionales sobre el convenio..." style="resize: none;"></textarea>
+        </div>
+        <div class="form-group">
+          <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+            <input type="checkbox" id="insurer-active" checked>
+            <span class="form-label" style="margin: 0;">Activo</span>
+          </label>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('add-modal')">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveInsurer()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="delete-modal-overlay" id="delete-modal">
+  <div class="delete-modal-box">
+    <div class="delete-modal-title">¿Estás seguro?</div>
+    <div class="delete-modal-info">
+      <p>Nombre: <span id="delete-modal-name"></span></p>
+      <p>Código: <span id="delete-modal-code"></span></p>
+    </div>
+    <div class="delete-modal-actions">
+      <button type="button" class="delete-modal-btn delete-modal-btn-delete" id="delete-modal-confirm">Eliminar</button>
+      <button type="button" class="delete-modal-btn delete-modal-btn-cancel" id="delete-modal-cancel">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast notification -->
+<div class="toast success" id="toast">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+  <span id="toast-message">Aseguradora eliminada correctamente</span>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+var editingId = null;
+var deleteId = null;
+
+// Validate image size (max 1MB)
+function validateImageSize(input) {
+  var preview = document.getElementById('logo-preview');
+  var previewImg = document.getElementById('logo-preview-img');
+
+  if (input.files && input.files[0]) {
+    var file = input.files[0];
+    var maxSize = 1 * 1024 * 1024; // 1MB
+
+    if (file.size > maxSize) {
+      alert('La imagen no debe superar 1MB. Tamaño actual: ' + (file.size / 1024 / 1024).toFixed(2) + 'MB');
+      input.value = '';
+      preview.style.display = 'none';
+      return false;
+    }
+
+    // Show preview
+    var reader = new FileReader();
+    reader.onload = function(e) {
+      previewImg.src = e.target.result;
+      preview.style.display = 'block';
+    };
+    reader.readAsDataURL(file);
+    return true;
+  }
+  preview.style.display = 'none';
+  return true;
+}
+
+// Validate coverage max 100%
+document.getElementById('insurer-coverage').addEventListener('input', function() {
+  var val = parseInt(this.value);
+  if (val > 100) this.value = 100;
+  if (val < 0) this.value = 0;
+});
+
+document.getElementById('insurer-coverage').addEventListener('blur', function() {
+  var val = parseInt(this.value);
+  if (isNaN(val) || val < 0) this.value = '';
+  else if (val > 100) this.value = 100;
+});
+
+// Clear logo function
+function clearLogo() {
+  document.getElementById('insurer-logo').value = '';
+  document.getElementById('logo-preview').style.display = 'none';
+  document.getElementById('logo-preview-img').src = '';
+  document.getElementById('insurer-remove-logo').value = 'true';
+}
+
+function openModal(id) {
+  document.getElementById(id).classList.add('active');
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('active');
+  if (id === 'add-modal') {
+    editingId = null;
+    document.getElementById('modal-title').textContent = 'Nueva Aseguradora';
+    document.getElementById('insurer-form').reset();
+    document.getElementById('insurer-active').checked = true;
+    document.getElementById('logo-preview').style.display = 'none';
+    document.getElementById('insurer-remove-logo').value = 'false';
+    clearFieldErrors();
+  }
+}
+
+function editInsurer(id) {
+  editingId = id;
+  document.getElementById('modal-title').textContent = 'Editar Aseguradora';
+  document.getElementById('insurer-remove-logo').value = 'false';
+  clearFieldErrors();
+
+  fetch('/api/billing/insurers/' + id + '/')
+    .then(r => r.json())
+    .then(data => {
+      document.getElementById('insurer-id').value = data.id;
+      document.getElementById('insurer-name').value = data.name;
+      document.getElementById('insurer-code').value = data.code || '';
+      document.getElementById('insurer-ruc').value = data.ruc || '';
+      document.getElementById('insurer-coverage').value = data.coverage_percentage || '';
+      document.getElementById('insurer-days').value = data.payment_days || '';
+      document.getElementById('insurer-phone').value = data.contact_phone || '';
+      document.getElementById('insurer-email').value = data.contact_email || '';
+      document.getElementById('insurer-address').value = data.address || '';
+      document.getElementById('insurer-notes').value = data.notes || '';
+      document.getElementById('insurer-active').checked = data.is_active;
+
+      // Show existing logo if any
+      if (data.logo) {
+        document.getElementById('logo-preview-img').src = data.logo;
+        document.getElementById('logo-preview').style.display = 'block';
+      } else {
+        document.getElementById('logo-preview').style.display = 'none';
+      }
+
+      openModal('add-modal');
+    });
+}
+
+// Clear all field errors
+function clearFieldErrors() {
+  document.querySelectorAll('.field-error').forEach(function(el) {
+    el.classList.remove('show');
+  });
+  document.querySelectorAll('.form-control').forEach(function(el) {
+    el.classList.remove('error');
+  });
+}
+
+// Show field error
+function showFieldError(fieldId, errorId) {
+  document.getElementById(fieldId).classList.add('error');
+  document.getElementById(errorId).classList.add('show');
+}
+
+function saveInsurer() {
+  var name = document.getElementById('insurer-name').value;
+  var code = document.getElementById('insurer-code').value;
+  var ruc = document.getElementById('insurer-ruc').value;
+  var coverage = document.getElementById('insurer-coverage').value;
+  var days = document.getElementById('insurer-days').value;
+  var removeLogo = document.getElementById('insurer-remove-logo').value === 'true';
+
+  // Clear previous errors
+  clearFieldErrors();
+
+  // Validate required fields with visual indicators
+  var hasError = false;
+  if (!name) {
+    showFieldError('insurer-name', 'error-name');
+    hasError = true;
+  }
+  if (!code) {
+    showFieldError('insurer-code', 'error-code');
+    hasError = true;
+  }
+  if (!ruc) {
+    showFieldError('insurer-ruc', 'error-ruc');
+    hasError = true;
+  }
+  if (!coverage || parseInt(coverage) < 0 || parseInt(coverage) > 100) {
+    showFieldError('insurer-coverage', 'error-coverage');
+    hasError = true;
+  }
+  if (!days) {
+    showFieldError('insurer-days', 'error-days');
+    hasError = true;
+  }
+
+  if (hasError) {
+    return;
+  }
+
+  // Check if there's an image to upload
+  var logoInput = document.getElementById('insurer-logo');
+  var hasNewLogo = logoInput.files && logoInput.files[0];
+
+  // Always use FormData for proper multipart handling
+  var formData = new FormData();
+  formData.append('name', name);
+  formData.append('code', code);
+  formData.append('ruc', ruc);
+  formData.append('coverage_percentage', coverage);
+  formData.append('payment_days', days);
+  formData.append('contact_phone', document.getElementById('insurer-phone').value);
+  formData.append('contact_email', document.getElementById('insurer-email').value);
+  formData.append('address', document.getElementById('insurer-address').value);
+  formData.append('notes', document.getElementById('insurer-notes').value);
+  formData.append('is_active', document.getElementById('insurer-active').checked);
+
+  if (hasNewLogo) {
+    formData.append('logo', logoInput.files[0]);
+  } else if (removeLogo) {
+    formData.append('logo', '');
+  }
+
+  var url = '/api/billing/insurers/';
+  var method = 'POST';
+
+  if (editingId) {
+    url += editingId + '/';
+    method = 'PUT';
+  }
+
+  fetch(url, {
+    method: method,
+    headers: {
+      'X-CSRFToken': '{{ csrf_token }}'
+    },
+    body: formData
+  })
+  .then(r => {
+    if (r.ok) {
+      window.location.reload();
+    } else {
+      return r.json().then(err => {
+        alert('Error: ' + JSON.stringify(err));
+      });
+    }
+  })
+  .catch(err => {
+    alert('Error de conexión');
+  });
+}
+
+// Delete Modal functionality
+var deleteModal = document.getElementById('delete-modal');
+var deleteModalConfirm = document.getElementById('delete-modal-confirm');
+var deleteModalCancel = document.getElementById('delete-modal-cancel');
+
+document.querySelectorAll('.action-delete').forEach(function(btn) {
+  btn.addEventListener('click', function() {
+    deleteId = this.dataset.id;
+    document.getElementById('delete-modal-name').textContent = this.dataset.name;
+    document.getElementById('delete-modal-code').textContent = this.dataset.code || '-';
+    deleteModal.classList.add('open');
+  });
+});
+
+deleteModalCancel.addEventListener('click', function() {
+  deleteModal.classList.remove('open');
+  deleteId = null;
+});
+
+// Show toast notification
+function showToast(message, type) {
+  var toast = document.getElementById('toast');
+  var toastMessage = document.getElementById('toast-message');
+  toastMessage.textContent = message;
+  toast.className = 'toast ' + (type || 'success');
+  toast.classList.add('show');
+  setTimeout(function() {
+    toast.classList.remove('show');
+  }, 5000);
+}
+
+deleteModalConfirm.addEventListener('click', function() {
+  if (!deleteId) return;
+  var insurerName = document.getElementById('delete-modal-name').textContent;
+
+  fetch('/api/billing/insurers/' + deleteId + '/', {
+    method: 'DELETE',
+    headers: {
+      'X-CSRFToken': '{{ csrf_token }}'
+    }
+  })
+  .then(r => {
+    if (r.ok || r.status === 204) {
+      deleteModal.classList.remove('open');
+      // Remove the card from DOM
+      var card = document.querySelector('.action-delete[data-id="' + deleteId + '"]');
+      if (card) {
+        card.closest('.insurer-card').remove();
+      }
+      // Show success toast
+      showToast('Aseguradora "' + insurerName + '" eliminada correctamente', 'success');
+      deleteId = null;
+    } else {
+      return r.json().then(err => {
+        showToast('Error al eliminar: ' + (err.detail || JSON.stringify(err)), 'error');
+      });
+    }
+  })
+  .catch(err => {
+    showToast('Error de conexión', 'error');
+  });
+});
+
+// Close delete modal on overlay click
+deleteModal.addEventListener('click', function(e) {
+  if (e.target === deleteModal) {
+    deleteModal.classList.remove('open');
+    deleteId = null;
+  }
+});
+
+// Close modal on outside click
+document.querySelectorAll('.modal-overlay').forEach(function(overlay) {
+  overlay.addEventListener('click', function(e) {
+    if (e.target === this) {
+      closeModal(this.id);
+    }
+  });
+});
+</script>
+{% endblock %}

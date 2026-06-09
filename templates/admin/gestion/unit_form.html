@@ -1,0 +1,363 @@
+{% extends "admin/base_ui.html" %}
+{% load i18n static %}
+
+{% block title %}{% if unit %}Editar{% else %}Nueva{% endif %} Unidad{% endblock %}
+{% block active_nav %}gestion_units{% endblock %}
+
+{% block extra_style %}
+  .content { padding-top: 18px; gap: 16px; }
+
+  .pg-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .pg-head-left { display: flex; align-items: center; gap: 8px; }
+  .pg-title { font-size: 21px; font-weight: 700; color: #1e293b; }
+
+  .back-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 34px; height: 34px; background: #f1f5f9; color: #475569;
+    border: none; border-radius: 6px; cursor: pointer; text-decoration: none;
+  }
+  .back-btn:hover { background: #e2e8f0; }
+  .back-btn svg { width: 18px; height: 18px; }
+
+  /* Form card */
+  .form-card {
+    background: #fff; border-radius: 12px; border: 1px solid #e2e8f0;
+    overflow: hidden; margin-bottom: 20px;
+  }
+  .form-card-header {
+    padding: 16px 24px; border-bottom: 1px solid #e2e8f0;
+    background: #DAE1F3; display: flex; align-items: center; gap: 12px;
+  }
+  .form-card-header h3 { font-size: 15px; font-weight: 700; color: #1e293b; margin: 0; }
+  .form-card-header svg { width: 20px; height: 20px; color: #2563eb; }
+  .form-card-body { padding: 24px; }
+
+  /* Form grid */
+  .form-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; margin-bottom: 20px; }
+  .form-row.three { grid-template-columns: repeat(3, 1fr); }
+  .form-row.single { grid-template-columns: 1fr; }
+
+  @media (max-width: 768px) {
+    .form-row, .form-row.three { grid-template-columns: 1fr; }
+  }
+
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-label {
+    font-size: 13px; font-weight: 600; color: #374151;
+    display: flex; align-items: center; gap: 4px;
+  }
+  .form-label .required { color: #dc2626; }
+  .form-control {
+    width: 100%; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 8px;
+    font-size: 14px; color: #1e293b; background: white; transition: all 0.15s;
+    font-family: inherit;
+  }
+  .form-control:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,0.1); }
+  .form-control:disabled { background: #f9fafb; color: #6b7280; }
+  select.form-control { cursor: pointer; }
+  textarea.form-control { resize: vertical; min-height: 80px; }
+  .form-hint { font-size: 12px; color: #9ca3af; }
+
+  /* Checkbox/Toggle */
+  .form-check {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0;
+  }
+  .form-check input[type="checkbox"] {
+    width: 18px; height: 18px; cursor: pointer;
+    accent-color: #2563eb;
+  }
+  .form-check-label { font-size: 14px; color: #374151; cursor: pointer; }
+
+  /* Time inputs */
+  .time-group { display: flex; align-items: center; gap: 10px; }
+  .time-group span { color: #64748b; font-size: 13px; }
+
+  /* Actions */
+  .form-actions {
+    display: flex; justify-content: flex-end; gap: 12px;
+    padding-top: 20px; border-top: 1px solid #e2e8f0; margin-top: 20px;
+  }
+  .btn {
+    padding: 10px 20px; border-radius: 8px; font-size: 14px; font-weight: 600;
+    cursor: pointer; transition: all 0.15s; border: none; font-family: inherit;
+    display: inline-flex; align-items: center; gap: 8px;
+  }
+  .btn svg { width: 16px; height: 16px; }
+  .btn-cancel { background: #f1f5f9; color: #475569; text-decoration: none; }
+  .btn-cancel:hover { background: #e2e8f0; }
+  .btn-primary { background: #2563eb; color: white; }
+  .btn-primary:hover { background: #1d4ed8; }
+
+  /* Alert */
+  .alert {
+    padding: 12px 16px; border-radius: 8px; margin-bottom: 16px;
+    display: flex; align-items: center; gap: 10px; font-size: 14px;
+  }
+  .alert-error { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+  .alert-success { background: #dbeafe; color: #1d4ed8; border: 1px solid #93c5fd; }
+  .alert svg { width: 18px; height: 18px; flex-shrink: 0; }
+{% endblock %}
+
+{% block content %}
+<!-- Page header -->
+<div class="pg-head">
+  <div class="pg-head-left">
+    <a href="{% url 'admin-gestion-units' %}" class="back-btn" title="Volver">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5"/><polyline points="12 19 5 12 12 5"/></svg>
+    </a>
+    <div class="pg-title">{% if unit %}Editar Unidad{% else %}Nueva Unidad{% endif %}</div>
+  </div>
+</div>
+
+{% if error %}
+<div class="alert alert-error">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+  {{ error }}
+</div>
+{% endif %}
+
+{% if success %}
+<div class="alert alert-success">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+  {{ success }}
+</div>
+{% endif %}
+
+<form method="post" id="unit-form">
+  {% csrf_token %}
+
+  <!-- Informacion Basica -->
+  <div class="form-card">
+    <div class="form-card-header">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
+      <h3>Informacion Basica</h3>
+    </div>
+    <div class="form-card-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Nombre de la Unidad <span class="required">*</span></label>
+          <input type="text" name="name" class="form-control" placeholder="Ej. UCI Adultos, Quirofano 1" value="{{ unit.name|default:'' }}" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Tipo de Unidad <span class="required">*</span></label>
+          <select name="unit_type" class="form-control" required>
+            <option value="">Seleccionar tipo</option>
+            {% for value, label in unit_types %}
+            <option value="{{ value }}" {% if unit.unit_type == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+          <div class="form-hint">El tipo determina la funcion principal de la unidad</div>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Departamento <span class="required">*</span></label>
+          <select name="department" class="form-control" required>
+            <option value="">Seleccionar departamento</option>
+            {% for dept in departments %}
+            <option value="{{ dept.id }}" {% if unit.department_id == dept.id %}selected{% endif %}>{{ dept.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Estado</label>
+          <select name="status" class="form-control">
+            {% for value, label in unit_statuses %}
+            <option value="{{ value }}" {% if unit.status == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Piso</label>
+          <input type="text" name="floor" class="form-control" placeholder="Ej. Piso 1, Sotano" value="{{ unit.floor|default:'' }}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Seccion / Ala</label>
+          <input type="text" name="section" class="form-control" placeholder="Ej. Ala Norte, Edificio B" value="{{ unit.section|default:'' }}">
+        </div>
+      </div>
+
+      <div class="form-row single">
+        <div class="form-group">
+          <label class="form-label">Descripcion</label>
+          <textarea name="description" class="form-control" rows="3" placeholder="Descripcion de la unidad...">{{ unit.description|default:'' }}</textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Capacidad y Responsable -->
+  <div class="form-card">
+    <div class="form-card-header">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      <h3>Capacidad y Responsable</h3>
+    </div>
+    <div class="form-card-body">
+      <div class="form-row three">
+        <div class="form-group">
+          <label class="form-label">Capacidad Maxima</label>
+          <input type="number" name="max_capacity" class="form-control" min="0" value="{{ unit.max_capacity|default:0 }}">
+          <div class="form-hint">Numero maximo de pacientes/camas</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Ocupacion Actual</label>
+          <input type="number" name="current_occupancy" class="form-control" min="0" value="{{ unit.current_occupancy|default:0 }}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Responsable de la Unidad</label>
+          <select name="unit_head" class="form-control">
+            <option value="">Sin asignar</option>
+            {% for staff in staff_list %}
+            <option value="{{ staff.id }}" {% if unit.unit_head_id == staff.id %}selected{% endif %}>
+              {{ staff.user.get_full_name|default:staff.first_name }} - {{ staff.get_staff_type_display }}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Horario de Operacion -->
+  <div class="form-card">
+    <div class="form-card-header">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      <h3>Horario de Operacion</h3>
+    </div>
+    <div class="form-card-body">
+      <div class="form-row">
+        <div class="form-group">
+          <div class="form-check">
+            <input type="checkbox" name="operates_24_hours" id="operates_24_hours" {% if unit.operates_24_hours %}checked{% endif %}>
+            <label class="form-check-label" for="operates_24_hours">Opera 24 horas</label>
+          </div>
+        </div>
+        <div class="form-group">
+          <div class="form-check">
+            <input type="checkbox" name="operates_weekends" id="operates_weekends" {% if unit.operates_weekends or not unit %}checked{% endif %}>
+            <label class="form-check-label" for="operates_weekends">Opera fines de semana</label>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-row" id="hours-row">
+        <div class="form-group">
+          <label class="form-label">Horario de Apertura</label>
+          <input type="time" name="operating_hours_start" class="form-control" value="{{ unit.operating_hours_start|time:'H:i'|default:'' }}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Horario de Cierre</label>
+          <input type="time" name="operating_hours_end" class="form-control" value="{{ unit.operating_hours_end|time:'H:i'|default:'' }}">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Restricciones -->
+  <div class="form-card">
+    <div class="form-card-header">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      <h3>Restricciones y Nivel de Atencion</h3>
+    </div>
+    <div class="form-card-body">
+      <div class="form-row three">
+        <div class="form-group">
+          <label class="form-label">Restriccion de Genero</label>
+          <select name="gender_restriction" class="form-control">
+            {% for value, label in gender_restrictions %}
+            <option value="{{ value }}" {% if unit.gender_restriction == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Restriccion de Edad</label>
+          <select name="age_restriction" class="form-control">
+            {% for value, label in age_restrictions %}
+            <option value="{{ value }}" {% if unit.age_restriction == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Nivel de Atencion</label>
+          <select name="care_level" class="form-control">
+            {% for value, label in care_levels %}
+            <option value="{{ value }}" {% if unit.care_level == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+          <div class="form-hint">Complejidad de la atencion prestada</div>
+        </div>
+      </div>
+
+      <div class="form-row single">
+        <div class="form-group">
+          <label class="form-label">Requisitos Especiales</label>
+          <textarea name="special_requirements" class="form-control" rows="2" placeholder="Ej. Requiere medico anestesiologo, equipo especializado...">{{ unit.special_requirements|default:'' }}</textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contacto -->
+  <div class="form-card">
+    <div class="form-card-header">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+      <h3>Contacto</h3>
+    </div>
+    <div class="form-card-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Extension Telefonica</label>
+          <input type="text" name="phone_extension" class="form-control" placeholder="Ej. 1234, 5678" value="{{ unit.phone_extension|default:'' }}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email</label>
+          <input type="email" name="email" class="form-control" placeholder="unidad@hospital.com" value="{{ unit.email|default:'' }}">
+        </div>
+      </div>
+
+      <div class="form-row single">
+        <div class="form-group">
+          <label class="form-label">Notas</label>
+          <textarea name="notes" class="form-control" rows="2" placeholder="Notas adicionales...">{{ unit.notes|default:'' }}</textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Actions -->
+  <div class="form-actions">
+    <a href="{% url 'admin-gestion-units' %}" class="btn btn-cancel">Cancelar</a>
+    <button type="submit" class="btn btn-primary">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+      {% if unit %}Guardar Cambios{% else %}Crear Unidad{% endif %}
+    </button>
+  </div>
+</form>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function() {
+  var operates24 = document.getElementById('operates_24_hours');
+  var hoursRow = document.getElementById('hours-row');
+
+  function toggleHours() {
+    if (operates24.checked) {
+      hoursRow.style.opacity = '0.5';
+      hoursRow.querySelectorAll('input').forEach(function(inp) { inp.disabled = true; });
+    } else {
+      hoursRow.style.opacity = '1';
+      hoursRow.querySelectorAll('input').forEach(function(inp) { inp.disabled = false; });
+    }
+  }
+
+  operates24.addEventListener('change', toggleHours);
+  toggleHours();
+})();
+</script>
+{% endblock %}

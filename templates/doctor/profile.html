@@ -1,0 +1,509 @@
+{% extends "doctor/base.html" %}
+
+{% block title %}Mi Perfil - Portal Médico{% endblock %}
+
+{% block page_title %}Mi Perfil{% endblock %}
+{% block page_subtitle %}Información profesional y configuración{% endblock %}
+
+{% block extra_style %}
+.profile-grid {
+  display: grid;
+  grid-template-columns: 360px 1fr;
+  gap: 24px;
+}
+
+.profile-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.profile-card {
+  background: white;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+}
+.profile-card-header {
+  padding: 32px 24px;
+  background: linear-gradient(135deg, #f8fafc, #f1f5f9);
+  border-bottom: 1px solid var(--border);
+  text-align: center;
+}
+.profile-avatar-container {
+  position: relative;
+  display: inline-block;
+}
+.profile-avatar {
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 36px;
+  font-weight: 700;
+  margin: 0 auto 16px;
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+  overflow: hidden;
+}
+.profile-avatar img {
+  width: 100px;
+  height: 100px;
+  min-width: 100px;
+  min-height: 100px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center;
+}
+.change-avatar-btn {
+  position: absolute;
+  bottom: 16px;
+  right: -4px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #2563eb;
+  color: white;
+  border: 2px solid white;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.change-avatar-btn svg { width: 16px; height: 16px; }
+
+.profile-name {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+.profile-department {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.profile-card-body {
+  padding: 24px;
+}
+.profile-stat {
+  display: flex;
+  justify-content: space-between;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+.profile-stat:last-child { border-bottom: none; }
+.profile-stat-label {
+  font-size: 14px;
+  color: var(--muted);
+}
+.profile-stat-value {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+
+/* Main Content */
+.profile-main {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.profile-section {
+  background: white;
+  border-radius: 16px;
+  padding: 24px;
+}
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+.section-header h3 {
+  font-size: 16px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.section-header h3 svg {
+  width: 20px;
+  height: 20px;
+  color: var(--accent);
+}
+
+.info-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+}
+.info-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.info-field label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.info-field .value {
+  font-size: 15px;
+  color: var(--text);
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+
+.security-options {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.security-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px;
+  background: var(--bg);
+  border-radius: 10px;
+}
+.security-option-info {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.security-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+}
+.security-icon svg { width: 20px; height: 20px; }
+.security-option-info h4 {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text);
+}
+.security-option-info p {
+  font-size: 12px;
+  color: var(--muted);
+}
+.toggle-switch {
+  width: 48px;
+  height: 26px;
+  background: var(--border);
+  border-radius: 13px;
+  position: relative;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.toggle-switch.active { background: var(--accent2); }
+.toggle-switch::after {
+  content: '';
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  background: white;
+  border-radius: 50%;
+  top: 2px;
+  left: 2px;
+  transition: all 0.2s;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+.toggle-switch.active::after { left: 24px; }
+
+/* Hidden file input */
+.hidden-file-input { display: none; }
+
+/* Profile Tabs */
+.profile-tabs {
+  display: flex;
+  gap: 4px;
+  background: white;
+  padding: 4px;
+  border-radius: 12px;
+  width: fit-content;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  margin-bottom: 20px;
+}
+.profile-tab {
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.profile-tab:hover { color: var(--text); }
+.profile-tab.active {
+  background: var(--accent);
+  color: white;
+}
+.profile-tab svg {
+  width: 16px;
+  height: 16px;
+}
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+
+/* Card header for tabs */
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+.card-header h3 {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* Security Card for tabs */
+.security-card {
+  background: white;
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+
+/* Notifications Card for tabs */
+.notifications-card {
+  background: white;
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+
+/* Notification Groups */
+.notification-group {
+  margin-bottom: 24px;
+}
+.notification-group:last-child { margin-bottom: 0; }
+.notification-group h4 {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+.notification-group > p {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 14px;
+}
+.notification-options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.notification-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background: var(--bg);
+  border-radius: 10px;
+}
+.notification-option span {
+  font-size: 14px;
+  color: var(--text);
+}
+{% endblock %}
+
+{% block content %}
+<div class="pg-head" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+  <div class="pg-head-left" style="display:flex;align-items:center;gap:8px;">
+    <a href="{% url 'doctor-dashboard' %}" title="Inicio" style="color:var(--muted);">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    </a>
+    <div style="font-size:21px;font-weight:700;color:var(--text);">Perfil</div>
+  </div>
+</div>
+
+<div class="profile-grid">
+  <div class="profile-sidebar">
+    <div class="profile-card">
+      <div class="profile-card-header">
+        <div class="profile-avatar-container">
+          <div class="profile-avatar" id="profile-avatar-display">
+            {% if doctor and doctor.photo %}
+              <img src="{{ doctor.photo.url }}" alt="Foto de perfil" id="avatar-image">
+            {% else %}
+              <span id="avatar-initials">{{ user.first_name|slice:":1" }}{{ user.last_name|slice:":1" }}</span>
+            {% endif %}
+          </div>
+          <label class="change-avatar-btn" for="photo-upload" title="Cambiar foto">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          </label>
+          <input type="file" id="photo-upload" class="hidden-file-input" accept="image/*" onchange="uploadPhotoDirectly(this)">
+        </div>
+        <h3 class="profile-name">Dr. {{ user.first_name }} {{ user.last_name }}</h3>
+        <p class="profile-department">
+          {% if departments %}
+            {% for dept in departments %}{{ dept.name }}{% if not forloop.last %}, {% endif %}{% endfor %}
+          {% elif doctor and doctor.department %}
+            {{ doctor.department.name }}
+          {% else %}
+            Sin departamento
+          {% endif %}
+        </p>
+      </div>
+      <div class="profile-card-body">
+        <div class="profile-stat">
+          <span class="profile-stat-label">Correo electrónico</span>
+          <span class="profile-stat-value">{{ user.email|default:"No registrado" }}</span>
+        </div>
+        <div class="profile-stat">
+          <span class="profile-stat-label">Teléfono</span>
+          <span class="profile-stat-value">{% if doctor and doctor.phone %}{{ doctor.phone }}{% else %}No registrado{% endif %}</span>
+        </div>
+        <div class="profile-stat">
+          <span class="profile-stat-label">Especialidad</span>
+          <span class="profile-stat-value">{% if doctor and doctor.specialty %}{{ doctor.specialty }}{% else %}No registrada{% endif %}</span>
+        </div>
+        <div class="profile-stat">
+          <span class="profile-stat-label">Número de Licencia</span>
+          <span class="profile-stat-value">{% if doctor and doctor.license_number %}{{ doctor.license_number }}{% else %}No registrado{% endif %}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="profile-main">
+    <!-- Tabs -->
+    <div class="profile-tabs">
+      <div class="profile-tab active" data-tab="info">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        Información
+      </div>
+    </div>
+
+    <!-- Info Tab -->
+    <div class="tab-content active" id="tab-info">
+      <!-- Personal Information -->
+      <div class="profile-section">
+        <div class="section-header">
+          <h3>
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+            Información Personal
+          </h3>
+        </div>
+        <div class="info-grid">
+          <div class="info-field">
+            <label>Nombre completo</label>
+            <div class="value">Dr. {{ user.first_name }} {{ user.last_name }}</div>
+          </div>
+          <div class="info-field">
+            <label>Correo electrónico</label>
+            <div class="value">{{ user.email|default:"No registrado" }}</div>
+          </div>
+          <div class="info-field">
+            <label>Teléfono</label>
+            <div class="value">{% if doctor and doctor.phone %}{{ doctor.phone }}{% else %}No registrado{% endif %}</div>
+          </div>
+          <div class="info-field">
+            <label>Especialidad</label>
+            <div class="value">{% if doctor and doctor.specialty %}{{ doctor.specialty }}{% else %}No registrada{% endif %}</div>
+          </div>
+          <div class="info-field">
+            <label>Número de Licencia</label>
+            <div class="value">{% if doctor and doctor.license_number %}{{ doctor.license_number }}{% else %}No registrado{% endif %}</div>
+          </div>
+          <div class="info-field">
+            <label>Departamento</label>
+            <div class="value">
+              {% if departments %}
+                {% for dept in departments %}{{ dept.name }}{% if not forloop.last %}, {% endif %}{% endfor %}
+              {% elif doctor and doctor.department %}
+                {{ doctor.department.name }}
+              {% else %}
+                No asignado
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// Tab switching
+document.addEventListener('DOMContentLoaded', function() {
+  var tabs = document.querySelectorAll('.profile-tab');
+  var contents = document.querySelectorAll('.tab-content');
+
+  tabs.forEach(function(tab) {
+    tab.addEventListener('click', function() {
+      var target = this.dataset.tab;
+
+      tabs.forEach(function(t) { t.classList.remove('active'); });
+      contents.forEach(function(c) { c.classList.remove('active'); });
+
+      this.classList.add('active');
+      document.getElementById('tab-' + target).classList.add('active');
+    });
+  });
+});
+
+// Direct photo upload (no modal)
+function uploadPhotoDirectly(input) {
+  var file = input.files[0];
+  if (!file) return;
+
+  var formData = new FormData();
+  formData.append('photo', file);
+
+  // Show loading state on avatar
+  var avatar = document.getElementById('profile-avatar-display');
+  var originalContent = avatar.innerHTML;
+  avatar.style.opacity = '0.5';
+
+  fetch('/api/doctor/profile/photo/', {
+    method: 'POST',
+    headers: {
+      'X-CSRFToken': '{{ csrf_token }}'
+    },
+    body: formData
+  })
+  .then(function(r) { return r.json(); })
+  .then(function(data) {
+    if (data.success) {
+      location.reload();
+    } else {
+      avatar.style.opacity = '1';
+      alert(data.error || 'Error al subir la foto');
+    }
+  })
+  .catch(function(err) {
+    avatar.style.opacity = '1';
+    console.error('Error:', err);
+    alert('Error al subir la foto');
+  });
+}
+
+// Toggle switches
+document.querySelectorAll('.toggle-switch').forEach(function(toggle) {
+  toggle.addEventListener('click', function() {
+    this.classList.toggle('active');
+  });
+});
+</script>
+{% endblock %}

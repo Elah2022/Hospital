@@ -1,0 +1,367 @@
+{% extends "admin/base_ui.html" %}
+{% load i18n static %}
+
+{% block title %}JP{{ object.id|stringformat:'04d' }} - {% if hospital_settings.language == 'es' %}Detalle de Cargo{% else %}Job Position Detail{% endif %}{% endblock %}
+{% block active_nav %}job_positions{% endblock %}
+
+{% block extra_style %}
+  .content { padding-top: 18px; gap: 16px; }
+
+  .detail-page { padding: 0 24px 24px 12px; }
+
+  .pg-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .pg-head-left { display: flex; flex-direction: column; gap: 4px; }
+  .pg-title { font-size: 20px; font-weight: 700; color: #1e293b; }
+  .pg-crumb { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #64748b; }
+  .pg-crumb a { color: #64748b; text-decoration: none; display: flex; align-items: center; }
+  .pg-crumb a:hover { color: #2563eb; }
+  .pg-crumb a svg { width: 18px; height: 18px; }
+  .pg-crumb .sep { font-size: 10px; }
+
+  .pg-actions { display: flex; align-items: center; gap: 10px; }
+  .back-link {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 13px; color: #64748b; text-decoration: none; font-weight: 500;
+    padding: 8px 14px; background: white; border: 1px solid #e2e8f0; border-radius: 8px;
+  }
+  .back-link:hover { background: #f8fafc; color: #1e293b; }
+  .back-link svg { width: 16px; height: 16px; }
+  .edit-link {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 13px; color: white; text-decoration: none; font-weight: 600;
+    padding: 8px 16px; background: #2563eb; border-radius: 8px;
+  }
+  .edit-link:hover { background: #1d4ed8; }
+  .edit-link svg { width: 16px; height: 16px; }
+
+  .detail-grid {
+    display: grid; grid-template-columns: 400px 1fr; gap: 20px; align-items: flex-start;
+  }
+  @media (max-width: 900px) { .detail-grid { grid-template-columns: 1fr; } }
+
+  .detail-card {
+    background: white; border-radius: 12px; border: 1px solid #e2e8f0; padding: 24px;
+  }
+
+  .card-header {
+    display: flex; align-items: center; gap: 16px;
+    padding-bottom: 20px; border-bottom: 1px solid #f1f5f9; margin-bottom: 20px;
+  }
+  .card-icon {
+    width: 60px; height: 60px; border-radius: 12px;
+    background: linear-gradient(135deg, #2563eb 0%, #60a5fa 100%);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .card-icon svg { width: 28px; height: 28px; color: white; }
+  .card-info { flex: 1; }
+  .card-id {
+    display: inline-block; padding: 3px 10px; background: #dbeafe;
+    color: #2563eb; font-size: 12px; font-weight: 600;
+    border-radius: 4px; font-family: monospace; margin-bottom: 6px;
+  }
+  .card-title { font-size: 18px; font-weight: 600; color: #1e293b; margin-bottom: 4px; }
+  .card-subtitle { font-size: 13px; color: #64748b; }
+
+  .status-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600;
+  }
+  .status-active { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
+  .status-inactive { background: #fff1f2; color: #be123c; border: 1px solid #fecdd3; }
+  .status-open { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+  .status-closed { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+
+  .section-title {
+    font-size: 14px; font-weight: 600; color: #1e293b; margin-bottom: 16px;
+    text-transform: uppercase; letter-spacing: 0.5px;
+  }
+
+  .info-table { width: 100%; }
+  .info-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 12px 0; border-bottom: 1px solid #f1f5f9;
+  }
+  .info-row:last-child { border-bottom: none; }
+  .info-label { font-size: 13px; color: #64748b; }
+  .info-value { font-size: 13px; color: #1e293b; font-weight: 500; text-align: right; }
+
+  .right-column { display: flex; flex-direction: column; gap: 20px; }
+
+  .detail-section { margin-bottom: 20px; }
+  .detail-section:last-child { margin-bottom: 0; }
+  .detail-section-title {
+    font-size: 15px; font-weight: 600; color: #1e293b;
+    margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1px solid #f1f5f9;
+  }
+
+  .info-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  @media (max-width: 600px) { .info-grid { grid-template-columns: 1fr; } }
+  .info-item { }
+  .info-item-label { font-size: 12px; color: #64748b; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.3px; }
+  .info-item-value { font-size: 14px; color: #1e293b; font-weight: 500; }
+
+  .days-list { display: flex; flex-wrap: wrap; gap: 8px; }
+  .day-badge {
+    padding: 6px 12px; background: #f1f5f9; color: #475569;
+    border-radius: 6px; font-size: 12px; font-weight: 500;
+  }
+
+  .employee-card {
+    padding: 20px; background: #f8fafc; border-radius: 10px;
+  }
+  .employee-header {
+    display: flex; align-items: center; gap: 14px; margin-bottom: 16px;
+    padding-bottom: 16px; border-bottom: 1px solid #e2e8f0;
+  }
+  .employee-avatar {
+    width: 56px; height: 56px; border-radius: 50%;
+    background: linear-gradient(135deg, #10b981 0%, #34d399 100%);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; font-weight: 600; color: white; flex-shrink: 0;
+  }
+  .employee-avatar img {
+    width: 56px; height: 56px; border-radius: 50%; object-fit: cover;
+  }
+  .employee-info { flex: 1; }
+  .employee-name { font-size: 16px; font-weight: 600; color: #1e293b; margin-bottom: 2px; }
+  .employee-id { font-size: 12px; color: #64748b; }
+  .employee-details { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  @media (max-width: 500px) { .employee-details { grid-template-columns: 1fr; } }
+  .emp-detail-item { }
+  .emp-detail-label { font-size: 11px; color: #94a3b8; text-transform: uppercase; margin-bottom: 2px; }
+  .emp-detail-value { font-size: 13px; color: #1e293b; font-weight: 500; }
+  .emp-detail-value a { color: #2563eb; text-decoration: none; }
+  .emp-detail-value a:hover { text-decoration: underline; }
+  .employee-actions { margin-top: 16px; padding-top: 16px; border-top: 1px solid #e2e8f0; }
+  .employee-link {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 10px 18px; background: #2563eb; color: white;
+    border-radius: 8px; font-size: 13px; font-weight: 600;
+    text-decoration: none;
+  }
+  .employee-link:hover { background: #1d4ed8; }
+  .employee-link svg { width: 16px; height: 16px; }
+
+  .empty-state {
+    text-align: center; padding: 24px; color: #94a3b8; font-size: 14px;
+    background: #fff; border-radius: 10px; border: 1px dashed #e2e8f0;
+  }
+{% endblock %}
+
+{% block content %}
+<div class="detail-page">
+  <div class="pg-head">
+    <div class="pg-head-left" style="flex-direction: row; align-items: center; gap: 12px;">
+      <a href="{{ changelist_url }}" style="color:#64748b;text-decoration:none;display:flex;align-items:center;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:22px;height:22px;"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      </a>
+      <h1 class="pg-title" style="margin:0;">{% if hospital_settings.language == 'es' %}Detalle de Cargo{% else %}Job Position Detail{% endif %}</h1>
+    </div>
+    <div class="pg-actions">
+      <a class="edit-link" href="{{ change_url }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+        {% if hospital_settings.language == 'es' %}Editar{% else %}Edit{% endif %}
+      </a>
+    </div>
+  </div>
+
+  <div class="detail-grid">
+    <!-- Left Column - Main Info Card -->
+    <div class="detail-card">
+      <div class="card-header">
+        <div class="card-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+        </div>
+        <div class="card-info">
+          <span class="card-id">JP{{ object.id|stringformat:'04d' }}</span>
+          <div class="card-title">{{ object.department|default:"-" }}</div>
+          <div class="card-subtitle">{{ object.specialty|default:object.get_staff_type_display }}</div>
+        </div>
+      </div>
+
+      <div class="section-title">{% if hospital_settings.language == 'es' %}Estado{% else %}Status{% endif %}</div>
+      <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+        {% if object.is_active %}
+          <span class="status-badge status-active">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            {% if hospital_settings.language == 'es' %}Activo{% else %}Active{% endif %}
+          </span>
+        {% else %}
+          <span class="status-badge status-inactive">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+            {% if hospital_settings.language == 'es' %}Inactivo{% else %}Inactive{% endif %}
+          </span>
+        {% endif %}
+        {% if object.is_open %}
+          <span class="status-badge status-open">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/></svg>
+            {% if hospital_settings.language == 'es' %}Plaza Abierta{% else %}Open Position{% endif %}
+          </span>
+        {% else %}
+          <span class="status-badge status-closed">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            {% if hospital_settings.language == 'es' %}Plaza Cerrada{% else %}Closed Position{% endif %}
+          </span>
+        {% endif %}
+      </div>
+
+      <div class="section-title">{% if hospital_settings.language == 'es' %}Información General{% else %}General Information{% endif %}</div>
+      <div class="info-table">
+        <div class="info-row">
+          <span class="info-label">{% if hospital_settings.language == 'es' %}Departamento{% else %}Department{% endif %}</span>
+          <span class="info-value">{{ object.department|default:"-" }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">{% if hospital_settings.language == 'es' %}Especialización{% else %}Specialization{% endif %}</span>
+          <span class="info-value">{{ object.specialty|default:"-" }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">{% if hospital_settings.language == 'es' %}Unidad{% else %}Unit{% endif %}</span>
+          <span class="info-value">{{ object.unit|default:"-" }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">{% if hospital_settings.language == 'es' %}Tipo de Personal{% else %}Staff Type{% endif %}</span>
+          <span class="info-value">{{ object.get_staff_type_display }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">{% if hospital_settings.language == 'es' %}Tipo de Contrato{% else %}Contract Type{% endif %}</span>
+          <span class="info-value">{{ object.get_contract_type_display|default:"-" }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">{% if hospital_settings.language == 'es' %}Código de Rol{% else %}Role Code{% endif %}</span>
+          <span class="info-value">{{ object.role_code|default:"-" }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column -->
+    <div class="right-column">
+      <!-- Schedule Card -->
+      <div class="detail-card">
+        <div class="detail-section">
+          <div class="detail-section-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18" style="display: inline-block; vertical-align: middle; margin-right: 8px;"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            {% if hospital_settings.language == 'es' %}Horario{% else %}Schedule{% endif %}
+          </div>
+          <div class="info-grid">
+            <div class="info-item">
+              <div class="info-item-label">{% if hospital_settings.language == 'es' %}Hora de Inicio{% else %}Start Time{% endif %}</div>
+              <div class="info-item-value">{{ object.shift_start_time|default:"-" }}</div>
+            </div>
+            <div class="info-item">
+              <div class="info-item-label">{% if hospital_settings.language == 'es' %}Hora de Fin{% else %}End Time{% endif %}</div>
+              <div class="info-item-value">{{ object.shift_end_time|default:"-" }}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="detail-section">
+          <div class="info-item-label" style="margin-bottom: 10px;">{% if hospital_settings.language == 'es' %}Días de Trabajo{% else %}Work Days{% endif %}</div>
+          <div class="days-list">
+            {% for day in work_days_list %}
+              <span class="day-badge">{{ day.name }}</span>
+            {% empty %}
+              <span style="color: #94a3b8; font-size: 13px;">{% if hospital_settings.language == 'es' %}No hay días configurados{% else %}No days configured{% endif %}</span>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Assigned Employee Card -->
+      <div class="detail-card">
+        <div class="detail-section-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18" style="display: inline-block; vertical-align: middle; margin-right: 8px;"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          {% if hospital_settings.language == 'es' %}Ocupado Por{% else %}Occupied By{% endif %}
+        </div>
+        {% if object.staff_member %}
+          <div class="employee-card">
+            <div class="employee-header">
+              <div class="employee-avatar">
+                {% if object.staff_member.photo %}
+                  <img src="{{ object.staff_member.photo.url }}" alt="">
+                {% else %}
+                  {{ object.staff_member.first_name|slice:":1"|upper }}{{ object.staff_member.last_name|slice:":1"|upper }}
+                {% endif %}
+              </div>
+              <div class="employee-info">
+                <div class="employee-name">{{ object.staff_member.first_name }} {{ object.staff_member.last_name }}</div>
+                <div class="employee-id">#EMP{{ object.staff_member.id|stringformat:'04d' }}</div>
+              </div>
+            </div>
+            <div class="employee-details">
+              <div class="emp-detail-item">
+                <div class="emp-detail-label">{% if hospital_settings.language == 'es' %}Especialidad{% else %}Specialty{% endif %}</div>
+                <div class="emp-detail-value">{{ object.staff_member.specialty|default:"-" }}</div>
+              </div>
+              <div class="emp-detail-item">
+                <div class="emp-detail-label">{% if hospital_settings.language == 'es' %}Experiencia{% else %}Experience{% endif %}</div>
+                <div class="emp-detail-value">{% if object.staff_member.years_experience %}{{ object.staff_member.years_experience }} {% if hospital_settings.language == 'es' %}años{% else %}years{% endif %}{% else %}-{% endif %}</div>
+              </div>
+              <div class="emp-detail-item">
+                <div class="emp-detail-label">{% if hospital_settings.language == 'es' %}Teléfono{% else %}Phone{% endif %}</div>
+                <div class="emp-detail-value">{{ object.staff_member.phone|default:"-" }}</div>
+              </div>
+              <div class="emp-detail-item">
+                <div class="emp-detail-label">Email</div>
+                <div class="emp-detail-value">{% if object.staff_member.institutional_email %}<a href="mailto:{{ object.staff_member.institutional_email }}">{{ object.staff_member.institutional_email }}</a>{% else %}-{% endif %}</div>
+              </div>
+            </div>
+            <div class="employee-actions">
+              <a class="employee-link" href="{% url 'admin:staff_employee_detail' object.staff_member.pk %}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                {% if hospital_settings.language == 'es' %}Ver Perfil Completo{% else %}View Full Profile{% endif %}
+              </a>
+            </div>
+          </div>
+        {% else %}
+          <div class="empty-state">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="32" height="32" style="margin-bottom: 8px;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <div>{% if hospital_settings.language == 'es' %}Esta plaza está disponible{% else %}This position is available{% endif %}</div>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function() {
+  // Sidebar toggle
+  var sidebarToggle = document.getElementById('sidebar-toggle');
+  if (sidebarToggle) {
+    sidebarToggle.addEventListener('click', function() {
+      document.body.classList.toggle('sidebar-collapsed');
+    });
+  }
+
+  // Fullscreen toggle
+  var fullscreenBtn = document.getElementById('fullscreen-btn');
+  if (fullscreenBtn) {
+    fullscreenBtn.addEventListener('click', function() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen();
+      } else {
+        document.exitFullscreen();
+      }
+    });
+  }
+
+  // Time display
+  function updateTime() {
+    var now = new Date();
+    var hours = now.getHours();
+    var minutes = String(now.getMinutes()).padStart(2, '0');
+    var ampm = hours >= 12 ? 'PM' : 'AM';
+    hours = hours % 12;
+    hours = hours ? hours : 12;
+    var timeStr = hours + ':' + minutes + ' ' + ampm;
+    var el = document.getElementById('topbar-time');
+    if (el) el.textContent = timeStr;
+  }
+  updateTime();
+  setInterval(updateTime, 1000);
+})();
+</script>
+{% endblock %}

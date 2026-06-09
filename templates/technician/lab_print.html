@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Resultados - {{ order.order_number }}</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Arial', sans-serif;
+      font-size: 11px;
+      line-height: 1.4;
+      color: #1e293b;
+      background: white;
+      padding: 15mm;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      border-bottom: 2px solid #2563eb;
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+    }
+    .logo-section { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 50px; height: 50px; background: #2563eb; border-radius: 8px;
+      display: flex; align-items: center; justify-content: center; color: white;
+      font-size: 20px; font-weight: 700;
+    }
+    .hospital-name { font-size: 18px; font-weight: 700; color: #1e40af; }
+    .hospital-info { font-size: 10px; color: #64748b; }
+    .report-info { text-align: right; }
+    .report-title { font-size: 14px; font-weight: 700; color: #1e293b; margin-bottom: 4px; }
+    .order-number { font-size: 16px; font-weight: 700; color: #2563eb; }
+    .report-date { font-size: 10px; color: #64748b; }
+
+    /* Patient Info */
+    .patient-section {
+      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;
+      padding: 12px; margin-bottom: 16px;
+    }
+    .patient-row { display: flex; gap: 24px; }
+    .patient-field { flex: 1; }
+    .field-label { font-size: 9px; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; }
+    .field-value { font-size: 11px; font-weight: 600; color: #1e293b; }
+
+    /* Results Table */
+    .exam-section { margin-bottom: 16px; }
+    .exam-header {
+      background: #2563eb; color: white; padding: 8px 12px;
+      font-size: 12px; font-weight: 600; border-radius: 6px 6px 0 0;
+    }
+    .results-table { width: 100%; border-collapse: collapse; border: 1px solid #e2e8f0; border-top: none; }
+    .results-table th {
+      background: #f1f5f9; padding: 8px 10px; text-align: left;
+      font-size: 9px; font-weight: 600; color: #64748b; text-transform: uppercase;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .results-table td {
+      padding: 8px 10px; border-bottom: 1px solid #f1f5f9;
+      font-size: 10px; color: #1e293b;
+    }
+    .results-table tr:last-child td { border-bottom: none; }
+    .param-name { font-weight: 500; }
+    .result-value { font-weight: 700; font-size: 11px; }
+    .result-value.normal { color: #16a34a; }
+    .result-value.abnormal { color: #d97706; }
+    .result-value.critical { color: #dc2626; font-weight: 800; }
+    .flag-indicator {
+      display: inline-block; padding: 2px 6px; border-radius: 4px;
+      font-size: 8px; font-weight: 700; text-transform: uppercase;
+    }
+    .flag-indicator.normal { background: #dcfce7; color: #166534; }
+    .flag-indicator.abnormal { background: #fef3c7; color: #92400e; }
+    .flag-indicator.critical { background: #fee2e2; color: #991b1b; }
+    .reference { font-size: 9px; color: #64748b; }
+
+    /* Footer */
+    .footer {
+      margin-top: 24px; padding-top: 12px; border-top: 1px solid #e2e8f0;
+    }
+    .signature-section {
+      display: flex; justify-content: space-between; margin-bottom: 16px;
+    }
+    .signature-box { text-align: center; width: 200px; }
+    .signature-line { border-top: 1px solid #1e293b; margin-top: 40px; padding-top: 8px; }
+    .signature-name { font-weight: 600; font-size: 10px; }
+    .signature-title { font-size: 9px; color: #64748b; }
+    .signature-date { font-size: 9px; color: #64748b; margin-top: 4px; }
+
+    .footer-notes {
+      background: #fffbeb; border: 1px solid #fde68a; border-radius: 6px;
+      padding: 10px; font-size: 9px; color: #92400e; margin-bottom: 12px;
+    }
+    .footer-notes strong { color: #78350f; }
+
+    .print-info { font-size: 8px; color: #94a3b8; text-align: center; }
+
+    /* Responsive en pantalla (no afecta la impresion) */
+    @media screen and (max-width: 640px) {
+      body { padding: 14px; }
+      .header { flex-direction: column; gap: 12px; }
+      .signature-section { flex-direction: column; gap: 28px; align-items: center; }
+      .signature-box { width: 100%; max-width: 260px; }
+      .results-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    }
+
+    /* Print Styles */
+    @media print {
+      body { padding: 10mm; }
+      .no-print { display: none !important; }
+      @page { margin: 10mm; size: A4 portrait; }
+    }
+
+    /* Print Button */
+    .print-btn {
+      position: fixed; top: 20px; right: 20px; padding: 12px 24px;
+      background: #2563eb; color: white; border: none; border-radius: 8px;
+      font-size: 14px; font-weight: 600; cursor: pointer; display: flex;
+      align-items: center; gap: 8px; box-shadow: 0 4px 12px rgba(37,99,235,0.3);
+    }
+    .print-btn:hover { background: #1d4ed8; }
+    .print-btn svg { width: 18px; height: 18px; }
+  </style>
+</head>
+<body>
+  <button class="print-btn no-print" onclick="window.print()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+    Imprimir
+  </button>
+
+  <!-- Header -->
+  <div class="header">
+    <div class="logo-section">
+      <div class="logo">{% if settings and settings.hospital_name %}{{ settings.hospital_name|slice:":2" }}{% else %}CH{% endif %}</div>
+      <div>
+        <div class="hospital-name">{% if settings %}{{ settings.hospital_name }}{% else %}Clinic Hospital{% endif %}</div>
+        <div class="hospital-info">
+          {% if settings and settings.address %}{{ settings.address }}<br>{% endif %}
+          {% if settings and settings.phone_number %}Tel: {{ settings.phone_number }}{% endif %}
+        </div>
+      </div>
+    </div>
+    <div class="report-info">
+      <div class="report-title">RESULTADOS DE LABORATORIO</div>
+      <div class="order-number">{{ order.order_number }}</div>
+      <div class="report-date">
+        Fecha de Orden: {{ order.ordered_at|date:"d/m/Y H:i" }}<br>
+        {% if order.reported_at %}Fecha de Reporte: {{ order.reported_at|date:"d/m/Y H:i" }}{% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Patient Info -->
+  <div class="patient-section">
+    <div class="patient-row">
+      <div class="patient-field">
+        <div class="field-label">Paciente</div>
+        <div class="field-value">{% if order.patient %}{{ order.patient.first_name }} {{ order.patient.last_name }}{% else %}{{ order.patient_name }}{% endif %}</div>
+      </div>
+      <div class="patient-field">
+        <div class="field-label">Documento</div>
+        <div class="field-value">{% if order.patient %}{{ order.patient.identity_document }}{% else %}--{% endif %}</div>
+      </div>
+      <div class="patient-field">
+        <div class="field-label">Fecha Nacimiento</div>
+        <div class="field-value">{% if order.patient and order.patient.date_of_birth %}{{ order.patient.date_of_birth|date:"d/m/Y" }}{% else %}--{% endif %}</div>
+      </div>
+      <div class="patient-field">
+        <div class="field-label">Genero</div>
+        <div class="field-value">{% if order.patient %}{% if order.patient.gender == 'M' %}Masculino{% elif order.patient.gender == 'F' %}Femenino{% else %}--{% endif %}{% else %}--{% endif %}</div>
+      </div>
+    </div>
+    <div class="patient-row" style="margin-top: 8px;">
+      <div class="patient-field">
+        <div class="field-label">Medico Solicitante</div>
+        <div class="field-value">{{ order.referring_doctor|default:"--" }}</div>
+      </div>
+      <div class="patient-field">
+        <div class="field-label">Tipo de Sangre</div>
+        <div class="field-value">{% if order.patient and order.patient.blood_type %}{{ order.patient.blood_type }}{% else %}--{% endif %}</div>
+      </div>
+      <div class="patient-field">
+        <div class="field-label">Prioridad</div>
+        <div class="field-value">{{ order.get_priority_display }}</div>
+      </div>
+      <div class="patient-field">
+        <div class="field-label">Estado</div>
+        <div class="field-value">{{ order.get_status_display }}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Results by Exam -->
+  {% for exam_name, results in results_by_exam.items %}
+  <div class="exam-section">
+    <div class="exam-header">{{ exam_name }}</div>
+    <div class="results-table-wrap">
+    <table class="results-table">
+      <thead>
+        <tr>
+          <th style="width: 35%;">Parametro</th>
+          <th style="width: 20%;">Resultado</th>
+          <th style="width: 15%;">Unidad</th>
+          <th style="width: 20%;">Valor de Referencia</th>
+          <th style="width: 10%;">Estado</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in results %}
+        <tr>
+          <td><span class="param-name">{{ item.param.name }}</span></td>
+          <td>
+            <span class="result-value {% if item.result %}{% if item.result.flag == 'NORMAL' %}normal{% elif item.result.flag == 'ABNORMAL' %}abnormal{% elif item.result.flag == 'CRITICAL' %}critical{% endif %}{% endif %}">
+              {% if item.result %}{{ item.result.value }}{% else %}--{% endif %}
+            </span>
+          </td>
+          <td>{{ item.param.unit|default:"--" }}</td>
+          <td><span class="reference">{{ item.param.reference_range|default:"--" }}</span></td>
+          <td>
+            {% if item.result %}
+            <span class="flag-indicator {% if item.result.flag == 'NORMAL' %}normal{% elif item.result.flag == 'ABNORMAL' %}abnormal{% elif item.result.flag == 'CRITICAL' %}critical{% endif %}">
+              {{ item.result.flag }}
+            </span>
+            {% else %}
+            --
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="5" style="text-align: center; color: #64748b;">Sin resultados</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </div>
+  {% empty %}
+  <div style="text-align: center; padding: 40px; color: #64748b;">
+    No hay resultados para mostrar
+  </div>
+  {% endfor %}
+
+  <!-- Footer -->
+  <div class="footer">
+    {% if order.notes %}
+    <div class="footer-notes">
+      <strong>Notas:</strong> {{ order.notes }}
+    </div>
+    {% endif %}
+
+    <div class="signature-section">
+      <div class="signature-box">
+        <div class="signature-line">
+          <div class="signature-name">{% if order.reported_by %}{{ order.reported_by.get_full_name }}{% else %}________________{% endif %}</div>
+          <div class="signature-title">Bacteriologo / Responsable de Laboratorio</div>
+          <div class="signature-date">{% if order.reported_at %}{{ order.reported_at|date:"d/m/Y H:i" }}{% endif %}</div>
+        </div>
+      </div>
+      <div class="signature-box">
+        <div class="signature-line">
+          <div class="signature-name">________________</div>
+          <div class="signature-title">Sello del Laboratorio</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="print-info">
+      Documento generado el {{ printed_at|date:"d/m/Y" }} a las {{ printed_at|time:"H:i" }} |
+      Este documento es valido solo si presenta firma y sello del laboratorio |
+      Conserve este documento para futuras consultas medicas
+    </div>
+  </div>
+</body>
+</html>

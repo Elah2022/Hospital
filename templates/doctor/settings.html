@@ -1,0 +1,127 @@
+{% extends "doctor/base.html" %}
+
+{% block title %}Ajustes - Portal Medico{% endblock %}
+{% block page_title %}Ajustes{% endblock %}
+{% block page_subtitle %}Configuracion general{% endblock %}
+
+{% block content %}
+<div class="pg-head" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+  <div class="pg-head-left" style="display:flex;align-items:center;gap:8px;">
+    <a href="{% url 'doctor-dashboard' %}" title="Inicio" style="color:var(--muted);">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    </a>
+    <div style="font-size:21px;font-weight:700;color:var(--text);">Configuracion</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <div>
+      <h3 class="card-title">Informacion de la Clinica</h3>
+      <p class="card-subtitle">Configuracion general del sistema</p>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 20px;">
+    <div style="display: flex; align-items: center; gap: 16px; padding: 16px; background: var(--bg); border: 1px solid var(--border); border-radius: 10px;">
+      <div style="width: 60px; height: 60px; border-radius: 12px; background: linear-gradient(135deg, #3b82f6, #8b5cf6); display: flex; align-items: center; justify-content: center; overflow: hidden;">
+        {% if hospital_settings and hospital_settings.hospital_logo %}
+          <img src="{{ hospital_settings.hospital_logo.url }}" alt="Logo" style="width: 100%; height: 100%; object-fit: cover;">
+        {% else %}
+          <svg viewBox="0 0 24 24" fill="white" style="width: 32px; height: 32px;"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 10h-4v4h-2v-4H7v-2h4V7h2v4h4v2z"/></svg>
+        {% endif %}
+      </div>
+      <div>
+        <div style="font-size: 18px; font-weight: 600; color: var(--text);">{% if hospital_settings %}{{ hospital_settings.hospital_name }}{% else %}MediCore EMR{% endif %}</div>
+        <div style="font-size: 13px; color: var(--muted); margin-top: 4px;">{% if hospital_settings %}{{ hospital_settings.hospital_address }}{% else %}Direccion no configurada{% endif %}</div>
+      </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px;">
+      <div style="padding: 16px; background: var(--bg); border: 1px solid var(--border); border-radius: 10px;">
+        <div style="font-size: 12px; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px;">Telefono</div>
+        <div style="font-size: 14px; color: var(--text); font-weight: 500;">{% if hospital_settings %}{{ hospital_settings.hospital_phone|default:"No configurado" }}{% else %}No configurado{% endif %}</div>
+      </div>
+      <div style="padding: 16px; background: var(--bg); border: 1px solid var(--border); border-radius: 10px;">
+        <div style="font-size: 12px; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px;">Email</div>
+        <div style="font-size: 14px; color: var(--text); font-weight: 500;">{% if hospital_settings %}{{ hospital_settings.hospital_email|default:"No configurado" }}{% else %}No configurado{% endif %}</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <div>
+      <h3 class="card-title">Mi Perfil</h3>
+      <p class="card-subtitle">Tu informacion personal</p>
+    </div>
+    <a href="{% url 'doctor-profile' %}" class="btn btn-secondary">Editar Perfil</a>
+  </div>
+
+  <div style="display: flex; align-items: center; gap: 16px; padding: 16px; background: var(--bg); border: 1px solid var(--border); border-radius: 10px;">
+    <div style="width: 64px; height: 64px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--accent5)); display: flex; align-items: center; justify-content: center; color: white; font-weight: 700; font-size: 20px;">
+      {% if doctor and doctor.photo %}
+        <img src="{{ doctor.photo.url }}" alt="{{ doctor.first_name }}" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover;">
+      {% else %}
+        {{ user.first_name|slice:":1" }}{{ user.last_name|slice:":1" }}
+      {% endif %}
+    </div>
+    <div style="flex: 1;">
+      <div style="font-size: 16px; font-weight: 600; color: var(--text);">Dr. {{ user.first_name }} {{ user.last_name }}</div>
+      <div style="font-size: 13px; color: var(--muted); margin-top: 2px;">{{ user.email }}</div>
+      <div style="font-size: 13px; color: var(--accent); margin-top: 4px;">{% if doctor %}{{ doctor.specialty }}{% else %}Medico{% endif %}</div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <div>
+      <h3 class="card-title">Preferencias</h3>
+      <p class="card-subtitle">Personaliza tu experiencia</p>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 14px;">
+    <div style="display: flex; align-items: center; justify-content: space-between; padding: 14px; background: var(--bg); border: 1px solid var(--border); border-radius: 10px;">
+      <div>
+        <div style="font-size: 14px; font-weight: 500; color: var(--text);">Notificaciones por Email</div>
+        <div style="font-size: 12px; color: var(--muted); margin-top: 2px;">Recibe alertas sobre nuevas citas y mensajes</div>
+      </div>
+      <label style="position: relative; width: 44px; height: 24px; cursor: pointer;">
+        <input type="checkbox" checked style="opacity: 0; width: 0; height: 0;">
+        <span style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: var(--accent); border-radius: 24px; transition: 0.3s;">
+          <span style="position: absolute; left: 22px; top: 2px; width: 20px; height: 20px; background: white; border-radius: 50%; transition: 0.3s;"></span>
+        </span>
+      </label>
+    </div>
+
+    <div style="display: flex; align-items: center; justify-content: space-between; padding: 14px; background: var(--bg); border: 1px solid var(--border); border-radius: 10px;">
+      <div>
+        <div style="font-size: 14px; font-weight: 500; color: var(--text);">Recordatorios de Citas</div>
+        <div style="font-size: 12px; color: var(--muted); margin-top: 2px;">Alertas 15 minutos antes de cada cita</div>
+      </div>
+      <label style="position: relative; width: 44px; height: 24px; cursor: pointer;">
+        <input type="checkbox" checked style="opacity: 0; width: 0; height: 0;">
+        <span style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: var(--accent); border-radius: 24px; transition: 0.3s;">
+          <span style="position: absolute; left: 22px; top: 2px; width: 20px; height: 20px; background: white; border-radius: 50%; transition: 0.3s;"></span>
+        </span>
+      </label>
+    </div>
+
+    <div style="display: flex; align-items: center; justify-content: space-between; padding: 14px; background: var(--bg); border: 1px solid var(--border); border-radius: 10px;">
+      <div>
+        <div style="font-size: 14px; font-weight: 500; color: var(--text);">Sonidos de Notificacion</div>
+        <div style="font-size: 12px; color: var(--muted); margin-top: 2px;">Reproducir sonidos para alertas</div>
+      </div>
+      <label style="position: relative; width: 44px; height: 24px; cursor: pointer;">
+        <input type="checkbox" style="opacity: 0; width: 0; height: 0;">
+        <span style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: var(--border-light); border-radius: 24px; transition: 0.3s;">
+          <span style="position: absolute; left: 2px; top: 2px; width: 20px; height: 20px; background: white; border-radius: 50%; transition: 0.3s;"></span>
+        </span>
+      </label>
+    </div>
+  </div>
+</div>
+{% endblock %}

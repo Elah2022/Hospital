@@ -1,0 +1,1082 @@
+{% extends "admin/base_ui.html" %}
+{% load i18n static %}
+
+{% block title %}Pacientes{% endblock %}
+{% block active_nav %}patients{% endblock %}
+
+{% block extra_style %}
+  .content { padding-top: 18px; gap: 16px; }
+
+  /* Page header */
+  .pg-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .pg-head-left { display: flex; align-items: center; gap: 8px; }
+  .pg-title { font-size: 21px; font-weight: 700; color: #1e293b; }
+
+  .pg-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .pa-btn {
+    width: 34px; height: 34px; background: #fff; border: 1px solid #e2e8f0; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all .12s;
+  }
+  .pa-btn:hover { background: #f0f4f8; }
+  .pa-btn svg { width: 16px; height: 16px; color: #64748b; }
+  .pa-new {
+    display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; height: 34px;
+    background: #2563eb; color: white; border: none; border-radius: 6px;
+    font-size: 13.5px; font-weight: 600; cursor: pointer; font-family: inherit; white-space: nowrap;
+    transition: background .12s; text-decoration: none;
+  }
+  .pa-new:hover { background: #1d4ed8; }
+  .pa-new svg { width: 14px; height: 14px; }
+
+  /* Table card */
+  .tcard { background: #fff; border-radius: 10px; border: 1px solid #e2e8f0; max-width: 100%; overflow: hidden; }
+  .tcard-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 14px 20px; border-bottom: 1px solid #e2e8f0;
+    background: #DAE1F3;
+  }
+  .tcard-left { display: flex; align-items: center; gap: 12px; }
+  .tcard-left > span { color: #1e293b; }
+  .tcard-right { display: flex; align-items: center; gap: 12px; }
+
+  /* Table search */
+  .table-search {
+    display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+    background: white; border: 1px solid #e2e8f0; border-radius: 6px;
+    min-width: 200px;
+  }
+  .table-search svg { width: 16px; height: 16px; color: #64748b; flex-shrink: 0; }
+  .table-search input {
+    border: none; outline: none; font-size: 13px; color: #1e293b;
+    background: transparent; width: 100%; font-family: inherit;
+  }
+  .table-search input::placeholder { color: #94a3b8; }
+
+  /* Sort dropdown */
+  .sort-dropdown { position: relative; display: inline-block; }
+  .sort-btn {
+    display: flex; align-items: center; gap: 6px; padding: 8px 12px;
+    background: white; border: 1px solid #e2e8f0; border-radius: 6px;
+    font-size: 13px; font-weight: 500; color: #1e293b; cursor: pointer; font-family: inherit;
+  }
+  .sort-btn:hover { background: #f8fafc; }
+  .sort-btn svg { width: 14px; height: 14px; color: #64748b; }
+  .sort-menu {
+    position: absolute; top: calc(100% + 4px); left: 0; background: white;
+    border: 1px solid #e2e8f0; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    min-width: 120px; z-index: 100; display: none;
+  }
+  .sort-menu.open { display: block; }
+  .sort-menu a {
+    display: block; padding: 10px 14px; font-size: 13px; color: #1e293b;
+    text-decoration: none; transition: background 0.1s;
+  }
+  .sort-menu a:hover { background: #f0f4f8; }
+  .sort-menu a.active { background: #eff6ff; color: #2563eb; }
+
+  /* Table container */
+  .table-wrapper {
+    overflow-x: auto; overflow-y: auto; max-height: calc(100vh - 320px); position: relative;
+  }
+  .table-wrapper::-webkit-scrollbar { width: 8px; height: 8px; }
+  .table-wrapper::-webkit-scrollbar-track { background: #f1f5f9; }
+  .table-wrapper::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+  .table-wrapper::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+  /* Table */
+  table { width: 100%; border-collapse: collapse; min-width: 900px; table-layout: fixed; }
+  thead tr { background: #f8fafc; }
+  thead th {
+    padding: 12px 14px; text-align: left; font-size: 13px; font-weight: 700;
+    color: #1e293b; border-bottom: 1px solid #e2e8f0;
+    position: sticky; top: 0; background: #f8fafc; z-index: 10;
+  }
+  tbody tr { border-bottom: 1px solid #e2e8f0; transition: background .1s; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: #f8fafc; }
+  tbody td {
+    padding: 14px; font-size: 13.5px; vertical-align: middle;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    max-width: 0; color: #1e293b;
+  }
+
+  /* Column widths */
+  thead th:nth-child(1), tbody td:nth-child(1) { width: 45px; min-width: 44px; }
+  thead th:nth-child(2), tbody td:nth-child(2) { width: 90px; min-width: 80px; }
+  thead th:nth-child(3), tbody td:nth-child(3) { width: 180px; min-width: 150px; }
+  thead th:nth-child(4), tbody td:nth-child(4) { width: 120px; min-width: 100px; }
+  thead th:nth-child(5), tbody td:nth-child(5) { width: 90px; min-width: 80px; }
+  thead th:nth-child(6), tbody td:nth-child(6) { width: 130px; min-width: 110px; }
+  thead th:nth-child(7), tbody td:nth-child(7) { width: 150px; min-width: 130px; }
+  thead th:nth-child(8), tbody td:nth-child(8) { width: 100px; min-width: 90px; }
+
+  .t-name { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .t-av {
+    width: 32px; height: 32px; min-width: 32px; min-height: 32px;
+    border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; border: 2px solid #e2e8f0;
+    background: #eff6ff; color: #2563eb; overflow: hidden;
+  }
+  .t-nm {
+    font-weight: 600; font-size: 13.5px; color: #1e293b;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    flex: 1; min-width: 0;
+  }
+  .t-nm a { color: inherit; text-decoration: none; }
+  .t-nm a:hover { color: #2563eb; }
+  .t-id { font-size: 12px; color: #64748b; font-weight: 500; }
+  .t-muted { color: #64748b; }
+
+  .t-phone { display: flex; align-items: center; gap: 4px; min-width: 0; }
+  .t-phone svg { color: #10b981; width: 14px; height: 14px; flex-shrink: 0; }
+  .t-phone span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #64748b; }
+
+  /* Actions buttons */
+  .t-actions { display: flex; align-items: center; gap: 8px; }
+  .action-btn {
+    width: 32px; height: 32px; border-radius: 6px; border: none;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: all 0.2s; text-decoration: none;
+  }
+  .action-btn svg { width: 16px; height: 16px; }
+  .action-edit { background: #eff6ff; color: #2563eb; }
+  .action-edit:hover { background: #2563eb; color: white; }
+  .action-view { background: #f0fdf4; color: #16a34a; }
+  .action-view:hover { background: #16a34a; color: white; }
+  .action-delete { background: #fef2f2; color: #ef4444; }
+  .action-delete:hover { background: #ef4444; color: white; }
+
+  .b-active { display: inline-block; padding: 3px 11px; background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; border-radius: 20px; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+  .b-inactive { display: inline-block; padding: 3px 11px; background: #fff1f2; color: #be123c; border: 1px solid #fecdd3; border-radius: 20px; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+
+  /* Pagination footer */
+  .tcard-foot {
+    display: flex; align-items: center; justify-content: flex-end; gap: 20px;
+    padding: 12px 20px; border-top: 1px solid #e2e8f0;
+  }
+  .foot-per-page { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #64748b; }
+  .per-page-select { position: relative; display: inline-block; }
+  .per-page-btn {
+    display: flex; align-items: center; gap: 8px; padding: 6px 10px;
+    background: white; border: 1px solid #e2e8f0; border-radius: 4px;
+    font-size: 13px; color: #1e293b; cursor: pointer; font-family: inherit;
+  }
+  .per-page-btn:hover { border-color: #2563eb; }
+  .per-page-btn svg { width: 16px; height: 16px; color: #2563eb; }
+  .per-page-menu {
+    position: absolute; bottom: calc(100% + 4px); left: 0; background: white;
+    border: 1px solid #e2e8f0; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    min-width: 60px; z-index: 100; display: none;
+  }
+  .per-page-menu.open { display: block; }
+  .per-page-menu a {
+    display: block; padding: 8px 14px; font-size: 13px; color: #1e293b;
+    text-decoration: none; text-align: center;
+  }
+  .per-page-menu a:hover { background: #f0f4f8; }
+  .per-page-menu a.active { background: #eff6ff; color: #2563eb; }
+  .foot-info { font-size: 13px; color: #64748b; }
+  .pg-nav { display: flex; align-items: center; gap: 8px; }
+  .pg-arrow {
+    background: none; border: none; padding: 4px 8px;
+    cursor: pointer; color: #94a3b8; font-size: 18px; transition: color 0.15s;
+  }
+  .pg-arrow:hover:not(:disabled) { color: #1e293b; }
+  .pg-arrow:disabled { color: #e2e8f0; cursor: not-allowed; }
+
+  .empty-row { text-align: center; color: #64748b; font-size: 13px; padding: 40px; }
+
+  /* Bulk delete button */
+  .bulk-delete-btn {
+    width: 34px; height: 34px; background: #fef2f2; border: 1px solid #fecaca; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all .12s;
+  }
+  .bulk-delete-btn:hover { background: #ef4444; border-color: #ef4444; }
+  .bulk-delete-btn svg { width: 16px; height: 16px; color: #ef4444; }
+  .bulk-delete-btn:hover svg { color: white; }
+
+  /* Filter dropdown */
+  .filter-dropdown { position: relative; display: inline-block; }
+  .filter-btn {
+    display: flex; align-items: center; gap: 6px; padding: 8px 12px;
+    background: white; border: 1px solid #e2e8f0; border-radius: 6px;
+    font-size: 13px; font-weight: 500; color: #1e293b; cursor: pointer; font-family: inherit;
+  }
+  .filter-btn:hover { background: #f8fafc; }
+  .filter-btn.active { background: #eff6ff; border-color: #2563eb; color: #2563eb; }
+  .filter-btn svg { width: 16px; height: 16px; color: #64748b; }
+  .filter-btn.active svg { color: #2563eb; }
+  .filter-menu {
+    position: absolute; top: calc(100% + 4px); right: 0; background: white;
+    border: 1px solid #e2e8f0; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    min-width: 160px; z-index: 100; display: none;
+  }
+  .filter-menu.open { display: block; }
+  .filter-menu a {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 14px; font-size: 13px; color: #1e293b; text-decoration: none;
+  }
+  .filter-menu a:hover { background: #f0f4f8; }
+  .filter-menu a.active { background: #eff6ff; color: #2563eb; }
+  .filter-menu .count { font-size: 11px; color: #64748b; background: #f1f5f9; padding: 2px 8px; border-radius: 10px; }
+  .filter-menu a.active .count { background: #dbeafe; color: #2563eb; }
+
+  /* Delete Modal */
+  .modal-overlay {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.4); display: none; align-items: center;
+    justify-content: center; z-index: 1000;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal-box {
+    background: white; border-radius: 12px; padding: 24px;
+    min-width: 320px; max-width: 400px; box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+  }
+  .modal-title { font-size: 18px; font-weight: 600; color: #1e293b; margin-bottom: 16px; }
+  .modal-info { margin-bottom: 20px; }
+  .modal-info p { font-size: 14px; color: #64748b; margin: 8px 0; }
+  .modal-info span { color: #1e293b; }
+  .modal-actions { display: flex; gap: 12px; justify-content: flex-start; }
+  .modal-btn {
+    padding: 10px 24px; border-radius: 8px; font-size: 14px;
+    font-weight: 600; cursor: pointer; border: none; font-family: inherit;
+  }
+  .modal-btn-delete { background: #dc2626; color: white; }
+  .modal-btn-delete:hover { background: #b91c1c; }
+  .modal-btn-cancel { background: #2563eb; color: white; }
+  .modal-btn-cancel:hover { background: #1d4ed8; }
+
+  /* Patient View Modal */
+  .view-modal {
+    background: #fff;
+    border-radius: 16px;
+    width: 100%;
+    max-width: 550px;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  .view-modal-header {
+    padding: 20px 24px;
+    border-bottom: 1px solid #e2e8f0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .view-modal-header h3 { font-size: 18px; font-weight: 700; color: #0f172a; margin: 0; }
+  .view-modal-close {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    border: none;
+    background: #f1f5f9;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #64748b;
+  }
+  .view-modal-close:hover { background: #e2e8f0; color: #0f172a; }
+  .view-modal-close svg { width: 20px; height: 20px; }
+  .view-modal-body { padding: 24px; }
+  .view-modal-footer {
+    padding: 16px 24px;
+    border-top: 1px solid #e2e8f0;
+    display: flex;
+    gap: 12px;
+    justify-content: flex-end;
+  }
+  .patient-card-modal {
+    background: #f8fafc;
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .patient-card-avatar-modal {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: #2563eb;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 18px;
+    font-weight: 700;
+  }
+  .patient-card-info-modal h4 { font-size: 16px; font-weight: 600; margin: 0 0 4px; color: #1e293b; }
+  .patient-card-info-modal p { font-size: 13px; color: #64748b; margin: 0; }
+  .form-section-modal { margin-bottom: 20px; }
+  .form-section-modal h4 {
+    font-size: 13px;
+    font-weight: 600;
+    color: #475569;
+    margin-bottom: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .btn-modal {
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    border: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    text-decoration: none;
+  }
+  .btn-modal-secondary { background: #f1f5f9; color: #0f172a; }
+  .btn-modal-secondary:hover { background: #e2e8f0; }
+  .btn-modal-primary { background: #2563eb; color: #fff; }
+  .btn-modal-primary:hover { background: #1d4ed8; }
+{% endblock %}
+
+{% block content %}
+<div class="pg-head">
+  <div class="pg-head-left">
+    <a href="{% url 'admin:index' %}" title="Volver" style="display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;background:#f1f5f9;border-radius:6px;color:#475569;text-decoration:none;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><path d="M19 12H5"/><polyline points="12 19 5 12 12 5"/></svg>
+    </a>
+    <div class="pg-title">{% if hospital_settings.language == 'es' %}Pacientes{% else %}Patients{% endif %}</div>
+  </div>
+  <div class="pg-actions">
+    <button class="pa-btn" type="button" onclick="location.reload()" title="{% if hospital_settings.language == 'es' %}Actualizar{% else %}Refresh{% endif %}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+    </button>
+    <button class="pa-btn" type="button" id="download-btn" title="{% if hospital_settings.language == 'es' %}Descargar PDF{% else %}Download PDF{% endif %}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+    </button>
+    <a class="pa-new" href="{% url 'admin-pacientes-nuevo' %}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+      {% if hospital_settings.language == 'es' %}Nuevo Paciente{% else %}New Patient{% endif %}
+    </a>
+  </div>
+</div>
+
+<div class="tcard">
+  <div class="tcard-top">
+    <div class="tcard-left">
+      <span style="font-weight: 600; font-size: 14px;">{% if hospital_settings.language == 'es' %}Pacientes{% else %}Patients{% endif %}</span>
+      <div class="table-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input type="text" id="table-filter" placeholder="{% if hospital_settings.language == 'es' %}Buscar...{% else %}Search...{% endif %}">
+      </div>
+    </div>
+    <div class="tcard-right">
+      <button type="button" class="bulk-delete-btn" id="bulk-delete-btn" style="display: none;" title="{% if hospital_settings.language == 'es' %}Eliminar seleccionados{% else %}Delete selected{% endif %}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+      </button>
+      <div class="sort-dropdown">
+        <button class="sort-btn" type="button" id="sort-toggle">
+          {% if hospital_settings.language == 'es' %}Ordenar:{% else %}Sort:{% endif %} <span id="sort-label">{% if hospital_settings.language == 'es' %}Nombre A-Z{% else %}Name A-Z{% endif %}</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="sort-menu" id="sort-menu">
+          <a href="#" data-sort="name" class="active">{% if hospital_settings.language == 'es' %}Nombre A-Z{% else %}Name A-Z{% endif %}</a>
+          <a href="#" data-sort="-name">{% if hospital_settings.language == 'es' %}Nombre Z-A{% else %}Name Z-A{% endif %}</a>
+          <a href="#" data-sort="-date">{% if hospital_settings.language == 'es' %}Más Reciente{% else %}Most Recent{% endif %}</a>
+          <a href="#" data-sort="date">{% if hospital_settings.language == 'es' %}Más Antiguo{% else %}Oldest{% endif %}</a>
+        </div>
+      </div>
+      <div class="filter-dropdown">
+        <button class="filter-btn {% if status_filter == 'inactive' %}active{% endif %}" type="button" id="filter-toggle">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+          {% if status_filter == 'inactive' %}{% if hospital_settings.language == 'es' %}Inactivos{% else %}Inactive{% endif %}{% endif %}
+        </button>
+        <div class="filter-menu" id="filter-menu">
+          <a href="{% url 'admin-pacientes' %}?status=active" {% if status_filter == 'active' %}class="active"{% endif %}>
+            {% if hospital_settings.language == 'es' %}Activos{% else %}Active{% endif %}
+            <span class="count">{{ active_count }}</span>
+          </a>
+          <a href="{% url 'admin-pacientes' %}?status=inactive" {% if status_filter == 'inactive' %}class="active"{% endif %}>
+            {% if hospital_settings.language == 'es' %}Inactivos{% else %}Inactive{% endif %}
+            <span class="count">{{ inactive_count }}</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th><input type="checkbox" id="select-all" /></th>
+          <th>{% if hospital_settings.language == 'es' %}ID{% else %}ID{% endif %}</th>
+          <th>{% if hospital_settings.language == 'es' %}Nombre{% else %}Name{% endif %}</th>
+          <th>{% if hospital_settings.language == 'es' %}Edad/Género{% else %}Age/Gender{% endif %}</th>
+          <th>{% if hospital_settings.language == 'es' %}Estado{% else %}Status{% endif %}</th>
+          <th>{% if hospital_settings.language == 'es' %}Documento{% else %}Document{% endif %}</th>
+          <th>{% if hospital_settings.language == 'es' %}Email{% else %}Email{% endif %}</th>
+          <th>{% if hospital_settings.language == 'es' %}Acciones{% else %}Actions{% endif %}</th>
+        </tr>
+      </thead>
+      <tbody id="patients-tbody">
+        {% for patient in patients %}
+        <tr data-pk="{{ patient.id }}" data-url="{% url 'admin-pacientes-detalle' patient.id %}" style="cursor:pointer;">
+          <td><input type="checkbox" class="row-select" value="{{ patient.id }}" /></td>
+          <td><span class="t-id">#{{ patient.medical_record_number }}</span></td>
+          <td>
+            <div class="t-name">
+              <div class="t-av">
+                {% if patient.photo %}
+                  <img src="{{ patient.photo.url }}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">
+                {% else %}
+                  {{ patient.first_name|slice:":1"|upper }}{{ patient.last_name|slice:":1"|upper }}
+                {% endif %}
+              </div>
+              <span class="t-nm">
+                <a href="{% url 'admin-pacientes-detalle' patient.id %}">{{ patient.first_name }} {{ patient.last_name }}</a>
+              </span>
+            </div>
+          </td>
+          <td class="t-muted"><span class="patient-age" data-dob="{{ patient.date_of_birth|date:'Y-m-d' }}">--</span> {% if hospital_settings.language == 'es' %}años{% else %}yrs{% endif %} &bull; {% if patient.gender == 'M' %}M{% elif patient.gender == 'F' %}F{% else %}N/A{% endif %}</td>
+          <td>
+            {% if patient.is_active %}
+            <span class="b-active">{% if hospital_settings.language == 'es' %}Activo{% else %}Active{% endif %}</span>
+            {% else %}
+            <span class="b-inactive">{% if hospital_settings.language == 'es' %}Inactivo{% else %}Inactive{% endif %}</span>
+            {% endif %}
+          </td>
+          <td>
+            <span class="t-muted">{{ patient.identity_document|default:"-" }}</span>
+          </td>
+          <td class="t-muted">{{ patient.email|default:"-" }}</td>
+          <td>
+            <div class="t-actions">
+              <a href="{% url 'admin-pacientes-editar' patient.id %}" class="action-btn action-edit" title="{% if hospital_settings.language == 'es' %}Editar{% else %}Edit{% endif %}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+              </a>
+              <button type="button" class="action-btn action-delete" title="{% if hospital_settings.language == 'es' %}Eliminar{% else %}Delete{% endif %}"
+                data-id="{{ patient.id }}"
+                data-name="{{ patient.first_name }} {{ patient.last_name }}"
+                data-pac-id="{{ patient.medical_record_number }}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+              </button>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td class="empty-row" colspan="8">{% if hospital_settings.language == 'es' %}No hay pacientes para mostrar.{% else %}No patients to display.{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="tcard-foot">
+    <div class="foot-per-page">
+      {% if hospital_settings.language == 'es' %}Elementos por página:{% else %}Items per page:{% endif %}
+      <div class="per-page-select">
+        <button class="per-page-btn" type="button" id="per-page-toggle">
+          10
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="per-page-menu" id="per-page-menu">
+          <a href="#" data-value="10" class="active">10</a>
+          <a href="#" data-value="20">20</a>
+          <a href="#" data-value="50">50</a>
+        </div>
+      </div>
+    </div>
+    <div class="foot-info" id="pagination-info">1 - {{ patients|length }} {% if hospital_settings.language == 'es' %}de{% else %}of{% endif %} {{ patients|length }}</div>
+    <div class="pg-nav">
+      <button class="pg-arrow" type="button" id="pg-prev" title="{% if hospital_settings.language == 'es' %}Anterior{% else %}Previous{% endif %}">&lt;</button>
+      <button class="pg-arrow" type="button" id="pg-next" title="{% if hospital_settings.language == 'es' %}Siguiente{% else %}Next{% endif %}">&gt;</button>
+    </div>
+  </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal-overlay" id="delete-modal">
+  <div class="modal-box">
+    <div class="modal-title">{% if hospital_settings.language == 'es' %}¿Estás seguro?{% else %}Are you sure?{% endif %}</div>
+    <div class="modal-info">
+      <p>{% if hospital_settings.language == 'es' %}Nombre:{% else %}Name:{% endif %} <span id="modal-name"></span></p>
+      <p>ID: <span id="modal-pac-id"></span></p>
+      <div id="modal-warning" style="display:none; margin-top:12px; padding:12px; background:#fef3c7; border:1px solid #f59e0b; border-radius:8px;">
+        <p style="color:#92400e; font-size:13px; margin:0;" id="modal-warning-text"></p>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="modal-btn modal-btn-delete" id="modal-confirm">{% if hospital_settings.language == 'es' %}Eliminar{% else %}Delete{% endif %}</button>
+      <button type="button" class="modal-btn modal-btn-delete" id="modal-force" style="display:none; background:#7c2d12;">{% if hospital_settings.language == 'es' %}Forzar Eliminación{% else %}Force Delete{% endif %}</button>
+      <button type="button" class="modal-btn modal-btn-cancel" id="modal-cancel">{% if hospital_settings.language == 'es' %}Cancelar{% else %}Cancel{% endif %}</button>
+    </div>
+  </div>
+</div>
+
+<!-- Bulk Delete Confirmation Modal -->
+<div class="modal-overlay" id="bulk-delete-modal">
+  <div class="modal-box">
+    <div class="modal-title">{% if hospital_settings.language == 'es' %}¿Eliminar pacientes seleccionados?{% else %}Delete selected patients?{% endif %}</div>
+    <div class="modal-info">
+      <p>{% if hospital_settings.language == 'es' %}Se eliminarán{% else %}You are about to delete{% endif %} <span id="bulk-count" style="font-weight:600; color:#dc2626;"></span> {% if hospital_settings.language == 'es' %}paciente(s){% else %}patient(s){% endif %}</p>
+      <p style="color:#dc2626; font-size:12px;">{% if hospital_settings.language == 'es' %}Esta acción no se puede deshacer.{% else %}This action cannot be undone.{% endif %}</p>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="modal-btn modal-btn-delete" id="bulk-confirm">{% if hospital_settings.language == 'es' %}Eliminar Todos{% else %}Delete All{% endif %}</button>
+      <button type="button" class="modal-btn modal-btn-cancel" id="bulk-cancel">{% if hospital_settings.language == 'es' %}Cancelar{% else %}Cancel{% endif %}</button>
+    </div>
+  </div>
+</div>
+
+<!-- Patient View Modal -->
+<div class="modal-overlay" id="patient-view-modal">
+  <div class="view-modal">
+    <div class="view-modal-header">
+      <h3>{% if hospital_settings.language == 'es' %}Información del Paciente{% else %}Patient Information{% endif %}</h3>
+      <button class="view-modal-close" onclick="closePatientModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="view-modal-body">
+      <!-- Patient Info -->
+      <div class="patient-card-modal">
+        <div class="patient-card-avatar-modal" id="viewPatientAvatar">?</div>
+        <div class="patient-card-info-modal">
+          <h4 id="viewPatientName">Paciente</h4>
+          <p id="viewPatientDoc">{% if hospital_settings.language == 'es' %}Documento{% else %}Document{% endif %}: --</p>
+          <p id="viewPatientMRN" style="margin-top:2px;">{% if hospital_settings.language == 'es' %}Expediente{% else %}Record{% endif %}: --</p>
+        </div>
+        <span id="viewPatientStatus" style="margin-left:auto;"></span>
+      </div>
+
+      <!-- Patient Basic Info -->
+      <div class="form-section-modal">
+        <h4>{% if hospital_settings.language == 'es' %}Datos Personales{% else %}Personal Data{% endif %}</h4>
+        <div style="display:grid; grid-template-columns: repeat(2, 1fr); gap:12px;">
+          <div style="background:#f8fafc; padding:12px; border-radius:8px;">
+            <div style="font-size:11px; color:#64748b; text-transform:uppercase; margin-bottom:4px;">{% if hospital_settings.language == 'es' %}Fecha de Nacimiento{% else %}Date of Birth{% endif %}</div>
+            <div style="font-size:14px; font-weight:500; color:#1e293b;" id="viewPatientDob">--</div>
+          </div>
+          <div style="background:#f8fafc; padding:12px; border-radius:8px;">
+            <div style="font-size:11px; color:#64748b; text-transform:uppercase; margin-bottom:4px;">{% if hospital_settings.language == 'es' %}Género{% else %}Gender{% endif %}</div>
+            <div style="font-size:14px; font-weight:500; color:#1e293b;" id="viewPatientGender">--</div>
+          </div>
+          <div style="background:#f8fafc; padding:12px; border-radius:8px;">
+            <div style="font-size:11px; color:#64748b; text-transform:uppercase; margin-bottom:4px;">{% if hospital_settings.language == 'es' %}Teléfono{% else %}Phone{% endif %}</div>
+            <div style="font-size:14px; font-weight:500; color:#1e293b;" id="viewPatientPhone">--</div>
+          </div>
+          <div style="background:#f8fafc; padding:12px; border-radius:8px;">
+            <div style="font-size:11px; color:#64748b; text-transform:uppercase; margin-bottom:4px;">Email</div>
+            <div style="font-size:14px; font-weight:500; color:#1e293b;" id="viewPatientEmail">--</div>
+          </div>
+        </div>
+        <div style="background:#f8fafc; padding:12px; border-radius:8px; margin-top:12px;">
+          <div style="font-size:11px; color:#64748b; text-transform:uppercase; margin-bottom:4px;">{% if hospital_settings.language == 'es' %}Dirección{% else %}Address{% endif %}</div>
+          <div style="font-size:14px; font-weight:500; color:#1e293b;" id="viewPatientAddress">--</div>
+        </div>
+      </div>
+    </div>
+    <div class="view-modal-footer">
+      <button type="button" class="btn-modal btn-modal-secondary" onclick="closePatientModal()">{% if hospital_settings.language == 'es' %}Cerrar{% else %}Close{% endif %}</button>
+      <a href="#" id="viewPatientDetailLink" class="btn-modal btn-modal-primary">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+        {% if hospital_settings.language == 'es' %}Ver Detalle Completo{% else %}View Full Details{% endif %}
+      </a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+<script>
+// Patient View Modal Functions
+function openPatientModal(firstName, lastName, doc, mrn, dob, gender, phone, email, address, isActive, patientId) {
+  const fullName = firstName + ' ' + lastName;
+  document.getElementById('viewPatientName').textContent = fullName;
+  document.getElementById('viewPatientDoc').textContent = '{% if hospital_settings.language == "es" %}Documento{% else %}Document{% endif %}: ' + doc;
+  document.getElementById('viewPatientMRN').textContent = '{% if hospital_settings.language == "es" %}Expediente{% else %}Record{% endif %}: #' + mrn;
+
+  const initials = fullName.split(' ').map(n => n[0]).filter(Boolean).join('').substring(0,2).toUpperCase();
+  document.getElementById('viewPatientAvatar').textContent = initials || '?';
+
+  // Set status badge
+  const statusEl = document.getElementById('viewPatientStatus');
+  if (isActive) {
+    statusEl.innerHTML = '<span class="b-active">{% if hospital_settings.language == "es" %}Activo{% else %}Active{% endif %}</span>';
+  } else {
+    statusEl.innerHTML = '<span class="b-inactive">{% if hospital_settings.language == "es" %}Inactivo{% else %}Inactive{% endif %}</span>';
+  }
+
+  // Set personal data
+  document.getElementById('viewPatientDob').textContent = dob || '--';
+  document.getElementById('viewPatientGender').textContent = gender === 'M' ? '{% if hospital_settings.language == "es" %}Masculino{% else %}Male{% endif %}' : (gender === 'F' ? '{% if hospital_settings.language == "es" %}Femenino{% else %}Female{% endif %}' : (gender || '--'));
+  document.getElementById('viewPatientPhone').textContent = phone || '--';
+  document.getElementById('viewPatientEmail').textContent = email || '--';
+  document.getElementById('viewPatientAddress').textContent = address || '--';
+
+  // Set detail link
+  document.getElementById('viewPatientDetailLink').href = '/admin/pacientes/' + patientId + '/';
+
+  document.getElementById('patient-view-modal').classList.add('open');
+}
+
+function closePatientModal() {
+  document.getElementById('patient-view-modal').classList.remove('open');
+}
+
+// Close modal on overlay click
+document.getElementById('patient-view-modal').addEventListener('click', function(e) {
+  if (e.target === this) closePatientModal();
+});
+
+(function() {
+  // Calculate ages from date of birth
+  function calculateAge(dobString) {
+    var dob = new Date(dobString);
+    var today = new Date();
+    var age = today.getFullYear() - dob.getFullYear();
+    var monthDiff = today.getMonth() - dob.getMonth();
+    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < dob.getDate())) {
+      age--;
+    }
+    return age;
+  }
+
+  document.querySelectorAll('.patient-age').forEach(function(el) {
+    var dob = el.dataset.dob;
+    if (dob) {
+      el.textContent = calculateAge(dob);
+    }
+  });
+
+  var allRows = Array.from(document.querySelectorAll('tbody tr[data-pk]'));
+  var currentPerPage = 10;
+  var currentPage = 0;
+
+  // Pagination
+  function updatePagination() {
+    var filteredRows = allRows.filter(function(r) { return r.dataset.filtered !== 'true'; });
+    var totalItems = filteredRows.length;
+    var totalPages = Math.ceil(totalItems / currentPerPage) || 1;
+    var startIdx = currentPage * currentPerPage;
+    var endIdx = startIdx + currentPerPage;
+
+    var visibleCount = 0;
+    allRows.forEach(function(row) {
+      if (row.dataset.filtered === 'true') {
+        row.style.display = 'none';
+      } else {
+        if (visibleCount >= startIdx && visibleCount < endIdx) {
+          row.style.display = '';
+        } else {
+          row.style.display = 'none';
+        }
+        visibleCount++;
+      }
+    });
+
+    var displayStart = totalItems > 0 ? startIdx + 1 : 0;
+    var displayEnd = Math.min(endIdx, totalItems);
+    var paginationInfo = document.getElementById('pagination-info');
+    if (paginationInfo) {
+      paginationInfo.textContent = displayStart + ' - ' + displayEnd + ' of ' + totalItems;
+    }
+
+    var prevBtn = document.getElementById('pg-prev');
+    var nextBtn = document.getElementById('pg-next');
+    if (prevBtn) prevBtn.disabled = currentPage <= 0;
+    if (nextBtn) nextBtn.disabled = currentPage >= totalPages - 1;
+  }
+
+  // Per page dropdown
+  var perPageToggle = document.getElementById('per-page-toggle');
+  var perPageMenu = document.getElementById('per-page-menu');
+  if (perPageToggle && perPageMenu) {
+    perPageToggle.onclick = function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      perPageMenu.classList.toggle('open');
+    };
+    perPageMenu.querySelectorAll('a').forEach(function(a) {
+      a.onclick = function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        perPageMenu.querySelectorAll('a').forEach(function(l) { l.classList.remove('active'); });
+        a.classList.add('active');
+        currentPerPage = parseInt(a.dataset.value);
+        currentPage = 0;
+        perPageToggle.firstChild.textContent = currentPerPage + ' ';
+        perPageMenu.classList.remove('open');
+        updatePagination();
+      };
+    });
+  }
+
+  // Pagination arrows
+  var prevBtn = document.getElementById('pg-prev');
+  var nextBtn = document.getElementById('pg-next');
+  if (prevBtn) {
+    prevBtn.onclick = function() {
+      if (currentPage > 0) {
+        currentPage--;
+        updatePagination();
+      }
+    };
+  }
+  if (nextBtn) {
+    nextBtn.onclick = function() {
+      var filteredRows = allRows.filter(function(r) { return r.dataset.filtered !== 'true'; });
+      var totalPages = Math.ceil(filteredRows.length / currentPerPage);
+      if (currentPage < totalPages - 1) {
+        currentPage++;
+        updatePagination();
+      }
+    };
+  }
+
+  // Search filter
+  var tableFilter = document.getElementById('table-filter');
+  if (tableFilter) {
+    tableFilter.addEventListener('input', function() {
+      var query = this.value.toLowerCase();
+      allRows.forEach(function(row) {
+        var text = row.textContent.toLowerCase();
+        row.dataset.filtered = text.includes(query) ? 'false' : 'true';
+      });
+      currentPage = 0;
+      updatePagination();
+    });
+  }
+
+  // Sort dropdown
+  var sortToggle = document.getElementById('sort-toggle');
+  var sortMenu = document.getElementById('sort-menu');
+  var sortLabel = document.getElementById('sort-label');
+  if (sortToggle && sortMenu) {
+    sortToggle.onclick = function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      sortMenu.classList.toggle('open');
+    };
+    sortMenu.querySelectorAll('a').forEach(function(link) {
+      link.onclick = function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        sortMenu.querySelectorAll('a').forEach(function(l) { l.classList.remove('active'); });
+        link.classList.add('active');
+        if (sortLabel) sortLabel.textContent = link.textContent;
+        sortMenu.classList.remove('open');
+        // Sort rows
+        var sortType = link.dataset.sort;
+        allRows.sort(function(a, b) {
+          var aText = (a.cells[2] ? a.cells[2].textContent : '').trim().toLowerCase();
+          var bText = (b.cells[2] ? b.cells[2].textContent : '').trim().toLowerCase();
+          if (sortType === '-name') return bText.localeCompare(aText);
+          return aText.localeCompare(bText);
+        });
+        var tbody = document.getElementById('patients-tbody');
+        allRows.forEach(function(row) { tbody.appendChild(row); });
+        updatePagination();
+      };
+    });
+  }
+
+  // Filter dropdown
+  var filterToggle = document.getElementById('filter-toggle');
+  var filterMenu = document.getElementById('filter-menu');
+  if (filterToggle && filterMenu) {
+    filterToggle.onclick = function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      filterMenu.classList.toggle('open');
+    };
+  }
+
+  // Close dropdowns on outside click
+  document.addEventListener('click', function(e) {
+    if (filterMenu && filterToggle && !filterToggle.contains(e.target) && !filterMenu.contains(e.target)) {
+      filterMenu.classList.remove('open');
+    }
+    if (perPageMenu && perPageToggle && !perPageToggle.contains(e.target) && !perPageMenu.contains(e.target)) {
+      perPageMenu.classList.remove('open');
+    }
+    if (sortMenu && sortToggle && !sortToggle.contains(e.target) && !sortMenu.contains(e.target)) {
+      sortMenu.classList.remove('open');
+    }
+  });
+
+  // Select all checkbox
+  var selectAll = document.getElementById('select-all');
+  var rowCheckboxes = document.querySelectorAll('.row-select');
+  var bulkDeleteBtn = document.getElementById('bulk-delete-btn');
+
+  function updateBulkDeleteBtn() {
+    var anyChecked = Array.from(rowCheckboxes).some(function(c) { return c.checked; });
+    if (bulkDeleteBtn) {
+      bulkDeleteBtn.style.display = anyChecked ? 'flex' : 'none';
+    }
+  }
+
+  if (selectAll) {
+    selectAll.addEventListener('change', function() {
+      rowCheckboxes.forEach(function(cb) { cb.checked = selectAll.checked; });
+      updateBulkDeleteBtn();
+    });
+  }
+  rowCheckboxes.forEach(function(cb) {
+    cb.addEventListener('change', function() {
+      var allChecked = Array.from(rowCheckboxes).every(function(c) { return c.checked; });
+      if (selectAll) selectAll.checked = allChecked;
+      updateBulkDeleteBtn();
+    });
+  });
+
+  // Bulk delete modal
+  var bulkDeleteModal = document.getElementById('bulk-delete-modal');
+  var bulkCount = document.getElementById('bulk-count');
+  var bulkConfirm = document.getElementById('bulk-confirm');
+  var bulkCancel = document.getElementById('bulk-cancel');
+  var selectedIdsForBulk = [];
+
+  if (bulkDeleteBtn) {
+    bulkDeleteBtn.addEventListener('click', function() {
+      selectedIdsForBulk = Array.from(rowCheckboxes).filter(function(c) { return c.checked; }).map(function(c) { return c.value; });
+      if (selectedIdsForBulk.length === 0) return;
+      bulkCount.textContent = selectedIdsForBulk.length;
+      bulkDeleteModal.classList.add('open');
+    });
+  }
+
+  if (bulkCancel) {
+    bulkCancel.addEventListener('click', function() {
+      bulkDeleteModal.classList.remove('open');
+      selectedIdsForBulk = [];
+    });
+  }
+
+  if (bulkConfirm) {
+    bulkConfirm.addEventListener('click', function() {
+      if (selectedIdsForBulk.length === 0) return;
+      var errors = [];
+      var promises = selectedIdsForBulk.map(function(id) {
+        return fetch('/api/patients/' + id + '/?force=true', {
+          method: 'DELETE',
+          headers: { 'X-CSRFToken': '{{ csrf_token }}' }
+        }).then(function(resp) {
+          if (!resp.ok) {
+            return resp.json().then(function(data) {
+              errors.push(data.detail || data.error || 'Error');
+            }).catch(function() {
+              errors.push('Error');
+            });
+          }
+        });
+      });
+      Promise.all(promises).then(function() {
+        if (errors.length > 0) {
+          alert('{% if hospital_settings.language == "es" %}Algunos pacientes no pudieron ser eliminados:\n{% else %}Some patients could not be deleted:\n{% endif %}' + errors.join('\n'));
+        }
+        location.reload();
+      });
+      bulkDeleteModal.classList.remove('open');
+    });
+  }
+
+  if (bulkDeleteModal) {
+    bulkDeleteModal.addEventListener('click', function(e) {
+      if (e.target === bulkDeleteModal) {
+        bulkDeleteModal.classList.remove('open');
+      }
+    });
+  }
+
+  // Single delete modal
+  var deleteModal = document.getElementById('delete-modal');
+  var modalName = document.getElementById('modal-name');
+  var modalPacId = document.getElementById('modal-pac-id');
+  var modalConfirm = document.getElementById('modal-confirm');
+  var modalForce = document.getElementById('modal-force');
+  var modalCancel = document.getElementById('modal-cancel');
+  var modalWarning = document.getElementById('modal-warning');
+  var modalWarningText = document.getElementById('modal-warning-text');
+  var currentDeleteId = '';
+
+  function resetModal() {
+    modalWarning.style.display = 'none';
+    modalForce.style.display = 'none';
+    modalConfirm.style.display = '';
+  }
+
+  document.querySelectorAll('.action-delete').forEach(function(btn) {
+    btn.addEventListener('click', function(e) {
+      e.preventDefault();
+      resetModal();
+      currentDeleteId = btn.dataset.id;
+      modalName.textContent = btn.dataset.name || '';
+      modalPacId.textContent = btn.dataset.pacId || '-';
+      deleteModal.classList.add('open');
+    });
+  });
+
+  if (modalCancel) {
+    modalCancel.addEventListener('click', function() {
+      deleteModal.classList.remove('open');
+      currentDeleteId = '';
+      resetModal();
+    });
+  }
+
+  if (modalConfirm) {
+    modalConfirm.addEventListener('click', function() {
+      if (currentDeleteId) {
+        fetch('/api/patients/' + currentDeleteId + '/', {
+          method: 'DELETE',
+          headers: { 'X-CSRFToken': '{{ csrf_token }}' }
+        }).then(function(resp) {
+          if (resp.ok) {
+            location.reload();
+          } else {
+            return resp.json().then(function(data) {
+              if (data.can_force) {
+                modalWarningText.textContent = data.detail;
+                modalWarning.style.display = 'block';
+                modalConfirm.style.display = 'none';
+                modalForce.style.display = '';
+              } else {
+                var msg = data.detail || data.error || '{% if hospital_settings.language == "es" %}Error al eliminar paciente{% else %}Error deleting patient{% endif %}';
+                alert(msg);
+                deleteModal.classList.remove('open');
+              }
+            }).catch(function() {
+              alert('{% if hospital_settings.language == "es" %}Error al eliminar paciente{% else %}Error deleting patient{% endif %}');
+              deleteModal.classList.remove('open');
+            });
+          }
+        });
+      }
+    });
+  }
+
+  if (modalForce) {
+    modalForce.addEventListener('click', function() {
+      if (currentDeleteId) {
+        fetch('/api/patients/' + currentDeleteId + '/?force=true', {
+          method: 'DELETE',
+          headers: { 'X-CSRFToken': '{{ csrf_token }}' }
+        }).then(function(resp) {
+          if (resp.ok) {
+            location.reload();
+          } else {
+            return resp.json().then(function(data) {
+              alert(data.detail || data.error || '{% if hospital_settings.language == "es" %}Error al eliminar{% else %}Error deleting{% endif %}');
+            }).catch(function() {
+              alert('{% if hospital_settings.language == "es" %}Error al eliminar{% else %}Error deleting{% endif %}');
+            });
+          }
+        });
+      }
+      deleteModal.classList.remove('open');
+    });
+  }
+
+  if (deleteModal) {
+    deleteModal.addEventListener('click', function(e) {
+      if (e.target === deleteModal) {
+        deleteModal.classList.remove('open');
+        resetModal();
+      }
+    });
+  }
+
+  // Initialize pagination
+  updatePagination();
+
+  // Download PDF
+  var downloadBtn = document.getElementById('download-btn');
+  if (downloadBtn) {
+    downloadBtn.addEventListener('click', function() {
+      var { jsPDF } = window.jspdf;
+      var doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+
+      // Header
+      doc.setFillColor(37, 99, 235);
+      doc.roundedRect(14, 10, 12, 12, 2, 2, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(10);
+      doc.setFont('helvetica', 'bold');
+      doc.text('CB', 20, 18, { align: 'center' });
+
+      doc.setTextColor(30, 41, 59);
+      doc.setFontSize(14);
+      doc.text('Clínica Belsa', 30, 14);
+      doc.setFontSize(9);
+      doc.setTextColor(100, 116, 139);
+      doc.setFont('helvetica', 'normal');
+      doc.text('Lista de Pacientes - ' + new Date().toLocaleDateString(), 30, 19);
+
+      doc.setDrawColor(37, 99, 235);
+      doc.setLineWidth(0.5);
+      doc.line(14, 25, 283, 25);
+
+      // Collect table data
+      var rows = document.querySelectorAll('tbody tr[data-pk]');
+      var tableData = [];
+      rows.forEach(function(row) {
+        var cells = row.querySelectorAll('td');
+        if (cells.length >= 7) {
+          var id = cells[1].textContent.trim();
+          var nameEl = cells[2].querySelector('.t-nm');
+          var name = nameEl ? nameEl.textContent.trim() : '';
+          var ageGender = cells[3].textContent.trim();
+          var statusEl = cells[4].querySelector('span');
+          var status = statusEl ? statusEl.textContent.trim() : '';
+          var documento = cells[5].textContent.trim() || '-';
+          var email = cells[6].textContent.trim() || '-';
+
+          tableData.push([id, name, ageGender, status, documento, email]);
+        }
+      });
+
+      // Generate table
+      doc.autoTable({
+        startY: 30,
+        head: [['ID', 'Nombre', 'Edad/Género', 'Estado', 'Documento', 'Email']],
+        body: tableData,
+        theme: 'grid',
+        headStyles: { fillColor: [241, 245, 249], textColor: [30, 41, 59], fontStyle: 'bold', fontSize: 9 },
+        bodyStyles: { textColor: [71, 85, 105], fontSize: 8 },
+        alternateRowStyles: { fillColor: [248, 250, 252] },
+        margin: { left: 14, right: 14 },
+        styles: { cellPadding: 3, lineColor: [226, 232, 240], lineWidth: 0.1 }
+      });
+
+      // Footer
+      var pageCount = doc.internal.getNumberOfPages();
+      for (var i = 1; i <= pageCount; i++) {
+        doc.setPage(i);
+        doc.setFontSize(8);
+        doc.setTextColor(100, 116, 139);
+        doc.text('Clínica Belsa - Lista de Pacientes', 148.5, 200, { align: 'center' });
+      }
+
+      doc.save('pacientes_' + new Date().toISOString().split('T')[0] + '.pdf');
+    });
+  }
+
+  // Row click to navigate to patient details
+  document.querySelectorAll('#patients-tbody tr[data-url]').forEach(function(row) {
+    row.addEventListener('click', function(e) {
+      // Don't navigate if clicking on checkbox, buttons, or links
+      if (e.target.closest('input[type="checkbox"]') ||
+          e.target.closest('.action-btn') ||
+          e.target.closest('a') ||
+          e.target.closest('button')) {
+        return;
+      }
+      window.location.href = this.dataset.url;
+    });
+  });
+})();
+</script>
+{% endblock %}

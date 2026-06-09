@@ -1,0 +1,1139 @@
+{% extends "admin/base_ui.html" %}
+{% load i18n static %}
+
+{% block title %}Profile - MediCore EMR{% endblock %}
+{% block active_nav %}profile{% endblock %}
+
+{% block extra_style %}
+.profile-container {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  gap: 24px;
+}
+
+/* Profile Sidebar */
+.profile-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.profile-card {
+  background: white;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+.profile-card-header {
+  padding: 28px 24px;
+  text-align: center;
+  background: linear-gradient(135deg, #f8fafc, #f1f5f9);
+  border-bottom: 1px solid var(--border);
+}
+.profile-avatar-container {
+  position: relative;
+  width: 80px;
+  height: 80px;
+  margin: 0 auto 16px;
+}
+.profile-avatar-lg {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 28px;
+  font-weight: 700;
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+  overflow: hidden;
+}
+.profile-avatar-lg img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.change-photo-btn {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+}
+.change-photo-btn:hover {
+  background: #1d4ed8;
+  transform: scale(1.1);
+}
+.change-photo-btn svg {
+  width: 14px;
+  height: 14px;
+  color: white;
+}
+.photo-input {
+  display: none;
+}
+.profile-name {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+.profile-role-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  background: #f3e8ff;
+  border-radius: 20px;
+  font-size: 12px;
+  color: #7c3aed;
+  margin-top: 8px;
+}
+.profile-subtitle {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+.profile-info-section {
+  padding: 20px 24px;
+  border-top: 1px solid var(--border);
+}
+.profile-info-section h4 {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.profile-info-section h4 .section-icon {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.profile-info-section h4 .section-icon svg {
+  width: 16px;
+  height: 16px;
+}
+.profile-info-section h4 a,
+.profile-info-section h4 button {
+  color: var(--accent);
+  font-size: 12px;
+  text-decoration: none;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-weight: 500;
+}
+.profile-info-section h4 a:hover,
+.profile-info-section h4 button:hover { text-decoration: underline; }
+
+/* View mode - info rows */
+.info-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.info-row:last-child { border-bottom: none; }
+.info-row svg {
+  width: 18px;
+  height: 18px;
+  color: var(--muted);
+}
+.info-row .label {
+  flex: 1;
+  font-size: 13px;
+  color: var(--muted);
+}
+.info-row .value {
+  font-size: 13px;
+  color: var(--text);
+  text-align: right;
+  font-weight: 500;
+}
+
+/* Edit mode - form fields */
+.form-field {
+  margin-bottom: 16px;
+}
+.form-field:last-child {
+  margin-bottom: 0;
+}
+.form-field label {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text);
+  margin-bottom: 6px;
+}
+.form-field input {
+  width: 100%;
+  padding: 10px 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 14px;
+  color: var(--text);
+  font-family: inherit;
+}
+.form-field input:focus {
+  outline: none;
+  border-color: var(--accent);
+  background: white;
+}
+
+/* Security Status */
+.security-section {
+  padding: 20px 24px;
+  border-top: 1px solid var(--border);
+}
+.security-section h4 {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.security-section h4 button {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--accent);
+  text-decoration: none;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+.security-section h4 button:hover { text-decoration: underline; }
+
+.security-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.security-row:last-child { border-bottom: none; }
+.security-row .label { font-size: 13px; color: var(--muted); }
+.security-row .value { font-size: 13px; }
+.security-badge {
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.security-badge.enabled { background: #dcfce7; color: #16a34a; }
+
+/* Quick Actions */
+.quick-actions {
+  background: white;
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+.quick-actions h4 {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 16px;
+}
+.quick-action-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 16px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.2s;
+  margin-bottom: 10px;
+  text-decoration: none;
+}
+.quick-action-btn:last-child { margin-bottom: 0; }
+.quick-action-btn:hover {
+  background: var(--border);
+}
+.quick-action-btn svg {
+  width: 18px;
+  height: 18px;
+  color: var(--muted);
+}
+
+/* Main Content */
+.profile-main {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* Tabs */
+.profile-tabs {
+  display: flex;
+  gap: 4px;
+  background: white;
+  padding: 4px;
+  border-radius: 12px;
+  width: fit-content;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+.profile-tab {
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.profile-tab:hover { color: var(--text); }
+.profile-tab.active {
+  background: var(--accent);
+  color: white;
+}
+.profile-tab svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Tab Content */
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+
+/* Activity Section */
+.activity-card {
+  background: white;
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+.activity-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+.activity-header h3 {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.activity-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.activity-item {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  border-radius: 10px;
+  transition: background 0.2s;
+}
+.activity-item:hover { background: var(--bg); }
+.activity-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.activity-icon svg { width: 20px; height: 20px; }
+.activity-icon.password { background: #dcfce7; color: #16a34a; }
+.activity-icon.login { background: #f3e8ff; color: #9333ea; }
+.activity-icon.profile { background: #dbeafe; color: #2563eb; }
+.activity-icon.security { background: #fef3c7; color: #d97706; }
+.activity-icon.download { background: #dbeafe; color: #2563eb; }
+.activity-icon.failed { background: #fee2e2; color: #dc2626; }
+
+.activity-info { flex: 1; }
+.activity-info h4 {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text);
+  margin-bottom: 2px;
+}
+.activity-info p {
+  font-size: 13px;
+  color: var(--muted);
+}
+.activity-time {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* Security Section */
+.security-card {
+  background: white;
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+.security-options {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.security-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px;
+  background: var(--bg);
+  border-radius: 12px;
+}
+.security-option-info {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.security-option-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+.security-option-icon svg { width: 22px; height: 22px; }
+.security-option-text h4 {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+.security-option-text p {
+  font-size: 13px;
+  color: var(--muted);
+}
+.toggle-switch {
+  width: 50px;
+  height: 28px;
+  background: var(--border);
+  border-radius: 14px;
+  position: relative;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.toggle-switch.active { background: var(--accent); }
+.toggle-switch::after {
+  content: '';
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  background: white;
+  border-radius: 50%;
+  top: 3px;
+  left: 3px;
+  transition: all 0.2s;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+.toggle-switch.active::after { left: 25px; }
+
+/* Notifications Section */
+.notifications-card {
+  background: white;
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+.notification-group {
+  margin-bottom: 28px;
+}
+.notification-group:last-child { margin-bottom: 0; }
+.notification-group h4 {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+.notification-group p {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 16px;
+}
+.notification-options {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.notification-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background: var(--bg);
+  border-radius: 10px;
+}
+.notification-option span {
+  font-size: 14px;
+  color: var(--text);
+}
+
+/* Hidden sections */
+.hidden { display: none !important; }
+{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 8px;">
+  <h1 style="font-size: 22px; font-weight: 600; color: var(--text);">Profile</h1>
+  <p style="font-size: 14px; color: var(--muted);">Manage your profile settings and account preferences.</p>
+</div>
+
+<div class="profile-container">
+  <!-- Sidebar -->
+  <div class="profile-sidebar">
+    <div class="profile-card">
+      <div class="profile-card-header">
+        <div class="profile-avatar-container">
+          <div class="profile-avatar-lg" id="profileAvatar">
+            {% if staff_profile and staff_profile.photo %}
+              <img src="{{ staff_profile.photo.url }}" alt="{{ user.first_name }}" id="avatarImg">
+            {% else %}
+              <span id="avatarInitials">{{ user.first_name|slice:":1"|upper }}{{ user.last_name|slice:":1"|upper }}</span>
+            {% endif %}
+          </div>
+          <label class="change-photo-btn" for="photoInput" title="{% if hospital_settings.language == 'es' %}Cambiar foto{% else %}Change photo{% endif %}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          </label>
+          <input type="file" id="photoInput" class="photo-input" accept="image/*">
+        </div>
+        <h3 class="profile-name">{{ user.first_name }} {{ user.last_name }}</h3>
+        <span class="profile-role-badge">{% if user.is_superuser %}Admin{% elif user.role %}{{ user.get_role_display }}{% else %}User{% endif %}</span>
+        <p class="profile-subtitle">{% if staff_profile and staff_profile.job_position %}{{ staff_profile.job_position }}{% else %}System Administrator{% endif %}</p>
+      </div>
+
+      <!-- Basic Information - View Mode -->
+      <div class="profile-info-section" id="infoViewSection">
+        <h4>
+          <span class="section-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            {% if hospital_settings.language == 'es' %}Información Básica{% else %}Basic Information{% endif %}
+          </span>
+        </h4>
+        <div class="info-row">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+          <span class="value" id="displayPhone">{% if staff_profile and staff_profile.phone %}{{ staff_profile.phone }}{% else %}Sin teléfono{% endif %}</span>
+        </div>
+        <div class="info-row">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          <span class="value" id="displayLocation">{% if staff_profile and staff_profile.city %}{{ staff_profile.get_city_display }}, {{ staff_profile.country|default:"Colombia" }}{% else %}Sin ubicación{% endif %}</span>
+        </div>
+        <div class="info-row">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+          <span class="value" id="displayDepartment">{% if staff_profile and staff_profile.job_position and staff_profile.job_position.department %}{{ staff_profile.job_position.department }}{% else %}Administración{% endif %}</span>
+        </div>
+      </div>
+
+      <!-- Basic Information - Edit Mode -->
+      <div class="profile-info-section hidden" id="infoEditSection">
+        <h4>
+          <span class="section-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            {% if hospital_settings.language == 'es' %}Información Básica{% else %}Basic Information{% endif %}
+          </span>
+          <button onclick="saveProfile()">{% if hospital_settings.language == 'es' %}Guardar{% else %}Save{% endif %}</button>
+        </h4>
+        <div class="form-field">
+          <label>{% if hospital_settings.language == 'es' %}Nombre{% else %}First Name{% endif %}</label>
+          <input type="text" value="{{ user.first_name|default:'' }}" id="editFirstName" maxlength="10" oninput="this.value = this.value.replace(/[^A-Za-zÁÉÍÓÚáéíóúÑñ\s]/g, '')">
+        </div>
+        <div class="form-field">
+          <label>{% if hospital_settings.language == 'es' %}Apellido{% else %}Last Name{% endif %}</label>
+          <input type="text" value="{{ user.last_name|default:'' }}" id="editLastName" maxlength="10" oninput="this.value = this.value.replace(/[^A-Za-zÁÉÍÓÚáéíóúÑñ\s]/g, '')">
+        </div>
+        <div class="form-field">
+          <label>{% if hospital_settings.language == 'es' %}Teléfono{% else %}Phone{% endif %}</label>
+          <input type="tel" value="{% if staff_profile and staff_profile.phone %}{{ staff_profile.phone }}{% endif %}" id="editPhone" maxlength="10" pattern="[0-9]{10}" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+        </div>
+        <div class="form-field">
+          <label>{% if hospital_settings.language == 'es' %}Ciudad{% else %}City{% endif %}</label>
+          <input type="text" value="{% if staff_profile and staff_profile.city %}{{ staff_profile.get_city_display }}{% endif %}" id="editCity" oninput="this.value = this.value.replace(/[^A-Za-zÁÉÍÓÚáéíóúÑñ\s]/g, '')">
+        </div>
+      </div>
+
+      <!-- Security Status - View Mode -->
+      <div class="security-section" id="securityViewSection">
+        <h4>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          {% if hospital_settings.language == 'es' %}Estado de Seguridad{% else %}Security Status{% endif %}
+        </h4>
+        <div class="security-row">
+          <span class="label">{% if hospital_settings.language == 'es' %}Estado 2FA{% else %}2FA Status{% endif %}</span>
+          <span class="security-badge enabled" id="badge2FA">{% if request.session.security_2fa %}{% if hospital_settings.language == 'es' %}Activado{% else %}Enabled{% endif %}{% else %}{% if hospital_settings.language == 'es' %}Desactivado{% else %}Disabled{% endif %}{% endif %}</span>
+        </div>
+        <div class="security-row">
+          <span class="label">{% if hospital_settings.language == 'es' %}Último acceso{% else %}Last login{% endif %}</span>
+          <span class="value" style="color:var(--muted);">{% if last_login %}{{ last_login.created_at|date:"d M Y, H:i" }}{% else %}{% if hospital_settings.language == 'es' %}Sin registros{% else %}No records{% endif %}{% endif %}</span>
+        </div>
+      </div>
+
+      <!-- Security Status - Password Change Mode -->
+      <div class="security-section hidden" id="securityPasswordSection">
+        <h4>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          {% if hospital_settings.language == 'es' %}Cambiar Contraseña{% else %}Change Password{% endif %}
+          <button onclick="savePassword()">{% if hospital_settings.language == 'es' %}Guardar{% else %}Save{% endif %}</button>
+        </h4>
+        <div class="form-field">
+          <label>{% if hospital_settings.language == 'es' %}Contraseña Actual{% else %}Current Password{% endif %}</label>
+          <input type="password" id="currentPassword">
+        </div>
+        <div class="form-field">
+          <label>{% if hospital_settings.language == 'es' %}Nueva Contraseña{% else %}New Password{% endif %}</label>
+          <input type="password" id="newPassword">
+        </div>
+        <div class="form-field">
+          <label>{% if hospital_settings.language == 'es' %}Confirmar Nueva Contraseña{% else %}Confirm New Password{% endif %}</label>
+          <input type="password" id="confirmPassword">
+        </div>
+      </div>
+    </div>
+
+    <div class="quick-actions">
+      <h4>{% if hospital_settings.language == 'es' %}Acciones Rápidas{% else %}Quick Actions{% endif %}</h4>
+
+      <!-- Normal Mode Actions -->
+      <div id="normalActions">
+        <button class="quick-action-btn" onclick="enterEditMode()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          {% if hospital_settings.language == 'es' %}Editar Perfil{% else %}Edit Profile{% endif %}
+        </button>
+        <button class="quick-action-btn" id="passwordBtn" onclick="togglePasswordMode()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span id="passwordBtnText">{% if hospital_settings.language == 'es' %}Cambiar Contraseña{% else %}Change Password{% endif %}</span>
+        </button>
+      </div>
+
+      <!-- Edit Mode Actions -->
+      <div id="editActions" class="hidden">
+        <button class="quick-action-btn" onclick="cancelEditMode()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          {% if hospital_settings.language == 'es' %}Cancelar{% else %}Cancel Edit{% endif %}
+        </button>
+        <button class="quick-action-btn" id="passwordBtnEdit" onclick="togglePasswordMode()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span id="passwordBtnEditText">{% if hospital_settings.language == 'es' %}Cambiar Contraseña{% else %}Change Password{% endif %}</span>
+        </button>
+        <button class="quick-action-btn" onclick="downloadUserData()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+          {% if hospital_settings.language == 'es' %}Descargar Datos{% else %}Download Data{% endif %}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <div class="profile-main">
+    <div class="profile-tabs">
+      <div class="profile-tab active" data-tab="activity">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        {% if hospital_settings.language == 'es' %}Actividad{% else %}Activity{% endif %}
+      </div>
+      <div class="profile-tab" data-tab="notifications">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        {% if hospital_settings.language == 'es' %}Notificaciones{% else %}Notifications{% endif %}
+      </div>
+    </div>
+
+    <!-- Activity Tab -->
+    <div class="tab-content active" id="tab-activity">
+      <div class="activity-card">
+        <div class="activity-header">
+          <h3>{% if hospital_settings.language == 'es' %}Actividad Reciente{% else %}Recent Activity{% endif %}</h3>
+        </div>
+        <div class="activity-list">
+          {% if recent_activity %}
+            {% for activity in recent_activity %}
+            <div class="activity-item">
+              <div class="activity-icon {{ activity.type }}">
+                {% if activity.type == 'login' %}
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+                {% elif activity.type == 'failed' %}
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+                {% elif activity.type == 'password' %}
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                {% elif activity.type == 'profile' %}
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                {% else %}
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                {% endif %}
+              </div>
+              <div class="activity-info">
+                <h4>{{ activity.title }}</h4>
+                <p>{{ activity.description }}</p>
+              </div>
+              <span class="activity-time">{{ activity.time|date:"d M Y, H:i" }}</span>
+            </div>
+            {% endfor %}
+          {% else %}
+            <div class="activity-item">
+              <div class="activity-icon profile">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              </div>
+              <div class="activity-info">
+                <h4>{% if hospital_settings.language == 'es' %}Sin actividad reciente{% else %}No recent activity{% endif %}</h4>
+                <p>{% if hospital_settings.language == 'es' %}Tu actividad aparecerá aquí{% else %}Your activity will appear here{% endif %}</p>
+              </div>
+              <span class="activity-time">-</span>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Notifications Tab -->
+    <div class="tab-content" id="tab-notifications">
+      <div class="notifications-card">
+        <div class="notification-group">
+          <h4>{% if hospital_settings.language == 'es' %}Notificaciones por Correo{% else %}Email Notifications{% endif %}</h4>
+          <p>{% if hospital_settings.language == 'es' %}Recibe actualizaciones importantes por correo{% else %}Receive important updates via email{% endif %}</p>
+          <div class="notification-options">
+            <div class="notification-option">
+              <span>{% if hospital_settings.language == 'es' %}Boletín{% else %}Newsletter{% endif %}</span>
+              <div class="toggle-switch{% if request.session.notif_newsletter %} active{% endif %}" data-notif="newsletter" onclick="toggleNotificationSetting(this)"></div>
+            </div>
+          </div>
+        </div>
+        <div class="notification-group">
+          <h4>{% if hospital_settings.language == 'es' %}Notificaciones Push{% else %}Push Notifications{% endif %}</h4>
+          <p>{% if hospital_settings.language == 'es' %}Recibe notificaciones instantáneas en tus dispositivos{% else %}Get instant notifications on your devices{% endif %}</p>
+          <div class="notification-options">
+            <div class="notification-option">
+              <span>{% if hospital_settings.language == 'es' %}Alertas de Inicio de Sesión{% else %}Login Alerts{% endif %}</span>
+              <div class="toggle-switch{% if request.session.notif_login_alerts != False %} active{% endif %}" data-notif="login_alerts" onclick="toggleNotificationSetting(this)"></div>
+            </div>
+            <div class="notification-option">
+              <span>{% if hospital_settings.language == 'es' %}Actualizaciones Críticas{% else %}Critical Updates{% endif %}</span>
+              <div class="toggle-switch{% if request.session.notif_critical_updates != False %} active{% endif %}" data-notif="critical_updates" onclick="toggleNotificationSetting(this)"></div>
+            </div>
+            <div class="notification-option">
+              <span>{% if hospital_settings.language == 'es' %}Recordatorios{% else %}Reminders{% endif %}</span>
+              <div class="toggle-switch{% if request.session.notif_reminders %} active{% endif %}" data-notif="reminders" onclick="toggleNotificationSetting(this)"></div>
+            </div>
+          </div>
+        </div>
+        <div class="notification-group">
+          <h4>{% if hospital_settings.language == 'es' %}Sonidos{% else %}Sounds{% endif %}</h4>
+          <p>{% if hospital_settings.language == 'es' %}Configura los sonidos de la aplicación{% else %}Configure application sounds{% endif %}</p>
+          <div class="notification-options">
+            <div class="notification-option">
+              <span>{% if hospital_settings.language == 'es' %}Sonidos del Chat{% else %}Chat Sounds{% endif %}</span>
+              <div class="toggle-switch active" id="chatSoundsToggle" data-notif="chat_sounds" onclick="toggleChatSounds(this)"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+var isPasswordMode = false;
+var csrfToken = '{{ csrf_token }}';
+
+document.addEventListener('DOMContentLoaded', function() {
+  // Tab switching
+  const tabs = document.querySelectorAll('.profile-tab');
+  const contents = document.querySelectorAll('.tab-content');
+
+  tabs.forEach(tab => {
+    tab.addEventListener('click', function() {
+      const target = this.dataset.tab;
+
+      tabs.forEach(t => t.classList.remove('active'));
+      contents.forEach(c => c.classList.remove('active'));
+
+      this.classList.add('active');
+      document.getElementById('tab-' + target).classList.add('active');
+    });
+  });
+
+  // Photo upload - saves to backend and syncs everywhere
+  const photoInput = document.getElementById('photoInput');
+  if (photoInput) {
+    photoInput.addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      if (file) {
+        // Upload to server first
+        var formData = new FormData();
+        formData.append('photo', file);
+
+        fetch('/admin/profile/photo/', {
+          method: 'POST',
+          headers: {
+            'X-CSRFToken': csrfToken
+          },
+          body: formData
+        })
+        .then(response => response.json())
+        .then(data => {
+          if (data.success) {
+            // Update all avatars with the new photo URL
+            const imageUrl = data.photo_url;
+
+            // Update profile avatar
+            const avatar = document.getElementById('profileAvatar');
+            const initials = document.getElementById('avatarInitials');
+            let img = document.getElementById('avatarImg');
+
+            if (initials) {
+              initials.style.display = 'none';
+            }
+
+            if (!img) {
+              img = document.createElement('img');
+              img.id = 'avatarImg';
+              avatar.appendChild(img);
+            }
+
+            img.src = imageUrl;
+            img.alt = 'Profile photo';
+
+            // Update sidebar avatar
+            const sidebarAvatar = document.querySelector('.sidebar-user-avatar');
+            if (sidebarAvatar) {
+              let sidebarImg = sidebarAvatar.querySelector('img');
+              sidebarAvatar.childNodes.forEach(node => {
+                if (node.nodeType === Node.TEXT_NODE) {
+                  node.textContent = '';
+                }
+              });
+
+              if (!sidebarImg) {
+                sidebarImg = document.createElement('img');
+                sidebarAvatar.appendChild(sidebarImg);
+              }
+              sidebarImg.src = imageUrl;
+              sidebarImg.alt = 'Profile';
+              sidebarImg.style.width = '100%';
+              sidebarImg.style.height = '100%';
+              sidebarImg.style.objectFit = 'cover';
+              sidebarImg.style.borderRadius = '50%';
+            }
+
+            // Update topbar avatar
+            const topbarAvatar = document.querySelector('.topbar-right .avatar');
+            if (topbarAvatar) {
+              topbarAvatar.textContent = '';
+              topbarAvatar.style.backgroundImage = 'url(' + imageUrl + ')';
+              topbarAvatar.style.backgroundSize = 'cover';
+              topbarAvatar.style.backgroundPosition = 'center';
+            }
+
+            showNotification('Foto actualizada correctamente', 'success');
+          } else {
+            showNotification(data.error || 'Error al subir la foto', 'error');
+          }
+        })
+        .catch(error => {
+          console.error('Error:', error);
+          showNotification('Error de conexión', 'error');
+        });
+      }
+    });
+  }
+});
+
+function showNotification(message, type) {
+  // Simple notification - could be enhanced with a toast library
+  var notif = document.createElement('div');
+  notif.style.cssText = 'position:fixed;top:20px;right:20px;padding:12px 24px;border-radius:8px;color:white;font-size:14px;z-index:9999;animation:fadeIn 0.3s;';
+  notif.style.background = type === 'success' ? '#16a34a' : '#dc2626';
+  notif.textContent = message;
+  document.body.appendChild(notif);
+  setTimeout(function() {
+    notif.style.opacity = '0';
+    notif.style.transition = 'opacity 0.3s';
+    setTimeout(function() { notif.remove(); }, 300);
+  }, 3000);
+}
+
+function enterEditMode() {
+  document.getElementById('infoViewSection').classList.add('hidden');
+  document.getElementById('infoEditSection').classList.remove('hidden');
+  document.getElementById('normalActions').classList.add('hidden');
+  document.getElementById('editActions').classList.remove('hidden');
+}
+
+function cancelEditMode() {
+  document.getElementById('infoViewSection').classList.remove('hidden');
+  document.getElementById('infoEditSection').classList.add('hidden');
+  document.getElementById('normalActions').classList.remove('hidden');
+  document.getElementById('editActions').classList.add('hidden');
+  if (isPasswordMode) {
+    togglePasswordMode();
+  }
+}
+
+function togglePasswordMode() {
+  isPasswordMode = !isPasswordMode;
+
+  const securityView = document.getElementById('securityViewSection');
+  const securityPassword = document.getElementById('securityPasswordSection');
+  const passwordBtnText = document.getElementById('passwordBtnText');
+  const passwordBtnEditText = document.getElementById('passwordBtnEditText');
+
+  if (isPasswordMode) {
+    securityView.classList.add('hidden');
+    securityPassword.classList.remove('hidden');
+    if (passwordBtnText) passwordBtnText.textContent = 'Cancelar';
+    if (passwordBtnEditText) passwordBtnEditText.textContent = 'Cancelar';
+  } else {
+    securityView.classList.remove('hidden');
+    securityPassword.classList.add('hidden');
+    if (passwordBtnText) passwordBtnText.textContent = 'Cambiar Contraseña';
+    if (passwordBtnEditText) passwordBtnEditText.textContent = 'Cambiar Contraseña';
+    // Clear password fields
+    document.getElementById('currentPassword').value = '';
+    document.getElementById('newPassword').value = '';
+    document.getElementById('confirmPassword').value = '';
+  }
+}
+
+function saveProfile() {
+  var data = {
+    first_name: document.getElementById('editFirstName').value,
+    last_name: document.getElementById('editLastName').value,
+    email: document.getElementById('editEmail').value,
+    phone: document.getElementById('editPhone').value,
+    city: document.getElementById('editCity').value
+  };
+
+  fetch('/admin/profile/update/', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRFToken': csrfToken
+    },
+    body: JSON.stringify(data)
+  })
+  .then(response => response.json())
+  .then(result => {
+    if (result.success) {
+      // Update displayed values
+      document.getElementById('displayEmail').textContent = data.email || 'Sin correo';
+      document.getElementById('displayPhone').textContent = data.phone || 'Sin teléfono';
+      if (data.city) {
+        document.getElementById('displayLocation').textContent = data.city + ', Colombia';
+      }
+      // Update profile name
+      var profileName = document.querySelector('.profile-name');
+      if (profileName) {
+        profileName.textContent = data.first_name + ' ' + data.last_name;
+      }
+      showNotification('Perfil actualizado correctamente', 'success');
+      cancelEditMode();
+    } else {
+      showNotification(result.error || 'Error al guardar', 'error');
+    }
+  })
+  .catch(error => {
+    console.error('Error:', error);
+    showNotification('Error de conexión', 'error');
+  });
+}
+
+function savePassword() {
+  var currentPass = document.getElementById('currentPassword').value;
+  var newPass = document.getElementById('newPassword').value;
+  var confirmPass = document.getElementById('confirmPassword').value;
+
+  if (!currentPass || !newPass || !confirmPass) {
+    showNotification('Todos los campos son requeridos', 'error');
+    return;
+  }
+
+  if (newPass !== confirmPass) {
+    showNotification('Las contraseñas no coinciden', 'error');
+    return;
+  }
+
+  if (newPass.length < 8) {
+    showNotification('La contraseña debe tener al menos 8 caracteres', 'error');
+    return;
+  }
+
+  fetch('/admin/profile/password/', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRFToken': csrfToken
+    },
+    body: JSON.stringify({
+      current_password: currentPass,
+      new_password: newPass,
+      confirm_password: confirmPass
+    })
+  })
+  .then(response => response.json())
+  .then(result => {
+    if (result.success) {
+      showNotification('Contraseña cambiada correctamente', 'success');
+      togglePasswordMode();
+    } else {
+      showNotification(result.error || 'Error al cambiar contraseña', 'error');
+    }
+  })
+  .catch(error => {
+    console.error('Error:', error);
+    showNotification('Error de conexión', 'error');
+  });
+}
+
+function toggleSecuritySetting(element) {
+  element.classList.toggle('active');
+
+  // Get all security settings
+  var settings = {};
+  document.querySelectorAll('#tab-security .toggle-switch').forEach(function(toggle) {
+    var setting = toggle.dataset.setting;
+    if (setting) {
+      settings[setting] = toggle.classList.contains('active');
+    }
+  });
+
+  fetch('/admin/profile/security/', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRFToken': csrfToken
+    },
+    body: JSON.stringify(settings)
+  })
+  .then(response => response.json())
+  .then(result => {
+    if (result.success) {
+      // Update 2FA badge in sidebar
+      var badge2FA = document.getElementById('badge2FA');
+      if (badge2FA && settings.two_factor !== undefined) {
+        badge2FA.textContent = settings.two_factor ? 'Activado' : 'Desactivado';
+      }
+      showNotification('Configuración de seguridad actualizada', 'success');
+    } else {
+      // Revert toggle
+      element.classList.toggle('active');
+      showNotification(result.error || 'Error al guardar', 'error');
+    }
+  })
+  .catch(error => {
+    element.classList.toggle('active');
+    console.error('Error:', error);
+    showNotification('Error de conexión', 'error');
+  });
+}
+
+function toggleNotificationSetting(element) {
+  element.classList.toggle('active');
+
+  // Get all notification settings
+  var settings = {};
+  document.querySelectorAll('#tab-notifications .toggle-switch').forEach(function(toggle) {
+    var notif = toggle.dataset.notif;
+    if (notif) {
+      settings[notif] = toggle.classList.contains('active');
+    }
+  });
+
+  fetch('/admin/profile/notifications/', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRFToken': csrfToken
+    },
+    body: JSON.stringify(settings)
+  })
+  .then(response => response.json())
+  .then(result => {
+    if (result.success) {
+      showNotification('Preferencias de notificaciones actualizadas', 'success');
+    } else {
+      element.classList.toggle('active');
+      showNotification(result.error || 'Error al guardar', 'error');
+    }
+  })
+  .catch(error => {
+    element.classList.toggle('active');
+    console.error('Error:', error);
+    showNotification('Error de conexión', 'error');
+  });
+}
+
+function toggleChatSounds(element) {
+  element.classList.toggle('active');
+  var enabled = element.classList.contains('active');
+  localStorage.setItem('chatSoundsEnabled', enabled);
+  showNotification(enabled ?
+    '{% if hospital_settings.language == "es" %}Sonidos del chat activados{% else %}Chat sounds enabled{% endif %}' :
+    '{% if hospital_settings.language == "es" %}Sonidos del chat desactivados{% else %}Chat sounds disabled{% endif %}', 'success');
+}
+
+// Initialize chat sounds toggle from localStorage
+document.addEventListener('DOMContentLoaded', function() {
+  var chatSoundsToggle = document.getElementById('chatSoundsToggle');
+  if (chatSoundsToggle) {
+    var soundsEnabled = localStorage.getItem('chatSoundsEnabled') !== 'false';
+    if (soundsEnabled) {
+      chatSoundsToggle.classList.add('active');
+    } else {
+      chatSoundsToggle.classList.remove('active');
+    }
+  }
+});
+
+function downloadUserData() {
+  // Export user data as JSON
+  var userData = {
+    name: '{{ user.first_name }} {{ user.last_name }}',
+    email: '{{ user.email }}',
+    username: '{{ user.username }}',
+    role: '{{ user.role }}',
+    date_joined: '{{ user.date_joined|date:"Y-m-d" }}',
+    last_login: '{{ user.last_login|date:"Y-m-d H:i" }}'
+  };
+
+  var dataStr = JSON.stringify(userData, null, 2);
+  var dataBlob = new Blob([dataStr], {type: 'application/json'});
+  var url = URL.createObjectURL(dataBlob);
+  var link = document.createElement('a');
+  link.href = url;
+  link.download = 'mis_datos_{{ user.username }}.json';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+  showNotification('Datos descargados correctamente', 'success');
+}
+</script>
+{% endblock %}

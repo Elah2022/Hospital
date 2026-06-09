@@ -1,0 +1,127 @@
+{% extends "ui/staff_base.html" %}
+
+{% block title %}Arribos{% endblock %}
+{% block header_title %}Arribos de pacientes{% endblock %}
+
+{% block content %}
+<div class="grid">
+  <div class="card">
+    <div class="section-title">Pacientes en espera</div>
+    <div class="muted">Episodios nuevos asignados al departamento.</div>
+    <ul id="arrivals-waiting" class="list" style="margin-top: 12px;"></ul>
+  </div>
+  <div class="card">
+    <div class="section-title">En consulta</div>
+    <div class="muted">Pacientes atendidos por el medico.</div>
+    <ul id="arrivals-progress" class="list" style="margin-top: 12px;"></ul>
+  </div>
+</div>
+
+<div class="grid" style="margin-top: 18px;">
+  <div class="card">
+    <div class="section-title">Detalle del episodio</div>
+    <div id="arrival-detail" class="muted">Selecciona un episodio para ver detalles.</div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  function getCookie(name) {
+    const value = `; ${document.cookie}`;
+    const parts = value.split(`; ${name}=`);
+    if (parts.length === 2) return parts.pop().split(";").shift();
+  }
+
+  function extractItems(data) {
+    if (Array.isArray(data)) return data;
+    return data?.results || [];
+  }
+
+  const departmentId = "{{ department.id|default:'' }}";
+  const detailBox = document.getElementById("arrival-detail");
+
+  async function loadArrivals() {
+    const waitingList = document.getElementById("arrivals-waiting");
+    const progressList = document.getElementById("arrivals-progress");
+    if (!departmentId) {
+      waitingList.innerHTML = "<li>Sin departamento asignado.</li>";
+      progressList.innerHTML = "<li>Sin departamento asignado.</li>";
+      return;
+    }
+    try {
+      const waitingRes = await fetch(`/api/episodes/episodes/?department=${departmentId}&status=WAITING&ordering=created_at`);
+      const waitingItems = extractItems(await waitingRes.json());
+      waitingList.innerHTML = waitingItems.length
+        ? waitingItems.map((item) => (
+            `<li>
+              ${item.patient_name} - ${item.episode_type_label || item.episode_type}
+              ${item.source_ticket_label ? " - " + item.source_ticket_label : ""}
+              <button class="btn" data-detail="${item.id}" style="margin-left: 6px;">Ver</button>
+              <button class="btn" data-start="${item.id}" style="margin-left: 6px;">Iniciar</button>
+            </li>`
+          )).join("")
+        : "<li>No hay pacientes en espera.</li>";
+      waitingList.querySelectorAll("button[data-start]").forEach((btn) => {
+        btn.addEventListener("click", () => startEpisode(btn.dataset.start));
+      });
+      waitingList.querySelectorAll("button[data-detail]").forEach((btn) => {
+        btn.addEventListener("click", () => showDetail(waitingItems, btn.dataset.detail));
+      });
+
+      const progressRes = await fetch(`/api/episodes/episodes/?department=${departmentId}&status=IN_PROGRESS&ordering=started_at`);
+      const progressItems = extractItems(await progressRes.json());
+      progressList.innerHTML = progressItems.length
+        ? progressItems.map((item) => (
+            `<li>
+              ${item.patient_name} - ${item.episode_type_label || item.episode_type}
+              ${item.source_ticket_label ? " - " + item.source_ticket_label : ""}
+              <button class="btn" data-detail="${item.id}" style="margin-left: 6px;">Ver</button>
+              <button class="btn" data-complete="${item.id}" style="margin-left: 6px;">Finalizar</button>
+            </li>`
+          )).join("")
+        : "<li>No hay consultas en curso.</li>";
+      progressList.querySelectorAll("button[data-complete]").forEach((btn) => {
+        btn.addEventListener("click", () => completeEpisode(btn.dataset.complete));
+      });
+      progressList.querySelectorAll("button[data-detail]").forEach((btn) => {
+        btn.addEventListener("click", () => showDetail(progressItems, btn.dataset.detail));
+      });
+    } catch (err) {
+      waitingList.innerHTML = "<li>Error cargando episodios.</li>";
+      progressList.innerHTML = "<li>Error cargando episodios.</li>";
+    }
+  }
+
+  function showDetail(items, id) {
+    const item = items.find((entry) => String(entry.id) === String(id));
+    if (!item) return;
+    detailBox.innerHTML = `
+      <div><strong>Paciente:</strong> ${item.patient_name || "N/A"}</div>
+      <div><strong>Tipo:</strong> ${item.episode_type_label || item.episode_type}</div>
+      <div><strong>Estado:</strong> ${item.status_label || item.status}</div>
+      <div><strong>Ticket:</strong> ${item.source_ticket_label || "N/A"}</div>
+      <div><strong>Motivo:</strong> ${item.reason || "No registrado"}</div>
+    `;
+  }
+
+  async function startEpisode(id) {
+    await fetch(`/api/episodes/episodes/${id}/start/`, {
+      method: "POST",
+      headers: { "X-CSRFToken": getCookie("csrftoken") }
+    });
+    loadArrivals();
+  }
+
+  async function completeEpisode(id) {
+    await fetch(`/api/episodes/episodes/${id}/complete/`, {
+      method: "POST",
+      headers: { "X-CSRFToken": getCookie("csrftoken") }
+    });
+    loadArrivals();
+  }
+
+  loadArrivals();
+  setInterval(loadArrivals, 10000);
+</script>
+{% endblock %}

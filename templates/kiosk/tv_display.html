@@ -1,0 +1,576 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pantalla de Turnos - {{ hospital_name|default:"MediCore Hospital" }}</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --accent: #3b82f6;
+    --green: #22c55e;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow: hidden;
+  }
+  .container {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    padding: 24px;
+  }
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 20px;
+    border-bottom: 1px solid #334155;
+    margin-bottom: 24px;
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .logo-icon {
+    width: 56px;
+    height: 56px;
+    background: var(--accent);
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .logo-icon svg {
+    width: 32px;
+    height: 32px;
+    fill: white;
+  }
+  .logo h1 {
+    font-size: 28px;
+    font-weight: 700;
+  }
+  .logo p {
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .clock {
+    text-align: right;
+  }
+  .clock-time {
+    font-size: 48px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .clock-date {
+    font-size: 16px;
+    color: var(--muted);
+  }
+  .content {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 24px;
+    min-height: 0;
+  }
+  .main-display {
+    background: var(--panel);
+    border-radius: 20px;
+    padding: 32px;
+    display: flex;
+    flex-direction: column;
+  }
+  .main-display h2 {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 20px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .main-display h2 .icon {
+    width: 28px;
+    height: 28px;
+    fill: currentColor;
+  }
+  .tickets-grid {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    overflow-y: auto;
+  }
+  .ticket-card {
+    background: linear-gradient(135deg, #1e3a5f, #0f2744);
+    border: 2px solid #3b82f6;
+    border-radius: 16px;
+    padding: 20px;
+    text-align: center;
+    animation: pulse-border 2s infinite;
+  }
+  .ticket-card.doctor {
+    background: linear-gradient(135deg, #1e5f3a, #0f4427);
+    border-color: #22c55e;
+    animation: pulse-border-green 2s infinite;
+  }
+  @keyframes pulse-border {
+    0%, 100% { border-color: #3b82f6; box-shadow: 0 0 20px rgba(59, 130, 246, 0.3); }
+    50% { border-color: #60a5fa; box-shadow: 0 0 30px rgba(59, 130, 246, 0.5); }
+  }
+  @keyframes pulse-border-green {
+    0%, 100% { border-color: #22c55e; box-shadow: 0 0 20px rgba(34, 197, 94, 0.3); }
+    50% { border-color: #4ade80; box-shadow: 0 0 30px rgba(34, 197, 94, 0.5); }
+  }
+  .ticket-number {
+    font-size: 48px;
+    font-weight: 800;
+    color: var(--accent);
+    line-height: 1;
+  }
+  .ticket-card.doctor .ticket-number {
+    color: var(--green);
+  }
+  .ticket-caja {
+    margin-top: 12px;
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--green);
+  }
+  .ticket-consultorio {
+    margin-top: 12px;
+    font-size: 18px;
+    font-weight: 600;
+    color: #60a5fa;
+  }
+  .ticket-doctor {
+    margin-top: 6px;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .ticket-patient {
+    margin-top: 6px;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--text);
+  }
+  .ticket-time {
+    margin-top: 8px;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .no-tickets {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 48px;
+    color: var(--muted);
+  }
+  .no-tickets svg {
+    width: 64px;
+    height: 64px;
+    fill: currentColor;
+    margin-bottom: 16px;
+    opacity: 0.5;
+  }
+  .no-tickets p {
+    font-size: 20px;
+  }
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .stat-card {
+    background: var(--panel);
+    border-radius: 16px;
+    padding: 24px;
+    text-align: center;
+  }
+  .stat-value {
+    font-size: 56px;
+    font-weight: 800;
+    color: var(--accent);
+  }
+  .stat-label {
+    font-size: 16px;
+    color: var(--muted);
+    margin-top: 8px;
+  }
+  .recent-list {
+    background: var(--panel);
+    border-radius: 16px;
+    padding: 24px;
+    flex: 1;
+  }
+  .recent-list h3 {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 16px;
+  }
+  .recent-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 0;
+    border-bottom: 1px solid #334155;
+  }
+  .recent-item:last-child {
+    border-bottom: none;
+  }
+  .recent-ticket {
+    font-size: 20px;
+    font-weight: 700;
+    color: #64748b;
+  }
+  .recent-caja {
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .recent-status {
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    background: #334155;
+    color: var(--muted);
+  }
+  .recent-status.completed {
+    background: #166534;
+    color: #86efac;
+  }
+  .recent-status.attending {
+    background: #1e40af;
+    color: #93c5fd;
+  }
+  /* Full screen mode */
+  .fullscreen-btn {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: var(--panel);
+    border: 1px solid #334155;
+    color: var(--muted);
+    padding: 10px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.2s;
+  }
+  .fullscreen-btn:hover {
+    background: #334155;
+    color: var(--text);
+  }
+  .fullscreen-btn svg {
+    width: 18px;
+    height: 18px;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <div class="logo">
+      {% if hospital_settings.hospital_logo %}
+      <div class="logo-icon" style="overflow:hidden;">
+        <img src="{{ hospital_settings.hospital_logo.url }}" alt="Logo" style="width:100%; height:100%; object-fit:cover;">
+      </div>
+      {% else %}
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 10h-4v4h-2v-4H7v-2h4V7h2v4h4v2z"/></svg>
+      </div>
+      {% endif %}
+      <div>
+        <h1>{{ hospital_name|default:"MediCore Hospital" }}</h1>
+        <p>Sistema de Turnos</p>
+      </div>
+    </div>
+    <div class="clock">
+      <div class="clock-time" id="clock-time">00:00:00</div>
+      <div class="clock-date" id="clock-date"></div>
+    </div>
+  </div>
+
+  <div class="content">
+    <!-- Cajas Section -->
+    <div class="main-display">
+      <h2>
+        <svg class="icon" viewBox="0 0 24 24"><path d="M19 14V6c0-1.1-.9-2-2-2H3c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zm-9-1c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zm13-6v11c0 1.1-.9 2-2 2H4v-2h17V7h2z"/></svg>
+        Cajas
+      </h2>
+      <div class="tickets-grid" id="tickets-grid">
+        <div class="no-tickets">
+          <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+          <p>Sin llamados</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Consultorios Section -->
+    <div class="main-display">
+      <h2>
+        <svg class="icon" viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 10h-4v4h-2v-4H7v-2h4V7h2v4h4v2z"/></svg>
+        Consultorios
+      </h2>
+      <div class="tickets-grid" id="doctor-tickets-grid">
+        <div class="no-tickets">
+          <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+          <p>Sin llamados</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+      <div class="stat-card">
+        <div class="stat-value" id="waiting-count">0</div>
+        <div class="stat-label">En Espera Cajas</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-value" id="doctor-waiting-count">0</div>
+        <div class="stat-label">En Espera Doctores</div>
+      </div>
+
+      <div class="recent-list">
+        <h3>Turnos Recientes</h3>
+        <div id="recent-tickets">
+          <div class="recent-item">
+            <span class="recent-ticket">-</span>
+            <span class="recent-status">Sin datos</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<button class="fullscreen-btn" onclick="toggleFullscreen()">
+  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
+  Pantalla Completa
+</button>
+
+<script>
+// Filters from configuration (empty = show all)
+const CAJAS_FILTER = {{ cajas_filter|default:"[]"|safe }};
+const CONSULTORIOS_FILTER = {{ consultorios_filter|default:"[]"|safe }};
+const SALA_NAME = "{{ sala_name|default:''|escapejs }}";
+
+let lastAnnouncedTicket = null;
+let lastAnnouncedTicketTs = null;  // Timestamp for recall detection
+let lastAnnouncedDoctorTicket = null;
+let lastAnnouncedDoctorTicketTs = null;  // Timestamp for recall detection
+
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock-time').textContent = now.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  document.getElementById('clock-date').textContent = now.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+function speak(text) {
+  if (!window.speechSynthesis) return;
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = 'es-ES';
+  utter.rate = 0.9;
+  utter.pitch = 1;
+  utter.volume = 1;
+  window.speechSynthesis.speak(utter);
+}
+
+function beep() {
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtx) return;
+  const ctx = new AudioCtx();
+
+  // Create a pleasant chime sound
+  const frequencies = [523.25, 659.25, 783.99]; // C5, E5, G5 chord
+
+  frequencies.forEach((freq, i) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0, ctx.currentTime + i * 0.1);
+    gain.gain.linearRampToValueAtTime(0.15, ctx.currentTime + i * 0.1 + 0.05);
+    gain.gain.linearRampToValueAtTime(0, ctx.currentTime + i * 0.1 + 0.5);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(ctx.currentTime + i * 0.1);
+    osc.stop(ctx.currentTime + i * 0.1 + 0.5);
+  });
+
+  setTimeout(() => ctx.close(), 1000);
+}
+
+async function loadTickets() {
+  try {
+    const resp = await fetch('/api/tv/current-ticket/');
+    const data = await resp.json();
+
+    if (!data.success) return;
+
+    // Update waiting counts
+    document.getElementById('waiting-count').textContent = data.waiting_count;
+    document.getElementById('doctor-waiting-count').textContent = data.doctor_waiting_count || 0;
+
+    // Filter cajas if configured
+    let cajaCalling = data.calling || [];
+    if (CAJAS_FILTER.length > 0) {
+      cajaCalling = cajaCalling.filter(t => CAJAS_FILTER.includes(t.caja_number));
+    }
+
+    // Update calling tickets (Cajas)
+    const grid = document.getElementById('tickets-grid');
+    if (cajaCalling.length > 0) {
+      grid.innerHTML = cajaCalling.map(ticket => `
+        <div class="ticket-card">
+          <div class="ticket-number">${ticket.ticket_number}</div>
+          <div class="ticket-caja">CAJA ${ticket.caja_number}</div>
+          <div class="ticket-time">Llamado: ${ticket.called_at || '-'}</div>
+        </div>
+      `).join('');
+
+      // Check for new tickets to announce (using timestamp to detect recalls)
+      const latestTicket = cajaCalling[0];
+      const currentTs = latestTicket ? latestTicket.called_at_ts : null;
+      if (latestTicket && (latestTicket.ticket_number !== lastAnnouncedTicket || currentTs !== lastAnnouncedTicketTs)) {
+        lastAnnouncedTicket = latestTicket.ticket_number;
+        lastAnnouncedTicketTs = currentTs;
+        beep();
+        setTimeout(() => {
+          speak(`Turno ${latestTicket.ticket_number.replace('-', ' ')}, dirijase a Caja ${latestTicket.caja_number}`);
+        }, 500);
+      }
+    } else {
+      grid.innerHTML = `
+        <div class="no-tickets">
+          <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+          <p>Sin llamados</p>
+        </div>
+      `;
+    }
+
+    // Filter consultorios if configured
+    let doctorCalling = data.doctor_calling || [];
+    if (CONSULTORIOS_FILTER.length > 0) {
+      doctorCalling = doctorCalling.filter(t => CONSULTORIOS_FILTER.includes(t.consultorio_number));
+    }
+
+    // Update doctor calling tickets (Consultorios)
+    const doctorGrid = document.getElementById('doctor-tickets-grid');
+    if (doctorCalling.length > 0) {
+      doctorGrid.innerHTML = doctorCalling.map(ticket => `
+        <div class="ticket-card doctor">
+          <div class="ticket-number">${ticket.ticket_number}</div>
+          <div class="ticket-consultorio">${ticket.consultorio || 'Consultorio'}</div>
+          <div class="ticket-patient">${ticket.patient_name || ''}</div>
+          <div class="ticket-doctor">${ticket.doctor_name}</div>
+          <div class="ticket-time">Llamado: ${ticket.called_at || '-'}</div>
+        </div>
+      `).join('');
+
+      // Check for new doctor tickets to announce (using timestamp to detect recalls)
+      const latestDoctorTicket = doctorCalling[0];
+      const currentDoctorTs = latestDoctorTicket ? latestDoctorTicket.called_at_ts : null;
+      if (latestDoctorTicket && (latestDoctorTicket.ticket_number !== lastAnnouncedDoctorTicket || currentDoctorTs !== lastAnnouncedDoctorTicketTs)) {
+        lastAnnouncedDoctorTicket = latestDoctorTicket.ticket_number;
+        lastAnnouncedDoctorTicketTs = currentDoctorTs;
+        setTimeout(() => {
+          beep();
+          setTimeout(() => {
+            const consultorio = latestDoctorTicket.consultorio || 'consultorio';
+            const patientName = latestDoctorTicket.patient_name || '';
+            if (patientName) {
+              speak(`Paciente ${patientName}, por favor dirijase a ${consultorio}`);
+            } else {
+              speak(`Turno ${latestDoctorTicket.ticket_number.replace('-', ' ')}, por favor dirijase a ${consultorio}`);
+            }
+          }, 500);
+        }, lastAnnouncedTicket ? 3000 : 0); // Delay if caja announcement happened
+      }
+    } else {
+      doctorGrid.innerHTML = `
+        <div class="no-tickets">
+          <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+          <p>Sin llamados</p>
+        </div>
+      `;
+    }
+
+    // Update recent tickets
+    const recentContainer = document.getElementById('recent-tickets');
+    if (data.recent && data.recent.length > 0) {
+      recentContainer.innerHTML = data.recent.map(ticket => {
+        let statusClass = '';
+        let statusText = '';
+        if (ticket.status === 'COMPLETED') {
+          statusClass = 'completed';
+          statusText = 'Completado';
+        } else if (ticket.status === 'ATTENDING') {
+          statusClass = 'attending';
+          statusText = 'Atendiendo';
+        }
+        return `
+          <div class="recent-item">
+            <div>
+              <div class="recent-ticket">${ticket.ticket_number}</div>
+              <div class="recent-caja">Caja ${ticket.caja_number}</div>
+            </div>
+            <span class="recent-status ${statusClass}">${statusText}</span>
+          </div>
+        `;
+      }).join('');
+    } else {
+      recentContainer.innerHTML = `
+        <div class="recent-item">
+          <span class="recent-ticket">-</span>
+          <span class="recent-status">Sin datos</span>
+        </div>
+      `;
+    }
+
+  } catch (err) {
+    console.error('Error loading tickets:', err);
+  }
+}
+
+function toggleFullscreen() {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen();
+  } else {
+    document.exitFullscreen();
+  }
+}
+
+// Initial load
+updateClock();
+loadTickets();
+
+// Update clock every second
+setInterval(updateClock, 1000);
+
+// Update tickets every 3 seconds
+setInterval(loadTickets, 3000);
+</script>
+
+</body>
+</html>

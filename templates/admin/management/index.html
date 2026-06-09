@@ -1,0 +1,42 @@
+{% extends "admin/base_ui.html" %}
+
+{% block title %}MediCore EMR &mdash; Gestion{% endblock %}
+{% block active_nav %}management{% endblock %}
+
+{% block extra_style %}
+  .pg-title { font-size: 22px; font-weight: 700; color: #1e293b; }
+  .pg-sub { font-size: 13px; color: #64748b; margin-top: 6px; }
+  .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .card {
+    background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px;
+    display: flex; flex-direction: column; gap: 10px; transition: box-shadow .15s, transform .15s;
+  }
+  .card:hover { box-shadow: 0 10px 22px rgba(15, 23, 42, 0.12); transform: translateY(-2px); }
+  .card h3 { font-size: 15px; margin: 0; color: #1e293b; }
+  .card p { font-size: 12.5px; color: #64748b; margin: 0; }
+  .card a { margin-top: auto; font-size: 13px; font-weight: 600; color: #2563eb; text-decoration: none; }
+  .card a:hover { text-decoration: underline; }
+  @media (max-width: 1100px) {
+    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 700px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+{% endblock %}
+
+{% block content %}
+  <div>
+    <div class="pg-title">Gestion</div>
+    <div class="pg-sub">Administra catalogos, departamentos, unidades y configuraciones.</div>
+  </div>
+
+  <div class="grid">
+    {% for mod in modules %}
+      <div class="card">
+        <h3>{{ mod.title }}</h3>
+        <p>{{ mod.desc }}</p>
+        <a href="{{ mod.url }}">Abrir</a>
+      </div>
+    {% endfor %}
+  </div>
+{% endblock %}

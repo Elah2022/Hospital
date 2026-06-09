@@ -1,0 +1,411 @@
+{% extends "nurse/base.html" %}
+
+{% block title %}Reportes{% endblock %}
+{% block page_title %}Reportes{% endblock %}
+{% block page_subtitle %}Generar y consultar reportes del turno{% endblock %}
+
+{% block page_actions %}
+<button class="btn btn-primary" onclick="generateReport()">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+  Generar Reporte
+</button>
+{% endblock %}
+
+{% block extra_style %}
+.reports-layout { display: grid; grid-template-columns: 280px 1fr; gap: 24px; }
+
+/* Report Types Sidebar */
+.report-types {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+}
+.report-types h3 { font-size: 14px; font-weight: 600; margin-bottom: 16px; padding: 0 8px; }
+.report-type-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+  margin-bottom: 4px;
+}
+.report-type-item:hover { background: var(--bg); }
+.report-type-item.active { background: #d1fae5; }
+.report-type-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.report-type-icon svg { width: 18px; height: 18px; }
+.report-type-icon.green { background: #d1fae5; color: #059669; }
+.report-type-icon.blue { background: #dbeafe; color: #2563eb; }
+.report-type-icon.yellow { background: #fef3c7; color: #d97706; }
+.report-type-icon.red { background: #fee2e2; color: #dc2626; }
+.report-type-icon.purple { background: #ede9fe; color: #7c3aed; }
+.report-type-name { font-size: 14px; font-weight: 500; }
+.report-type-desc { font-size: 12px; color: var(--muted); }
+
+/* Report Content */
+.report-content {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.report-header {
+  padding: 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.report-header h3 { font-size: 18px; font-weight: 600; }
+.report-filters {
+  display: flex;
+  gap: 10px;
+}
+.report-filters select, .report-filters input {
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+/* Shift Report */
+.shift-report { padding: 24px; }
+.shift-summary {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.summary-card {
+  background: var(--bg);
+  border-radius: 10px;
+  padding: 20px;
+  text-align: center;
+}
+.summary-value { font-size: 32px; font-weight: 700; margin-bottom: 4px; }
+.summary-label { font-size: 13px; color: var(--muted); }
+
+/* IoT Report Section */
+.iot-report-section {
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 24px;
+}
+.iot-report-section h4 {
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #059669;
+}
+.iot-report-section h4 svg { width: 20px; height: 20px; }
+.iot-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+.iot-stat {
+  background: white;
+  border-radius: 8px;
+  padding: 16px;
+  text-align: center;
+}
+.iot-stat-value { font-size: 24px; font-weight: 700; }
+.iot-stat-label { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+/* Activities Table */
+.activities-section { margin-bottom: 24px; }
+.activities-section h4 { font-size: 16px; font-weight: 600; margin-bottom: 16px; }
+
+/* Charts placeholder */
+.chart-placeholder {
+  background: var(--bg);
+  border-radius: 12px;
+  height: 250px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  margin-bottom: 24px;
+}
+
+/* Recent Reports */
+.recent-reports { padding: 20px; }
+.recent-reports h4 { font-size: 16px; font-weight: 600; margin-bottom: 16px; }
+.report-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  background: var(--bg);
+  border-radius: 8px;
+  margin-bottom: 10px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.report-item:hover { background: #e2e8f0; }
+.report-item-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  background: #dbeafe;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #2563eb;
+}
+.report-item-icon svg { width: 20px; height: 20px; }
+.report-item-info { flex: 1; }
+.report-item-name { font-size: 14px; font-weight: 600; }
+.report-item-date { font-size: 12px; color: var(--muted); }
+.report-item-action {
+  padding: 6px 12px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+@media (max-width: 1200px) {
+  .reports-layout { grid-template-columns: 1fr; }
+  .shift-summary { grid-template-columns: repeat(2, 1fr); }
+}
+{% endblock %}
+
+{% block content %}
+<div class="reports-layout">
+  <!-- Report Types -->
+  <div class="report-types">
+    <h3>Tipo de Reporte</h3>
+    <div class="report-type-item active">
+      <div class="report-type-icon green">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      </div>
+      <div>
+        <div class="report-type-name">Reporte de Turno</div>
+        <div class="report-type-desc">Resumen del turno actual</div>
+      </div>
+    </div>
+    <div class="report-type-item">
+      <div class="report-type-icon blue">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      </div>
+      <div>
+        <div class="report-type-name">Pacientes</div>
+        <div class="report-type-desc">Estado de pacientes</div>
+      </div>
+    </div>
+    <div class="report-type-item">
+      <div class="report-type-icon red">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19.5 12.572l-7.5 7.428-7.5-7.428A5 5 0 1 1 12 6.006a5 5 0 1 1 7.5 6.572"/></svg>
+      </div>
+      <div>
+        <div class="report-type-name">Signos Vitales IoT</div>
+        <div class="report-type-desc">Datos de sensores</div>
+      </div>
+    </div>
+    <div class="report-type-item">
+      <div class="report-type-icon yellow">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L1 21h22L12 2z"/></svg>
+      </div>
+      <div>
+        <div class="report-type-name">Incidencias</div>
+        <div class="report-type-desc">Eventos criticos</div>
+      </div>
+    </div>
+    <div class="report-type-item">
+      <div class="report-type-icon purple">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      </div>
+      <div>
+        <div class="report-type-name">Medicacion</div>
+        <div class="report-type-desc">Medicamentos administrados</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Report Content -->
+  <div class="report-content">
+    <div class="report-header">
+      <h3>Reporte de Turno - 08 Abril 2026</h3>
+      <div class="report-filters">
+        <select>
+          <option>Turno Manana (07:00 - 15:00)</option>
+          <option>Turno Tarde (15:00 - 23:00)</option>
+          <option>Turno Noche (23:00 - 07:00)</option>
+        </select>
+        <button class="btn btn-secondary">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Exportar PDF
+        </button>
+      </div>
+    </div>
+
+    <div class="shift-report">
+      <!-- Summary Stats -->
+      <div class="shift-summary">
+        <div class="summary-card">
+          <div class="summary-value" style="color: #2563eb;">12</div>
+          <div class="summary-label">Pacientes Atendidos</div>
+        </div>
+        <div class="summary-card">
+          <div class="summary-value" style="color: #10b981;">45</div>
+          <div class="summary-label">Signos Registrados</div>
+        </div>
+        <div class="summary-card">
+          <div class="summary-value" style="color: #7c3aed;">28</div>
+          <div class="summary-label">Medicamentos Dados</div>
+        </div>
+        <div class="summary-card">
+          <div class="summary-value" style="color: #dc2626;">3</div>
+          <div class="summary-label">Incidencias</div>
+        </div>
+      </div>
+
+      <!-- IoT Report Section -->
+      <div class="iot-report-section">
+        <h4>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+          Resumen de Monitoreo IoT
+        </h4>
+        <div class="iot-stats">
+          <div class="iot-stat">
+            <div class="iot-stat-value" style="color: #dc2626;">5</div>
+            <div class="iot-stat-label">Alertas BPM Critico</div>
+          </div>
+          <div class="iot-stat">
+            <div class="iot-stat-value" style="color: #f59e0b;">8</div>
+            <div class="iot-stat-label">Alertas ECG Irregular</div>
+          </div>
+          <div class="iot-stat">
+            <div class="iot-stat-value" style="color: #10b981;">156</div>
+            <div class="iot-stat-label">Lecturas Normales</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Activities -->
+      <div class="activities-section">
+        <h4>Actividades del Turno</h4>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Hora</th>
+              <th>Paciente</th>
+              <th>Actividad</th>
+              <th>Tipo</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>08:30</td>
+              <td>Laura Hernandez</td>
+              <td>Alerta IoT - BPM 45 detectado</td>
+              <td><span class="badge danger">IoT Critico</span></td>
+              <td>Atendido</td>
+            </tr>
+            <tr>
+              <td>08:15</td>
+              <td>Maria Garcia</td>
+              <td>Medicacion administrada - Losartan 50mg</td>
+              <td><span class="badge info">Medicacion</span></td>
+              <td>Completado</td>
+            </tr>
+            <tr>
+              <td>08:00</td>
+              <td>Carlos Rodriguez</td>
+              <td>Signos vitales registrados</td>
+              <td><span class="badge success">Signos</span></td>
+              <td>Completado</td>
+            </tr>
+            <tr>
+              <td>07:45</td>
+              <td>Roberto Diaz</td>
+              <td>Alerta IoT - ECG irregular</td>
+              <td><span class="badge warning">IoT Alerta</span></td>
+              <td>Atendido</td>
+            </tr>
+            <tr>
+              <td>07:30</td>
+              <td>Sofia Vargas</td>
+              <td>Ronda completada</td>
+              <td><span class="badge neutral">Ronda</span></td>
+              <td>Completado</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Chart Placeholder -->
+      <div class="chart-placeholder">
+        <div style="text-align: center;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:48px;height:48px;margin-bottom:12px;"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+          <p>Grafica de tendencias de signos vitales</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recent Reports -->
+    <div class="recent-reports">
+      <h4>Reportes Anteriores</h4>
+      <div class="report-item">
+        <div class="report-item-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg>
+        </div>
+        <div class="report-item-info">
+          <div class="report-item-name">Reporte Turno Noche - 07 Abril</div>
+          <div class="report-item-date">Generado: 07/04/2026 07:15</div>
+        </div>
+        <button class="report-item-action">Descargar</button>
+      </div>
+      <div class="report-item">
+        <div class="report-item-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg>
+        </div>
+        <div class="report-item-info">
+          <div class="report-item-name">Reporte Turno Tarde - 07 Abril</div>
+          <div class="report-item-date">Generado: 07/04/2026 23:10</div>
+        </div>
+        <button class="report-item-action">Descargar</button>
+      </div>
+      <div class="report-item">
+        <div class="report-item-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg>
+        </div>
+        <div class="report-item-info">
+          <div class="report-item-name">Reporte Turno Manana - 07 Abril</div>
+          <div class="report-item-date">Generado: 07/04/2026 15:05</div>
+        </div>
+        <button class="report-item-action">Descargar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+document.querySelectorAll('.report-type-item').forEach(function(item) {
+  item.addEventListener('click', function() {
+    document.querySelectorAll('.report-type-item').forEach(function(i) { i.classList.remove('active'); });
+    this.classList.add('active');
+  });
+});
+
+function generateReport() {
+  alert('Generando reporte del turno...');
+}
+</script>
+{% endblock %}

@@ -1,0 +1,642 @@
+{% extends "admin/base_ui.html" %}
+{% load i18n static %}
+
+{% block title %}General Settings{% endblock %}
+{% block active_nav %}config_general{% endblock %}
+
+{% block extra_style %}
+  .settings-page { padding: 0 24px 12px 12px; margin-top: -8px; }
+
+  .settings-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+  .settings-title {
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+  .settings-breadcrumb {
+    font-size: 13px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .settings-breadcrumb a {
+    color: var(--muted);
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+  }
+  .settings-breadcrumb a:hover {
+    color: var(--accent);
+  }
+  .settings-breadcrumb a svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .settings-card {
+    background: white;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    padding: 24px;
+  }
+
+  .section-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-title svg {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    margin-bottom: 24px;
+  }
+  @media (max-width: 1000px) {
+    .form-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 700px) {
+    .form-grid { grid-template-columns: 1fr; }
+  }
+
+  .form-group {
+    position: relative;
+  }
+  .form-group.full-width {
+    grid-column: 1 / -1;
+  }
+  .form-group.half-width {
+    grid-column: span 1;
+  }
+
+  .hours-row {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+    max-width: 600px;
+  }
+  @media (max-width: 600px) {
+    .hours-row { grid-template-columns: 1fr; }
+  }
+
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 20px;
+    max-width: 300px;
+  }
+
+  .form-label {
+    position: absolute;
+    top: -8px;
+    left: 12px;
+    background: white;
+    padding: 0 6px;
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 500;
+  }
+
+  .form-input, .form-select, .form-textarea {
+    width: 100%;
+    padding: 14px 40px 14px 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 14px;
+    color: var(--text);
+    font-family: inherit;
+    background: white;
+    transition: border-color 0.2s;
+  }
+  .form-input:focus, .form-select:focus, .form-textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+
+  .form-textarea {
+    min-height: 80px;
+    resize: vertical;
+  }
+
+  .form-icon {
+    position: absolute;
+    right: 14px;
+    top: 16px;
+    color: var(--muted);
+    pointer-events: none;
+  }
+  .form-icon svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .form-select {
+    appearance: none;
+    cursor: pointer;
+  }
+
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 24px 0;
+  }
+
+  .address-logo-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    margin-top: 8px;
+  }
+  @media (max-width: 800px) {
+    .address-logo-row { grid-template-columns: 1fr; }
+  }
+  .address-group {
+    position: relative;
+  }
+  .address-group .form-textarea {
+    min-height: 120px;
+    height: 120px;
+  }
+  .logo-section-inline {
+    position: relative;
+  }
+  .logo-section-inline .form-label {
+    position: absolute;
+    top: -8px;
+    left: 12px;
+    background: white;
+    padding: 0 6px;
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 500;
+    z-index: 1;
+  }
+  .logo-upload {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: white;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 120px;
+    box-sizing: border-box;
+  }
+  .logo-upload:hover {
+    border-color: var(--accent);
+    background: #f0f7ff;
+  }
+  .logo-upload-icon {
+    width: 28px;
+    height: 28px;
+    margin-bottom: 6px;
+    color: #94a3b8;
+  }
+  .logo-upload-icon svg {
+    width: 100%;
+    height: 100%;
+  }
+  .logo-upload-text {
+    color: var(--accent);
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .logo-upload input[type="file"] {
+    display: none;
+  }
+  .logo-preview {
+    max-width: 100px;
+    max-height: 70px;
+    border-radius: 8px;
+  }
+
+  .btn-group {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 24px;
+  }
+  .btn-save {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 24px;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .btn-save:hover {
+    background: #1d4ed8;
+  }
+  .btn-reset {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 24px;
+    background: white;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-reset:hover {
+    background: #f0f7ff;
+  }
+
+  .messages {
+    margin-bottom: 16px;
+  }
+  .message {
+    padding: 12px 16px;
+    border-radius: 8px;
+    font-size: 14px;
+    margin-bottom: 8px;
+  }
+  .message.success {
+    background: #d1fae5;
+    color: #065f46;
+    border: 1px solid #a7f3d0;
+  }
+  .message.error {
+    background: #fee2e2;
+    color: #991b1b;
+    border: 1px solid #fecaca;
+  }
+
+  /* Reset Confirmation Modal */
+  .modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0,0,0,0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+  }
+  .modal-box {
+    background: white;
+    border-radius: 12px;
+    padding: 24px;
+    max-width: 400px;
+    width: 90%;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+  }
+  .modal-box h3 {
+    font-size: 18px;
+    font-weight: 600;
+    margin-bottom: 8px;
+    color: var(--text);
+  }
+  .modal-box p {
+    font-size: 14px;
+    color: var(--muted);
+    margin-bottom: 20px;
+  }
+  .modal-actions {
+    display: flex;
+    gap: 12px;
+    justify-content: flex-end;
+  }
+  .btn-cancel {
+    padding: 10px 20px;
+    background: #f1f5f9;
+    color: var(--text);
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .btn-cancel:hover {
+    background: #e2e8f0;
+  }
+  .btn-confirm {
+    padding: 10px 20px;
+    background: #ef4444;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .btn-confirm:hover {
+    background: #dc2626;
+  }
+{% endblock %}
+
+{% block content %}
+<div class="settings-page">
+  <div class="settings-header">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <a href="{% url 'admin:index' %}" title="{% if hospital_settings.language == 'es' %}Inicio{% else %}Home{% endif %}" style="color:#64748b;display:flex;align-items:center;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      </a>
+      <h1 class="settings-title" style="margin:0;">{% if hospital_settings.language == 'es' %}Configuración General{% else %}General Settings{% endif %}</h1>
+    </div>
+  </div>
+
+  {% if messages %}
+  <div class="messages">
+    {% for message in messages %}
+    <div class="message {{ message.tags }}">{{ message }}</div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    <div class="settings-card">
+      <h2 class="section-title">{% if hospital_settings.language == 'es' %}Configuración General{% else %}General Configuration{% endif %}</h2>
+
+      <div class="form-grid">
+        <!-- Hospital Name -->
+        <div class="form-group">
+          <label class="form-label">{% if hospital_settings.language == 'es' %}Nombre del Hospital*{% else %}Hospital Name*{% endif %}</label>
+          <input type="text" name="hospital_name" class="form-input" value="{{ settings.hospital_name }}" required>
+          <span class="form-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          </span>
+        </div>
+
+        <!-- Time Zone -->
+        <div class="form-group">
+          <label class="form-label">{% if hospital_settings.language == 'es' %}Zona Horaria{% else %}Time Zone{% endif %}</label>
+          <select name="time_zone" class="form-select">
+            {% for value, label in time_zone_choices %}
+            <option value="{{ value }}" {% if settings.time_zone == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+          <span class="form-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          </span>
+        </div>
+
+        <!-- Date Format -->
+        <div class="form-group">
+          <label class="form-label">{% if hospital_settings.language == 'es' %}Formato de Fecha{% else %}Date Format{% endif %}</label>
+          <select name="date_format" class="form-select">
+            {% for value, label in date_format_choices %}
+            <option value="{{ value }}" {% if settings.date_format == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+          <span class="form-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          </span>
+        </div>
+
+        <!-- Email Address -->
+        <div class="form-group">
+          <label class="form-label">{% if hospital_settings.language == 'es' %}Correo Electrónico{% else %}Email Address{% endif %}</label>
+          <input type="email" name="email_address" class="form-input" value="{{ settings.email_address }}">
+          <span class="form-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+          </span>
+        </div>
+
+        <!-- Currency -->
+        <div class="form-group">
+          <label class="form-label">{% if hospital_settings.language == 'es' %}Moneda{% else %}Currency{% endif %}</label>
+          <select name="currency" class="form-select">
+            {% for value, label in currency_choices %}
+            <option value="{{ value }}" {% if settings.currency == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+          <span class="form-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
+          </span>
+        </div>
+
+        <!-- Language -->
+        <div class="form-group">
+          <label class="form-label">{% if hospital_settings.language == 'es' %}Idioma{% else %}Language{% endif %}</label>
+          <select name="language" class="form-select">
+            {% for value, label in language_choices %}
+            <option value="{{ value }}" {% if settings.language == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+          <span class="form-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>
+          </span>
+        </div>
+
+        <!-- Phone Number -->
+        <div class="form-group">
+          <label class="form-label">{% if hospital_settings.language == 'es' %}Teléfono{% else %}Phone Number{% endif %}</label>
+          <input type="text" name="phone_number" class="form-input" value="{{ settings.phone_number }}">
+          <span class="form-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 16.92z"/></svg>
+          </span>
+        </div>
+
+        <!-- Appointment Open Hour -->
+        <div class="form-group">
+          <label class="form-label">{% if hospital_settings.language == 'es' %}Hora de Apertura (Citas){% else %}Appointments Open Hour{% endif %}</label>
+          <select name="appointments_open_hour" class="form-select">
+            {% for h in hour_choices %}
+            <option value="{{ h }}" {% if settings.appointments_open_hour == h %}selected{% endif %}>{{ h }}:00</option>
+            {% endfor %}
+          </select>
+          <span class="form-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          </span>
+        </div>
+
+        <!-- Appointment Close Hour -->
+        <div class="form-group">
+          <label class="form-label">{% if hospital_settings.language == 'es' %}Hora de Cierre (Citas){% else %}Appointments Close Hour{% endif %}</label>
+          <select name="appointments_close_hour" class="form-select">
+            {% for h in hour_choices %}
+            <option value="{{ h }}" {% if settings.appointments_close_hour == h %}selected{% endif %}>{{ h }}:00</option>
+            {% endfor %}
+          </select>
+          <span class="form-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          </span>
+        </div>
+      </div>
+
+      <!-- Laboratory Hours -->
+      <h3 class="section-subtitle" style="margin-top: 32px; margin-bottom: 16px; padding-top: 16px; border-top: 1px solid #e2e8f0;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><path d="M9 3h6v2H9zM10 5v4l-4 8h12l-4-8V5"/><circle cx="12" cy="15" r="1"/></svg>
+        {% if hospital_settings.language == 'es' %}Horario de Laboratorio{% else %}Laboratory Hours{% endif %}
+      </h3>
+      <div class="hours-row">
+        <!-- Lab Open Hour -->
+        <div class="form-group">
+          <label class="form-label">{% if hospital_settings.language == 'es' %}Hora de Apertura (Laboratorio){% else %}Lab Open Hour{% endif %}</label>
+          <select name="lab_open_hour" class="form-select">
+            {% for h in hour_choices %}
+            <option value="{{ h }}" {% if settings.lab_open_hour == h %}selected{% endif %}>{{ h }}:00</option>
+            {% endfor %}
+          </select>
+          <span class="form-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          </span>
+        </div>
+
+        <!-- Lab Close Hour -->
+        <div class="form-group">
+          <label class="form-label">{% if hospital_settings.language == 'es' %}Hora de Cierre (Laboratorio){% else %}Lab Close Hour{% endif %}</label>
+          <select name="lab_close_hour" class="form-select">
+            {% for h in hour_choices %}
+            <option value="{{ h }}" {% if settings.lab_close_hour == h %}selected{% endif %}>{{ h }}:00</option>
+            {% endfor %}
+          </select>
+          <span class="form-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          </span>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- Building Configuration -->
+      <div class="section-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
+        {% if hospital_settings.language == 'es' %}Edificio{% else %}Building{% endif %}
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">{% if hospital_settings.language == 'es' %}Numero de Pisos{% else %}Number of Floors{% endif %}</label>
+          <input type="number" name="hospital_floors" class="form-input" value="{{ settings.hospital_floors }}" min="1" max="100" placeholder="Ej: 5">
+          <span class="form-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/></svg>
+          </span>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- Address and Logo side by side -->
+      <div class="address-logo-row">
+        <!-- Address -->
+        <div class="form-group address-group">
+          <label class="form-label">{% if hospital_settings.language == 'es' %}Dirección{% else %}Address{% endif %}</label>
+          <textarea name="address" class="form-textarea">{{ settings.address }}</textarea>
+          <span class="form-icon" style="top: 16px;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          </span>
+        </div>
+
+        <!-- Hospital Logo -->
+        <div class="logo-section-inline">
+          <span class="form-label">{% if hospital_settings.language == 'es' %}Logo del Hospital{% else %}Hospital Logo{% endif %}</span>
+          <label class="logo-upload">
+            {% if settings.hospital_logo %}
+            <img src="{{ settings.hospital_logo.url }}" alt="Hospital Logo" class="logo-preview">
+            {% else %}
+            <div class="logo-upload-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            </div>
+            <span class="logo-upload-text">{% if hospital_settings.language == 'es' %}Arrastra o haz clic{% else %}Click to Upload{% endif %}</span>
+            {% endif %}
+            <input type="file" name="hospital_logo" accept="image/*">
+          </label>
+        </div>
+      </div>
+
+      <div class="btn-group">
+        <button type="submit" class="btn-save">{% if hospital_settings.language == 'es' %}Guardar Cambios{% else %}Save Changes{% endif %}</button>
+        <button type="button" class="btn-reset" id="reset-btn">{% if hospital_settings.language == 'es' %}Restablecer{% else %}Reset{% endif %}</button>
+      </div>
+
+      <!-- Reset Confirmation Modal -->
+      <div class="modal-overlay" id="reset-modal" style="display: none;">
+        <div class="modal-box">
+          <h3>{% if hospital_settings.language == 'es' %}¿Restablecer formulario?{% else %}Reset form?{% endif %}</h3>
+          <p>{% if hospital_settings.language == 'es' %}Los cambios no guardados se perderán.{% else %}Unsaved changes will be lost.{% endif %}</p>
+          <div class="modal-actions">
+            <button type="button" class="btn-cancel" id="reset-cancel">{% if hospital_settings.language == 'es' %}Cancelar{% else %}Cancel{% endif %}</button>
+            <button type="button" class="btn-confirm" id="reset-confirm">{% if hospital_settings.language == 'es' %}Sí, restablecer{% else %}Yes, reset{% endif %}</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  // Logo upload preview
+  var logoInput = document.querySelector('input[name="hospital_logo"]');
+  if (logoInput) {
+    logoInput.addEventListener('change', function(e) {
+      var file = e.target.files[0];
+      if (file) {
+        var reader = new FileReader();
+        reader.onload = function(e) {
+          var preview = document.querySelector('.logo-preview');
+          if (!preview) {
+            preview = document.createElement('img');
+            preview.className = 'logo-preview';
+            var uploadIcon = document.querySelector('.logo-upload-icon');
+            uploadIcon.parentNode.insertBefore(preview, uploadIcon);
+          }
+          preview.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+    });
+  }
+
+  // Reset confirmation modal
+  var resetBtn = document.getElementById('reset-btn');
+  var resetModal = document.getElementById('reset-modal');
+  var resetCancel = document.getElementById('reset-cancel');
+  var resetConfirm = document.getElementById('reset-confirm');
+  var form = document.querySelector('form');
+
+  if (resetBtn && resetModal) {
+    resetBtn.addEventListener('click', function() {
+      resetModal.style.display = 'flex';
+    });
+
+    resetCancel.addEventListener('click', function() {
+      resetModal.style.display = 'none';
+    });
+
+    resetConfirm.addEventListener('click', function() {
+      form.reset();
+      resetModal.style.display = 'none';
+    });
+
+    resetModal.addEventListener('click', function(e) {
+      if (e.target === resetModal) {
+        resetModal.style.display = 'none';
+      }
+    });
+  }
+</script>
+{% endblock %}

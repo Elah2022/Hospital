@@ -1,0 +1,393 @@
+{% extends "admin/base_ui.html" %}
+{% load i18n static %}
+
+{% block title %}{{ title }}{% endblock %}
+{% block active_nav %}gestion_units{% endblock %}
+
+{% block extra_style %}
+.content { padding-top: 18px; gap: 16px; }
+
+/* Page header */
+.pg-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.pg-head-left { display: flex; align-items: center; gap: 8px; }
+.pg-title { font-size: 21px; font-weight: 700; color: #1e293b; }
+.pg-subtitle { font-size: 14px; color: #64748b; margin-left: 8px; }
+
+.pg-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.pa-btn {
+  width: 34px; height: 34px; background: #fff; border: 1px solid #e2e8f0; border-radius: 6px;
+  display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all .12s;
+  text-decoration: none;
+}
+.pa-btn:hover { background: #f0f4f8; }
+.pa-btn svg { width: 16px; height: 16px; color: #64748b; }
+
+/* Filter info */
+.filter-info {
+  background: #f8fafc; border: 1px solid #e2e8f0;
+  border-radius: 8px; padding: 10px 16px;
+  margin-bottom: 16px; display: flex;
+  align-items: center; gap: 10px;
+  font-size: 13px; color: #64748b;
+}
+.filter-info svg { width: 16px; height: 16px; color: #64748b; flex-shrink: 0; }
+.filter-info strong { color: #1e293b; }
+
+/* Tabs */
+.tabs-container {
+  display: flex;
+  gap: 4px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  padding: 4px;
+  border-radius: 10px;
+  margin-bottom: 16px;
+  width: fit-content;
+}
+.tab-btn {
+  padding: 10px 20px;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  color: #64748b;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.tab-btn:hover { color: #1e293b; }
+.tab-btn.active { background: #2563eb; color: #fff; }
+
+/* Tab Content */
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+
+/* Table card */
+.tcard { background: #fff; border-radius: 10px; border: 1px solid #e2e8f0; overflow: hidden; margin-bottom: 20px; }
+.tcard-top {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 14px 20px; border-bottom: 1px solid #e2e8f0;
+  background: #DAE1F3;
+}
+.tcard-top h3 { margin: 0; font-size: 15px; font-weight: 700; color: #1e293b; display: flex; align-items: center; gap: 8px; }
+.tcard-top h3 svg { width: 18px; height: 18px; color: #2563eb; }
+.tcard-count { font-size: 13px; color: #64748b; }
+
+/* Table */
+.table-wrapper { overflow-x: auto; max-height: 400px; }
+table { width: 100%; border-collapse: collapse; }
+thead tr { background: #f8fafc; }
+thead th {
+  padding: 12px 14px; text-align: left; font-size: 13px; font-weight: 700;
+  color: #1e293b; border-bottom: 1px solid #e2e8f0;
+  position: sticky; top: 0; background: #f8fafc; z-index: 10;
+}
+tbody tr { border-bottom: 1px solid #e2e8f0; transition: background .1s; }
+tbody tr:last-child { border-bottom: none; }
+tbody tr:hover { background: #f8fafc; }
+tbody td { padding: 12px 14px; font-size: 13px; color: #1e293b; vertical-align: middle; }
+
+/* Values styling */
+.vital-value { font-weight: 600; }
+.vital-value.warning { color: #f59e0b; }
+.vital-value.critical { color: #dc2626; }
+.vital-value.normal { color: #16a34a; }
+
+/* Note type badges */
+.note-type-badge {
+  display: inline-block; padding: 3px 10px; border-radius: 20px;
+  font-size: 11px; font-weight: 600; text-transform: uppercase;
+}
+.note-type-badge.observacion { background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; }
+.note-type-badge.incidencia { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+.note-type-badge.alerta { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+
+/* Status badge */
+.status-badge {
+  display: inline-block; padding: 3px 10px; border-radius: 20px;
+  font-size: 11px; font-weight: 600;
+  background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0;
+}
+
+/* Empty state */
+.empty-row td {
+  text-align: center; padding: 40px 20px; color: #94a3b8;
+}
+.empty-row svg { width: 32px; height: 32px; opacity: 0.4; margin-bottom: 8px; }
+.empty-row p { margin: 0; font-size: 13px; }
+
+/* Pagination footer */
+.tcard-foot {
+  display: flex; align-items: center; justify-content: flex-end; gap: 20px;
+  padding: 12px 20px; border-top: 1px solid #e2e8f0;
+}
+.foot-per-page { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #64748b; }
+.per-page-select { position: relative; display: inline-block; }
+.per-page-btn {
+  display: flex; align-items: center; gap: 8px; padding: 6px 10px;
+  background: white; border: 1px solid #e2e8f0; border-radius: 4px;
+  font-size: 13px; color: #1e293b; cursor: pointer; font-family: inherit;
+}
+.per-page-btn:hover { border-color: #2563eb; }
+.per-page-btn svg { width: 16px; height: 16px; color: #2563eb; }
+.foot-info { font-size: 13px; color: #64748b; }
+.pg-nav { display: flex; align-items: center; gap: 8px; }
+.pg-arrow {
+  background: none; border: none; padding: 4px 8px;
+  cursor: pointer; color: #94a3b8; font-size: 18px; transition: color 0.15s;
+}
+.pg-arrow:hover:not(:disabled) { color: #1e293b; }
+.pg-arrow:disabled { color: #e2e8f0; cursor: not-allowed; }
+{% endblock %}
+
+{% block content %}
+<!-- Page Header -->
+<div class="pg-head">
+  <div class="pg-head-left">
+    <a href="{% url 'admin-gestion-unit-posts' unit.pk %}" class="pa-btn" title="Volver a Puestos">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M19 12H5"/><polyline points="12 19 5 12 12 5"/>
+      </svg>
+    </a>
+    <span class="pg-title">Info Clínica</span>
+    <span class="pg-subtitle">{{ patient.first_name }} {{ patient.last_name }} • {{ unit.name }} - {{ post.code }}</span>
+  </div>
+  <div class="pg-actions">
+    <button type="button" class="pa-btn" onclick="location.reload()" title="Actualizar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+    </button>
+  </div>
+</div>
+
+<!-- Filter Info -->
+<div class="filter-info">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+  </svg>
+  <span>
+    Datos desde: <strong>{{ filter_start|date:"d/m/Y H:i" }}</strong>
+    {% if surgery and surgery.actual_start %}(inicio de cirugía){% else %}(últimas 24 horas){% endif %}
+  </span>
+</div>
+
+<!-- Tabs -->
+<div class="tabs-container">
+  <button class="tab-btn active" onclick="showTab('vitals')">Signos Vitales</button>
+  <button class="tab-btn" onclick="showTab('notes')">Notas de Enfermería</button>
+  <button class="tab-btn" onclick="showTab('meds')">Medicación</button>
+</div>
+
+<!-- Signos Vitales Tab -->
+<div class="tab-content active" id="vitals-tab">
+  <div class="tcard">
+    <div class="tcard-top">
+      <h3>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+        Signos Vitales
+      </h3>
+    </div>
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Fecha/Hora</th>
+            <th>FC (BPM)</th>
+            <th>PA (mmHg)</th>
+            <th>SpO2 (%)</th>
+            <th>Temp (°C)</th>
+            <th>FR (/min)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for v in vitals %}
+          <tr>
+            <td>{{ v.recorded_at|date:"d/m/Y H:i" }}</td>
+            <td>
+              {% if v.heart_rate %}
+              <span class="vital-value {% if v.status == 'WARNING' %}warning{% elif v.status == 'CRITICAL' %}critical{% else %}normal{% endif %}">
+                {{ v.heart_rate }}
+              </span>
+              {% else %}-{% endif %}
+            </td>
+            <td>
+              {% if v.systolic_pressure and v.diastolic_pressure %}
+              <span class="vital-value {% if v.status == 'WARNING' %}warning{% elif v.status == 'CRITICAL' %}critical{% else %}normal{% endif %}">
+                {{ v.systolic_pressure }}/{{ v.diastolic_pressure }}
+              </span>
+              {% else %}-{% endif %}
+            </td>
+            <td>
+              {% if v.spo2 %}
+              <span class="vital-value {% if v.status == 'WARNING' %}warning{% elif v.status == 'CRITICAL' %}critical{% else %}normal{% endif %}">
+                {{ v.spo2 }}
+              </span>
+              {% else %}-{% endif %}
+            </td>
+            <td>
+              {% if v.temperature %}
+              <span class="vital-value {% if v.status == 'WARNING' %}warning{% elif v.status == 'CRITICAL' %}critical{% else %}normal{% endif %}">
+                {{ v.temperature }}
+              </span>
+              {% else %}-{% endif %}
+            </td>
+            <td>{% if v.respiratory_rate %}{{ v.respiratory_rate }}{% else %}-{% endif %}</td>
+          </tr>
+          {% empty %}
+          <tr class="empty-row">
+            <td colspan="6">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+              <p>No hay signos vitales registrados en este período</p>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="tcard-foot">
+      <div class="foot-per-page">
+        <span>Elementos por página:</span>
+        <span>10</span>
+      </div>
+      <span class="foot-info">1 - {{ vitals|length }} de {{ vitals|length }}</span>
+      <div class="pg-nav">
+        <button class="pg-arrow" disabled>&lt;</button>
+        <button class="pg-arrow" disabled>&gt;</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Notas de Enfermería Tab -->
+<div class="tab-content" id="notes-tab">
+  <div class="tcard">
+    <div class="tcard-top">
+      <h3>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+          <polyline points="14 2 14 8 20 8"/>
+        </svg>
+        Notas de Enfermería
+      </h3>
+    </div>
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:140px;">Fecha/Hora</th>
+            <th style="width:100px;">Tipo</th>
+            <th>Contenido</th>
+            <th style="width:150px;">Enfermera</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for n in notes %}
+          <tr>
+            <td>{{ n.created_at|date:"d/m/Y H:i" }}</td>
+            <td><span class="note-type-badge {{ n.note_type|lower }}">{{ n.get_note_type_display }}</span></td>
+            <td style="white-space:normal;">{{ n.content }}</td>
+            <td>{{ n.nurse.get_full_name|default:"Sistema" }}</td>
+          </tr>
+          {% empty %}
+          <tr class="empty-row">
+            <td colspan="4">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <polyline points="14 2 14 8 20 8"/>
+              </svg>
+              <p>No hay notas registradas en este período</p>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="tcard-foot">
+      <div class="foot-per-page">
+        <span>Elementos por página:</span>
+        <span>10</span>
+      </div>
+      <span class="foot-info">1 - {{ notes|length }} de {{ notes|length }}</span>
+      <div class="pg-nav">
+        <button class="pg-arrow" disabled>&lt;</button>
+        <button class="pg-arrow" disabled>&gt;</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Medicación Tab -->
+<div class="tab-content" id="meds-tab">
+  <div class="tcard">
+    <div class="tcard-top">
+      <h3>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M10.5 20.5L3 13l7.5-7.5c2-2 5-2 7 0s2 5 0 7L10.5 20.5z"/>
+          <path d="m6.5 9.5 8 8"/>
+        </svg>
+        Medicación del Período
+      </h3>
+    </div>
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Medicamento</th>
+            <th>Dosis</th>
+            <th>Vía</th>
+            <th>Frecuencia</th>
+            <th>Prescrito por</th>
+            <th style="width:100px;">Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in prescriptions %}
+            {% for m in p.medications.all %}
+            <tr>
+              <td><strong>{{ m.name }}</strong></td>
+              <td>{{ m.dosage }}</td>
+              <td>{{ m.get_route_display }}</td>
+              <td>{{ m.get_frequency_display }}</td>
+              <td>{{ p.doctor.full_name|default:"N/A" }}</td>
+              <td><span class="status-badge">Activo</span></td>
+            </tr>
+            {% endfor %}
+          {% empty %}
+          <tr class="empty-row">
+            <td colspan="6">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M10.5 20.5L3 13l7.5-7.5c2-2 5-2 7 0s2 5 0 7L10.5 20.5z"/>
+                <path d="m6.5 9.5 8 8"/>
+              </svg>
+              <p>No hay medicación prescrita durante este período</p>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="tcard-foot">
+      <div class="foot-per-page">
+        <span>Elementos por página:</span>
+        <span>10</span>
+      </div>
+      <span class="foot-info">1 - {{ prescriptions|length }} de {{ prescriptions|length }}</span>
+      <div class="pg-nav">
+        <button class="pg-arrow" disabled>&lt;</button>
+        <button class="pg-arrow" disabled>&gt;</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function showTab(tab) {
+  // Update tab buttons
+  document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+  event.target.classList.add('active');
+
+  // Update tab content
+  document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+  document.getElementById(tab + '-tab').classList.add('active');
+}
+</script>
+{% endblock %}

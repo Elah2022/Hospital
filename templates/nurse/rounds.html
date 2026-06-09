@@ -1,0 +1,2033 @@
+{% extends "nurse/base.html" %}
+
+{% block title %}Rondas - Enfermeria{% endblock %}
+
+{% block extra_style %}
+/* Hide default page header */
+.page-header { display: none !important; }
+
+/* Main layout */
+.rounds-container {
+  display: flex;
+  height: calc(100vh - 64px);
+  margin: -24px;
+  overflow: hidden;
+}
+
+/* Left Sidebar - Patient List */
+.rounds-sidebar {
+  width: 300px;
+  min-width: 300px;
+  background: #f8fafc;
+  border-right: 1px solid #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.sidebar-header {
+  padding: 16px;
+  border-bottom: 1px solid #e2e8f0;
+  background: white;
+}
+.sidebar-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.sidebar-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #1e293b;
+}
+.shift-badge {
+  padding: 4px 10px;
+  background: #dbeafe;
+  color: #1e40af;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.shift-info {
+  font-size: 13px;
+  color: #64748b;
+  margin-bottom: 12px;
+}
+.shift-info strong {
+  color: #1e293b;
+}
+
+.handover-btn {
+  width: 100%;
+  padding: 10px;
+  background: #2563eb;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.handover-btn:hover { background: #1d4ed8; }
+.handover-btn svg { width: 16px; height: 16px; }
+
+/* Patient List */
+.patient-list {
+  padding: 12px;
+  overflow-y: auto;
+}
+.patient-list::-webkit-scrollbar { width: 6px; }
+.patient-list::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+
+.patient-item {
+  padding: 14px;
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.15s;
+  margin-bottom: 8px;
+}
+.patient-item:hover {
+  border-color: #3b82f6;
+}
+.patient-item.active {
+  border-color: #3b82f6;
+  background: #eff6ff;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.patient-item-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.patient-item-photo {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  object-fit: cover;
+  margin-right: 8px;
+  flex-shrink: 0;
+  background: #e2e8f0;
+}
+.patient-item-photo-ph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: #2563eb;
+  background: #dbeafe;
+}
+.patient-item-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: #1e293b;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.patient-item-badge {
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.patient-item-badge.estable { background: #dbeafe; color: #1e40af; }
+.patient-item-badge.observacion { background: #fef9c3; color: #854d0e; }
+.patient-item-badge.critico { background: #fee2e2; color: #991b1b; }
+
+/* Round Status Indicator */
+.round-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+.round-status-icon {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.round-status-icon svg {
+  width: 10px;
+  height: 10px;
+}
+.round-status.completado .round-status-icon {
+  background: #2563eb;
+  color: white;
+}
+.round-status.completado .round-status-text {
+  color: #2563eb;
+}
+.round-status.en-curso .round-status-icon {
+  background: #3b82f6;
+  color: white;
+  animation: pulse 1.5s infinite;
+}
+.round-status.en-curso .round-status-text {
+  color: #2563eb;
+}
+.round-status.pendiente .round-status-icon {
+  background: #e2e8f0;
+  color: #94a3b8;
+}
+.round-status.pendiente .round-status-text {
+  color: #94a3b8;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+
+.patient-item-room {
+  font-size: 12px;
+  color: #64748b;
+  margin-bottom: 8px;
+}
+.patient-item-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.progress-bar-mini {
+  flex: 1;
+  height: 4px;
+  background: #e2e8f0;
+  border-radius: 2px;
+  overflow: hidden;
+}
+.progress-bar-mini .fill {
+  height: 100%;
+  background: #3b82f6;
+  border-radius: 2px;
+}
+.patient-item-tasks {
+  font-size: 11px;
+  color: #64748b;
+  white-space: nowrap;
+}
+
+/* Sidebar Footer - Progress (Simplified) */
+.sidebar-footer {
+  padding: 12px 16px;
+  border-top: 1px solid #e2e8f0;
+  background: white;
+  margin-top: auto;
+}
+.progress-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.progress-bar {
+  flex: 1;
+  height: 6px;
+  background: #e2e8f0;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  background: #3b82f6;
+  border-radius: 3px;
+  transition: width 0.3s;
+}
+.progress-text {
+  font-size: 12px;
+  font-weight: 600;
+  color: #1e293b;
+  white-space: nowrap;
+}
+
+/* Main Content */
+.rounds-main {
+  flex: 1;
+  overflow-y: auto;
+  background: #f0f4f8;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Patient Header */
+.patient-header {
+  background: white;
+  padding: 16px 24px;
+}
+.patient-header-top {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+.patient-avatar-lg {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 16px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.patient-header-info { flex: 1; }
+.patient-header-name {
+  font-size: 18px;
+  font-weight: 700;
+  color: #1e293b;
+  margin-bottom: 2px;
+}
+.patient-header-details {
+  font-size: 13px;
+  color: #64748b;
+}
+.patient-header-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.header-badge {
+  padding: 5px 14px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.header-badge.estable { background: #dbeafe; color: #1e40af; border: 1px solid #bfdbfe; }
+.header-badge.observacion { background: #fef9c3; color: #854d0e; border: 1px solid #fde047; }
+.header-badge.critico { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+
+/* Vitals Grid */
+.vitals-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 10px;
+  margin-top: 12px;
+}
+.vital-card {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 10px 12px;
+  text-align: center;
+}
+.vital-label {
+  font-size: 10px;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  margin-bottom: 4px;
+}
+.vital-value {
+  font-size: 18px;
+  font-weight: 700;
+  color: #1e293b;
+}
+.vital-unit {
+  font-size: 11px;
+  color: #94a3b8;
+  font-weight: 400;
+}
+
+/* Header Actions */
+.header-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.btn-history {
+  padding: 8px 14px;
+  background: #eff6ff;
+  color: #2563eb;
+  border: 1px solid #bfdbfe;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.15s;
+  text-decoration: none;
+}
+.btn-history:hover { background: #dbeafe; }
+.btn-history svg { width: 16px; height: 16px; }
+
+.btn-finish-round {
+  padding: 8px 16px;
+  background: #2563eb;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.15s;
+}
+.btn-finish-round:hover { background: #1d4ed8; }
+.btn-finish-round svg { width: 16px; height: 16px; }
+.btn-finish-round.completed {
+  background: #eff6ff;
+  color: #2563eb;
+  border: 1px solid #bfdbfe;
+  cursor: default;
+}
+
+/* Tabs */
+.content-tabs {
+  display: flex;
+  background: white;
+  border-bottom: 1px solid #e2e8f0;
+  padding: 0 24px;
+}
+.content-tab {
+  padding: 14px 20px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #64748b;
+  background: none;
+  border: none;
+  cursor: pointer;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: color 0.15s;
+}
+.content-tab:hover { color: #1e293b; }
+.content-tab.active {
+  color: #2563eb;
+}
+.content-tab.active::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: #2563eb;
+}
+.content-tab svg { width: 18px; height: 18px; }
+
+/* Tab Content */
+.tab-content {
+  display: none;
+  flex: 1;
+  padding: 24px;
+  overflow-y: auto;
+}
+.tab-content.active { display: block; }
+
+/* Tasks Section */
+.tasks-card {
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 20px;
+}
+.tasks-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #e2e8f0;
+}
+.tasks-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #1e293b;
+}
+.add-task-btn {
+  padding: 8px 14px;
+  background: #eff6ff;
+  color: #1e40af;
+  border: 1px solid #bfdbfe;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.add-task-btn:hover { background: #dbeafe; }
+.add-task-btn svg { width: 14px; height: 14px; }
+
+/* Tasks Table */
+.tasks-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.tasks-table th {
+  text-align: left;
+  padding: 10px 12px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+}
+.tasks-table th:first-child { border-radius: 8px 0 0 0; width: 40px; }
+.tasks-table th:last-child { border-radius: 0 8px 0 0; }
+.tasks-table td {
+  padding: 12px;
+  border-bottom: 1px solid #f1f5f9;
+  vertical-align: middle;
+}
+.tasks-table tr:hover { background: #f8fafc; }
+.tasks-table tr.completed { background: #eff6ff; }
+.tasks-table tr.completed td { color: #64748b; }
+.tasks-table tr.completed .task-text { text-decoration: line-through; }
+
+.tasks-table-container {
+  max-height: 400px;
+  overflow-y: auto;
+}
+.tasks-table-container::-webkit-scrollbar { width: 6px; }
+.tasks-table-container::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+
+.task-checkbox {
+  width: 24px;
+  height: 24px;
+  border: 2px solid #cbd5e1;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.15s;
+  flex-shrink: 0;
+}
+.task-checkbox:hover { border-color: #2563eb; }
+.task-checkbox.checked {
+  background: #2563eb;
+  border-color: #2563eb;
+}
+.task-checkbox svg {
+  width: 14px;
+  height: 14px;
+  color: white;
+  display: none;
+}
+.task-checkbox.checked svg { display: block; }
+
+.task-text {
+  font-size: 14px;
+  color: #1e293b;
+  margin-bottom: 2px;
+}
+.task-meta {
+  font-size: 11px;
+  color: #94a3b8;
+}
+.task-meta .nurse-name { color: #3b82f6; font-weight: 500; }
+
+.task-frequency {
+  padding: 4px 10px;
+  background: #e0e7ff;
+  color: #3730a3;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+  display: inline-block;
+}
+
+
+/* Table Pagination */
+.tasks-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 0 0;
+  margin-top: 12px;
+  border-top: 1px solid #e2e8f0;
+}
+.tasks-per-page {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #64748b;
+}
+.tasks-per-page select {
+  padding: 6px 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  font-size: 13px;
+  background: white;
+  cursor: pointer;
+}
+.tasks-pagination {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.tasks-pagination-info {
+  font-size: 13px;
+  color: #64748b;
+  margin-right: 12px;
+}
+.tasks-pagination-btn {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  background: white;
+  color: #64748b;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.tasks-pagination-btn:hover:not(:disabled) { background: #f1f5f9; border-color: #cbd5e1; }
+.tasks-pagination-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.tasks-pagination-btn svg { width: 16px; height: 16px; }
+
+/* Notes Section */
+.notes-card {
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 20px;
+}
+.notes-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #e2e8f0;
+}
+.notes-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+/* Previous Notes */
+.previous-notes {
+  margin-bottom: 16px;
+}
+.note-item {
+  padding: 14px;
+  background: #f8fafc;
+  border-radius: 8px;
+  margin-bottom: 8px;
+  border-left: 3px solid #3b82f6;
+}
+.note-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.note-author {
+  font-size: 13px;
+  font-weight: 600;
+  color: #1e293b;
+}
+.note-date {
+  font-size: 11px;
+  color: #64748b;
+}
+.note-content {
+  font-size: 13px;
+  color: #475569;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  white-space: pre-wrap;
+}
+.note-item { min-width: 0; overflow: hidden; }
+.note-header { gap: 10px; flex-wrap: wrap; }
+.note-author { overflow-wrap: anywhere; word-break: break-word; }
+.note-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.note-action-btn {
+  padding: 4px 10px;
+  background: transparent;
+  border: 1px solid #e2e8f0;
+  border-radius: 4px;
+  font-size: 11px;
+  color: #64748b;
+  cursor: pointer;
+}
+.note-action-btn:hover { background: #f1f5f9; }
+.note-action-btn.delete:hover { background: #fee2e2; color: #dc2626; border-color: #fca5a5; }
+
+/* New Note */
+.new-note-section {
+  border-top: 1px solid #e2e8f0;
+  padding-top: 16px;
+}
+.new-note-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748b;
+  margin-bottom: 8px;
+}
+.notes-textarea {
+  width: 100%;
+  min-height: 100px;
+  padding: 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 14px;
+  font-family: inherit;
+  color: #1e293b;
+  resize: vertical;
+  margin-bottom: 12px;
+}
+.notes-textarea:focus {
+  outline: none;
+  border-color: #3b82f6;
+}
+.save-note-btn {
+  padding: 10px 20px;
+  background: #2563eb;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.save-note-btn:hover { background: #1d4ed8; }
+
+/* Add Task Modal */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0,0,0,0.5);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+.modal-overlay.open { display: flex; }
+.modal-box {
+  background: white;
+  border-radius: 12px;
+  padding: 24px;
+  width: 100%;
+  max-width: 450px;
+  box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+}
+.modal-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: #1e293b;
+  margin-bottom: 20px;
+}
+.form-group {
+  margin-bottom: 16px;
+}
+.form-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: #475569;
+  margin-bottom: 6px;
+}
+.form-input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 14px;
+  font-family: inherit;
+}
+.form-input:focus { outline: none; border-color: #3b82f6; }
+.form-select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 14px;
+  font-family: inherit;
+  background: white;
+  cursor: pointer;
+}
+.modal-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+  margin-top: 20px;
+}
+.modal-btn {
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+}
+.modal-btn-cancel {
+  background: #f1f5f9;
+  color: #475569;
+}
+.modal-btn-cancel:hover { background: #e2e8f0; }
+.modal-btn-primary {
+  background: #2563eb;
+  color: white;
+}
+.modal-btn-primary:hover { background: #1d4ed8; }
+
+/* Handover Modal */
+.handover-modal .modal-box { max-width: 500px; }
+.nurse-select-item {
+  padding: 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  margin-bottom: 8px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.nurse-select-item:hover { border-color: #3b82f6; background: #eff6ff; }
+.nurse-select-item.selected { border-color: #3b82f6; background: #dbeafe; }
+.nurse-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #e0e7ff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  color: #3730a3;
+  font-size: 14px;
+}
+.nurse-info { flex: 1; }
+.nurse-name { font-size: 14px; font-weight: 600; color: #1e293b; }
+.nurse-shift { font-size: 12px; color: #64748b; }
+.nurse-status {
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.nurse-status.available { background: #dbeafe; color: #1e40af; }
+.nurse-status.busy { background: #fef3c7; color: #92400e; }
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 1100px) {
+  .vitals-grid { grid-template-columns: repeat(3, 1fr); }
+}
+@media (max-width: 900px) {
+  .rounds-container { flex-direction: column; height: auto; }
+  .rounds-sidebar { width: 100%; min-width: 100%; max-height: 350px; }
+  .vitals-grid { grid-template-columns: repeat(2, 1fr); }
+}
+{% endblock %}
+
+{% block content %}
+{% if incoming_handovers %}
+<div style="margin-bottom:16px;">
+  {% for h in incoming_handovers %}
+  <div style="display:flex;align-items:center;gap:14px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:14px 18px;margin-bottom:10px;">
+    <div style="width:42px;height:42px;border-radius:50%;background:#2563eb;color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:22px;height:22px;"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><path d="M20 8v6M23 11h-6"/></svg>
+    </div>
+    <div style="flex:1;min-width:0;">
+      <div style="font-weight:700;color:#1e3a8a;">{{ h.from_name }} quiere entregarte el turno</div>
+      <div style="font-size:13px;color:#1e40af;">{{ h.count }} paciente(s). Acepta para recibirlos.</div>
+    </div>
+    <button onclick="respondHandover({{ h.id }}, 'accept', this)" style="background:#2563eb;color:#fff;border:none;border-radius:8px;padding:9px 16px;font-size:14px;font-weight:600;cursor:pointer;">Recibir turno</button>
+    <button onclick="respondHandover({{ h.id }}, 'reject', this)" style="background:#fff;color:#dc2626;border:1px solid #fecaca;border-radius:8px;padding:9px 14px;font-size:14px;font-weight:600;cursor:pointer;">Rechazar</button>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+<div class="rounds-container">
+  <!-- Left Sidebar -->
+  <div class="rounds-sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-title-row">
+        <span class="sidebar-title">Pacientes Asignados</span>
+        <span class="shift-badge">Turno {{ shift_name }}</span>
+      </div>
+      <div class="shift-info">
+        Horario: <strong>{{ shift_hours }}</strong>
+      </div>
+      {% if my_assigned_count %}
+      <button class="handover-btn" onclick="openHandoverModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><path d="M20 8v6M23 11h-6"/></svg>
+        Entregar Turno
+      </button>
+      {% endif %}
+    </div>
+
+    <div class="patient-list">
+      {% for patient in patients %}
+      <div class="patient-item {% if forloop.first %}active{% endif %}" data-patient="{{ patient.id }}" data-round-status="{{ patient.round_status }}">
+        <div class="round-status {{ patient.round_status }}">
+          <span class="round-status-icon">
+            {% if patient.round_status == 'completado' %}
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+            {% elif patient.round_status == 'en-curso' %}
+            <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="6"/></svg>
+            {% else %}
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/></svg>
+            {% endif %}
+          </span>
+          <span class="round-status-text">{% if patient.round_status == 'completado' %}Completado{% elif patient.round_status == 'en-curso' %}En curso{% else %}Pendiente{% endif %}</span>
+        </div>
+        <div class="patient-item-header">
+          {% if patient.photo %}
+          <img src="{{ patient.photo }}" alt="" class="patient-item-photo">
+          {% else %}
+          <span class="patient-item-photo patient-item-photo-ph">{{ patient.initials }}</span>
+          {% endif %}
+          <span class="patient-item-name">{{ patient.name }}</span>
+          <span class="patient-item-badge {{ patient.condition }}">{% if patient.condition == 'critico' %}Critico{% elif patient.condition == 'observacion' %}Observacion{% else %}Estable{% endif %}</span>
+        </div>
+        <div class="patient-item-room">{{ patient.room }}{% if patient.bed %} · {{ patient.bed }}{% endif %}</div>
+        <div class="patient-item-progress">
+          <div class="progress-bar-mini"><div class="fill" style="width:{{ patient.progress_percent }}%;"></div></div>
+          <span class="patient-item-tasks">{{ patient.completed_tasks }}/{{ patient.total_tasks }}</span>
+        </div>
+      </div>
+      {% empty %}
+      <div style="padding: 40px 20px; text-align: center; color: #64748b;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:48px;height:48px;margin:0 auto 12px;display:block;color:#94a3b8;">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+          <circle cx="9" cy="7" r="4"/>
+        </svg>
+        <p style="font-size:14px;font-weight:500;margin:0 0 4px;">No hay pacientes asignados</p>
+        <p style="font-size:13px;margin:0;">Solicita asignacion de pacientes a tu supervisor.</p>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="progress-row">
+        <div class="progress-bar">
+          <div class="progress-fill" id="rounds-progress-fill" style="width: {{ rounds_progress_percent }}%;"></div>
+        </div>
+        <span class="progress-text"><span id="rounds-completed">{{ completed_rounds }}</span>/<span id="rounds-total">{{ total_patients }}</span></span>
+      </div>
+    </div>
+
+    {% if patients %}
+    <div id="pl-foot" style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-top:1px solid #e2e8f0;font-size:12px;color:#64748b;">
+      <button id="pl-prev" type="button" style="padding:4px 10px;border:1px solid #e2e8f0;border-radius:6px;background:#fff;cursor:pointer;">&lsaquo;</button>
+      <span id="pl-info"></span>
+      <button id="pl-next" type="button" style="padding:4px 10px;border:1px solid #e2e8f0;border-radius:6px;background:#fff;cursor:pointer;">&rsaquo;</button>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Main Content -->
+  <div class="rounds-main">
+    {% if patients %}
+    {% with first_patient=patients.0 %}
+    <!-- Patient Header with Vitals Strip -->
+    <div class="patient-header" id="patient-header">
+      <div class="patient-header-top">
+        <div class="patient-avatar-lg" id="patient-avatar"{% if first_patient.photo %} style="background-image:url('{{ first_patient.photo }}');background-size:cover;background-position:center;color:transparent;"{% endif %}>{{ first_patient.initials }}</div>
+        <div class="patient-header-info">
+          <div class="patient-header-name" id="patient-name">{{ first_patient.name }}</div>
+          <div class="patient-header-details" id="patient-details">{{ first_patient.room }}{% if first_patient.bed %} · {{ first_patient.bed }}{% endif %}{% if first_patient.diagnosis %} · {{ first_patient.diagnosis }}{% endif %}</div>
+        </div>
+        <div class="patient-header-right">
+          <span class="header-badge {{ first_patient.condition }}" id="patient-condition-badge">{% if first_patient.condition == 'critico' %}Critico{% elif first_patient.condition == 'observacion' %}Observacion{% else %}Estable{% endif %}</span>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+        <span style="font-size:12px;font-weight:600;color:#64748b;text-transform:uppercase;letter-spacing:.4px;">Ultimos signos vitales</span>
+        <span id="vitals-taken-at" style="font-size:12px;color:#94a3b8;">{% if first_patient.vitals.taken_at %}{{ first_patient.vitals.taken_at }}{% else %}Sin registros{% endif %}</span>
+      </div>
+      <div class="vitals-grid">
+        <div class="vital-card">
+          <div class="vital-label">Frec. Cardiaca</div>
+          <div class="vital-value" id="vital-hr">{{ first_patient.vitals.hr|default:"--" }} <span class="vital-unit">lpm</span></div>
+        </div>
+        <div class="vital-card">
+          <div class="vital-label">Frec. Resp.</div>
+          <div class="vital-value" id="vital-rr">{{ first_patient.vitals.rr|default:"--" }} <span class="vital-unit">rpm</span></div>
+        </div>
+        <div class="vital-card">
+          <div class="vital-label">T/A</div>
+          <div class="vital-value" id="vital-ta">{% if first_patient.vitals.sys %}{{ first_patient.vitals.sys }}/{{ first_patient.vitals.dia|default:"--" }}{% else %}--/--{% endif %}</div>
+        </div>
+        <div class="vital-card">
+          <div class="vital-label">SpO2</div>
+          <div class="vital-value" id="vital-spo2">{{ first_patient.vitals.spo2|default:"--" }} <span class="vital-unit">%</span></div>
+        </div>
+        <div class="vital-card">
+          <div class="vital-label">Temperatura</div>
+          <div class="vital-value" id="vital-temp">{{ first_patient.vitals.temp|default:"--" }} <span class="vital-unit">°C</span></div>
+        </div>
+        <div class="vital-card">
+          <div class="vital-label">Dolor EVA</div>
+          <div class="vital-value">-- <span class="vital-unit">/10</span></div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <a href="{% url 'nurse-patient-detail' first_patient.id %}" class="btn-history" id="btn-view-history">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg>
+          Ver Historia Clinica
+        </a>
+        <button class="btn-finish-round{% if first_patient.round_status == 'completado' %} completed{% endif %}" id="btn-finish-round" onclick="finishPatientRound()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          {% if first_patient.round_status == 'completado' %}Ronda Completada{% else %}Finalizar Ronda{% endif %}
+        </button>
+      </div>
+    </div>
+    {% endwith %}
+
+    <!-- Tabs -->
+    <div class="content-tabs">
+      <button class="content-tab active" data-tab="checklist">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        Checklist
+      </button>
+      <button class="content-tab" data-tab="notas">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        Notas
+      </button>
+    </div>
+
+    <!-- Tab: Checklist -->
+    <div class="tab-content active" id="tab-checklist">
+      <div class="tasks-card">
+        <div class="tasks-header">
+          <span class="tasks-title">CHECKLIST DEL PACIENTE</span>
+        </div>
+
+        <div class="tasks-table-container" id="tasks-table-container">
+          <table class="tasks-table">
+            <thead>
+              <tr>
+                <th></th>
+                <th>Tarea</th>
+                <th>Prioridad</th>
+              </tr>
+            </thead>
+            <tbody id="tasks-tbody"></tbody>
+          </table>
+        </div>
+
+        <div class="tasks-footer">
+          <div class="tasks-per-page">
+            <span>Elementos por pagina:</span>
+            <select id="tasks-per-page">
+              <option value="6" selected>6</option>
+              <option value="10">10</option>
+              <option value="15">15</option>
+              <option value="20">20</option>
+            </select>
+          </div>
+          <div class="tasks-pagination">
+            <span class="tasks-pagination-info" id="tasks-pagination-info">1-6 de 8</span>
+            <button class="tasks-pagination-btn" id="tasks-prev-btn" disabled>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <button class="tasks-pagination-btn" id="tasks-next-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab: Notas -->
+    <div class="tab-content" id="tab-notas">
+      <div class="notes-card">
+        <div class="notes-header">
+          <span class="notes-title">NOTAS DE ENFERMERIA</span>
+        </div>
+
+        <!-- Previous Notes (last 4) -->
+        <div class="previous-notes" id="previous-notes"></div>
+<div id="notes-foot" style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid #e2e8f0;font-size:12px;color:#64748b;margin-top:8px;">
+          <div style="display:flex;align-items:center;gap:8px;">Por pagina:
+            <select id="notes-pp" style="padding:4px 8px;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;cursor:pointer;">
+              <option value="3">3</option><option value="5">5</option><option value="10">10</option>
+            </select>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span id="notes-info"></span>
+            <button id="notes-prev" type="button" style="padding:4px 10px;border:1px solid #e2e8f0;border-radius:6px;background:#fff;cursor:pointer;">&lsaquo;</button>
+            <button id="notes-next" type="button" style="padding:4px 10px;border:1px solid #e2e8f0;border-radius:6px;background:#fff;cursor:pointer;">&rsaquo;</button>
+          </div>
+        </div>
+
+        <!-- New Note -->
+        <div class="new-note-section">
+          <div class="new-note-label">Nueva observacion</div>
+          <textarea class="notes-textarea" placeholder="Escribir nueva observacion..."></textarea>
+          <button class="save-note-btn">Guardar Observacion</button>
+        </div>
+      </div>
+    </div>
+    {% else %}
+    <!-- No Patients Assigned -->
+    <div style="display:flex;align-items:center;justify-content:center;height:100%;flex-direction:column;padding:40px;text-align:center;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:80px;height:80px;color:#94a3b8;margin-bottom:20px;">
+        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+        <circle cx="9" cy="7" r="4"/>
+        <line x1="23" y1="11" x2="17" y2="11"/>
+      </svg>
+      <h3 style="font-size:20px;font-weight:600;color:#1e293b;margin:0 0 8px;">No hay pacientes asignados</h3>
+      <p style="font-size:14px;color:#64748b;margin:0;max-width:300px;">Solicita asignacion de pacientes a tu supervisor o ve a la seccion de Recepcion para asignarte pacientes.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Add Task Modal -->
+<div class="modal-overlay" id="add-task-modal">
+  <div class="modal-box">
+    <div class="modal-title">Agregar Nueva Tarea</div>
+    <div class="form-group">
+      <label class="form-label">Descripcion de la tarea</label>
+      <input type="text" class="form-input" id="task-description" placeholder="Ej: Verificar vendajes">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Frecuencia</label>
+      <select class="form-select" id="task-frequency">
+        <option value="una-vez">Una sola vez</option>
+        <option value="cada-2h">Cada 2 horas</option>
+        <option value="cada-4h">Cada 4 horas</option>
+        <option value="cada-6h">Cada 6 horas</option>
+        <option value="cada-8h">Cada 8 horas</option>
+        <option value="cada-12h">Cada 12 horas</option>
+        <option value="diario">Diario</option>
+        <option value="segun-horario">Segun horario</option>
+        <option value="al-finalizar">Al finalizar turno</option>
+        <option value="personalizado">Personalizado...</option>
+      </select>
+    </div>
+    <div class="form-group" id="custom-frequency-group" style="display:none;">
+      <label class="form-label">Frecuencia personalizada</label>
+      <input type="text" class="form-input" id="custom-frequency" placeholder="Ej: Cada 3 horas">
+    </div>
+    <div class="modal-actions">
+      <button class="modal-btn modal-btn-cancel" onclick="closeAddTaskModal()">Cancelar</button>
+      <button class="modal-btn modal-btn-primary" onclick="addTask()">Agregar Tarea</button>
+    </div>
+  </div>
+</div>
+
+<!-- Handover Modal -->
+<div class="modal-overlay handover-modal" id="handover-modal">
+  <div class="modal-box">
+    <div class="modal-title">Entregar Turno</div>
+    <p style="color:#64748b;font-size:14px;margin-bottom:16px;">Entrega tus pacientes a otra enfermera <strong>{{ my_category_label }}</strong> de tu mismo departamento y piso. Tienes <strong>{{ my_assigned_count }}</strong> paciente(s) asignado(s){% if my_department_name %} en {{ my_department_name }}{% if my_floor %} &bull; Piso {{ my_floor }}{% endif %}{% endif %}.</p>
+
+    {% for nurse in handover_nurses %}
+    <div class="nurse-select-item" data-nurse="{{ nurse.id }}" data-status="{% if nurse.available %}available{% else %}busy{% endif %}" onclick="selectHandoverNurse(this)">
+      <div class="nurse-avatar">{{ nurse.initials }}</div>
+      <div class="nurse-info">
+        <div class="nurse-name">{{ nurse.name }}</div>
+        <div class="nurse-shift">{{ nurse.shift }}</div>
+      </div>
+      <span class="nurse-status {% if nurse.available %}available{% else %}busy{% endif %}">{% if nurse.available %}Disponible{% else %}En turno{% endif %}</span>
+    </div>
+    {% empty %}
+    <p style="color:#64748b;font-size:14px;text-align:center;padding:20px 0;">No hay enfermeras disponibles para entrega de turno en este momento.</p>
+    {% endfor %}
+
+    <div class="modal-actions">
+      <button class="modal-btn modal-btn-cancel" onclick="closeHandoverModal()">Cancelar</button>
+      <button class="modal-btn modal-btn-primary" onclick="sendHandoverRequest()">Entregar Turno</button>
+    </div>
+  </div>
+</div>
+
+<!-- Handover Pending Modal -->
+<div class="modal-overlay" id="handover-pending-modal">
+  <div class="modal-box" style="text-align:center;">
+    <div style="width:60px;height:60px;background:#dbeafe;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" style="width:30px;height:30px;animation:spin 2s linear infinite;"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+    </div>
+    <div class="modal-title" style="margin-bottom:8px;">Esperando Confirmacion</div>
+    <p style="color:#64748b;font-size:14px;margin-bottom:20px;">Se ha enviado la solicitud de entrega de turno a <strong id="pending-nurse-name">Ana Garcia</strong>. Esperando que acepte...</p>
+    <div style="background:#f8fafc;border-radius:8px;padding:12px;margin-bottom:20px;">
+      <div style="font-size:12px;color:#64748b;margin-bottom:4px;">Tiempo de espera</div>
+      <div style="font-size:24px;font-weight:700;color:#1e293b;" id="wait-timer">00:00</div>
+    </div>
+    <button class="modal-btn modal-btn-cancel" onclick="cancelHandoverRequest()" style="width:100%;">Cancelar Solicitud</button>
+  </div>
+</div>
+
+<!-- Handover Confirm / Info Modal -->
+<div class="modal-overlay" id="handover-confirm-modal">
+  <div class="modal-box" style="max-width:420px;text-align:center;">
+    <div id="handover-confirm-icon" style="width:56px;height:56px;background:#dbeafe;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" style="width:28px;height:28px;"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><path d="M20 8v6M23 11h-6"/></svg>
+    </div>
+    <div class="modal-title" id="handover-confirm-title" style="margin-bottom:8px;">Entregar turno</div>
+    <p id="handover-confirm-text" style="color:#64748b;font-size:14px;margin-bottom:22px;line-height:1.5;"></p>
+    <div style="display:flex;gap:10px;">
+      <button class="modal-btn modal-btn-cancel" id="handover-confirm-cancel" onclick="closeHandoverConfirm()" style="flex:1;">Cancelar</button>
+      <button class="modal-btn" id="handover-confirm-btn" style="flex:1;background:#2563eb;color:#fff;border:none;">Entregar Turno</button>
+    </div>
+  </div>
+</div>
+
+<script>
+var MY_ASSIGNED_COUNT = {{ my_assigned_count|default:0 }};
+var ROUNDS_COMPLETE = {{ rounds_complete|yesno:"true,false" }};
+// Patient data from database
+var patientsData = {
+  {% for patient in patients %}
+  "{{ patient.id }}": {
+    id: {{ patient.id }},
+    name: "{{ patient.name|escapejs }}",
+    initials: "{{ patient.initials|escapejs }}",
+    photo: "{{ patient.photo|escapejs }}",
+    room: "{{ patient.room|escapejs }}",
+    bed: "{{ patient.bed|escapejs }}",
+    diagnosis: "{{ patient.diagnosis|escapejs }}",
+    condition: "{{ patient.condition }}",
+    roundStatus: "{{ patient.round_status }}",
+    totalTasks: {{ patient.total_tasks }},
+    completedTasks: {{ patient.completed_tasks }},
+    progressPercent: {{ patient.progress_percent }},
+    vitals: {
+      hr: {{ patient.vitals.hr|default:"null" }},
+      rr: {{ patient.vitals.rr|default:"null" }},
+      sys: {{ patient.vitals.sys|default:"null" }},
+      dia: {{ patient.vitals.dia|default:"null" }},
+      spo2: {{ patient.vitals.spo2|default:"null" }},
+      temp: {% if patient.vitals.temp %}"{{ patient.vitals.temp }}"{% else %}null{% endif %},
+      takenAt: {% if patient.vitals.taken_at %}"{{ patient.vitals.taken_at|escapejs }}"{% else %}null{% endif %}
+    },
+    carePlanItems: [{% for it in patient.care_plan_items %}{ id: {{ it.id }}, title: "{{ it.title|escapejs }}", priority: "{{ it.priority|escapejs }}", scheduled: "{{ it.scheduled|escapejs }}", isCompleted: {% if it.is_completed %}true{% else %}false{% endif %}, completedBy: "{{ it.completed_by|escapejs }}", completedAt: "{{ it.completed_at|escapejs }}", canUncheck: {% if it.can_uncheck %}true{% else %}false{% endif %} }{% if not forloop.last %},{% endif %}{% endfor %}],
+    notesItems: [{% for n in patient.notes_items %}{ author: "{{ n.author|escapejs }}", date: "{{ n.date|escapejs }}", type: "{{ n.type|escapejs }}", content: "{{ n.content|escapejs }}" }{% if not forloop.last %},{% endif %}{% endfor %}]
+  }{% if not forloop.last %},{% endif %}
+  {% endfor %}
+};
+
+// Paginacion de Notas de enfermeria (re-evaluable tras re-render)
+var renderNotesPagination = function(){};
+(function() {
+  var foot = document.getElementById('notes-foot');
+  if (!foot) return;
+  var sel = document.getElementById('notes-pp');
+  var info = document.getElementById('notes-info');
+  var prev = document.getElementById('notes-prev');
+  var next = document.getElementById('notes-next');
+  var perPage = parseInt(sel.value, 10);
+  var page = 1;
+  function items() { return Array.prototype.slice.call(document.querySelectorAll('.previous-notes .note-item')); }
+  function render() {
+    var rows = items(); var total = rows.length;
+    var pages = Math.max(1, Math.ceil(total / perPage));
+    if (page > pages) page = pages;
+    var start = (page - 1) * perPage, end = Math.min(start + perPage, total);
+    rows.forEach(function(r, i) { r.style.display = (i >= start && i < end) ? '' : 'none'; });
+    if (info) info.textContent = total ? (start + 1) + '-' + end + ' de ' + total : '0';
+    if (prev) prev.disabled = page <= 1;
+    if (next) next.disabled = page >= pages;
+  }
+  sel.addEventListener('change', function() { perPage = parseInt(this.value, 10); page = 1; render(); });
+  if (prev) prev.addEventListener('click', function() { if (page > 1) { page--; render(); } });
+  if (next) next.addEventListener('click', function() { var pages = Math.ceil(items().length / perPage); if (page < pages) { page++; render(); } });
+  renderNotesPagination = function(){ page = 1; render(); };
+})();
+
+// Paginacion de la lista de Pacientes Asignados (3 por pagina)
+(function() {
+  var foot = document.getElementById('pl-foot');
+  if (!foot) return;
+  var perPage = 3;
+  var page = 1;
+  function items() { return Array.prototype.slice.call(document.querySelectorAll('.patient-list .patient-item')); }
+  var info = document.getElementById('pl-info');
+  var prev = document.getElementById('pl-prev');
+  var next = document.getElementById('pl-next');
+  function render() {
+    var rows = items();
+    var total = rows.length;
+    var pages = Math.max(1, Math.ceil(total / perPage));
+    if (page > pages) page = pages;
+    var start = (page - 1) * perPage, end = Math.min(start + perPage, total);
+    rows.forEach(function(r, i) { r.style.display = (i >= start && i < end) ? '' : 'none'; });
+    if (info) info.textContent = (start + 1) + '-' + end + ' de ' + total;
+    if (prev) prev.disabled = page <= 1;
+    if (next) next.disabled = page >= pages;
+  }
+  if (prev) prev.addEventListener('click', function() { if (page > 1) { page--; render(); } });
+  if (next) next.addEventListener('click', function() { var pages = Math.ceil(items().length / perPage); if (page < pages) { page++; render(); } });
+  render();
+})();
+
+function updateVitals(patient) {
+  var v = (patient && patient.vitals) || {};
+  function set(id, val, unit) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.innerHTML = (val == null ? '--' : val) + (unit ? ' <span class="vital-unit">' + unit + '</span>' : '');
+  }
+  set('vital-hr', v.hr, 'lpm');
+  set('vital-rr', v.rr, 'rpm');
+  set('vital-spo2', v.spo2, '%');
+  set('vital-temp', v.temp, '°C');
+  var ta = document.getElementById('vital-ta');
+  if (ta) ta.textContent = (v.sys ? (v.sys + '/' + (v.dia == null ? '--' : v.dia)) : '--/--');
+  var taken = document.getElementById('vitals-taken-at');
+  if (taken) taken.textContent = v.takenAt || 'Sin registros';
+}
+
+(function() {
+  var currentNurse = '{{ user.username|escapejs }}';
+  var currentPage = 1;
+  var tasksPerPage = 6;
+
+  // Tab switching
+  document.querySelectorAll('.content-tab').forEach(function(tab) {
+    tab.addEventListener('click', function() {
+      document.querySelectorAll('.content-tab').forEach(function(t) { t.classList.remove('active'); });
+      document.querySelectorAll('.tab-content').forEach(function(c) { c.classList.remove('active'); });
+      this.classList.add('active');
+      document.getElementById('tab-' + this.dataset.tab).classList.add('active');
+    });
+  });
+
+  // Update patient header when selecting a patient
+  function updatePatientHeader(patientId) {
+    var patient = patientsData[patientId];
+    if (!patient) return;
+
+    var avatar = document.getElementById('patient-avatar');
+    var name = document.getElementById('patient-name');
+    var details = document.getElementById('patient-details');
+    var badge = document.getElementById('patient-condition-badge');
+    var historyBtn = document.getElementById('btn-view-history');
+    var finishBtn = document.getElementById('btn-finish-round');
+
+    if (avatar) {
+      if (patient.photo) {
+        avatar.textContent = '';
+        avatar.style.backgroundImage = "url('" + patient.photo + "')";
+        avatar.style.backgroundSize = 'cover';
+        avatar.style.backgroundPosition = 'center';
+        avatar.style.color = 'transparent';
+      } else {
+        avatar.textContent = patient.initials;
+        avatar.style.backgroundImage = '';
+        avatar.style.color = '';
+      }
+    }
+    if (name) name.textContent = patient.name;
+    if (details) details.textContent = patient.room + (patient.bed ? ' · ' + patient.bed : '') + (patient.diagnosis ? ' · ' + patient.diagnosis : '');
+
+    if (badge) {
+      badge.className = 'header-badge ' + patient.condition;
+      if (patient.condition === 'critico') {
+        badge.textContent = 'Critico';
+      } else if (patient.condition === 'observacion') {
+        badge.textContent = 'Observacion';
+      } else {
+        badge.textContent = 'Estable';
+      }
+    }
+
+    if (historyBtn) {
+      historyBtn.href = "{% url 'nurse-patient-detail' 1 %}".replace('/1/', '/' + patientId + '/');
+    }
+
+    updateVitals(patient);
+    renderChecklist(patient);
+    renderNotes(patient);
+
+    // Update finish button state
+    if (finishBtn) {
+      if (patient.roundStatus === 'completado') {
+        finishBtn.className = 'btn-finish-round completed';
+        finishBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg> Ronda Completada';
+      } else {
+        finishBtn.className = 'btn-finish-round';
+        finishBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg> Finalizar Ronda';
+      }
+    }
+  }
+
+  // Patient selection
+  document.querySelectorAll('.patient-item').forEach(function(item) {
+    item.addEventListener('click', function() {
+      // Remove active from previous
+      var previousActive = document.querySelector('.patient-item.active');
+      if (previousActive && previousActive !== this) {
+        previousActive.classList.remove('active');
+        // If previous was "en-curso" and not completed, keep it as pending
+        if (previousActive.dataset.roundStatus === 'en-curso') {
+          // Check if any tasks were completed
+          var hadProgress = previousActive.querySelector('.progress-bar-mini .fill');
+          if (hadProgress && parseInt(hadProgress.style.width) === 0) {
+            previousActive.dataset.roundStatus = 'pendiente';
+            var statusDiv = previousActive.querySelector('.round-status');
+            statusDiv.className = 'round-status pendiente';
+            statusDiv.innerHTML = '<span class="round-status-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/></svg></span><span class="round-status-text">Pendiente</span>';
+          }
+        }
+      }
+
+      this.classList.add('active');
+
+      // El estado (pendiente/en curso/completado) refleja el progreso real de los
+      // planes de cuidado (persistido). No se marca "en curso" solo por abrir.
+
+      // Update patient header with selected patient data
+      updatePatientHeader(this.dataset.patient);
+
+      // Update finish button state
+      updateFinishButtonState();
+    });
+  });
+
+  // Task table pagination
+  function getAllTasks() {
+    return document.querySelectorAll('#tasks-tbody tr');
+  }
+
+  function updateTasksDisplay() {
+    var tasks = getAllTasks();
+    var totalTasks = tasks.length;
+    var totalPages = Math.ceil(totalTasks / tasksPerPage);
+    var start = (currentPage - 1) * tasksPerPage;
+    var end = start + tasksPerPage;
+
+    tasks.forEach(function(task, index) {
+      task.style.display = (index >= start && index < end) ? '' : 'none';
+    });
+
+    var displayStart = Math.min(start + 1, totalTasks);
+    var displayEnd = Math.min(end, totalTasks);
+    document.getElementById('tasks-pagination-info').textContent = displayStart + '-' + displayEnd + ' de ' + totalTasks;
+
+    document.getElementById('tasks-prev-btn').disabled = currentPage <= 1;
+    document.getElementById('tasks-next-btn').disabled = currentPage >= totalPages;
+
+    updateProgress();
+  }
+
+  document.getElementById('tasks-per-page').addEventListener('change', function() {
+    tasksPerPage = parseInt(this.value);
+    currentPage = 1;
+    updateTasksDisplay();
+  });
+
+  document.getElementById('tasks-prev-btn').addEventListener('click', function() {
+    if (currentPage > 1) {
+      currentPage--;
+      updateTasksDisplay();
+    }
+  });
+
+  document.getElementById('tasks-next-btn').addEventListener('click', function() {
+    var tasks = getAllTasks();
+    var totalPages = Math.ceil(tasks.length / tasksPerPage);
+    if (currentPage < totalPages) {
+      currentPage++;
+      updateTasksDisplay();
+    }
+  });
+
+  // Task checkboxes
+  function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+  // Render del checklist con los PLANES DE CUIDADO reales del paciente
+  function renderChecklist(patient) {
+    var tbody = document.getElementById('tasks-tbody');
+    if (!tbody) return;
+    var items = (patient && patient.carePlanItems) || [];
+    if (!items.length) {
+      tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;color:#94a3b8;padding:24px;">No hay planes de cuidado para este paciente. La enfermera jefe los crea en Notas.</td></tr>';
+    } else {
+      tbody.innerHTML = items.map(function(it) {
+        var meta = it.isCompleted
+          ? ('Completado por <span class="nurse-name">' + esc(it.completedBy || '—') + '</span>' + (it.completedAt ? ' · ' + esc(it.completedAt) : ''))
+          : 'Pendiente';
+        return '<tr class="' + (it.isCompleted ? 'completed' : '') + '" data-cp="' + it.id + '">' +
+          '<td><div class="task-checkbox ' + (it.isCompleted ? 'checked' : '') + '" data-cp="' + it.id + '" data-uncheck="' + (it.canUncheck ? '1' : '0') + '">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div></td>' +
+          '<td><div class="task-text">' + esc(it.title) + '</div><div class="task-meta">' + meta + '</div></td>' +
+          '<td><span class="task-frequency">' + esc(it.priority) + (it.scheduled ? ' · ' + esc(it.scheduled) : '') + '</span></td>' +
+        '</tr>';
+      }).join('');
+    }
+    bindTaskCheckboxes();
+    if (typeof currentPage !== 'undefined') currentPage = 1;
+    updateTasksDisplay();
+  }
+
+  // Render de notas de enfermeria reales
+  function renderNotes(patient) {
+    var box = document.getElementById('previous-notes');
+    if (!box) return;
+    var notes = (patient && patient.notesItems) || [];
+    if (!notes.length) {
+      box.innerHTML = '<p style="color:#94a3b8;font-size:13px;text-align:center;padding:16px 0;">No hay notas de enfermería para este paciente.</p>';
+      return;
+    }
+    box.innerHTML = notes.map(function(n) {
+      return '<div class="note-item">' +
+        '<div class="note-header"><span class="note-author">' + esc(n.author) + (n.type ? ' · ' + esc(n.type) : '') + '</span><span class="note-date">' + esc(n.date) + '</span></div>' +
+        '<div class="note-content">' + esc(n.content) + '</div></div>';
+    }).join('');
+    if (typeof renderNotesPagination === 'function') renderNotesPagination();
+  }
+
+  function bindTaskCheckboxes() {
+    document.querySelectorAll('#tasks-tbody .task-checkbox').forEach(function(checkbox) {
+      checkbox.onclick = function() {
+        var cpId = this.dataset.cp;
+        var isChecked = this.classList.contains('checked');
+        var wantComplete = !isChecked;
+        // No se puede desmarcar lo de otra enfermera ni de turnos pasados
+        if (!wantComplete && this.dataset.uncheck !== '1') {
+          openHandoverConfirm({ title: 'No puedes quitar este check', text: 'Solo puedes quitar los checks que tú marcaste durante tu turno actual.' });
+          return;
+        }
+        var cb = this;
+        cb.style.pointerEvents = 'none';
+        fetch('/api/care-plans/' + cpId + '/complete/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' },
+          body: JSON.stringify({ is_completed: wantComplete })
+        })
+        .then(function(r){ return r.json().then(function(d){ return { ok: r.ok, d: d }; }); })
+        .then(function(res){
+          cb.style.pointerEvents = '';
+          if (!res.ok || !res.d.success) {
+            openHandoverConfirm({ title: 'No se pudo actualizar', text: (res.d && res.d.error) || 'Intenta de nuevo.' });
+            return;
+          }
+          // Actualizar estado en patientsData y re-render
+          var p = patientsData[document.querySelector('.patient-item.active').dataset.patient];
+          if (p && p.carePlanItems) {
+            p.carePlanItems.forEach(function(it){
+              if (String(it.id) === String(cpId)) {
+                it.isCompleted = res.d.is_completed;
+                it.canUncheck = res.d.is_completed; // lo acaba de marcar -> puede quitarlo en su turno
+                it.completedBy = res.d.is_completed ? '{{ user.get_full_name|default:user.username|escapejs }}' : '';
+                it.completedAt = res.d.is_completed ? 'ahora' : '';
+              }
+            });
+            // recalcular contadores
+            var total = p.carePlanItems.length;
+            var done = p.carePlanItems.filter(function(x){ return x.isCompleted; }).length;
+            p.completedTasks = done; p.totalTasks = total;
+            p.roundStatus = (total>0 && done===total) ? 'completado' : (done>0 ? 'en-curso' : 'pendiente');
+            var item = document.querySelector('.patient-item.active');
+            if (item) {
+              item.dataset.roundStatus = p.roundStatus;
+              var t = item.querySelector('.patient-item-tasks'); if (t) t.textContent = done + '/' + total;
+              var f = item.querySelector('.progress-bar-mini .fill'); if (f) f.style.width = (total? Math.round(done/total*100):0) + '%';
+            }
+            renderChecklist(p);
+            updateRoundsProgress();
+          }
+        })
+        .catch(function(){ cb.style.pointerEvents=''; openHandoverConfirm({ title:'Error de conexion', text:'No se pudo conectar.' }); });
+      };
+    });
+  }
+
+  function updateProgress() {
+    var total = document.querySelectorAll('.task-checkbox').length;
+    var completed = document.querySelectorAll('.task-checkbox.checked').length;
+    var percent = total > 0 ? Math.round((completed / total) * 100) : 0;
+
+    var activePatient = document.querySelector('.patient-item.active');
+    if (activePatient) {
+      activePatient.querySelector('.patient-item-tasks').textContent = completed + '/' + total;
+      activePatient.querySelector('.progress-bar-mini .fill').style.width = percent + '%';
+    }
+
+    // Update rounds progress in sidebar
+    updateRoundsProgress();
+  }
+
+  function updateRoundsProgress() {
+    var patients = document.querySelectorAll('.patient-item');
+    var totalPatients = patients.length;
+    var completedRounds = document.querySelectorAll('.patient-item[data-round-status="completado"]').length;
+    var percent = totalPatients > 0 ? Math.round((completedRounds / totalPatients) * 100) : 0;
+
+    document.getElementById('rounds-progress-fill').style.width = percent + '%';
+    document.getElementById('rounds-completed').textContent = completedRounds;
+    document.getElementById('rounds-total').textContent = totalPatients;
+  }
+
+  // Delete task
+  function bindDeleteButtons() {
+    document.querySelectorAll('.task-delete-btn').forEach(function(btn) {
+      btn.onclick = function(e) {
+        e.stopPropagation();
+        if (confirm('¿Eliminar esta tarea?')) {
+          this.closest('tr').remove();
+          updateTasksDisplay();
+        }
+      };
+    });
+  }
+  bindDeleteButtons();
+
+  // Save note
+  document.querySelector('.save-note-btn').addEventListener('click', function() {
+    var textarea = document.querySelector('.notes-textarea');
+    var note = textarea.value.trim();
+    if (note) {
+      var now = new Date();
+      var timeStr = now.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit', hour12: true });
+
+      var noteHtml = '<div class="note-item" data-author="' + currentNurse + '">' +
+        '<div class="note-header">' +
+        '<span class="note-author">Maria Lopez</span>' +
+        '<span class="note-date">Hoy, ' + timeStr + '</span>' +
+        '</div>' +
+        '<div class="note-content">' + note + '</div>' +
+        '<div class="note-actions" data-owner="true">' +
+        '<button class="note-action-btn edit">Editar</button>' +
+        '<button class="note-action-btn delete">Eliminar</button>' +
+        '</div>' +
+        '</div>';
+
+      document.querySelector('.previous-notes').insertAdjacentHTML('afterbegin', noteHtml);
+      textarea.value = '';
+
+      var notes = document.querySelectorAll('.previous-notes .note-item');
+      if (notes.length > 4) {
+        notes[notes.length - 1].remove();
+      }
+
+      bindNoteActions();
+    }
+  });
+
+  function bindNoteActions() {
+    document.querySelectorAll('.note-action-btn.delete').forEach(function(btn) {
+      btn.onclick = function() {
+        if (confirm('¿Eliminar esta observacion?')) {
+          this.closest('.note-item').remove();
+        }
+      };
+    });
+
+    document.querySelectorAll('.note-action-btn.edit').forEach(function(btn) {
+      btn.onclick = function() {
+        var noteItem = this.closest('.note-item');
+        var content = noteItem.querySelector('.note-content');
+        var newText = prompt('Editar observacion:', content.textContent);
+        if (newText !== null && newText.trim()) {
+          content.textContent = newText.trim();
+        }
+      };
+    });
+  }
+  bindNoteActions();
+
+  // Frequency select
+  document.getElementById('task-frequency').addEventListener('change', function() {
+    var customGroup = document.getElementById('custom-frequency-group');
+    customGroup.style.display = this.value === 'personalizado' ? 'block' : 'none';
+  });
+
+  // Nurse selection for handover
+  document.querySelectorAll('.nurse-select-item').forEach(function(item) {
+    item.addEventListener('click', function() {
+      document.querySelectorAll('.nurse-select-item').forEach(function(n) { n.classList.remove('selected'); });
+      this.classList.add('selected');
+    });
+  });
+
+  // Initialize: render del checklist y notas del paciente activo
+  var firstActive = document.querySelector('.patient-item.active');
+  if (firstActive && patientsData[firstActive.dataset.patient]) {
+    renderChecklist(patientsData[firstActive.dataset.patient]);
+    renderNotes(patientsData[firstActive.dataset.patient]);
+  } else {
+    updateTasksDisplay();
+  }
+})();
+
+// Initialize round progress on page load
+updateRoundsProgressGlobal();
+updateFinishButtonState();
+
+function viewPatientHistory() {
+  // Get active patient and navigate to their detail page
+  var activePatient = document.querySelector('.patient-item.active');
+  if (activePatient) {
+    var patientId = activePatient.dataset.patient;
+    // In real implementation, this would navigate to the patient's clinical history
+    window.location.href = "{% url 'nurse-patient-detail' 1 %}".replace('/1/', '/' + patientId + '/');
+  }
+}
+
+function finishPatientRound() {
+  var activePatient = document.querySelector('.patient-item.active');
+  if (!activePatient) return;
+
+  var currentStatus = activePatient.dataset.roundStatus;
+  if (currentStatus === 'completado') return;
+
+  // Confirmar (modal azul) si quedan tareas pendientes
+  var total = document.querySelectorAll('.task-checkbox').length;
+  var completed = document.querySelectorAll('.task-checkbox.checked').length;
+
+  if (completed < total) {
+    openHandoverConfirm({
+      title: 'Tareas pendientes',
+      text: 'Aún hay ' + (total - completed) + ' tarea(s) pendiente(s). ¿Finalizar la ronda de este paciente de todos modos?',
+      confirmText: 'Finalizar ronda',
+      onConfirm: function() { doFinishRound(activePatient); }
+    });
+    return;
+  }
+
+  doFinishRound(activePatient);
+}
+
+function doFinishRound(activePatient) {
+  // Update patient status to completed
+  activePatient.dataset.roundStatus = 'completado';
+  var statusDiv = activePatient.querySelector('.round-status');
+  statusDiv.className = 'round-status completado';
+  statusDiv.innerHTML = '<span class="round-status-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></span><span class="round-status-text">Completado</span>';
+
+  // Update finish button
+  var btn = document.getElementById('btn-finish-round');
+  btn.className = 'btn-finish-round completed';
+  btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg> Ronda Completada';
+
+  // Update progress
+  updateRoundsProgressGlobal();
+
+  // Find next pending patient
+  var nextPatient = document.querySelector('.patient-item[data-round-status="pendiente"]');
+  if (nextPatient) {
+    setTimeout(function() {
+      openHandoverConfirm({
+        title: 'Ronda finalizada',
+        text: '¿Continuar con el siguiente paciente?',
+        confirmText: 'Continuar',
+        onConfirm: function() { nextPatient.click(); }
+      });
+    }, 300);
+  } else {
+    setTimeout(function() {
+      openHandoverConfirm({ title: '¡Felicitaciones!', text: 'Has completado todas las rondas de tus pacientes.' });
+    }, 300);
+  }
+}
+
+function updateRoundsProgressGlobal() {
+  var patients = document.querySelectorAll('.patient-item');
+  var totalPatients = patients.length;
+  var completedRounds = document.querySelectorAll('.patient-item[data-round-status="completado"]').length;
+  var percent = totalPatients > 0 ? Math.round((completedRounds / totalPatients) * 100) : 0;
+
+  document.getElementById('rounds-progress-fill').style.width = percent + '%';
+  document.getElementById('rounds-completed').textContent = completedRounds;
+  document.getElementById('rounds-total').textContent = totalPatients;
+}
+
+function updateFinishButtonState() {
+  var activePatient = document.querySelector('.patient-item.active');
+  var btn = document.getElementById('btn-finish-round');
+
+  if (activePatient && activePatient.dataset.roundStatus === 'completado') {
+    btn.className = 'btn-finish-round completed';
+    btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg> Ronda Completada';
+  } else {
+    btn.className = 'btn-finish-round';
+    btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg> Finalizar Ronda';
+  }
+}
+
+function openAddTaskModal() {
+  document.getElementById('add-task-modal').classList.add('open');
+}
+
+function closeAddTaskModal() {
+  document.getElementById('add-task-modal').classList.remove('open');
+  document.getElementById('task-description').value = '';
+  document.getElementById('task-frequency').value = 'una-vez';
+  document.getElementById('custom-frequency-group').style.display = 'none';
+}
+
+function addTask() {
+  var description = document.getElementById('task-description').value.trim();
+  var frequency = document.getElementById('task-frequency').value;
+
+  if (!description) {
+    alert('Ingresa una descripcion para la tarea');
+    return;
+  }
+
+  var freqLabels = {
+    'una-vez': 'Una vez',
+    'cada-2h': 'Cada 2h',
+    'cada-4h': 'Cada 4h',
+    'cada-6h': 'Cada 6h',
+    'cada-8h': 'Cada 8h',
+    'cada-12h': 'Cada 12h',
+    'diario': 'Diario',
+    'segun-horario': 'Segun horario',
+    'al-finalizar': 'Al finalizar',
+    'personalizado': document.getElementById('custom-frequency').value || 'Personalizado'
+  };
+
+  var taskId = Date.now();
+  var taskHtml = '<tr data-task="' + taskId + '">' +
+    '<td><div class="task-checkbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div></td>' +
+    '<td><div class="task-text">' + description + '</div><div class="task-meta">Agregado por <span class="nurse-name">Maria Lopez</span></div></td>' +
+    '<td><span class="task-frequency">' + freqLabels[frequency] + '</span></td>' +
+    '<td><button class="task-delete-btn" title="Eliminar tarea"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button></td>' +
+    '</tr>';
+
+  document.getElementById('tasks-tbody').insertAdjacentHTML('beforeend', taskHtml);
+
+  var newRow = document.querySelector('#tasks-tbody tr:last-child');
+  var newCheckbox = newRow.querySelector('.task-checkbox');
+  newCheckbox.onclick = function() {
+    this.classList.toggle('checked');
+    newRow.classList.toggle('completed');
+    var meta = newRow.querySelector('.task-meta');
+    if (this.classList.contains('checked')) {
+      var now = new Date();
+      var timeStr = now.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit', hour12: true });
+      meta.innerHTML = 'Completado por <span class="nurse-name">Maria Lopez</span> · ' + timeStr;
+    }
+  };
+
+  var deleteBtn = newRow.querySelector('.task-delete-btn');
+  deleteBtn.onclick = function(e) {
+    e.stopPropagation();
+    if (confirm('¿Eliminar esta tarea?')) {
+      newRow.remove();
+    }
+  };
+
+  closeAddTaskModal();
+
+  // Go to last page
+  var tasksPerPage = parseInt(document.getElementById('tasks-per-page').value);
+  var totalTasks = document.querySelectorAll('#tasks-tbody tr').length;
+  var totalPages = Math.ceil(totalTasks / tasksPerPage);
+  var tasks = document.querySelectorAll('#tasks-tbody tr');
+  var start = (totalPages - 1) * tasksPerPage;
+  var end = start + tasksPerPage;
+
+  tasks.forEach(function(task, index) {
+    task.style.display = (index >= start && index < end) ? '' : 'none';
+  });
+
+  var displayStart = Math.min(start + 1, totalTasks);
+  var displayEnd = Math.min(end, totalTasks);
+  document.getElementById('tasks-pagination-info').textContent = displayStart + '-' + displayEnd + ' de ' + totalTasks;
+  document.getElementById('tasks-prev-btn').disabled = totalPages <= 1;
+  document.getElementById('tasks-next-btn').disabled = true;
+}
+
+function openHandoverModal() {
+  document.getElementById('handover-modal').classList.add('open');
+}
+
+// Seleccionar enfermera para la entrega de turno (cualquiera de las listadas)
+function selectHandoverNurse(el) {
+  document.querySelectorAll('.nurse-select-item').forEach(function(n) { n.classList.remove('selected'); });
+  el.classList.add('selected');
+}
+
+function closeHandoverModal() {
+  document.getElementById('handover-modal').classList.remove('open');
+  document.querySelectorAll('.nurse-select-item').forEach(function(n) { n.classList.remove('selected'); });
+}
+
+var handoverTimer = null;
+var handoverSeconds = 0;
+
+// Modal de confirmacion / informacion (con boton azul)
+function openHandoverConfirm(opts) {
+  document.getElementById('handover-confirm-title').textContent = opts.title || 'Entregar turno';
+  document.getElementById('handover-confirm-text').textContent = opts.text || '';
+  var icon = document.getElementById('handover-confirm-icon');
+  var confirmBtn = document.getElementById('handover-confirm-btn');
+  var cancelBtn = document.getElementById('handover-confirm-cancel');
+  if (opts.onConfirm) {
+    icon.style.background = '#dbeafe';
+    confirmBtn.style.display = '';
+    confirmBtn.textContent = opts.confirmText || 'Entregar Turno';
+    confirmBtn.onclick = function() { closeHandoverConfirm(); opts.onConfirm(); };
+    cancelBtn.textContent = 'Cancelar';
+  } else {
+    icon.style.background = '#fef3c7';
+    confirmBtn.style.display = 'none';
+    cancelBtn.textContent = 'Entendido';
+  }
+  document.getElementById('handover-confirm-modal').classList.add('open');
+}
+function closeHandoverConfirm() {
+  document.getElementById('handover-confirm-modal').classList.remove('open');
+}
+
+function sendHandoverRequest() {
+  var selected = document.querySelector('.nurse-select-item.selected');
+  if (!selected) {
+    openHandoverConfirm({ title: 'Selecciona una enfermera', text: 'Debes seleccionar una enfermera de la lista para entregarle el turno.' });
+    return;
+  }
+
+  // No puede entregar si no tiene pacientes asignados
+  if (MY_ASSIGNED_COUNT < 1) {
+    openHandoverConfirm({
+      title: 'No puedes entregar el turno',
+      text: 'No tienes pacientes asignados. La enfermera jefe debe asignarte pacientes antes de poder entregar el turno.'
+    });
+    return;
+  }
+
+  // No puede entregar sin finalizar la ronda
+  if (!ROUNDS_COMPLETE) {
+    openHandoverConfirm({
+      title: 'Finaliza tu ronda primero',
+      text: 'Debes completar tu ronda (todos los cuidados de tus pacientes) antes de entregar el turno.'
+    });
+    return;
+  }
+
+  var nurseName = selected.querySelector('.nurse-name').textContent;
+  var nurseId = selected.dataset.nurse;
+
+  openHandoverConfirm({
+    title: 'Entregar turno',
+    text: '¿Enviar la solicitud de entrega a ' + nurseName + '? Ella debe aceptar (recibir turno) para que tus pacientes pasen a su cargo.',
+    confirmText: 'Enviar solicitud',
+    onConfirm: function() { doHandover(nurseId); }
+  });
+}
+
+function doHandover(nurseId) {
+  var btn = document.querySelector('#handover-modal .modal-btn-primary');
+  if (btn) { btn.disabled = true; btn.textContent = 'Entregando...'; }
+
+  fetch('/api/enfermera/entregar-turno/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' },
+    body: JSON.stringify({ nurse_id: nurseId })
+  })
+  .then(function(r) { return r.json(); })
+  .then(function(data) {
+    if (btn) { btn.disabled = false; btn.textContent = 'Entregar Turno'; }
+    if (data.success) {
+      closeHandoverModal();
+      openHandoverConfirm({ title: 'Solicitud enviada', text: data.message || ('Solicitud enviada a ' + data.target + '. Debe aceptar para completar la entrega.') });
+    } else {
+      openHandoverConfirm({ title: 'No se pudo entregar', text: data.error || 'No se pudo entregar el turno.' });
+    }
+  })
+  .catch(function() {
+    if (btn) { btn.disabled = false; btn.textContent = 'Entregar Turno'; }
+    openHandoverConfirm({ title: 'Error de conexion', text: 'No se pudo conectar con el servidor. Intenta de nuevo.' });
+  });
+}
+
+// La enfermera entrante acepta/rechaza la entrega de turno
+function respondHandover(handoverId, action, btn) {
+  if (btn) { btn.disabled = true; }
+  fetch('/api/enfermera/responder-turno/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' },
+    body: JSON.stringify({ handover_id: handoverId, action: action })
+  })
+  .then(function(r) { return r.json(); })
+  .then(function(data) {
+    if (data.success) {
+      if (data.accepted) {
+        openHandoverConfirm({ title: 'Turno recibido', text: 'Recibiste el turno de ' + data.from + ' (' + data.transferred + ' paciente(s)).' });
+      } else {
+        openHandoverConfirm({ title: 'Entrega rechazada', text: 'Rechazaste la entrega de turno.' });
+      }
+      setTimeout(function() { window.location.reload(); }, 1300);
+    } else {
+      if (btn) { btn.disabled = false; }
+      openHandoverConfirm({ title: 'No se pudo procesar', text: data.error || 'Intenta de nuevo.' });
+    }
+  })
+  .catch(function() {
+    if (btn) { btn.disabled = false; }
+    openHandoverConfirm({ title: 'Error de conexion', text: 'No se pudo conectar con el servidor.' });
+  });
+}
+
+function updateWaitTimer() {
+  var mins = Math.floor(handoverSeconds / 60);
+  var secs = handoverSeconds % 60;
+  document.getElementById('wait-timer').textContent =
+    (mins < 10 ? '0' : '') + mins + ':' + (secs < 10 ? '0' : '') + secs;
+}
+
+function cancelHandoverRequest() {
+  if (handoverTimer) {
+    clearInterval(handoverTimer);
+    handoverTimer = null;
+  }
+  document.getElementById('handover-pending-modal').classList.remove('open');
+  alert('Solicitud de entrega de turno cancelada.');
+}
+
+// Seleccionar enfermera para la entrega (todas las listadas son validas)
+document.querySelectorAll('.nurse-select-item').forEach(function(item) {
+  item.addEventListener('click', function() {
+    document.querySelectorAll('.nurse-select-item').forEach(function(n) { n.classList.remove('selected'); });
+    this.classList.add('selected');
+  });
+});
+
+document.querySelectorAll('.modal-overlay').forEach(function(modal) {
+  modal.addEventListener('click', function(e) {
+    if (e.target === this) {
+      if (this.id === 'handover-pending-modal') {
+        // Don't close pending modal by clicking outside
+        return;
+      }
+      this.classList.remove('open');
+    }
+  });
+});
+</script>
+{% endblock %}

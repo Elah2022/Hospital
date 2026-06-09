@@ -1,0 +1,580 @@
+{% extends "admin/base_ui.html" %}
+{% load i18n static %}
+
+{% block title %}Detalles de Asignacion{% endblock %}
+{% block active_nav %}rooms_allotments{% endblock %}
+
+{% block extra_style %}
+/* Page Header */
+.btn-back {
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  cursor: pointer;
+  color: #64748b;
+  text-decoration: none;
+}
+.btn-back:hover { background: #f1f5f9; color: #1e293b; }
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 14px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.status-badge.occupied { background: rgba(59, 130, 246, 0.15); color: #3b82f6; border: 1px solid rgba(59, 130, 246, 0.3); }
+.status-badge.discharged { background: rgba(34, 197, 94, 0.15); color: #22c55e; border: 1px solid rgba(34, 197, 94, 0.3); }
+.btn-action {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  color: #1e293b;
+  text-decoration: none;
+  transition: all 0.15s;
+}
+.btn-action:hover { background: #f1f5f9; border-color: #1e293b; }
+.btn-action i { font-size: 14px; }
+.btn-discharge {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  color: #1e293b;
+}
+.btn-discharge:hover { background: #eff6ff; border-color: #2563eb; color: #2563eb; }
+
+/* Info Grid */
+.info-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  margin-bottom: 20px;
+}
+.info-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 24px;
+}
+.info-card-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 18px;
+  font-weight: 700;
+  color: #1e293b;
+  margin-bottom: 20px;
+}
+.info-card-title i { color: #64748b; }
+.info-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  margin-bottom: 16px;
+}
+.info-row:last-child { margin-bottom: 0; }
+.info-item label {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: #64748b;
+  margin-bottom: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.info-item span {
+  font-size: 15px;
+  font-weight: 600;
+  color: #1e293b;
+}
+.info-item.full { grid-column: 1 / -1; }
+
+/* Facilities Tags */
+.facilities-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.facility-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #1e293b;
+}
+
+/* Billing Table */
+.billing-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 16px;
+}
+.billing-table th {
+  text-align: left;
+  padding: 10px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  border-bottom: 1px solid #e2e8f0;
+}
+.billing-table td {
+  padding: 12px;
+  font-size: 14px;
+  color: #1e293b;
+  border-bottom: 1px solid #e2e8f0;
+}
+.billing-table tr:last-child td { border-bottom: none; }
+.billing-table .total-row td {
+  font-weight: 700;
+  background: #f8fafc;
+}
+.billing-table .amount { text-align: right; }
+
+/* Discharge Modal */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.5);
+  z-index: 1000;
+  align-items: center;
+  justify-content: center;
+}
+.modal-overlay.open { display: flex; }
+.modal-box {
+  background: #fff;
+  border-radius: 12px;
+  padding: 24px;
+  width: 100%;
+  max-width: 500px;
+}
+.modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+.modal-title { font-size: 18px; font-weight: 700; color: #1e293b; margin: 0; }
+.modal-subtitle { font-size: 14px; color: #64748b; margin-top: 4px; }
+.modal-close {
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: #f1f5f9;
+  border-radius: 8px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #64748b;
+}
+.modal-close:hover { background: #e2e8f0; }
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 24px;
+}
+.btn-cancel {
+  padding: 10px 20px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 14px;
+  cursor: pointer;
+  color: #1e293b;
+}
+.btn-cancel:hover { background: #f1f5f9; }
+.btn-confirm {
+  padding: 10px 20px;
+  background: #2563eb;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  color: white;
+}
+.btn-confirm:hover { background: #1d4ed8; }
+
+@media (max-width: 1024px) {
+  .info-grid { grid-template-columns: 1fr; }
+}
+.table-wrapper { overflow-x: auto; }
+@media (max-width: 768px) {
+  .info-grid, .info-row { grid-template-columns: 1fr; }
+  .billing-table { min-width: 480px; }
+  /* Encabezado: apilar titulo y botones */
+  .page-header { flex-direction: column; align-items: flex-start !important; gap: 14px; }
+  .page-header > div { flex-wrap: wrap; max-width: 100%; }
+  .page-header h1 { font-size: 20px !important; }
+}
+
+/* Print styles */
+@media print {
+  body { background: white !important; }
+  .sidebar, .topbar, .no-print, .btn-back, .btn-action, .btn-discharge { display: none !important; }
+  .main { margin-left: 0 !important; }
+  .content { padding: 10px !important; }
+  .info-grid { grid-template-columns: 1fr 1fr; gap: 15px; }
+  .info-card { border: 1px solid #ddd !important; box-shadow: none !important; padding: 16px; page-break-inside: avoid; }
+  .modal-overlay { display: none !important; }
+  h1 { font-size: 20px !important; }
+}
+{% endblock %}
+
+{% block content %}
+{% if patient_away %}
+<!-- Patient Away Alert -->
+<div style="background:#fef3c7;border:1px solid #f59e0b;border-radius:10px;padding:16px 20px;margin-bottom:20px;display:flex;align-items:center;gap:14px;">
+  <div style="width:40px;height:40px;background:#f59e0b;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+    <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" style="width:20px;height:20px;"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+  </div>
+  <div>
+    <div style="font-size:15px;font-weight:700;color:#92400e;">Paciente Fuera de Habitacion</div>
+    <div style="font-size:14px;color:#b45309;margin-top:2px;">
+      El paciente se encuentra actualmente en <strong>{{ patient_location }}</strong>.
+      No se puede dar de alta hasta que regrese a su habitacion.
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Page Header -->
+<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;" class="page-header">
+  <div style="display:flex;align-items:center;gap:12px;">
+    <a href="{% url 'admin-rooms-allotments' %}" class="btn-back no-print">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><path d="M19 12H5"/><polyline points="12 19 5 12 12 5"/></svg>
+    </a>
+    <div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <h1 style="font-size:24px;font-weight:700;color:#1e293b;margin:0;">Detalles de Asignacion</h1>
+        <span class="status-badge {% if allotment.status == 'ACTIVE' %}occupied{% else %}discharged{% endif %}">
+          {% if allotment.status == 'ACTIVE' %}Ocupado{% else %}{{ allotment.get_status_display }}{% endif %}
+        </span>
+        {% if patient_away %}
+        <span style="display:inline-flex;align-items:center;gap:6px;padding:5px 12px;background:#fef3c7;color:#b45309;border:1px solid #f59e0b;border-radius:20px;font-size:12px;font-weight:600;">
+          <svg viewBox="0 0 24 24" fill="currentColor" style="width:14px;height:14px;"><circle cx="12" cy="12" r="10"/></svg>
+          En {{ patient_location }}
+        </span>
+        {% endif %}
+      </div>
+      <p style="font-size:14px;color:#64748b;margin:4px 0 0 0;">
+        ID de Asignacion: RA-{{ allotment.id|stringformat:"03d" }} |
+        Habitacion: {{ allotment.room.room_number }} |
+        Paciente: {{ allotment.patient.first_name }} {{ allotment.patient.last_name }}
+      </p>
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;gap:10px;" class="no-print">
+    {% if allotment.status == 'ACTIVE' and not patient_away %}
+    <button class="btn-action btn-discharge" onclick="openDischargeModal()">Dar de Alta</button>
+    {% elif allotment.status == 'ACTIVE' and patient_away %}
+    <button class="btn-action" style="opacity:0.5;cursor:not-allowed;" disabled title="El paciente esta en {{ patient_location }}">Dar de Alta</button>
+    {% endif %}
+    <a href="{% url 'admin-allotment-edit' allotment.id %}" class="btn-action"><i class="fas fa-edit"></i> Editar</a>
+    <button class="btn-action" onclick="window.print()"><i class="fas fa-print"></i> Imprimir</button>
+  </div>
+</div>
+
+<!-- Info Grid -->
+<div class="info-grid">
+  <!-- Patient Information -->
+  <div class="info-card">
+    <h3 class="info-card-title">
+      <i class="fas fa-user"></i>
+      Informacion del Paciente
+    </h3>
+    <div class="info-row">
+      <div class="info-item">
+        <label>Nombre</label>
+        <span>{{ allotment.patient.first_name }} {{ allotment.patient.last_name }}</span>
+      </div>
+      <div class="info-item">
+        <label>ID del Paciente</label>
+        <span>{{ allotment.patient.medical_record_number|default:"-" }}</span>
+      </div>
+    </div>
+    <div class="info-row">
+      <div class="info-item">
+        <label>Edad</label>
+        <span>{% if allotment.patient.date_of_birth %}{{ allotment.patient.age }} anos{% else %}-{% endif %}</span>
+      </div>
+      <div class="info-item">
+        <label>Genero</label>
+        <span>{{ allotment.patient.get_gender_display|default:"-" }}</span>
+      </div>
+    </div>
+    <div class="info-row">
+      <div class="info-item">
+        <label>Contacto</label>
+        <span>{{ allotment.patient.phone|default:"-" }}</span>
+      </div>
+      <div class="info-item">
+        <label>Email</label>
+        <span>{{ allotment.patient.email|default:"-" }}</span>
+      </div>
+    </div>
+    <div class="info-row">
+      <div class="info-item full">
+        <label>Direccion</label>
+        <span>{{ allotment.patient.address|default:"-" }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Room Information -->
+  <div class="info-card">
+    <h3 class="info-card-title">
+      <i class="fas fa-bed"></i>
+      Informacion de la Habitacion
+    </h3>
+    <div class="info-row">
+      <div class="info-item">
+        <label>Numero de Habitacion</label>
+        <span>{{ allotment.room.room_number }}</span>
+      </div>
+      <div class="info-item">
+        <label>Cama</label>
+        <span>{% if allotment.bed_number %}Cama {{ allotment.bed_number }} de {{ allotment.room.capacity }}{% else %}No asignada{% endif %}</span>
+      </div>
+    </div>
+    <div class="info-row">
+      <div class="info-item">
+        <label>Tipo de Habitacion</label>
+        <span>{{ allotment.room.get_room_type_display }}</span>
+      </div>
+      <div class="info-item">
+        <label>Capacidad</label>
+        <span>{{ allotment.room.capacity }} cama{{ allotment.room.capacity|pluralize:"s" }}</span>
+      </div>
+    </div>
+    <div class="info-row">
+      <div class="info-item">
+        <label>Piso</label>
+        <span>{{ allotment.room.floor }}{% if allotment.room.floor == 1 %}er{% elif allotment.room.floor == 2 %}do{% elif allotment.room.floor == 3 %}er{% else %}to{% endif %} Piso</span>
+      </div>
+      <div class="info-item">
+        <label>Departamento</label>
+        <span>{{ allotment.department.name }}</span>
+      </div>
+    </div>
+    <div class="info-row">
+      <div class="info-item">
+        <label>Tarifa Diaria</label>
+        <span>${{ allotment.daily_rate|floatformat:2 }}/dia</span>
+      </div>
+    </div>
+    <div class="info-row">
+      <div class="info-item full">
+        <label>Instalaciones</label>
+        <div class="facilities-tags">
+          {% for facility in allotment.room.facilities_list %}
+          <span class="facility-tag">{{ facility }}</span>
+          {% empty %}
+          <span style="color:#64748b;">Sin instalaciones especiales</span>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="info-grid">
+  <!-- Allotment Details -->
+  <div class="info-card">
+    <h3 class="info-card-title">
+      <i class="fas fa-calendar-alt"></i>
+      Detalles de la Asignacion
+    </h3>
+    <div class="info-row">
+      <div class="info-item">
+        <label>Fecha de Asignacion</label>
+        <span><i class="far fa-calendar" style="margin-right:6px;color:#64748b;"></i>{{ allotment.allotment_date|date:"Y-m-d" }}</span>
+      </div>
+      <div class="info-item">
+        <label>Hora de Asignacion</label>
+        <span><i class="far fa-clock" style="margin-right:6px;color:#64748b;"></i>{{ allotment.allotment_date|time:"H:i" }}</span>
+      </div>
+    </div>
+    <div class="info-row">
+      <div class="info-item">
+        <label>Fecha Esperada de Alta</label>
+        <span>
+          {% if allotment.expected_discharge %}
+          <i class="far fa-calendar" style="margin-right:6px;color:#64748b;"></i>{{ allotment.expected_discharge|date:"Y-m-d" }}
+          {% else %}
+          <span style="color:#64748b;">No especificada</span>
+          {% endif %}
+        </span>
+      </div>
+      <div class="info-item">
+        <label>Alta Real</label>
+        <span>
+          {% if allotment.actual_discharge %}
+          {{ allotment.actual_discharge|date:"Y-m-d H:i" }}
+          {% else %}
+          <span style="color:#64748b;">Aun no dado de alta</span>
+          {% endif %}
+        </span>
+      </div>
+    </div>
+    <div class="info-row">
+      <div class="info-item">
+        <label>Medico Tratante</label>
+        <span>
+          {% if allotment.attending_doctor %}
+          Dr. {% if allotment.attending_doctor.user %}{{ allotment.attending_doctor.user.first_name }} {{ allotment.attending_doctor.user.last_name }}{% else %}{{ allotment.attending_doctor.first_name }} {{ allotment.attending_doctor.last_name }}{% endif %}
+          {% else %}
+          <span style="color:#64748b;">Sin asignar</span>
+          {% endif %}
+        </span>
+      </div>
+      <div class="info-item">
+        <label>Dias Hospitalizado</label>
+        <span>{{ allotment.days_stayed }} dias</span>
+      </div>
+    </div>
+    <div class="info-row">
+      <div class="info-item full">
+        <label>Razon de Admision</label>
+        <span>{{ allotment.reason|default:"-" }}</span>
+      </div>
+    </div>
+    <div class="info-row">
+      <div class="info-item full">
+        <label>Notas</label>
+        <span>{{ allotment.notes|default:"-" }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Billing Information -->
+  <div class="info-card">
+    <h3 class="info-card-title">
+      <i class="fas fa-file-invoice-dollar"></i>
+      Informacion de Facturacion
+    </h3>
+    <div class="info-row">
+      <div class="info-item">
+        <label>Estado</label>
+        <span>{{ allotment.get_status_display }}</span>
+      </div>
+      <div class="info-item">
+        <label>Tarifa Diaria</label>
+        <span>${{ allotment.daily_rate|floatformat:2 }}</span>
+      </div>
+    </div>
+    <div class="info-row">
+      <div class="info-item">
+        <label>Dias</label>
+        <span>{{ allotment.days_stayed }}</span>
+      </div>
+      <div class="info-item">
+        <label>Total Cargo Habitacion</label>
+        <span style="font-size:18px;font-weight:700;color:#1e293b;">${{ allotment.total_room_charge|floatformat:2 }}</span>
+      </div>
+    </div>
+    <div style="margin-top: 20px;">
+      <label style="font-size:12px;font-weight:500;color:#64748b;text-transform:uppercase;letter-spacing:0.5px;">Desglose de Cargos</label>
+      <div class="table-wrapper">
+      <table class="billing-table">
+        <thead>
+          <tr>
+            <th>Concepto</th>
+            <th>Tarifa</th>
+            <th>Dias</th>
+            <th class="amount">Monto</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Cargo por Habitacion ({{ allotment.room.get_room_type_display }})</td>
+            <td>${{ allotment.daily_rate|floatformat:2 }}/dia</td>
+            <td>{{ allotment.days_stayed }}</td>
+            <td class="amount">${{ allotment.total_room_charge|floatformat:2 }}</td>
+          </tr>
+          <tr class="total-row">
+            <td colspan="3"><strong>Total de Cargos por Habitacion</strong></td>
+            <td class="amount"><strong>${{ allotment.total_room_charge|floatformat:2 }}</strong></td>
+          </tr>
+        </tbody>
+      </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if allotment.status == 'ACTIVE' %}
+<!-- Discharge Modal -->
+<div class="modal-overlay" id="dischargeModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div>
+        <h3 class="modal-title">Dar de Alta al Paciente</h3>
+        <p class="modal-subtitle">Complete el proceso de alta para {{ allotment.patient.first_name }} {{ allotment.patient.last_name }} de la habitacion {{ allotment.room.room_number }}.</p>
+      </div>
+      <button class="modal-close" onclick="closeDischargeModal()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <p style="color:#64748b;margin-bottom:20px;">Esta accion dara de alta al paciente y liberara la habitacion.</p>
+    <div class="modal-footer">
+      <button type="button" class="btn-cancel" onclick="closeDischargeModal()">Cancelar</button>
+      <button type="button" class="btn-confirm" onclick="confirmDischarge()">Confirmar Alta</button>
+    </div>
+  </div>
+</div>
+
+<script>
+function openDischargeModal() {
+  document.getElementById('dischargeModal').classList.add('open');
+}
+function closeDischargeModal() {
+  document.getElementById('dischargeModal').classList.remove('open');
+}
+document.getElementById('dischargeModal').addEventListener('click', function(e) {
+  if (e.target === this) closeDischargeModal();
+});
+
+function confirmDischarge() {
+  fetch('/api/rooms/allotments/{{ allotment.id }}/discharge/', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRFToken': '{{ csrf_token }}'
+    }
+  })
+  .then(function(r) {
+    if (r.ok) {
+      closeDischargeModal();
+      window.location.href = '{% url "admin-rooms-allotments" %}';
+    } else {
+      alert('Error al dar de alta al paciente');
+    }
+  })
+  .catch(function(err) {
+    alert('Error de conexion');
+  });
+}
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,560 @@
+{% extends "admin/base_ui.html" %}
+{% load i18n static %}
+
+{% block title %}Permisos{% endblock %}
+{% block active_nav %}config_roles{% endblock %}
+
+{% block extra_style %}
+  .content { padding-top: 18px; gap: 16px; }
+
+  .pg-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .pg-head-left { display: flex; align-items: center; gap: 8px; }
+  .pg-title { font-size: 21px; font-weight: 700; color: #1e293b; }
+
+  .pg-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .pa-btn {
+    width: 34px; height: 34px; background: #fff; border: 1px solid #e2e8f0; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all .12s;
+  }
+  .pa-btn:hover { background: #f0f4f8; }
+  .pa-btn svg { width: 16px; height: 16px; color: #64748b; }
+  .pa-new {
+    display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; height: 34px;
+    background: #2563eb; color: white; border: none; border-radius: 6px;
+    font-size: 13.5px; font-weight: 600; cursor: pointer; font-family: inherit; white-space: nowrap;
+    transition: background .12s; text-decoration: none;
+  }
+  .pa-new:hover { background: #1d4ed8; }
+  .pa-new svg { width: 14px; height: 14px; }
+
+  .tcard { background: #fff; border-radius: 10px; border: 1px solid #e2e8f0; max-width: 100%; overflow: hidden; }
+  .tcard-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 14px 20px; border-bottom: 1px solid #e2e8f0;
+    background: #DAE1F3;
+  }
+  .tcard-left { display: flex; align-items: center; gap: 12px; }
+  .tcard-left > span { color: #1e293b; font-weight: 600; font-size: 14px; }
+
+  .table-wrapper {
+    overflow-x: auto;
+  }
+
+  table { width: 100%; border-collapse: collapse; min-width: 600px; table-layout: fixed; }
+  thead tr { background: #f8fafc; }
+  thead th {
+    padding: 12px 14px; text-align: left; font-size: 13px; font-weight: 700;
+    color: #1e293b; border-bottom: 1px solid #e2e8f0;
+    white-space: normal; background: #f8fafc;
+  }
+  tbody tr { border-bottom: 1px solid #e2e8f0; transition: background .1s; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: #f8fafc; }
+  tbody td {
+    padding: 14px; font-size: 13.5px; vertical-align: middle;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    max-width: 0; color: #1e293b;
+  }
+
+  .role-name { font-weight: 600; color: #1e293b; }
+  .role-users { color: #64748b; }
+
+  .b-active { display: inline-block; padding: 3px 11px; background: #dbeafe; color: #2563eb; border: 1px solid #93c5fd; border-radius: 20px; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+  .b-inactive { display: inline-block; padding: 3px 11px; background: #f1f5f9; color: #64748b; border: 1px solid #cbd5e1; border-radius: 20px; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+
+  .t-actions { display: flex; align-items: center; gap: 8px; }
+  .action-btn {
+    width: 32px; height: 32px; border-radius: 6px; border: none;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: all 0.2s; text-decoration: none;
+  }
+  .action-btn svg { width: 16px; height: 16px; }
+  .action-edit { background: #eff6ff; color: #2563eb; }
+  .action-edit:hover { background: #2563eb; color: white; }
+  .action-delete { background: #fef2f2; color: #ef4444; }
+  .action-delete:hover { background: #ef4444; color: white; }
+  .action-perms { background: #dbeafe; color: #2563eb; }
+  .action-perms:hover { background: #2563eb; color: white; }
+
+  .notice {
+    background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a;
+    padding: 10px 12px; border-radius: 8px; font-size: 13px; margin-bottom: 16px;
+    transition: opacity 0.5s ease-out;
+  }
+  .notice.fade-out { opacity: 0; }
+
+  /* Modal styles */
+  .modal-overlay {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.4); display: none; align-items: center;
+    justify-content: center; z-index: 1000;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal-box {
+    background: white; border-radius: 12px; width: 100%; max-width: 450px;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+  }
+  .modal-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 20px 24px; border-bottom: 1px solid #e2e8f0;
+  }
+  .modal-title { font-size: 16px; font-weight: 600; color: #1e293b; margin: 0; }
+  .modal-close {
+    display: flex; align-items: center; justify-content: center;
+    width: 32px; height: 32px; border: none; border-radius: 50%;
+    background: #f1f5f9; color: #64748b; cursor: pointer;
+  }
+  .modal-close:hover { background: #e2e8f0; color: #1e293b; }
+  .modal-close svg { width: 16px; height: 16px; }
+  .modal-body { padding: 24px; }
+  .form-group { margin-bottom: 16px; }
+  .form-group:last-child { margin-bottom: 0; }
+  .form-label { display: block; font-size: 13px; font-weight: 500; color: #64748b; margin-bottom: 6px; }
+  .form-input, .form-select {
+    width: 100%; padding: 10px 14px; border: 1px solid #e2e8f0; border-radius: 8px;
+    font-size: 14px; color: #1e293b; font-family: inherit;
+  }
+  .form-input:focus, .form-select:focus { outline: none; border-color: #3b82f6; }
+  .modal-footer {
+    display: flex; align-items: center; justify-content: flex-end; gap: 12px;
+    padding: 16px 24px; border-top: 1px solid #e2e8f0; background: #f8fafc;
+    border-radius: 0 0 12px 12px;
+  }
+  .btn-cancel {
+    padding: 10px 20px; background: white; border: 1px solid #e2e8f0; border-radius: 8px;
+    font-size: 14px; font-weight: 500; color: #1e293b; cursor: pointer;
+  }
+  .btn-cancel:hover { background: #f8fafc; }
+  .btn-submit {
+    padding: 10px 20px; background: #3b82f6; border: none; border-radius: 8px;
+    font-size: 14px; font-weight: 500; color: white; cursor: pointer;
+  }
+  .btn-submit:hover { background: #2563eb; }
+
+  /* Delete Modal */
+  .modal-delete-box {
+    background: white; border-radius: 12px; padding: 24px;
+    min-width: 320px; max-width: 400px; box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+  }
+  .modal-delete-title { font-size: 18px; font-weight: 600; color: #1e293b; margin-bottom: 16px; }
+  .modal-delete-info { margin-bottom: 20px; }
+  .modal-delete-info p { font-size: 14px; color: #64748b; margin: 8px 0; }
+  .modal-delete-info span { color: #1e293b; font-weight: 500; }
+  .modal-delete-actions { display: flex; gap: 12px; justify-content: flex-start; }
+  .modal-btn-delete { background: #dc2626; color: white; padding: 10px 24px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; border: none; }
+  .modal-btn-delete:hover { background: #b91c1c; }
+  .modal-btn-cancel-del { background: #2563eb; color: white; padding: 10px 24px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; border: none; }
+  .modal-btn-cancel-del:hover { background: #1d4ed8; }
+
+  .empty-state { text-align: center; padding: 48px 24px; color: #64748b; }
+  .empty-state svg { width: 48px; height: 48px; margin-bottom: 16px; opacity: 0.5; }
+
+  .tcard-foot {
+    display: flex; align-items: center; justify-content: flex-end; gap: 20px;
+    padding: 12px 20px; border-top: 1px solid #e2e8f0;
+  }
+  .foot-per-page { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #64748b; }
+  .per-page-select { position: relative; display: inline-block; }
+  .per-page-btn {
+    display: flex; align-items: center; gap: 8px; padding: 6px 10px;
+    background: white; border: 1px solid #e2e8f0; border-radius: 4px;
+    font-size: 13px; color: #1e293b; cursor: pointer; font-family: inherit;
+  }
+  .per-page-btn:hover { border-color: #2563eb; }
+  .per-page-btn svg { width: 16px; height: 16px; color: #2563eb; }
+  .per-page-menu {
+    position: absolute; bottom: calc(100% + 4px); left: 0; background: white;
+    border: 1px solid #e2e8f0; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    min-width: 60px; z-index: 100; display: none;
+  }
+  .per-page-menu.open { display: block; }
+  .per-page-menu a {
+    display: block; padding: 8px 14px; font-size: 13px; color: #1e293b;
+    text-decoration: none; text-align: center;
+  }
+  .per-page-menu a:hover { background: #f0f4f8; }
+  .per-page-menu a.active { background: #eff6ff; color: #2563eb; }
+  .foot-info { font-size: 13px; color: #64748b; }
+  .pg-nav { display: flex; align-items: center; gap: 8px; }
+  .pg-arrow {
+    background: none; border: none; padding: 4px 8px;
+    cursor: pointer; color: #94a3b8; font-size: 18px; transition: color 0.15s;
+  }
+  .pg-arrow:hover:not(:disabled) { color: #1e293b; }
+  .pg-arrow:disabled { color: #e2e8f0; cursor: not-allowed; }
+{% endblock %}
+
+{% block content %}
+{% if messages %}
+  {% for message in messages %}
+    <div class="notice" data-auto-hide="true">{{ message }}</div>
+  {% endfor %}
+{% endif %}
+
+<div class="pg-head">
+  <div class="pg-head-left">
+    <a href="{% url 'admin:index' %}" title="Inicio" style="color:#64748b;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    </a>
+    <div class="pg-title">Permisos</div>
+  </div>
+  <div class="pg-actions">
+    <button class="pa-btn" type="button" onclick="location.reload()" title="Actualizar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+    </button>
+    <button class="pa-new" type="button" onclick="openAddModal()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+      Nuevo Rol
+    </button>
+  </div>
+</div>
+
+<div class="tcard">
+  <div class="tcard-top">
+    <div class="tcard-left">
+      <span>Roles del Sistema</span>
+    </div>
+  </div>
+
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 180px;">Rol</th>
+          <th style="width: 140px;">Rol Base</th>
+          <th style="width: 100px;">Usuarios</th>
+          <th style="width: 80px;">Estado</th>
+          <th style="width: 140px;">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for role in roles %}
+        <tr data-role-id="{{ role.id }}">
+          <td class="role-name">{{ role.name }}</td>
+          <td style="color: #64748b;">{% if role.base_role_display %}{{ role.base_role_display }}{% else %}<span style="color:#94a3b8;">—</span>{% endif %}</td>
+          <td class="role-users">{{ role.user_count }} usuario{{ role.user_count|pluralize:"s" }}</td>
+          <td>
+            {% if role.is_active %}
+              <span class="b-active">Activo</span>
+            {% else %}
+              <span class="b-inactive">Inactivo</span>
+            {% endif %}
+          </td>
+          <td>
+            <div class="t-actions">
+              <button type="button" class="action-btn action-edit" title="Editar"
+                data-role-id="{{ role.id }}"
+                data-role-code="{{ role.code }}"
+                data-role-name="{{ role.name }}"
+                data-role-description="{{ role.description }}"
+                data-role-base="{{ role.base_role }}"
+                data-role-active="{{ role.is_active }}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+              </button>
+              <button type="button" class="action-btn action-delete" title="Eliminar"
+                data-role-id="{{ role.id }}"
+                data-role-name="{{ role.name }}"
+                data-role-users="{{ role.user_count }}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>
+              </button>
+              <a href="{% url 'admin_role_permissions' role_id=role.id %}" class="action-btn action-perms" title="Permisos">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              </a>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="5">
+            <div class="empty-state">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              <p>No hay roles registrados</p>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="tcard-foot">
+    <div class="foot-per-page">
+      Elementos por página:
+      <div class="per-page-select">
+        <button class="per-page-btn" type="button" id="per-page-toggle">
+          10
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="per-page-menu" id="per-page-menu">
+          <a href="#" data-value="10" class="active">10</a>
+          <a href="#" data-value="20">20</a>
+          <a href="#" data-value="50">50</a>
+        </div>
+      </div>
+    </div>
+    <div class="foot-info" id="pagination-info">1 - {{ roles|length }} de {{ roles|length }}</div>
+    <div class="pg-nav">
+      <button class="pg-arrow" type="button" id="pg-prev" disabled>&lt;</button>
+      <button class="pg-arrow" type="button" id="pg-next" disabled>&gt;</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Role Modal -->
+<div class="modal-overlay" id="add-role-modal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h2 class="modal-title">Agregar nuevo rol</h2>
+      <button class="modal-close" type="button" onclick="closeAddModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <form method="post" action="{% url 'admin_create_role' %}">
+      {% csrf_token %}
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Nombre del Rol</label>
+          <input type="text" name="name" class="form-input" placeholder="Ej: Guardia de Seguridad" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Rol Base (permisos heredados)</label>
+          <select name="base_role" class="form-select">
+            <option value="">— Sin rol base (rol principal) —</option>
+            {% for code, label in role_choices %}
+            <option value="{{ code }}">{{ label }}</option>
+            {% endfor %}
+          </select>
+          <small style="display:block; margin-top:6px; color:#64748b; font-size:12px;">
+            El rol heredará los permisos del rol base seleccionado
+          </small>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Descripción</label>
+          <input type="text" name="description" class="form-input" placeholder="Descripción del rol (opcional)">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-cancel" onclick="closeAddModal()">Cancelar</button>
+        <button type="submit" class="btn-submit">Agregar Rol</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Edit Role Modal -->
+<div class="modal-overlay" id="edit-role-modal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h2 class="modal-title">Editar rol</h2>
+      <button class="modal-close" type="button" onclick="closeEditModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <form method="post" action="{% url 'admin_update_role' %}">
+      {% csrf_token %}
+      <input type="hidden" name="role_id" id="edit-role-id">
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Código</label>
+          <input type="text" id="edit-role-code" class="form-input" readonly style="background:#f1f5f9;">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Nombre</label>
+          <input type="text" name="name" id="edit-role-name" class="form-input" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Rol Base</label>
+          <select name="base_role" id="edit-role-base" class="form-select">
+            <option value="">— Sin rol base (rol principal) —</option>
+            {% for code, label in role_choices %}
+            <option value="{{ code }}">{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Descripción</label>
+          <input type="text" name="description" id="edit-role-description" class="form-input">
+        </div>
+        <div class="form-group">
+          <label class="form-label" style="display: flex; align-items: center; gap: 10px;">
+            <input type="checkbox" name="is_active" id="edit-role-active" style="width:16px;height:16px;">
+            Activo
+          </label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-cancel" onclick="closeEditModal()">Cancelar</button>
+        <button type="submit" class="btn-submit">Guardar Cambios</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal-overlay" id="delete-modal">
+  <div class="modal-delete-box">
+    <div class="modal-delete-title">¿Estás seguro?</div>
+    <div class="modal-delete-info">
+      <p>Rol: <span id="delete-role-name"></span></p>
+      <p>Usuarios asignados: <span id="delete-role-users"></span></p>
+    </div>
+    <div class="modal-delete-actions">
+      <button type="button" class="modal-btn-delete" id="delete-confirm">Eliminar</button>
+      <button type="button" class="modal-btn-cancel-del" id="delete-cancel">Cancelar</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function() {
+  // Auto-hide notices after 5 seconds
+  document.querySelectorAll('.notice[data-auto-hide]').forEach(function(notice) {
+    setTimeout(function() {
+      notice.classList.add('fade-out');
+      setTimeout(function() { notice.remove(); }, 500);
+    }, 5000);
+  });
+
+  // Add Modal
+  window.openAddModal = function() {
+    document.getElementById('add-role-modal').classList.add('open');
+  };
+  window.closeAddModal = function() {
+    document.getElementById('add-role-modal').classList.remove('open');
+  };
+  document.getElementById('add-role-modal').addEventListener('click', function(e) {
+    if (e.target === this) closeAddModal();
+  });
+
+  // Edit Modal
+  window.openEditModal = function(data) {
+    document.getElementById('edit-role-id').value = data.id;
+    document.getElementById('edit-role-code').value = data.code;
+    document.getElementById('edit-role-name').value = data.name;
+    document.getElementById('edit-role-base').value = data.baseRole || '';
+    document.getElementById('edit-role-description').value = data.description || '';
+    document.getElementById('edit-role-active').checked = data.isActive === 'True';
+    document.getElementById('edit-role-modal').classList.add('open');
+  };
+  window.closeEditModal = function() {
+    document.getElementById('edit-role-modal').classList.remove('open');
+  };
+  document.getElementById('edit-role-modal').addEventListener('click', function(e) {
+    if (e.target === this) closeEditModal();
+  });
+
+  // Edit button click handler
+  document.querySelectorAll('.action-edit').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      openEditModal({
+        id: btn.dataset.roleId,
+        code: btn.dataset.roleCode,
+        name: btn.dataset.roleName,
+        baseRole: btn.dataset.roleBase,
+        description: btn.dataset.roleDescription,
+        isActive: btn.dataset.roleActive
+      });
+    });
+  });
+
+  // Delete Modal
+  var deleteModal = document.getElementById('delete-modal');
+  var deleteRoleName = document.getElementById('delete-role-name');
+  var deleteRoleUsers = document.getElementById('delete-role-users');
+  var deleteConfirm = document.getElementById('delete-confirm');
+  var deleteCancel = document.getElementById('delete-cancel');
+  var currentDeleteId = '';
+
+  document.querySelectorAll('.action-delete').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      currentDeleteId = btn.dataset.roleId;
+      deleteRoleName.textContent = btn.dataset.roleName;
+      deleteRoleUsers.textContent = btn.dataset.roleUsers;
+      deleteModal.classList.add('open');
+    });
+  });
+
+  deleteCancel.addEventListener('click', function() {
+    deleteModal.classList.remove('open');
+    currentDeleteId = '';
+  });
+
+  deleteConfirm.addEventListener('click', function() {
+    if (currentDeleteId) {
+      window.location.href = '/admin/settings/roles/delete/?role_id=' + currentDeleteId;
+    }
+  });
+
+  deleteModal.addEventListener('click', function(e) {
+    if (e.target === deleteModal) {
+      deleteModal.classList.remove('open');
+      currentDeleteId = '';
+    }
+  });
+
+  // Pagination
+  var allRows = Array.from(document.querySelectorAll('tbody tr[data-role-id]'));
+  var currentPerPage = 10;
+  var currentPage = 0;
+
+  function updatePagination() {
+    var totalItems = allRows.length;
+    var totalPages = Math.ceil(totalItems / currentPerPage) || 1;
+    var startIdx = currentPage * currentPerPage;
+    var endIdx = startIdx + currentPerPage;
+
+    allRows.forEach(function(row, index) {
+      if (index >= startIdx && index < endIdx) {
+        row.style.display = '';
+      } else {
+        row.style.display = 'none';
+      }
+    });
+
+    var displayStart = totalItems > 0 ? startIdx + 1 : 0;
+    var displayEnd = Math.min(endIdx, totalItems);
+    var paginationInfo = document.getElementById('pagination-info');
+    if (paginationInfo) paginationInfo.textContent = displayStart + ' - ' + displayEnd + ' de ' + totalItems;
+
+    var prevBtn = document.getElementById('pg-prev');
+    var nextBtn = document.getElementById('pg-next');
+    if (prevBtn) prevBtn.disabled = currentPage <= 0;
+    if (nextBtn) nextBtn.disabled = currentPage >= totalPages - 1;
+  }
+
+  // Per page dropdown
+  var perPageToggle = document.getElementById('per-page-toggle');
+  var perPageMenu = document.getElementById('per-page-menu');
+  if (perPageToggle && perPageMenu) {
+    perPageToggle.onclick = function(e) { e.stopPropagation(); perPageMenu.classList.toggle('open'); };
+    perPageMenu.querySelectorAll('a').forEach(function(a) {
+      a.onclick = function(e) {
+        e.preventDefault();
+        perPageMenu.querySelectorAll('a').forEach(function(l) { l.classList.remove('active'); });
+        a.classList.add('active');
+        currentPerPage = parseInt(a.dataset.value);
+        currentPage = 0;
+        perPageToggle.firstChild.textContent = currentPerPage + ' ';
+        perPageMenu.classList.remove('open');
+        updatePagination();
+      };
+    });
+  }
+
+  // Pagination buttons
+  var prevBtn = document.getElementById('pg-prev');
+  var nextBtn = document.getElementById('pg-next');
+  if (prevBtn) prevBtn.onclick = function() { if (currentPage > 0) { currentPage--; updatePagination(); } };
+  if (nextBtn) nextBtn.onclick = function() { currentPage++; updatePagination(); };
+
+  // Close dropdown on outside click
+  document.addEventListener('click', function(e) {
+    if (perPageMenu && !perPageToggle.contains(e.target)) perPageMenu.classList.remove('open');
+  });
+
+  updatePagination();
+})();
+</script>
+{% endblock %}

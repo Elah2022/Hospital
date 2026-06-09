@@ -1,0 +1,1017 @@
+{% extends "nurse/base.html" %}
+{% load i18n %}
+
+{% block title %}Encuestas{% endblock %}
+{% block page_title %}{% endblock %}
+{% block page_subtitle %}{% endblock %}
+
+{% block extra_style %}
+<style>
+/* FEEDBACK MANAGEMENT STYLES - LIGHT THEME */
+
+/* Container fix to prevent overflow */
+.feedback-container {
+  max-width: 100%;
+  overflow-x: hidden;
+  box-sizing: border-box;
+}
+
+.feedback-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.feedback-header-left h1 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #1e293b;
+  margin: 0 0 4px 0;
+  word-wrap: break-word;
+}
+.feedback-header-left p {
+  color: #64748b;
+  margin: 0;
+  font-size: 0.9rem;
+}
+.feedback-header-actions {
+  display: flex;
+  gap: 12px;
+}
+.btn-export {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  color: #1e293b;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-export:hover {
+  background: #f1f5f9;
+}
+.btn-export svg {
+  width: 16px;
+  height: 16px;
+}
+.btn-create {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  background: #2563eb;
+  border: 1px solid #2563eb;
+  border-radius: 8px;
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-create:hover {
+  background: #1d4ed8;
+}
+.btn-create svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Stats Cards */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+  max-width: 100%;
+}
+.stat-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 16px;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.stat-card-label {
+  color: #64748b;
+  font-size: 0.85rem;
+  margin-bottom: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.stat-card-value {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #1e293b;
+}
+.stat-card-sub {
+  color: #64748b;
+  font-size: 0.8rem;
+  margin-top: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Tabs */
+.tabs-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  margin-bottom: 20px;
+  max-width: 100%;
+}
+.tabs-container {
+  display: flex;
+  gap: 4px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  padding: 4px;
+  border-radius: 10px;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.tab-btn {
+  padding: 10px 20px;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  color: #64748b;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.tab-btn:hover {
+  color: #1e293b;
+}
+.tab-btn.active {
+  background: #2563eb;
+  color: #fff;
+}
+
+/* Search and Filter Bar */
+.filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.filter-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  flex: 1;
+  min-width: 0;
+}
+.search-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 10px 14px;
+  min-width: 200px;
+  max-width: 300px;
+  flex: 1;
+}
+.search-input svg {
+  width: 16px;
+  height: 16px;
+  color: #64748b;
+}
+.search-input input {
+  background: transparent;
+  border: none;
+  outline: none;
+  color: #1e293b;
+  font-size: 0.9rem;
+  width: 100%;
+}
+.search-input input::placeholder {
+  color: #94a3b8;
+}
+.filter-right {
+  color: #64748b;
+  font-size: 0.85rem;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.type-filter {
+  padding: 10px 14px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  color: #1e293b;
+  font-size: 0.9rem;
+  cursor: pointer;
+  min-width: 160px;
+}
+.type-filter:focus {
+  outline: none;
+  border-color: #2563eb;
+}
+
+/* Survey Cards */
+.surveys-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 100%;
+}
+.survey-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 20px;
+  cursor: pointer;
+  transition: all 0.2s;
+  box-sizing: border-box;
+  max-width: 100%;
+  overflow: hidden;
+}
+.survey-card:hover {
+  border-color: #cbd5e1;
+}
+.survey-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 16px;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.survey-card-header > div {
+  flex: 1;
+  min-width: 200px;
+}
+.survey-card-header h3 {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #1e293b;
+  margin: 0 0 6px 0;
+  word-wrap: break-word;
+}
+.survey-card-header p {
+  color: #64748b;
+  margin: 0;
+  font-size: 0.85rem;
+}
+.menu-container {
+  position: relative;
+  display: inline-block;
+}
+.menu-btn {
+  background: transparent;
+  border: none;
+  color: #64748b;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 4px;
+}
+.menu-btn:hover {
+  background: #f1f5f9;
+  color: #1e293b;
+}
+.menu-btn svg {
+  width: 20px;
+  height: 20px;
+}
+.dropdown-menu {
+  display: none;
+  position: absolute;
+  top: 100%;
+  right: 0;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  min-width: 180px;
+  z-index: 100;
+  overflow: hidden;
+  margin-top: 4px;
+}
+.dropdown-menu.active {
+  display: block;
+}
+.dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  color: #1e293b;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.15s;
+  border: none;
+  background: transparent;
+  width: 100%;
+  text-align: left;
+  text-decoration: none;
+}
+.dropdown-item:hover {
+  background: #f1f5f9;
+}
+.dropdown-item svg {
+  width: 16px;
+  height: 16px;
+  color: #64748b;
+}
+.dropdown-item.danger {
+  color: #dc2626;
+}
+.dropdown-item.danger svg {
+  color: #dc2626;
+}
+.dropdown-divider {
+  height: 1px;
+  background: #e2e8f0;
+  margin: 4px 0;
+}
+
+/* Survey Stats Grid */
+.survey-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.survey-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.survey-stat-label {
+  color: #64748b;
+  font-size: 0.8rem;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.survey-stat-value {
+  color: #1e293b;
+  font-size: 1rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  background: #f1f5f9;
+  color: #1e293b;
+  border: 1px solid #e2e8f0;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.star-icon {
+  width: 14px;
+  height: 14px;
+  color: #eab308;
+  fill: #eab308;
+}
+
+/* Completion Rate */
+.completion-section {
+  margin-bottom: 16px;
+}
+.completion-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.completion-label {
+  color: #64748b;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+.completion-value {
+  color: #1e293b;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.completion-bar {
+  height: 6px;
+  background: #e2e8f0;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.completion-fill {
+  height: 100%;
+  background: #1e293b;
+  border-radius: 3px;
+  transition: width 0.5s ease;
+}
+
+/* Survey Footer */
+.survey-footer {
+  color: #64748b;
+  font-size: 0.8rem;
+  word-wrap: break-word;
+}
+
+/* Recent Responses Tab Content */
+.recent-responses-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.recent-responses-header h2 {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #1e293b;
+  margin: 0;
+}
+.btn-view-all {
+  padding: 8px 16px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  color: #1e293b;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-view-all:hover {
+  background: #f1f5f9;
+}
+
+/* Response Card */
+.response-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 16px;
+  box-sizing: border-box;
+  max-width: 100%;
+  overflow: hidden;
+}
+.response-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.response-card-header h3 {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #1e293b;
+  margin: 0 0 8px 0;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+}
+.response-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.response-date {
+  color: #64748b;
+  font-size: 0.85rem;
+}
+.dept-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  color: #1e293b;
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+.response-rating {
+  display: flex;
+  gap: 2px;
+  flex-shrink: 0;
+}
+.response-rating svg {
+  width: 14px;
+  height: 14px;
+}
+.response-rating svg.filled {
+  color: #eab308;
+  fill: #eab308;
+}
+.response-rating svg.empty {
+  color: #e2e8f0;
+  fill: #e2e8f0;
+}
+.response-from {
+  color: #64748b;
+  font-size: 0.9rem;
+  margin-bottom: 12px;
+}
+.response-text {
+  color: #334155;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  margin-bottom: 16px;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+}
+.response-footer {
+  display: flex;
+  justify-content: flex-end;
+}
+.btn-reply {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  color: #64748b;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-reply:hover {
+  background: #f1f5f9;
+  color: #1e293b;
+}
+.btn-reply svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Tab Content */
+.tab-content {
+  display: none;
+}
+.tab-content.active {
+  display: block;
+}
+
+/* Responsive Styles */
+@media (max-width: 1024px) {
+  .stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .survey-stats {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+}
+
+@media (max-width: 768px) {
+  .feedback-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .stats-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .filter-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .filter-left {
+    flex-direction: column;
+    width: 100%;
+  }
+  .search-input {
+    width: 100%;
+    min-width: auto;
+  }
+  .survey-card {
+    padding: 16px;
+  }
+  .survey-card-header {
+    flex-direction: column;
+    gap: 10px;
+  }
+  .survey-stats {
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+  }
+  .tabs-container {
+    width: 100%;
+  }
+  .tab-btn {
+    flex: 1;
+    padding: 10px 12px;
+    font-size: 0.85rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .stats-grid {
+    grid-template-columns: 1fr;
+  }
+  .survey-stats {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .survey-stat {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+  }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Header -->
+<div class="feedback-header">
+  <div class="feedback-header-left">
+    <h1>Mis Encuestas</h1>
+    <p>Encuestas de retroalimentacion de tu perfil y departamento</p>
+  </div>
+  <div class="feedback-header-actions">
+    <button class="btn-export">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+      Exportar
+    </button>
+  </div>
+</div>
+
+<!-- Stats Cards -->
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-card-label">Total Encuestas</div>
+    <div class="stat-card-value">5</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card-label">Respuestas</div>
+    <div class="stat-card-value">330</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card-label">Calificacion</div>
+    <div class="stat-card-value">4.1/5</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card-label">Finalizacion</div>
+    <div class="stat-card-value">74%</div>
+  </div>
+</div>
+
+<!-- Tabs -->
+<div class="tabs-row">
+  <div class="tabs-container">
+    <button class="tab-btn active" onclick="showTabContent('surveys')">Encuestas</button>
+    <button class="tab-btn" onclick="showTabContent('responses')">Respuestas Recientes</button>
+  </div>
+</div>
+
+<!-- Surveys Tab Content -->
+<div class="tab-content active" id="surveys-tab">
+  <!-- Search and Filter Bar -->
+  <div class="filter-bar">
+    <div class="filter-left">
+      <div class="search-input">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" placeholder="Buscar encuestas..." id="search-surveys">
+      </div>
+      <select class="type-filter" id="type-filter" onchange="filterByType()">
+        <option value="all">Todos los tipos</option>
+        <option value="departamento">Departamento</option>
+        <option value="grupo">Grupo de Enfermeras</option>
+        <option value="piso">Piso</option>
+      </select>
+    </div>
+    <div class="filter-right">
+      <span id="filter-count">Mostrando 5 de 5 encuestas</span>
+    </div>
+  </div>
+
+  <!-- Survey Cards -->
+  <div class="surveys-list">
+    <!-- Departamento Cardiologia -->
+    <div class="survey-card" data-type="departamento" onclick="window.location.href='{% url 'nurse-survey-detail' 1 %}'">
+      <div class="survey-card-header">
+        <div>
+          <h3>Encuesta Departamento de Cardiologia</h3>
+          <p>Evaluacion de satisfaccion del departamento de cardiologia</p>
+        </div>
+        <span class="status-badge" style="background: #dbeafe; color: #1e40af;">Departamento</span>
+      </div>
+      <div class="survey-stats">
+        <div class="survey-stat">
+          <span class="survey-stat-label">Respuestas</span>
+          <span class="survey-stat-value">128</span>
+        </div>
+        <div class="survey-stat">
+          <span class="survey-stat-label">Calificacion</span>
+          <span class="survey-stat-value">4.2 <svg class="star-icon" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>
+        </div>
+        <div class="survey-stat">
+          <span class="survey-stat-label">Preguntas</span>
+          <span class="survey-stat-value">12</span>
+        </div>
+      </div>
+      <div class="completion-section">
+        <div class="completion-header">
+          <span class="completion-label">Tasa de Finalizacion</span>
+          <span class="completion-value">78%</span>
+        </div>
+        <div class="completion-bar">
+          <div class="completion-fill" style="width: 78%;"></div>
+        </div>
+      </div>
+      <div class="survey-footer">
+        Ultima actualizacion: Abril 2026
+      </div>
+    </div>
+
+    <!-- Grupo de Enfermeras -->
+    <div class="survey-card" data-type="grupo" onclick="window.location.href='{% url 'nurse-survey-detail' 2 %}'">
+      <div class="survey-card-header">
+        <div>
+          <h3>Equipo de Enfermeria Turno Manana</h3>
+          <p>Evaluacion del equipo de enfermeras del turno matutino</p>
+        </div>
+        <span class="status-badge" style="background: #dcfce7; color: #166534;">Grupo de Enfermeras</span>
+      </div>
+      <div class="survey-stats">
+        <div class="survey-stat">
+          <span class="survey-stat-label">Respuestas</span>
+          <span class="survey-stat-value">64</span>
+        </div>
+        <div class="survey-stat">
+          <span class="survey-stat-label">Calificacion</span>
+          <span class="survey-stat-value">4.5 <svg class="star-icon" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>
+        </div>
+        <div class="survey-stat">
+          <span class="survey-stat-label">Preguntas</span>
+          <span class="survey-stat-value">8</span>
+        </div>
+      </div>
+      <div class="completion-section">
+        <div class="completion-header">
+          <span class="completion-label">Tasa de Finalizacion</span>
+          <span class="completion-value">85%</span>
+        </div>
+        <div class="completion-bar">
+          <div class="completion-fill" style="width: 85%;"></div>
+        </div>
+      </div>
+      <div class="survey-footer">
+        Ultima actualizacion: Abril 2026
+      </div>
+    </div>
+
+    <!-- Piso 3 -->
+    <div class="survey-card" data-type="piso" onclick="window.location.href='{% url 'nurse-survey-detail' 3 %}'">
+      <div class="survey-card-header">
+        <div>
+          <h3>Atencion en Piso 3 - Hospitalizacion</h3>
+          <p>Evaluacion de la calidad de atencion en el piso 3</p>
+        </div>
+        <span class="status-badge" style="background: #fef3c7; color: #92400e;">Piso</span>
+      </div>
+      <div class="survey-stats">
+        <div class="survey-stat">
+          <span class="survey-stat-label">Respuestas</span>
+          <span class="survey-stat-value">45</span>
+        </div>
+        <div class="survey-stat">
+          <span class="survey-stat-label">Calificacion</span>
+          <span class="survey-stat-value">4.3 <svg class="star-icon" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>
+        </div>
+        <div class="survey-stat">
+          <span class="survey-stat-label">Preguntas</span>
+          <span class="survey-stat-value">10</span>
+        </div>
+      </div>
+      <div class="completion-section">
+        <div class="completion-header">
+          <span class="completion-label">Tasa de Finalizacion</span>
+          <span class="completion-value">72%</span>
+        </div>
+        <div class="completion-bar">
+          <div class="completion-fill" style="width: 72%;"></div>
+        </div>
+      </div>
+      <div class="survey-footer">
+        Ultima actualizacion: Marzo 2026
+      </div>
+    </div>
+
+    <!-- Departamento Emergencias -->
+    <div class="survey-card" data-type="departamento" onclick="window.location.href='{% url 'nurse-survey-detail' 4 %}'">
+      <div class="survey-card-header">
+        <div>
+          <h3>Encuesta Departamento de Emergencias</h3>
+          <p>Evaluacion de satisfaccion del area de urgencias</p>
+        </div>
+        <span class="status-badge" style="background: #dbeafe; color: #1e40af;">Departamento</span>
+      </div>
+      <div class="survey-stats">
+        <div class="survey-stat">
+          <span class="survey-stat-label">Respuestas</span>
+          <span class="survey-stat-value">156</span>
+        </div>
+        <div class="survey-stat">
+          <span class="survey-stat-label">Calificacion</span>
+          <span class="survey-stat-value">4.1 <svg class="star-icon" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>
+        </div>
+        <div class="survey-stat">
+          <span class="survey-stat-label">Preguntas</span>
+          <span class="survey-stat-value">15</span>
+        </div>
+      </div>
+      <div class="completion-section">
+        <div class="completion-header">
+          <span class="completion-label">Tasa de Finalizacion</span>
+          <span class="completion-value">82%</span>
+        </div>
+        <div class="completion-bar">
+          <div class="completion-fill" style="width: 82%;"></div>
+        </div>
+      </div>
+      <div class="survey-footer">
+        Ultima actualizacion: Abril 2026
+      </div>
+    </div>
+
+    <!-- Equipo Turno Noche -->
+    <div class="survey-card" data-type="grupo" onclick="window.location.href='{% url 'nurse-survey-detail' 5 %}'">
+      <div class="survey-card-header">
+        <div>
+          <h3>Equipo de Enfermeria Turno Noche</h3>
+          <p>Evaluacion del equipo de enfermeras del turno nocturno</p>
+        </div>
+        <span class="status-badge" style="background: #dcfce7; color: #166534;">Grupo de Enfermeras</span>
+      </div>
+      <div class="survey-stats">
+        <div class="survey-stat">
+          <span class="survey-stat-label">Respuestas</span>
+          <span class="survey-stat-value">38</span>
+        </div>
+        <div class="survey-stat">
+          <span class="survey-stat-label">Calificacion</span>
+          <span class="survey-stat-value">4.6 <svg class="star-icon" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>
+        </div>
+        <div class="survey-stat">
+          <span class="survey-stat-label">Preguntas</span>
+          <span class="survey-stat-value">8</span>
+        </div>
+      </div>
+      <div class="completion-section">
+        <div class="completion-header">
+          <span class="completion-label">Tasa de Finalizacion</span>
+          <span class="completion-value">70%</span>
+        </div>
+        <div class="completion-bar">
+          <div class="completion-fill" style="width: 70%;"></div>
+        </div>
+      </div>
+      <div class="survey-footer">
+        Ultima actualizacion: Marzo 2026
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Recent Responses Tab Content -->
+<div class="tab-content" id="responses-tab">
+  <div class="recent-responses-header">
+    <h2>Respuestas Recientes</h2>
+    <button class="btn-view-all" onclick="window.location.href='{% url 'nurse-survey-responses' 1 %}'">
+      Ver Todas las Respuestas
+    </button>
+  </div>
+
+  <!-- Response Card 1 -->
+  <div class="response-card">
+    <div class="response-card-header">
+      <div>
+        <h3>Respuesta a Encuesta de Satisfaccion del Paciente</h3>
+        <div class="response-meta">
+          <span class="response-date">15/4/2023, 2:30:00 PM</span>
+          <span class="dept-badge">Medicina General</span>
+        </div>
+      </div>
+      <div class="response-rating">
+        <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+      </div>
+    </div>
+    <p class="response-from">De John Smith</p>
+    <p class="response-text">El personal fue muy profesional y atento. Me senti bien atendido durante mi visita.</p>
+  </div>
+
+  <!-- Response Card 2 -->
+  <div class="response-card">
+    <div class="response-card-header">
+      <div>
+        <h3>Respuesta a Experiencia en Emergencias</h3>
+        <div class="response-meta">
+          <span class="response-date">14/4/2023, 9:15:00 AM</span>
+          <span class="dept-badge">Emergencias</span>
+        </div>
+      </div>
+      <div class="response-rating">
+        <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        <svg viewBox="0 0 24 24" class="empty"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+      </div>
+    </div>
+    <p class="response-from">De Maria Garcia</p>
+    <p class="response-text">El tiempo de espera fue muy largo, pero la atencion medica fue buena una vez que me atendieron.</p>
+  </div>
+
+  <!-- Response Card 3 -->
+  <div class="response-card">
+    <div class="response-card-header">
+      <div>
+        <h3>Respuesta a Telemedicina</h3>
+        <div class="response-meta">
+          <span class="response-date">13/4/2023, 4:45:00 PM</span>
+          <span class="dept-badge">Cardiologia</span>
+        </div>
+      </div>
+      <div class="response-rating">
+        <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+      </div>
+    </div>
+    <p class="response-from">De Robert Johnson</p>
+    <p class="response-text">Excelente experiencia con la consulta virtual. El doctor fue muy atento y la conexion fue perfecta.</p>
+  </div>
+</div>
+
+
+<script>
+function showTabContent(tab) {
+  // Update tab buttons
+  const tabs = document.querySelectorAll('.tab-btn');
+  tabs.forEach(t => t.classList.remove('active'));
+  event.target.classList.add('active');
+
+  // Update tab content
+  document.querySelectorAll('.tab-content').forEach(content => {
+    content.classList.remove('active');
+  });
+  document.getElementById(tab + '-tab').classList.add('active');
+}
+
+// Filter by type
+function filterByType() {
+  const typeFilter = document.getElementById('type-filter').value;
+  const searchTerm = document.getElementById('search-surveys').value.toLowerCase();
+  const cards = document.querySelectorAll('.survey-card');
+  let visibleCount = 0;
+
+  cards.forEach(card => {
+    const cardType = card.getAttribute('data-type');
+    const title = card.querySelector('.survey-card-header h3').textContent.toLowerCase();
+    const desc = card.querySelector('.survey-card-header p').textContent.toLowerCase();
+
+    const matchesType = typeFilter === 'all' || cardType === typeFilter;
+    const matchesSearch = searchTerm === '' || title.includes(searchTerm) || desc.includes(searchTerm);
+
+    if (matchesType && matchesSearch) {
+      card.style.display = '';
+      visibleCount++;
+    } else {
+      card.style.display = 'none';
+    }
+  });
+
+  document.getElementById('filter-count').textContent = 'Mostrando ' + visibleCount + ' de 5 encuestas';
+}
+
+// Search functionality
+document.getElementById('search-surveys').addEventListener('input', function(e) {
+  filterByType();
+});
+</script>
+{% endblock %}

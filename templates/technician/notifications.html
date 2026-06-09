@@ -1,0 +1,561 @@
+{% extends "technician/base.html" %}
+
+{% block title %}Notificaciones{% endblock %}
+
+{% block extra_style %}
+.notifications-page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.notifications-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.notifications-header h1 {
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.notifications-header p {
+  font-size: 14px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+.header-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.btn-action {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+  border: none;
+  text-decoration: none;
+}
+
+.btn-action.primary {
+  background: #2563eb;
+  color: white;
+}
+
+.btn-action.primary:hover {
+  background: #1d4ed8;
+}
+
+.btn-action.secondary {
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.btn-action.secondary:hover {
+  background: var(--border);
+}
+
+.btn-action svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Filter Tabs */
+.filter-tabs {
+  display: flex;
+  gap: 4px;
+  background: white;
+  padding: 4px;
+  border-radius: 12px;
+  width: fit-content;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+
+.filter-tab {
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: none;
+  background: transparent;
+}
+
+.filter-tab:hover {
+  color: var(--text);
+}
+
+.filter-tab.active {
+  background: #2563eb;
+  color: white;
+}
+
+.filter-tab .badge {
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 600;
+  background: rgba(0,0,0,0.1);
+}
+
+.filter-tab.active .badge {
+  background: rgba(255,255,255,0.2);
+}
+
+/* Notifications List */
+.notifications-list {
+  background: white;
+  border-radius: 16px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  overflow: hidden;
+}
+
+.notification-group {
+  border-bottom: 1px solid var(--border);
+}
+
+.notification-group:last-child {
+  border-bottom: none;
+}
+
+.notification-group-header {
+  padding: 16px 24px;
+  background: var(--bg);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.15s;
+}
+
+.notification-group-header:hover {
+  background: #e2e8f0;
+}
+
+.notification-group-header svg {
+  width: 16px;
+  height: 16px;
+}
+
+.notification-group-header .collapse-icon {
+  margin-left: auto;
+  transition: transform 0.2s;
+}
+
+.notification-group.collapsed .collapse-icon {
+  transform: rotate(-90deg);
+}
+
+.notification-group-items {
+  max-height: 2000px;
+  overflow: hidden;
+  transition: max-height 0.3s ease-out;
+}
+
+.notification-group.collapsed .notification-group-items {
+  max-height: 0;
+}
+
+.notification-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  transition: background 0.15s;
+  text-decoration: none;
+  color: inherit;
+  position: relative;
+  padding-left: 32px;
+}
+
+.notification-item:last-child {
+  border-bottom: none;
+}
+
+.notification-item:hover {
+  background: var(--bg);
+}
+
+.notification-item.unread {
+  background: rgba(37, 99, 235, 0.03);
+}
+
+.notification-item.unread::before {
+  content: '';
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 8px;
+  height: 8px;
+  background: #2563eb;
+  border-radius: 50%;
+}
+
+.notif-icon-lg {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: rgba(37, 99, 235, 0.1);
+  color: #2563eb;
+}
+
+.notif-icon-lg svg {
+  width: 22px;
+  height: 22px;
+}
+
+.notif-content-lg {
+  flex: 1;
+  min-width: 0;
+}
+
+.notif-content-lg h4 {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+
+.notif-content-lg p {
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.5;
+  margin-bottom: 8px;
+}
+
+.notif-meta-lg {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.notif-meta-lg span {
+  font-size: 12px;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.notif-meta-lg svg {
+  width: 14px;
+  height: 14px;
+}
+
+.notif-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.notif-action-btn {
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: var(--bg);
+  border-radius: 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  transition: all 0.15s;
+}
+
+.notif-action-btn:hover {
+  background: var(--border);
+  color: var(--text);
+}
+
+.notif-action-btn.delete:hover {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.notif-action-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Empty State */
+.empty-state {
+  text-align: center;
+  padding: 60px 24px;
+}
+
+.empty-state svg {
+  width: 64px;
+  height: 64px;
+  color: var(--muted);
+  margin-bottom: 16px;
+  opacity: 0.5;
+}
+
+.empty-state h3 {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 8px;
+}
+
+.empty-state p {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* Toast notification */
+.toast-notification {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  background: #1e293b;
+  color: white;
+  padding: 14px 20px;
+  border-radius: 10px;
+  font-size: 14px;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+  z-index: 9999;
+  animation: slideIn 0.3s ease;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.toast-notification.success {
+  background: #2563eb;
+}
+
+@keyframes slideIn {
+  from { transform: translateX(100%); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+@keyframes slideOut {
+  from { transform: translateX(0); opacity: 1; }
+  to { transform: translateX(100%); opacity: 0; }
+}
+{% endblock %}
+
+{% block content %}
+<div class="pg-head" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+  <div class="pg-head-left" style="display:flex;align-items:center;gap:8px;">
+    <a href="{% url 'tech-dashboard' %}" title="Inicio" style="color:var(--muted);">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    </a>
+    <div style="font-size:21px;font-weight:700;color:var(--text);">Notificaciones</div>
+  </div>
+</div>
+
+<div class="notifications-page">
+  <div class="notifications-header">
+    <div>
+      <p>Administra todas tus notificaciones y alertas</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn-action secondary" onclick="markAllAsRead()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        Marcar todo como leido
+      </button>
+    </div>
+  </div>
+
+  <div class="filter-tabs">
+    <button class="filter-tab active" data-filter="all">
+      Todas
+      <span class="badge" id="badge-all">{{ notifications|length }}</span>
+    </button>
+    <button class="filter-tab" data-filter="unread">
+      Sin leer
+      <span class="badge" id="badge-unread">{{ unread_count|default:0 }}</span>
+    </button>
+  </div>
+
+  <div class="notifications-list" id="notificationsList">
+    {% if notifications %}
+    <div class="notification-group" data-group="all">
+      <div class="notification-group-header">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        Todas las notificaciones
+        <svg class="collapse-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><polyline points="6 9 12 15 18 9"/></svg>
+      </div>
+      <div class="notification-group-items">
+        {% for notification in notifications %}
+        <div class="notification-item {% if not notification.is_read %}unread{% endif %}" data-id="{{ notification.id }}">
+          <div class="notif-icon-lg">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          </div>
+          <div class="notif-content-lg" onclick="markAsRead({{ notification.id }})">
+            <h4>{{ notification.title }}</h4>
+            <p>{{ notification.message }}</p>
+            <div class="notif-meta-lg">
+              <span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                {{ notification.created_at|timesince }} atras
+              </span>
+            </div>
+          </div>
+          <div class="notif-actions">
+            <button class="notif-action-btn delete" onclick="deleteNotification({{ notification.id }})" title="Eliminar">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+            </button>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+        <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+      </svg>
+      <h3>No hay notificaciones</h3>
+      <p>Cuando tengas nuevas notificaciones apareceran aqui</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+var currentFilter = 'all';
+
+document.addEventListener('DOMContentLoaded', function() {
+  // Filter tabs
+  var filterTabs = document.querySelectorAll('.filter-tab');
+  filterTabs.forEach(function(tab) {
+    tab.addEventListener('click', function() {
+      filterTabs.forEach(function(t) { t.classList.remove('active'); });
+      this.classList.add('active');
+      currentFilter = this.dataset.filter;
+      applyFilter();
+    });
+  });
+
+  // Collapsible headers
+  document.querySelectorAll('.notification-group-header').forEach(function(header) {
+    header.addEventListener('click', function() {
+      this.closest('.notification-group').classList.toggle('collapsed');
+    });
+  });
+});
+
+function applyFilter() {
+  var items = document.querySelectorAll('.notification-item');
+  items.forEach(function(item) {
+    var isUnread = item.classList.contains('unread');
+    if (currentFilter === 'all') {
+      item.style.display = 'flex';
+    } else if (currentFilter === 'unread') {
+      item.style.display = isUnread ? 'flex' : 'none';
+    }
+  });
+}
+
+function markAsRead(notificationId) {
+  fetch('/api/notifications/' + notificationId + '/read/', {
+    method: 'POST',
+    headers: {
+      'X-CSRFToken': '{{ csrf_token }}'
+    }
+  })
+  .then(function(r) { return r.json(); })
+  .then(function(data) {
+    if (data.success) {
+      var item = document.querySelector('[data-id="' + notificationId + '"]');
+      if (item) {
+        item.classList.remove('unread');
+      }
+      updateBadgeCount();
+    }
+  });
+}
+
+function markAllAsRead() {
+  fetch('/api/notifications/read-all/', {
+    method: 'POST',
+    headers: {
+      'X-CSRFToken': '{{ csrf_token }}'
+    }
+  })
+  .then(function(r) { return r.json(); })
+  .then(function(data) {
+    if (data.success) {
+      document.querySelectorAll('.notification-item.unread').forEach(function(item) {
+        item.classList.remove('unread');
+      });
+      showToast('Todas las notificaciones marcadas como leidas');
+      updateBadgeCount();
+    }
+  });
+}
+
+function deleteNotification(notificationId) {
+  if (!confirm('Eliminar esta notificacion?')) return;
+
+  fetch('/api/notifications/' + notificationId + '/delete/', {
+    method: 'POST',
+    headers: {
+      'X-CSRFToken': '{{ csrf_token }}'
+    }
+  })
+  .then(function(r) { return r.json(); })
+  .then(function(data) {
+    if (data.success) {
+      var item = document.querySelector('[data-id="' + notificationId + '"]');
+      if (item) item.remove();
+      updateBadgeCount();
+      showToast('Notificacion eliminada');
+    }
+  });
+}
+
+function updateBadgeCount() {
+  var unreadCount = document.querySelectorAll('.notification-item.unread').length;
+  var totalCount = document.querySelectorAll('.notification-item').length;
+  document.getElementById('badge-unread').textContent = unreadCount;
+  document.getElementById('badge-all').textContent = totalCount;
+}
+
+function showToast(message) {
+  var toast = document.createElement('div');
+  toast.className = 'toast-notification success';
+  toast.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><polyline points="20 6 9 17 4 12"/></svg>' + message;
+  document.body.appendChild(toast);
+
+  setTimeout(function() {
+    toast.style.animation = 'slideOut 0.3s ease forwards';
+    setTimeout(function() { toast.remove(); }, 300);
+  }, 3000);
+}
+</script>
+{% endblock %}

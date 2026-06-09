@@ -1,0 +1,1050 @@
+{% extends "admin/base_ui.html" %}
+{% load i18n static %}
+
+{% block title %}Servicios y Tarifas{% endblock %}
+{% block active_nav %}billing_services{% endblock %}
+
+{% block extra_style %}
+  /* Page header */
+  .pg-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .pg-head-left { display: flex; align-items: center; gap: 8px; }
+  .pg-title { font-size: 21px; font-weight: 700; color: #1e293b; }
+  .pg-actions { display: flex; align-items: center; gap: 6px; }
+  .pa-btn {
+    width: 34px; height: 34px; background: #fff; border: 1px solid #e2e8f0; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all .12s;
+  }
+  .pa-btn:hover { background: #f0f4f8; }
+  .pa-btn svg { width: 16px; height: 16px; color: #64748b; }
+  .pa-new {
+    display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; height: 34px;
+    background: #2563eb; color: white; border: none; border-radius: 6px;
+    font-size: 13.5px; font-weight: 600; cursor: pointer; font-family: inherit; white-space: nowrap;
+    transition: background .12s; text-decoration: none;
+  }
+  .pa-new:hover { background: #1d4ed8; }
+  .pa-new svg { width: 14px; height: 14px; }
+
+  .btn { padding: 10px 20px; border: none; border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer; display: flex; align-items: center; gap: 8px; transition: all 0.2s; }
+  .btn-primary { background: var(--accent); color: white; }
+  .btn-primary:hover { background: #1d4ed8; }
+  .btn-secondary { background: white; color: var(--text); border: 1px solid var(--border); }
+  .btn-secondary:hover { background: var(--bg); }
+  .btn-sm { padding: 6px 12px; font-size: 13px; }
+  .btn svg { width: 18px; height: 18px; }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 4px; background: white; padding: 6px; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 16px; width: fit-content; }
+  .tab { padding: 10px 20px; border-radius: 6px; font-size: 14px; font-weight: 500; cursor: pointer; color: var(--muted); transition: all 0.2s; border: none; background: none; }
+  .tab:hover { color: var(--text); }
+  .tab.active { background: var(--accent); color: white; }
+
+  /* Sort dropdown - like employees */
+  .sort-dropdown { position: relative; display: inline-block; }
+  .sort-btn {
+    display: flex; align-items: center; gap: 6px; padding: 8px 12px;
+    background: white; border: 1px solid #e2e8f0; border-radius: 6px;
+    font-size: 13px; font-weight: 500; color: #1e293b; cursor: pointer; font-family: inherit;
+  }
+  .sort-btn:hover { background: #f8fafc; }
+  .sort-btn svg { width: 14px; height: 14px; color: #64748b; }
+  .sort-menu {
+    position: absolute; top: calc(100% + 4px); left: 0; background: white;
+    border: 1px solid #e2e8f0; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    min-width: 140px; z-index: 100; display: none;
+  }
+  .sort-menu.open { display: block; }
+  .sort-menu a {
+    display: block; padding: 10px 14px; font-size: 13px; color: #1e293b;
+    text-decoration: none; transition: background 0.1s;
+  }
+  .sort-menu a:hover { background: #f0f4f8; }
+  .sort-menu a.active { background: #eff6ff; color: #2563eb; }
+
+  /* Services Table - Employee style */
+  .tcard { background: #fff; border-radius: 10px; border: 1px solid #e2e8f0; overflow: hidden; }
+  .tcard-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 14px 20px; border-bottom: 1px solid #e2e8f0;
+    background: #DAE1F3;
+  }
+  .tcard-left { display: flex; align-items: center; gap: 12px; }
+  .tcard-left > span { color: #1e293b; font-weight: 600; font-size: 14px; }
+  .tcard-right { display: flex; align-items: center; gap: 12px; }
+  .table-search {
+    display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+    background: white; border: 1px solid #e2e8f0; border-radius: 6px;
+    min-width: 200px;
+  }
+  .table-search svg { width: 16px; height: 16px; color: #64748b; flex-shrink: 0; }
+  .table-search input {
+    border: none; outline: none; font-size: 13px; color: #1e293b;
+    background: transparent; width: 100%; font-family: inherit;
+  }
+  .table-wrapper { overflow-x: auto; }
+  .data-table { width: 100%; border-collapse: collapse; min-width: 800px; }
+  .data-table th {
+    text-align: left; font-size: 13px; font-weight: 700; color: #1e293b;
+    padding: 12px 14px; background: #f8fafc; border-bottom: 1px solid #e2e8f0;
+    position: sticky; top: 0; z-index: 10;
+  }
+  .data-table td { padding: 14px; font-size: 13.5px; border-bottom: 1px solid #e2e8f0; vertical-align: middle; color: #1e293b; }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:hover { background: #f8fafc; }
+
+  .service-cell { display: flex; align-items: center; gap: 12px; }
+  .service-icon { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+  .service-icon svg { width: 20px; height: 20px; }
+  .service-icon.consulta { background: rgba(37, 99, 235, 0.1); color: var(--accent); }
+  .service-icon.emergencia { background: rgba(239, 68, 68, 0.1); color: var(--accent4); }
+  .service-icon.procedimiento { background: rgba(245, 158, 11, 0.1); color: var(--accent3); }
+  .service-icon.hospitalizacion { background: rgba(16, 185, 129, 0.1); color: var(--accent2); }
+  .service-icon.otro { background: rgba(100, 116, 139, 0.1); color: var(--muted); }
+  .service-name { font-weight: 500; color: var(--text); }
+  .service-code { font-size: 12px; color: var(--muted); }
+
+  .category-badge { padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+  .category-badge.consulta,
+  .category-badge.emergencia,
+  .category-badge.procedimiento,
+  .category-badge.hospitalizacion,
+  .category-badge.otro { background: rgba(37, 99, 235, 0.1); color: var(--accent); }
+
+  .price-cell { text-align: right; }
+  .price-base { font-size: 16px; font-weight: 600; color: var(--text); }
+  .price-levels { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+  .status-dot.active { background: var(--accent2); }
+  .status-dot.inactive { background: var(--muted); }
+
+  .actions-cell { display: flex; gap: 6px; justify-content: flex-end; }
+
+  /* Modal */
+  .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); display: none; align-items: center; justify-content: center; z-index: 1000; }
+  .modal-overlay.active { display: flex; }
+  .modal { background: white; border-radius: 12px; width: 100%; max-width: 550px; max-height: 90vh; overflow: auto; }
+  .modal-header { padding: 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .modal-title { font-size: 18px; font-weight: 600; }
+  .modal-close { background: none; border: none; cursor: pointer; padding: 4px; }
+  .modal-close svg { width: 20px; height: 20px; color: var(--muted); }
+  .modal-body { padding: 20px; }
+  .modal-footer { padding: 16px 20px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 12px; }
+
+  .form-group { margin-bottom: 16px; }
+  .form-label { display: block; font-size: 13px; font-weight: 500; color: var(--text); margin-bottom: 6px; }
+  .form-control { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; }
+  .form-control:focus { outline: none; border-color: var(--accent); }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .form-hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .form-error { font-size: 12px; color: #ef4444; margin-top: 4px; display: none; }
+  .form-control.error { border-color: #ef4444; }
+  .form-control.error:focus { border-color: #ef4444; box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.1); }
+
+  .empty-state { padding: 60px 20px; text-align: center; }
+  .empty-state svg { width: 48px; height: 48px; color: var(--muted); opacity: 0.4; margin-bottom: 16px; }
+  .empty-state h3 { font-size: 16px; color: var(--text); margin-bottom: 8px; }
+  .empty-state p { font-size: 14px; color: var(--muted); }
+
+  /* Checkbox styling */
+  .data-table th input[type="checkbox"],
+  .data-table td input[type="checkbox"] {
+    width: 16px; height: 16px; cursor: pointer;
+  }
+
+  /* Actions column styling */
+  .action-btn { width: 32px; height: 32px; border-radius: 6px; border: none;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: all 0.2s; }
+  .action-btn svg { width: 16px; height: 16px; }
+  .action-edit { background: #eff6ff; color: #2563eb; }
+  .action-edit:hover { background: #2563eb; color: white; }
+  .action-delete { background: #fef2f2; color: #ef4444; }
+  .action-delete:hover { background: #ef4444; color: white; }
+
+  /* Bulk delete button */
+  .bulk-delete-btn {
+    display: none; align-items: center; justify-content: center;
+    width: 36px; height: 36px; padding: 0;
+    background: transparent; color: #EF4444; border: none; cursor: pointer;
+  }
+  .bulk-delete-btn:hover { color: #dc2626; }
+  .bulk-delete-btn svg { width: 18px; height: 18px; }
+  .bulk-delete-btn.show { display: flex; }
+
+  /* Delete Modal */
+  .delete-modal-overlay {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.4); display: none; align-items: center;
+    justify-content: center; z-index: 1001;
+  }
+  .delete-modal-overlay.open { display: flex; }
+  .delete-modal-box {
+    background: white; border-radius: 12px; padding: 24px;
+    min-width: 320px; max-width: 400px; box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+  }
+  .delete-modal-title { font-size: 18px; font-weight: 600; color: #1e293b; margin-bottom: 16px; }
+  .delete-modal-info { margin-bottom: 20px; }
+  .delete-modal-info p { font-size: 14px; color: #64748b; margin: 8px 0; }
+  .delete-modal-info span { color: #1e293b; font-weight: 500; }
+  .delete-modal-actions { display: flex; gap: 12px; justify-content: flex-start; }
+  .delete-modal-btn {
+    padding: 10px 24px; border-radius: 8px; font-size: 14px;
+    font-weight: 600; cursor: pointer; border: none; font-family: inherit;
+  }
+  .delete-modal-btn-delete { background: #dc2626; color: white; }
+  .delete-modal-btn-delete:hover { background: #b91c1c; }
+  .delete-modal-btn-cancel { background: #2563eb; color: white; }
+  .delete-modal-btn-cancel:hover { background: #1d4ed8; }
+
+  /* Pagination footer */
+  .tcard-foot {
+    display: flex; align-items: center; justify-content: flex-end; gap: 20px;
+    padding: 12px 20px; border-top: 1px solid #e2e8f0;
+  }
+  .foot-per-page { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #64748b; }
+  .per-page-select { position: relative; display: inline-block; }
+  .per-page-btn {
+    display: flex; align-items: center; gap: 8px; padding: 6px 10px;
+    background: white; border: 1px solid #e2e8f0; border-radius: 4px;
+    font-size: 13px; color: #1e293b; cursor: pointer; font-family: inherit;
+  }
+  .per-page-btn:hover { border-color: #2563eb; }
+  .per-page-btn svg { width: 16px; height: 16px; color: #2563eb; }
+  .foot-info { font-size: 13px; color: #64748b; }
+  .per-page-dropdown { position: absolute; bottom: 110%; left: 0; background: white; border: 1px solid #e2e8f0; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); min-width: 80px; display: none; z-index: 100; overflow: hidden; }
+  .per-page-dropdown.open { display: block; }
+  .per-page-option { padding: 8px 14px; font-size: 13px; cursor: pointer; color: #1e293b; }
+  .per-page-option:hover { background: #f1f5f9; }
+  .per-page-option.active { color: #2563eb; font-weight: 600; background: #eff6ff; }
+  .pagination-nav { display: flex; align-items: center; gap: 4px; }
+  .page-btn { width: 30px; height: 30px; border: 1px solid #e2e8f0; border-radius: 6px; background: white; font-size: 13px; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #475569; }
+  .page-btn:hover:not(:disabled) { border-color: #2563eb; color: #2563eb; }
+  .page-btn.active { background: #2563eb; color: white; border-color: #2563eb; }
+  .page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+{% endblock %}
+
+{% block content %}
+<div class="pg-head">
+  <div class="pg-head-left">
+    <a href="{% url 'admin:index' %}" title="Inicio" style="color:#64748b;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    </a>
+    <div class="pg-title">Servicios y Tarifas</div>
+  </div>
+  <div class="pg-actions">
+    <button class="pa-btn" type="button" data-action="refresh" title="Actualizar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+    </button>
+    <button class="pa-btn" type="button" data-action="export" title="Exportar PDF">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+    </button>
+    <button class="pa-new" onclick="openModal('add-modal')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+      Nuevo Servicio
+    </button>
+  </div>
+</div>
+
+<!-- Tabs -->
+<div class="tabs">
+  <button class="tab active" data-category="">Todos</button>
+  <button class="tab" data-category="CONSULTA">Consultas</button>
+  <button class="tab" data-category="EMERGENCIA">Emergencias</button>
+  <button class="tab" data-category="PROCEDIMIENTO">Procedimientos</button>
+  <button class="tab" data-category="HOSPITALIZACION">Hospitalización</button>
+</div>
+
+<!-- Services Table -->
+<div class="tcard">
+  <div class="tcard-top">
+    <div class="tcard-left">
+      <span>Servicios</span>
+      <div class="table-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input type="text" placeholder="Buscar..." id="search-input">
+      </div>
+    </div>
+    <div class="tcard-right">
+      <button type="button" class="bulk-delete-btn" id="bulk-delete-btn" title="Eliminar seleccionados">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+      </button>
+      <div class="sort-dropdown">
+        <button class="sort-btn" type="button" id="sort-toggle">
+          Ordenar : <span id="sort-label">Nombre A-Z</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="sort-menu" id="sort-menu">
+          <a href="#" data-sort="name-asc" class="active">Nombre A-Z</a>
+          <a href="#" data-sort="name-desc">Nombre Z-A</a>
+          <a href="#" data-sort="price-asc">Precio menor</a>
+          <a href="#" data-sort="price-desc">Precio mayor</a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="table-wrapper">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th style="width: 40px;"><input type="checkbox" id="select-all" /></th>
+          <th>Servicio</th>
+          <th>Código</th>
+          <th>Categoría</th>
+          <th>Estado</th>
+          <th style="text-align: right;">Precio Base</th>
+          <th style="width: 100px; text-align: center;">Acciones</th>
+        </tr>
+      </thead>
+      <tbody id="services-tbody">
+      {% for service in services %}
+      <tr data-id="{{ service.id }}" data-category="{{ service.category }}" data-active="{{ service.is_active|yesno:'true,false' }}" data-name="{{ service.name }}">
+        <td><input type="checkbox" class="row-select" value="{{ service.id }}" /></td>
+        <td>
+          <div class="service-name">{{ service.name }}</div>
+        </td>
+        <td class="service-code">{{ service.code|default:"-" }}</td>
+        <td>
+          <span class="category-badge {{ service.category|lower }}">
+            {% if service.category == 'CONSULTA' %}Consulta{% elif service.category == 'EMERGENCIA' %}Emergencia{% elif service.category == 'PROCEDIMIENTO' %}Procedimiento{% elif service.category == 'HOSPITALIZACION' %}Hospitalización{% else %}Otro{% endif %}
+          </span>
+        </td>
+        <td>
+          <span style="padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;{% if service.is_active %}background:rgba(37,99,235,.1);color:#2563eb;{% else %}background:rgba(100,116,139,.1);color:#64748b;{% endif %}">
+            {% if service.is_active %}Activo{% else %}Inactivo{% endif %}
+          </span>
+        </td>
+        <td class="price-cell">
+          <div class="price-base">${{ service.base_amount }}</div>
+        </td>
+        <td>
+          <div class="actions-cell">
+            <button class="action-btn action-edit" title="Editar" onclick="editService({{ service.id }})">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+            </button>
+            <button class="action-btn action-delete" title="Eliminar" data-id="{{ service.id }}" data-name="{{ service.name }}" data-category="{{ service.category }}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+            </button>
+          </div>
+        </td>
+      </tr>
+      {% empty %}
+      <tr>
+        <td colspan="7">
+          <div class="empty-state">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg>
+            <h3>No hay servicios registrados</h3>
+            <p>Agrega servicios para crear el catálogo de tarifas del hospital.</p>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <div class="tcard-foot">
+    <div class="foot-per-page">
+      Elementos por página:
+      <div class="per-page-select">
+        <button class="per-page-btn" type="button" id="per-page-toggle">
+          <span id="per-page-label">10</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="per-page-dropdown" id="per-page-dropdown">
+          <div class="per-page-option active" data-value="10">10</div>
+          <div class="per-page-option" data-value="25">25</div>
+          <div class="per-page-option" data-value="50">50</div>
+          <div class="per-page-option" data-value="0">Todos</div>
+        </div>
+      </div>
+    </div>
+    <div class="foot-info" id="pagination-info">
+      1 - {{ services|length }} de {{ services|length }}
+    </div>
+  </div>
+</div>
+
+<!-- Modal Agregar/Editar -->
+<div class="modal-overlay" id="add-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="modal-title">Nuevo Servicio</span>
+      <button class="modal-close" onclick="closeModal('add-modal')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <form id="service-form">
+        <input type="hidden" id="service-id">
+        <div class="form-group">
+          <label class="form-label">Nombre del Servicio *</label>
+          <input type="text" class="form-control" id="service-name" required placeholder="Ej: Consulta General">
+          <div class="form-error" id="error-name">Campo requerido</div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Código</label>
+            <input type="text" class="form-control" id="service-code" placeholder="Ej: CONS-001">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Categoría *</label>
+            <select class="form-control" id="service-category" required>
+              <option value="CONSULTA">Consultas</option>
+              <option value="EMERGENCIA">Emergencias</option>
+              <option value="PROCEDIMIENTO">Procedimientos</option>
+              <option value="HOSPITALIZACION">Hospitalización</option>
+              <option value="OTRO">Otro</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Precio *</label>
+          <input type="number" class="form-control" id="service-price" step="0.01" min="0" required placeholder="0.00">
+          <div class="form-error" id="error-price">Campo requerido</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Descripción</label>
+          <textarea class="form-control" id="service-description" rows="3" placeholder="Descripción del servicio..."></textarea>
+        </div>
+        <div class="form-group">
+          <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+            <input type="checkbox" id="service-active" checked>
+            <span class="form-label" style="margin: 0;">Servicio activo</span>
+          </label>
+        </div>
+
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('add-modal')">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveService()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="delete-modal-overlay" id="delete-modal">
+  <div class="delete-modal-box">
+    <div class="delete-modal-title">¿Estás seguro?</div>
+    <div class="delete-modal-info">
+      <p id="delete-modal-single" style="display: none;">Servicio: <span id="delete-modal-name"></span></p>
+      <p id="delete-modal-single-cat" style="display: none;">Categoría: <span id="delete-modal-category"></span></p>
+      <p id="delete-modal-bulk" style="display: none;">Se eliminarán <span id="delete-modal-count"></span> servicio(s) seleccionado(s)</p>
+    </div>
+    <div class="delete-modal-actions">
+      <button type="button" class="delete-modal-btn delete-modal-btn-delete" id="delete-modal-confirm">Eliminar</button>
+      <button type="button" class="delete-modal-btn delete-modal-btn-cancel" id="delete-modal-cancel">Cancelar</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+<script>
+var editingId = null;
+var deleteMode = null; // 'single' or 'bulk'
+var deleteIds = [];
+
+// Tabs
+document.querySelectorAll('.tab').forEach(function(tab) {
+  tab.addEventListener('click', function() {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    this.classList.add('active');
+    filterServices();
+    updateBulkDelete();
+  });
+});
+
+// Refresh button - reload table via AJAX
+document.querySelectorAll('[data-action="refresh"]').forEach(function(btn) {
+  btn.addEventListener('click', function() {
+    var tbody = document.getElementById('services-tbody');
+    tbody.style.opacity = '0.5';
+
+    fetch(window.location.href, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+      .then(function(response) { return response.text(); })
+      .then(function(html) {
+        var parser = new DOMParser();
+        var doc = parser.parseFromString(html, 'text/html');
+        var newTbody = doc.getElementById('services-tbody');
+        if (newTbody) {
+          tbody.innerHTML = newTbody.innerHTML;
+          // Re-attach delete event listeners
+          attachDeleteListeners();
+          // Re-initialize checkboxes
+          rowCheckboxes = document.querySelectorAll('.row-select');
+          rowCheckboxes.forEach(function(cb) {
+            cb.addEventListener('change', handleRowCheckboxChange);
+          });
+        }
+        tbody.style.opacity = '1';
+      })
+      .catch(function() {
+        tbody.style.opacity = '1';
+      });
+  });
+});
+
+// Export PDF button
+document.querySelectorAll('[data-action="export"]').forEach(function(btn) {
+  btn.addEventListener('click', function() {
+    var { jsPDF } = window.jspdf;
+    var doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+    // Get current filter
+    var activeTab = document.querySelector('.tab.active');
+    var categoryFilter = activeTab ? activeTab.dataset.category : '';
+    var categoryName = activeTab ? activeTab.textContent : 'Todos';
+
+    // Header
+    doc.setFillColor(37, 99, 235);
+    doc.roundedRect(14, 10, 12, 12, 2, 2, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(10);
+    doc.setFont('helvetica', 'bold');
+    doc.text('CB', 20, 18, { align: 'center' });
+
+    doc.setTextColor(30, 41, 59);
+    doc.setFontSize(14);
+    doc.text('Clínica Belsa', 30, 14);
+    doc.setFontSize(9);
+    doc.setTextColor(100, 116, 139);
+    doc.setFont('helvetica', 'normal');
+    doc.text('Servicios y Tarifas - ' + categoryName + ' - ' + new Date().toLocaleDateString(), 30, 19);
+
+    doc.setDrawColor(37, 99, 235);
+    doc.setLineWidth(0.5);
+    doc.line(14, 25, 196, 25);
+
+    // Collect table data (only visible/filtered rows)
+    var rows = document.querySelectorAll('#services-tbody tr[data-id]');
+    var tableData = [];
+    rows.forEach(function(row) {
+      // Only include visible rows
+      if (row.style.display === 'none') return;
+
+      var cells = row.querySelectorAll('td');
+      var serviceName = row.querySelector('.service-name')?.textContent?.trim() || '';
+      var serviceCode = row.querySelector('.service-code')?.textContent?.trim() || '';
+      var categoryBadge = row.querySelector('.category-badge')?.textContent?.trim() || '';
+      var statusCell = cells[3]?.textContent?.trim() || '';
+      var priceBase = row.querySelector('.price-base')?.textContent?.trim() || '';
+
+      tableData.push([
+        serviceName,
+        serviceCode,
+        categoryBadge,
+        statusCell,
+        priceBase
+      ]);
+    });
+
+    // Generate table
+    doc.autoTable({
+      startY: 30,
+      head: [['Servicio', 'Código', 'Categoría', 'Estado', 'Precio Base']],
+      body: tableData,
+      theme: 'grid',
+      headStyles: { fillColor: [241, 245, 249], textColor: [30, 41, 59], fontStyle: 'bold', fontSize: 9 },
+      bodyStyles: { textColor: [71, 85, 105], fontSize: 9 },
+      alternateRowStyles: { fillColor: [248, 250, 252] },
+      margin: { left: 14, right: 14 },
+      styles: { cellPadding: 3, lineColor: [226, 232, 240], lineWidth: 0.1 },
+      columnStyles: {
+        0: { cellWidth: 60 },
+        1: { cellWidth: 30 },
+        2: { cellWidth: 35 },
+        3: { cellWidth: 25 },
+        4: { cellWidth: 30, halign: 'right' }
+      }
+    });
+
+    // Footer
+    var pageCount = doc.internal.getNumberOfPages();
+    for (var i = 1; i <= pageCount; i++) {
+      doc.setPage(i);
+      doc.setFontSize(8);
+      doc.setTextColor(100, 116, 139);
+      doc.text('Clínica Belsa - Servicios y Tarifas', 105, 287, { align: 'center' });
+    }
+
+    // Create filename with category
+    var filename = 'servicios_' + categoryName.toLowerCase().replace(/\s+/g, '_') + '.pdf';
+    doc.save(filename);
+  });
+});
+
+// Search
+document.getElementById('search-input').addEventListener('input', filterServices);
+
+function filterServices() {
+  var category = document.querySelector('.tab.active').dataset.category;
+  var search = document.getElementById('search-input').value.toLowerCase();
+
+  document.querySelectorAll('#services-tbody tr[data-id]').forEach(function(row) {
+    var rowCategory = row.dataset.category || '';
+    var rowText = row.textContent.toLowerCase();
+    var match = (!category || rowCategory === category) && (!search || rowText.includes(search));
+    if (match) {
+      row.classList.remove('filtered-out');
+    } else {
+      row.classList.add('filtered-out');
+    }
+  });
+
+  currentPage = 1;
+  paginate();
+}
+
+// ── Pagination ────────────────────────────────────────────────────────────────
+var perPage = 10;
+var currentPage = 1;
+
+(function() {
+  var toggle = document.getElementById('per-page-toggle');
+  var dropdown = document.getElementById('per-page-dropdown');
+  if (!toggle || !dropdown) return;
+
+  toggle.addEventListener('click', function(e) {
+    e.stopPropagation();
+    dropdown.classList.toggle('open');
+  });
+
+  document.addEventListener('click', function(e) {
+    if (!toggle.contains(e.target) && !dropdown.contains(e.target)) {
+      dropdown.classList.remove('open');
+    }
+  });
+
+  dropdown.querySelectorAll('.per-page-option').forEach(function(opt) {
+    opt.addEventListener('click', function() {
+      perPage = parseInt(this.dataset.value);
+      currentPage = 1;
+      dropdown.querySelectorAll('.per-page-option').forEach(function(o) { o.classList.remove('active'); });
+      this.classList.add('active');
+      document.getElementById('per-page-label').textContent = this.textContent;
+      dropdown.classList.remove('open');
+      paginate();
+    });
+  });
+})();
+
+function paginate() {
+  // Hide filtered rows
+  document.querySelectorAll('#services-tbody tr.filtered-out').forEach(function(row) {
+    row.style.display = 'none';
+  });
+
+  var rows = Array.from(document.querySelectorAll('#services-tbody tr[data-id]:not(.filtered-out)'));
+  var total = rows.length;
+  var totalPages = (perPage === 0) ? 1 : Math.ceil(total / perPage);
+  if (currentPage < 1) currentPage = 1;
+  if (currentPage > totalPages) currentPage = totalPages || 1;
+
+  var start = (perPage === 0) ? 0 : (currentPage - 1) * perPage;
+  var end   = (perPage === 0) ? total : start + perPage;
+
+  rows.forEach(function(row, i) {
+    row.style.display = (i >= start && i < end) ? '' : 'none';
+  });
+
+  // Update info text
+  var infoEl = document.getElementById('pagination-info');
+  if (infoEl) {
+    if (total === 0) {
+      infoEl.textContent = '0 de 0';
+    } else {
+      var from = (perPage === 0) ? 1 : start + 1;
+      var to   = (perPage === 0) ? total : Math.min(end, total);
+      infoEl.textContent = from + ' - ' + to + ' de ' + total;
+    }
+  }
+
+  // Render page nav
+  var foot = document.querySelector('.tcard-foot');
+  var existing = document.getElementById('pagination-nav');
+  if (existing) existing.remove();
+
+  if (perPage === 0 || totalPages <= 1) return;
+
+  var nav = document.createElement('div');
+  nav.id = 'pagination-nav';
+  nav.className = 'pagination-nav';
+
+  function mkBtn(html, page, disabled, active) {
+    var b = document.createElement('button');
+    b.className = 'page-btn' + (active ? ' active' : '');
+    b.innerHTML = html;
+    b.disabled = disabled;
+    if (!disabled) b.onclick = function() { currentPage = page; paginate(); };
+    return b;
+  }
+
+  nav.appendChild(mkBtn(
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;"><polyline points="15 18 9 12 15 6"/></svg>',
+    currentPage - 1, currentPage === 1, false
+  ));
+
+  var pages = [];
+  if (totalPages <= 7) {
+    for (var i = 1; i <= totalPages; i++) pages.push(i);
+  } else {
+    pages.push(1);
+    if (currentPage > 3) pages.push('…');
+    var ps = Math.max(2, currentPage - 1), pe = Math.min(totalPages - 1, currentPage + 1);
+    for (var i = ps; i <= pe; i++) pages.push(i);
+    if (currentPage < totalPages - 2) pages.push('…');
+    pages.push(totalPages);
+  }
+
+  pages.forEach(function(p) {
+    if (p === '…') {
+      var sp = document.createElement('span');
+      sp.textContent = '…';
+      sp.style.cssText = 'font-size:13px;color:#94a3b8;padding:0 2px;';
+      nav.appendChild(sp);
+    } else {
+      nav.appendChild(mkBtn(p, p, false, p === currentPage));
+    }
+  });
+
+  nav.appendChild(mkBtn(
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;"><polyline points="9 18 15 12 9 6"/></svg>',
+    currentPage + 1, currentPage === totalPages, false
+  ));
+
+  var infoElRef = document.getElementById('pagination-info');
+  if (infoElRef) foot.insertBefore(nav, infoElRef);
+  else foot.appendChild(nav);
+}
+
+// Sort dropdown - like employees
+(function() {
+  var toggle = document.getElementById('sort-toggle');
+  var menu = document.getElementById('sort-menu');
+  var label = document.getElementById('sort-label');
+  var tbody = document.getElementById('services-tbody');
+
+  if (!toggle || !menu || !tbody) return;
+
+  // Toggle menu
+  toggle.onclick = function(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    menu.classList.toggle('open');
+  };
+
+  // Sort function
+  function doSort(sortType) {
+    var rows = Array.from(tbody.querySelectorAll('tr[data-id]'));
+    if (rows.length === 0) return;
+
+    rows.sort(function(a, b) {
+      if (sortType === 'name-asc') {
+        return (a.dataset.name || '').localeCompare(b.dataset.name || '');
+      } else if (sortType === 'name-desc') {
+        return (b.dataset.name || '').localeCompare(a.dataset.name || '');
+      } else if (sortType === 'price-asc' || sortType === 'price-desc') {
+        var priceA = parseFloat((a.querySelector('.price-base')?.textContent || '0').replace('$', '')) || 0;
+        var priceB = parseFloat((b.querySelector('.price-base')?.textContent || '0').replace('$', '')) || 0;
+        return sortType === 'price-asc' ? priceA - priceB : priceB - priceA;
+      }
+      return 0;
+    });
+
+    rows.forEach(function(row) { tbody.appendChild(row); });
+  }
+
+  // Menu item clicks
+  var links = menu.querySelectorAll('a');
+  links.forEach(function(link) {
+    link.onclick = function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+
+      // Update UI
+      links.forEach(function(l) { l.classList.remove('active'); });
+      link.classList.add('active');
+      if (label) label.textContent = link.textContent;
+
+      // Sort
+      doSort(link.getAttribute('data-sort'));
+      currentPage = 1;
+      paginate();
+
+      // Close
+      menu.classList.remove('open');
+    };
+  });
+
+  // Close on outside click
+  document.addEventListener('click', function(e) {
+    if (!toggle.contains(e.target) && !menu.contains(e.target)) {
+      menu.classList.remove('open');
+    }
+  });
+
+  // Initial sort + paginate
+  doSort('name-asc');
+  paginate();
+})();
+
+// Checkbox functionality
+var selectAll = document.getElementById('select-all');
+var rowCheckboxes = document.querySelectorAll('.row-select');
+var bulkDeleteBtn = document.getElementById('bulk-delete-btn');
+
+function updateBulkDelete() {
+  var checked = document.querySelectorAll('.row-select:checked');
+  var visibleChecked = Array.from(checked).filter(function(cb) {
+    return cb.closest('tr').style.display !== 'none';
+  });
+  if (bulkDeleteBtn) {
+    if (visibleChecked.length > 0) {
+      bulkDeleteBtn.classList.add('show');
+    } else {
+      bulkDeleteBtn.classList.remove('show');
+    }
+  }
+}
+
+if (selectAll) {
+  selectAll.addEventListener('change', function() {
+    var activeCategory = document.querySelector('.tab.active').dataset.category;
+    rowCheckboxes.forEach(function(cb) {
+      var row = cb.closest('tr');
+      // Only select visible rows (matching current filter/tab)
+      if (row.style.display !== 'none') {
+        if (!activeCategory || row.dataset.category === activeCategory) {
+          cb.checked = selectAll.checked;
+        }
+      }
+    });
+    updateBulkDelete();
+  });
+}
+
+rowCheckboxes.forEach(function(cb) {
+  cb.addEventListener('change', function() {
+    var visibleCheckboxes = Array.from(rowCheckboxes).filter(function(c) {
+      return c.closest('tr').style.display !== 'none';
+    });
+    var allChecked = visibleCheckboxes.every(function(c) { return c.checked; });
+    var someChecked = visibleCheckboxes.some(function(c) { return c.checked; });
+    if (selectAll) {
+      selectAll.checked = allChecked;
+      selectAll.indeterminate = someChecked && !allChecked;
+    }
+    updateBulkDelete();
+  });
+});
+
+// Delete Modal
+var deleteModal = document.getElementById('delete-modal');
+var deleteModalConfirm = document.getElementById('delete-modal-confirm');
+var deleteModalCancel = document.getElementById('delete-modal-cancel');
+
+// Single delete buttons
+document.querySelectorAll('.action-delete').forEach(function(btn) {
+  btn.addEventListener('click', function() {
+    deleteMode = 'single';
+    deleteIds = [this.dataset.id];
+
+    document.getElementById('delete-modal-single').style.display = 'block';
+    document.getElementById('delete-modal-single-cat').style.display = 'block';
+    document.getElementById('delete-modal-bulk').style.display = 'none';
+    document.getElementById('delete-modal-name').textContent = this.dataset.name;
+
+    var categoryNames = {
+      'CONSULTA': 'Consulta',
+      'EMERGENCIA': 'Emergencia',
+      'PROCEDIMIENTO': 'Procedimiento',
+      'HOSPITALIZACION': 'Hospitalización',
+      'OTRO': 'Otro'
+    };
+    document.getElementById('delete-modal-category').textContent = categoryNames[this.dataset.category] || this.dataset.category;
+
+    deleteModal.classList.add('open');
+  });
+});
+
+// Bulk delete button
+if (bulkDeleteBtn) {
+  bulkDeleteBtn.addEventListener('click', function() {
+    var checked = document.querySelectorAll('.row-select:checked');
+    var visibleChecked = Array.from(checked).filter(function(cb) {
+      return cb.closest('tr').style.display !== 'none';
+    });
+
+    if (visibleChecked.length === 0) return;
+
+    deleteMode = 'bulk';
+    deleteIds = visibleChecked.map(function(cb) { return cb.value; });
+
+    document.getElementById('delete-modal-single').style.display = 'none';
+    document.getElementById('delete-modal-single-cat').style.display = 'none';
+    document.getElementById('delete-modal-bulk').style.display = 'block';
+    document.getElementById('delete-modal-count').textContent = deleteIds.length;
+
+    deleteModal.classList.add('open');
+  });
+}
+
+deleteModalCancel.addEventListener('click', function() {
+  deleteModal.classList.remove('open');
+  deleteMode = null;
+  deleteIds = [];
+});
+
+deleteModalConfirm.addEventListener('click', function() {
+  if (deleteIds.length === 0) return;
+
+  // Delete services one by one using the correct URL
+  var promises = deleteIds.map(function(id) {
+    return fetch('/admin/settings/billing/services/' + id + '/delete/', {
+      method: 'POST',
+      headers: { 'X-CSRFToken': '{{ csrf_token }}' }
+    });
+  });
+
+  Promise.all(promises)
+    .then(function(responses) {
+      var allOk = responses.every(function(r) { return r.ok; });
+      if (allOk) {
+        window.location.reload();
+      } else {
+        alert('Algunos servicios no pudieron ser eliminados. Puede que tengan facturas asociadas.');
+        window.location.reload();
+      }
+    })
+    .catch(function(err) {
+      alert('Error de conexión');
+    });
+});
+
+// Close delete modal on overlay click
+deleteModal.addEventListener('click', function(e) {
+  if (e.target === deleteModal) {
+    deleteModal.classList.remove('open');
+    deleteMode = null;
+    deleteIds = [];
+  }
+});
+
+function openModal(id) {
+  document.getElementById(id).classList.add('active');
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('active');
+  if (id === 'add-modal') {
+    editingId = null;
+    document.getElementById('modal-title').textContent = 'Nuevo Servicio';
+    document.getElementById('service-form').reset();
+    document.getElementById('service-active').checked = true;
+    clearErrors();
+  }
+}
+
+function editService(id) {
+  editingId = id;
+  document.getElementById('modal-title').textContent = 'Editar Servicio';
+
+  // Find the row with this service and extract data from it
+  var row = document.querySelector('tr[data-id="' + id + '"]');
+  if (row) {
+    document.getElementById('service-id').value = id;
+    document.getElementById('service-name').value = row.dataset.name || '';
+    document.getElementById('service-code').value = row.querySelector('.service-code')?.textContent || '';
+    document.getElementById('service-category').value = row.dataset.category || 'OTRO';
+    var priceText = row.querySelector('.price-base')?.textContent || '0';
+    document.getElementById('service-price').value = priceText.replace('$', '').trim();
+    document.getElementById('service-description').value = '';
+    document.getElementById('service-active').checked = row.dataset.active === 'true';
+    openModal('add-modal');
+  }
+}
+
+function clearErrors() {
+  document.querySelectorAll('.form-error').forEach(function(el) { el.style.display = 'none'; });
+  document.querySelectorAll('.form-control.error').forEach(function(el) { el.classList.remove('error'); });
+}
+
+function showError(fieldId, errorId) {
+  var field = document.getElementById(fieldId);
+  var error = document.getElementById(errorId);
+  if (field) field.classList.add('error');
+  if (error) error.style.display = 'block';
+}
+
+function saveService() {
+  var name = document.getElementById('service-name').value.trim();
+  var amount = document.getElementById('service-price').value.trim();
+  var code = document.getElementById('service-code').value;
+  var category = document.getElementById('service-category').value;
+
+  clearErrors();
+  var hasError = false;
+
+  if (!name) {
+    showError('service-name', 'error-name');
+    hasError = true;
+  }
+  if (!amount) {
+    showError('service-price', 'error-price');
+    hasError = true;
+  }
+
+  if (hasError) return;
+
+  var formData = new FormData();
+  formData.append('name', name);
+  formData.append('amount', amount);
+  formData.append('code', code);
+  formData.append('category', category);
+
+  var url = '/admin/settings/billing/services/add/';
+
+  if (editingId) {
+    url = '/admin/settings/billing/services/' + editingId + '/update/';
+  }
+
+  fetch(url, {
+    method: 'POST',
+    headers: {
+      'X-CSRFToken': '{{ csrf_token }}'
+    },
+    body: formData
+  })
+  .then(r => {
+    if (r.ok) {
+      return r.json().then(data => {
+        if (data.success) {
+          window.location.reload();
+        } else {
+          alert('Error: ' + (data.error || 'Error desconocido'));
+        }
+      });
+    } else {
+      return r.json().then(err => {
+        alert('Error: ' + (err.error || JSON.stringify(err)));
+      });
+    }
+  })
+  .catch(err => {
+    alert('Error de conexión');
+  });
+}
+
+// Close modal on outside click
+document.querySelectorAll('.modal-overlay').forEach(function(overlay) {
+  overlay.addEventListener('click', function(e) {
+    if (e.target === this) {
+      closeModal(this.id);
+    }
+  });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,141 @@
+﻿{% extends "ui/staff_base.html" %}
+
+{% block title %}Panel del Personal{% endblock %}
+{% block header_title %}Panel del Personal{% endblock %}
+
+{% block content %}
+<div class="grid">
+  <div class="card">
+    <div class="section-title">Resumen</div>
+    <p><strong>Departamento:</strong> {{ department.name|default:"No asignado" }}</p>
+    <p><strong>Cargo:</strong> {{ staff.job_title|default:"No definido" }}</p>
+    <p><strong>Especialidad:</strong> {{ staff.specialty|default:"N/A" }}</p>
+
+    <div class="section-title">Vista por rol</div>
+    {% if role_code == "DOCTOR" or role_code == "EMERGENCY_DOCTOR" %}
+      <p class="muted">Accede a consultas, ordenes medicas, historial y seguimiento clinico.</p>
+    {% elif role_code == "NURSE" %}
+      <p class="muted">Acceso a triage, signos vitales y seguimiento en sala.</p>
+    {% elif role_code == "RECEPTION" %}
+      <p class="muted">Registro, citas, admisiones y coordinacion del flujo de pacientes.</p>
+    {% elif role_code == "PHARMACIST" %}
+      <p class="muted">Validacion y entrega de ordenes medicas, control de farmacia.</p>
+    {% elif role_code == "ADMINISTRATIVE" %}
+      <p class="muted">Reportes, ocupacion y gestion administrativa.</p>
+    {% elif role_code == "TECHNICIAN" %}
+      <p class="muted">Apoyo tecnico en areas diagnosticas y soporte clinico.</p>
+    {% else %}
+      <p class="muted">Panel general del personal.</p>
+    {% endif %}
+
+    <div class="section-title">Vista por departamento</div>
+    {% if department and department.code == "emergencias" %}
+      <p class="muted">Panel centrado en atencion aguda y cola de emergencias.</p>
+    {% elif department and department.code == "departamento-administrativo" %}
+      <p class="muted">Panel administrativo y farmacia.</p>
+    {% elif department %}
+      <p class="muted">Panel clinico para {{ department.name }}.</p>
+    {% else %}
+      <p class="muted">No hay departamento asignado.</p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="section-title">Modulos disponibles</div>
+    {% if modules %}
+      <div class="list">
+        {% for module in modules %}
+          <a class="module-card" href="{{ module.url }}">
+            <strong>{{ module.title }}</strong>
+            <span class="muted">{{ module.description }}</span>
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="muted">No hay modulos asignados para este rol.</div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card" style="margin-top: 18px;" data-role="{{ role_code }}" data-staff="{{ staff.id }}" data-department="{{ department.id|default:'' }}">
+  <div class="section-title">Indicadores clave</div>
+  <div id="kpi-list" class="list"></div>
+</div>
+
+<div class="card" style="margin-top: 18px;">
+  <div class="section-title">Permisos activos</div>
+  {% if permissions %}
+    {% for perm in permissions %}
+      <span class="pill">{{ perm }}</span>
+    {% endfor %}
+  {% else %}
+    <div class="muted">Sin permisos configurados.</div>
+  {% endif %}
+</div>
+
+<script>
+  function extractCount(data) {
+    if (typeof data?.count === "number") return data.count;
+    if (Array.isArray(data)) return data.length;
+    if (Array.isArray(data?.results)) return data.results.length;
+    return 0;
+  }
+
+  async function loadKpis() {
+    const container = document.getElementById("kpi-list");
+    const wrapper = container?.parentElement;
+    if (!container || !wrapper) return;
+    const role = wrapper.dataset.role;
+    const staffId = wrapper.dataset.staff;
+    const departmentId = wrapper.dataset.department;
+    const items = [];
+
+    async function addKpi(label, url) {
+      const res = await fetch(url);
+      const data = await res.json();
+      items.push(`<li><strong>${label}:</strong> ${extractCount(data)}</li>`);
+    }
+
+    try {
+      if (role === "DOCTOR" || role === "EMERGENCY_DOCTOR") {
+        if (staffId) {
+          await addKpi("Citas confirmadas", `/api/appointments/?doctor=${staffId}&status=CONFIRMED`);
+          await addKpi("Registros clinicos", `/api/records/?doctor=${staffId}`);
+        }
+      } else if (role === "NURSE") {
+        if (departmentId) {
+          await addKpi("En espera", `/api/emergencies/visits/?department=${departmentId}&status=WAITING`);
+          await addKpi("Registrados", `/api/emergencies/visits/?department=${departmentId}&status=REGISTERED`);
+        }
+      } else if (role === "RECEPTION") {
+        await addKpi("Citas pendientes", "/api/appointments/?status=PENDING");
+        await addKpi("Citas confirmadas", "/api/appointments/?status=CONFIRMED");
+      } else if (role === "PHARMACIST") {
+        await addKpi("Ordenes pendientes", "/api/emergencies/orders/?status=PENDING");
+        await addKpi("Ordenes entregadas", "/api/emergencies/orders/?status=DELIVERED");
+      } else if (role === "ADMINISTRATIVE") {
+        if (departmentId) {
+          await addKpi("Visitas en consulta", `/api/emergencies/visits/?department=${departmentId}&status=IN_CONSULTATION`);
+        }
+        const occRes = await fetch("/api/reports/departments/occupancy/");
+        const occData = await occRes.json();
+        const match = (occData || []).find((item) => String(item.department_id) === String(departmentId));
+        if (match) {
+          items.push(`<li><strong>Ocupacion:</strong> ${match.current_occupancy}/${match.max_capacity}</li>`);
+        }
+      } else {
+        if (departmentId) {
+          await addKpi("Visitas activas", `/api/emergencies/visits/?department=${departmentId}&status=IN_CONSULTATION`);
+        }
+      }
+    } catch (error) {
+      container.innerHTML = "<li>No se pudieron cargar indicadores.</li>";
+      return;
+    }
+
+    container.innerHTML = items.length ? items.join("") : "<li>Sin indicadores configurados.</li>";
+  }
+
+  loadKpis();
+</script>
+{% endblock %}

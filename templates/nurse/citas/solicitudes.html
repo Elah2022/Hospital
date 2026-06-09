@@ -1,0 +1,743 @@
+{% extends "nurse/base.html" %}
+{% load i18n static %}
+
+{% block title %}Solicitudes de Citas{% endblock %}
+
+{% block extra_style %}
+  .content { padding-top: 18px; gap: 16px; }
+
+  /* Page header */
+  .pg-head { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 16px; }
+  .pg-head-left { display: flex; align-items: flex-start; gap: 12px; }
+  .back-arrow {
+    width: 36px; height: 36px; border-radius: 8px; background: #f1f5f9;
+    display: flex; align-items: center; justify-content: center;
+    color: #64748b; text-decoration: none; transition: all 0.15s; margin-top: 2px;
+  }
+  .back-arrow:hover { background: #e2e8f0; color: #1e293b; }
+  .back-arrow svg { width: 20px; height: 20px; }
+  .pg-head-info { display: flex; flex-direction: column; gap: 4px; }
+  .pg-title { font-size: 24px; font-weight: 700; color: #1e293b; }
+  .pg-subtitle { font-size: 14px; color: #64748b; margin: 0; }
+
+  /* Stats row */
+  .stats-row { display: flex; gap: 16px; margin-bottom: 16px; }
+  .stat-card {
+    flex: 1; background: white; border: 1px solid #e2e8f0; border-radius: 10px;
+    padding: 16px; display: flex; align-items: center; gap: 14px;
+  }
+  .stat-icon {
+    width: 44px; height: 44px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .stat-icon svg { width: 22px; height: 22px; }
+  .stat-icon.pending { background: #fef3c7; color: #d97706; }
+  .stat-icon.approved { background: #d1fae5; color: #059669; }
+  .stat-icon.rejected { background: #fee2e2; color: #dc2626; }
+  .stat-info h3 { font-size: 22px; font-weight: 700; color: #1e293b; margin: 0; }
+  .stat-info p { font-size: 13px; color: #64748b; margin: 4px 0 0; }
+
+  /* Tabs row */
+  .tabs-row {
+    display: flex; gap: 4px; margin-bottom: 6px; background: #f1f5f9;
+    padding: 4px; border-radius: 8px; width: fit-content;
+  }
+  .tab {
+    padding: 8px 16px; border-radius: 6px; font-size: 13px; font-weight: 500;
+    color: #64748b; cursor: pointer; border: none; background: transparent;
+    text-decoration: none; display: flex; align-items: center; gap: 8px;
+  }
+  .tab:hover { color: #1e293b; }
+  .tab.active { background: white; color: #1e293b; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+  .tab .count {
+    background: #e2e8f0; padding: 2px 8px; border-radius: 10px; font-size: 11px;
+  }
+  .tab.active .count { background: #dbeafe; color: #2563eb; }
+
+  /* Table card */
+  .tcard { background: #fff; border-radius: 10px; border: 1px solid #e2e8f0; max-width: 100%; overflow: hidden; }
+  .tcard-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 14px 20px; border-bottom: 1px solid #e2e8f0;
+    background: #DAE1F3;
+  }
+  .tcard-left { display: flex; align-items: center; gap: 12px; }
+  .tcard-left > span { color: #1e293b; font-weight: 600; font-size: 14px; }
+  .tcard-right { display: flex; align-items: center; gap: 12px; }
+
+  /* Table search */
+  .table-search {
+    display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+    background: white; border: 1px solid #e2e8f0; border-radius: 6px;
+    min-width: 200px;
+  }
+  .table-search svg { width: 16px; height: 16px; color: #64748b; flex-shrink: 0; }
+  .table-search input {
+    border: none; outline: none; font-size: 13px; color: #1e293b;
+    background: transparent; width: 100%; font-family: inherit;
+  }
+  .table-search input::placeholder { color: #94a3b8; }
+
+  /* Table container */
+  .table-wrapper {
+    overflow-x: auto; overflow-y: auto; max-height: calc(100vh - 380px); position: relative;
+  }
+
+  /* Table */
+  table { width: 100%; border-collapse: collapse; min-width: 900px; }
+  thead tr { background: #f8fafc; }
+  thead th {
+    padding: 12px 14px; text-align: left; font-size: 13px; font-weight: 700;
+    color: #1e293b; border-bottom: 1px solid #e2e8f0;
+    position: sticky; top: 0; background: #f8fafc; z-index: 10;
+  }
+  tbody tr { border-bottom: 1px solid #e2e8f0; transition: background .1s; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: #f8fafc; }
+  tbody td {
+    padding: 14px; font-size: 13.5px; vertical-align: middle;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    color: #1e293b;
+  }
+
+  .t-name { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .t-av {
+    width: 32px; height: 32px; min-width: 32px; min-height: 32px;
+    border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; border: 2px solid #e2e8f0;
+    background: #eff6ff; color: #2563eb; overflow: hidden;
+  }
+  .t-nm {
+    font-weight: 600; font-size: 13.5px; color: #1e293b;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .t-muted { color: #64748b; }
+
+  /* Status badges */
+  .b-pending { display: inline-block; padding: 3px 11px; background: #fef3c7; color: #d97706; border: 1px solid #fcd34d; border-radius: 20px; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+  .b-approved { display: inline-block; padding: 3px 11px; background: #d1fae5; color: #059669; border: 1px solid #6ee7b7; border-radius: 20px; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+  .b-rejected { display: inline-block; padding: 3px 11px; background: #fee2e2; color: #dc2626; border: 1px solid #fca5a5; border-radius: 20px; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+
+  /* Actions buttons */
+  .t-actions { display: flex; align-items: center; gap: 8px; position: relative; }
+  .action-btn {
+    width: 32px; height: 32px; border-radius: 6px; border: none;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: all 0.2s; text-decoration: none;
+  }
+  .action-btn svg { width: 16px; height: 16px; }
+  .action-view { background: #eff6ff; color: #2563eb; }
+  .action-view:hover { background: #2563eb; color: white; }
+  .action-approve { background: #d1fae5; color: #059669; }
+  .action-approve:hover { background: #059669; color: white; }
+  .action-reject { background: #fee2e2; color: #dc2626; }
+  .action-reject:hover { background: #dc2626; color: white; }
+
+  /* Pagination footer */
+  .tcard-foot {
+    display: flex; align-items: center; justify-content: flex-end; gap: 20px;
+    padding: 12px 20px; border-top: 1px solid #e2e8f0;
+  }
+  .foot-per-page { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #64748b; }
+  .per-page-select { position: relative; display: inline-block; }
+  .per-page-btn {
+    display: flex; align-items: center; gap: 8px; padding: 6px 10px;
+    background: white; border: 1px solid #e2e8f0; border-radius: 4px;
+    font-size: 13px; color: #1e293b; cursor: pointer; font-family: inherit;
+  }
+  .per-page-btn:hover { border-color: #2563eb; }
+  .per-page-btn svg { width: 16px; height: 16px; color: #2563eb; }
+  .per-page-menu {
+    position: absolute; bottom: calc(100% + 4px); left: 0; background: white;
+    border: 1px solid #e2e8f0; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    min-width: 60px; z-index: 100; display: none;
+  }
+  .per-page-menu.open { display: block; }
+  .per-page-menu a {
+    display: block; padding: 8px 14px; font-size: 13px; color: #1e293b;
+    text-decoration: none; text-align: center;
+  }
+  .per-page-menu a:hover { background: #f0f4f8; }
+  .per-page-menu a.active { background: #eff6ff; color: #2563eb; }
+  .foot-info { font-size: 13px; color: #64748b; }
+  .pg-nav { display: flex; align-items: center; gap: 8px; }
+  .pg-arrow {
+    background: none; border: none; padding: 4px 8px;
+    cursor: pointer; color: #94a3b8; font-size: 18px; transition: color 0.15s;
+  }
+  .pg-arrow:hover:not(:disabled) { color: #1e293b; }
+  .pg-arrow:disabled { color: #e2e8f0; cursor: not-allowed; }
+
+  .empty-row { text-align: center; color: #64748b; font-size: 13px; padding: 40px; }
+
+  /* Rejection reason column */
+  .rejection-reason {
+    max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    color: #dc2626; font-style: italic;
+  }
+
+  /* Modal */
+  .modal-overlay {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.4); display: none; align-items: center;
+    justify-content: center; z-index: 1000;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal-box {
+    background: white; border-radius: 12px; padding: 24px;
+    min-width: 400px; max-width: 500px; box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+  }
+  .modal-title { font-size: 18px; font-weight: 600; color: #1e293b; margin-bottom: 16px; }
+  .modal-body { margin-bottom: 20px; }
+  .modal-body label { display: block; font-size: 14px; color: #64748b; margin-bottom: 8px; }
+  .modal-body textarea {
+    width: 100%; min-height: 100px; padding: 12px; border: 1px solid #e2e8f0;
+    border-radius: 8px; font-size: 14px; font-family: inherit; resize: vertical;
+  }
+  .modal-body textarea:focus { outline: none; border-color: #2563eb; }
+  .modal-actions { display: flex; gap: 12px; justify-content: flex-end; }
+  .modal-btn {
+    padding: 10px 20px; border-radius: 8px; font-size: 14px;
+    font-weight: 600; cursor: pointer; border: none; font-family: inherit;
+  }
+  .modal-btn-cancel { background: #f1f5f9; color: #64748b; }
+  .modal-btn-cancel:hover { background: #e2e8f0; }
+  .modal-btn-reject { background: #dc2626; color: white; }
+  .modal-btn-reject:hover { background: #b91c1c; }
+
+  /* Toast */
+  .toast-container {
+    position: fixed; top: 20px; right: 20px; z-index: 9999;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .toast {
+    padding: 14px 20px; border-radius: 8px; font-size: 14px; font-weight: 500;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15); animation: slideIn 0.3s ease;
+    display: flex; align-items: center; gap: 10px; max-width: 400px;
+  }
+  .toast.error { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+  .toast.success { background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; }
+  .toast.warning { background: #fffbeb; color: #d97706; border: 1px solid #fcd34d; }
+  .toast svg { width: 20px; height: 20px; flex-shrink: 0; }
+  @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+  /* Badge fecha vencida */
+  .b-expired {
+    display: inline-block; padding: 3px 11px; background: #fef2f2; color: #dc2626;
+    border: 1px solid #fca5a5; border-radius: 20px; font-size: 11.5px; font-weight: 600;
+    white-space: nowrap; margin-left: 8px;
+  }
+  .date-expired { color: #dc2626 !important; }
+
+  /* Warning modal */
+  .modal-warning-icon {
+    width: 56px; height: 56px; border-radius: 50%; background: #dbeafe;
+    display: flex; align-items: center; justify-content: center; margin: 0 auto 16px;
+  }
+  .modal-warning-icon svg { width: 28px; height: 28px; color: #2563eb; }
+  .modal-btn-warning { background: #2563eb; color: white; }
+  .modal-btn-warning:hover { background: #1d4ed8; }
+{% endblock %}
+
+{% block content %}
+<div class="pg-head">
+  <div class="pg-head-left">
+    <a href="{% url 'nurse-appointments' %}" class="back-arrow" title="Volver a Citas">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+    </a>
+    <div class="pg-head-info">
+      <div class="pg-title">Solicitudes de citas</div>
+      <p class="pg-subtitle">Gestionar las solicitudes de citas de los pacientes.</p>
+    </div>
+  </div>
+</div>
+
+<div class="stats-row">
+  <div class="stat-card">
+    <div class="stat-icon pending">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+    </div>
+    <div class="stat-info">
+      <h3>{{ pending_count }}</h3>
+      <p>Pendientes</p>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon approved">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    </div>
+    <div class="stat-info">
+      <h3>{{ approved_count }}</h3>
+      <p>Aprobadas</p>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon rejected">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+    </div>
+    <div class="stat-info">
+      <h3>{{ rejected_count }}</h3>
+      <p>Rechazadas</p>
+    </div>
+  </div>
+</div>
+
+<div class="tabs-row">
+  <a href="?status=pending" class="tab {% if status_filter == 'pending' %}active{% endif %}">
+    Pendientes
+    <span class="count">{{ pending_count }}</span>
+  </a>
+  <a href="?status=approved" class="tab {% if status_filter == 'approved' %}active{% endif %}">
+    Aprobadas
+    <span class="count">{{ approved_count }}</span>
+  </a>
+  <a href="?status=rejected" class="tab {% if status_filter == 'rejected' %}active{% endif %}">
+    Rechazadas
+    <span class="count">{{ rejected_count }}</span>
+  </a>
+</div>
+
+<div class="tcard">
+  <div class="tcard-top">
+    <div class="tcard-left">
+      <span>{% if status_filter == 'pending' %}Solicitudes Pendientes{% elif status_filter == 'approved' %}Solicitudes Aprobadas{% else %}Solicitudes Rechazadas{% endif %}</span>
+      <div class="table-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input type="text" id="search-input" placeholder="Buscar...">
+      </div>
+    </div>
+  </div>
+
+  <div class="table-wrapper">
+    <table id="requests-table">
+      <thead>
+        <tr>
+          <th>Paciente</th>
+          <th>Doctor Preferido</th>
+          <th>Fecha Solicitada</th>
+          <th>Tipo</th>
+          <th>Motivo</th>
+          {% if status_filter == 'rejected' %}
+          <th>Razon de Rechazo</th>
+          {% else %}
+          <th>Estado</th>
+          {% endif %}
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody id="requests-tbody">
+        {% for req in requests %}
+        <tr data-id="{{ req.id }}" data-date="{{ req.preferred_date|date:'Y-m-d' }}" data-patient="{{ req.patient.first_name }} {{ req.patient.last_name }}">
+          <td>
+            <div class="t-name">
+              <div class="t-av">
+                {% if req.patient.photo %}
+                  <img src="{{ req.patient.photo.url }}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">
+                {% else %}
+                  {{ req.patient.first_name|slice:":1"|upper }}{{ req.patient.last_name|slice:":1"|upper }}
+                {% endif %}
+              </div>
+              <span class="t-nm">{{ req.patient.first_name }} {{ req.patient.last_name }}</span>
+            </div>
+          </td>
+          <td class="t-muted">
+            {% if req.preferred_doctor %}
+            Dr. {{ req.preferred_doctor.user.first_name }} {{ req.preferred_doctor.user.last_name }}
+            {% else %}
+            Sin preferencia
+            {% endif %}
+          </td>
+          <td class="date-cell" data-date="{{ req.preferred_date|date:'Y-m-d' }}">
+            <div style="font-weight:500;" class="date-text">{{ req.preferred_date|date:"d/m/Y" }}</div>
+            <div class="t-muted" style="font-size:12px;">{% if req.preferred_time %}{{ req.preferred_time|time:"H:i" }}{% else %}Sin hora{% endif %}</div>
+          </td>
+          <td class="t-muted">{{ req.get_appointment_type_display }}</td>
+          <td class="t-muted" style="max-width:150px; overflow:hidden; text-overflow:ellipsis;">{{ req.reason|default:"-"|truncatewords:5 }}</td>
+          {% if status_filter == 'rejected' %}
+          <td class="rejection-reason" title="{{ req.rejection_reason }}">{{ req.rejection_reason|default:"-" }}</td>
+          {% else %}
+          <td>
+            {% if req.status == 'PENDING' %}
+            <span class="b-pending">Pendiente</span>
+            {% elif req.status == 'APPROVED' %}
+            <span class="b-approved">Aprobada</span>
+            {% else %}
+            <span class="b-rejected">Rechazada</span>
+            {% endif %}
+          </td>
+          {% endif %}
+          <td>
+            <div class="t-actions">
+              <a href="{% url 'nurse-patient-detail' req.patient.id %}" class="action-btn action-view" title="Ver paciente">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </a>
+              {% if status_filter == 'pending' %}
+              <button type="button" class="action-btn action-approve" title="Aprobar" onclick="approveRequest({{ req.id }})">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+              </button>
+              <button type="button" class="action-btn action-reject" title="Rechazar" onclick="openRejectModal({{ req.id }}, '{{ req.patient.first_name|escapejs }} {{ req.patient.last_name|escapejs }}')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td class="empty-row" colspan="7">
+            {% if status_filter == 'pending' %}
+            No hay solicitudes pendientes.
+            {% elif status_filter == 'approved' %}
+            No hay solicitudes aprobadas.
+            {% else %}
+            No hay solicitudes rechazadas.
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="tcard-foot">
+    <div class="foot-per-page">
+      Elementos por pagina:
+      <div class="per-page-select">
+        <button class="per-page-btn" type="button" id="per-page-toggle">
+          10
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="per-page-menu" id="per-page-menu">
+          <a href="#" data-value="10" class="active">10</a>
+          <a href="#" data-value="20">20</a>
+          <a href="#" data-value="50">50</a>
+        </div>
+      </div>
+    </div>
+    <div class="foot-info" id="pagination-info">1 - {{ requests|length }} de {{ requests|length }}</div>
+    <div class="pg-nav">
+      <button class="pg-arrow" type="button" id="pg-prev" title="Anterior">&lt;</button>
+      <button class="pg-arrow" type="button" id="pg-next" title="Siguiente">&gt;</button>
+    </div>
+  </div>
+</div>
+
+<!-- Reject Modal -->
+<div class="modal-overlay" id="reject-modal">
+  <div class="modal-box">
+    <div class="modal-title">Rechazar Solicitud</div>
+    <div class="modal-body">
+      <p style="margin-bottom:16px; color:#64748b;">Solicitud de: <strong id="reject-patient-name"></strong></p>
+      <label for="reject-reason">Motivo del rechazo <span style="color:#dc2626;">*</span></label>
+      <textarea id="reject-reason" placeholder="Escriba el motivo del rechazo..."></textarea>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="modal-btn modal-btn-cancel" onclick="closeRejectModal()">Cancelar</button>
+      <button type="button" class="modal-btn modal-btn-reject" id="confirm-reject-btn">Rechazar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Warning Modal - Fecha Vencida -->
+<div class="modal-overlay" id="warning-modal">
+  <div class="modal-box">
+    <div class="modal-warning-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+        <line x1="12" y1="9" x2="12" y2="13"/>
+        <line x1="12" y1="17" x2="12.01" y2="17"/>
+      </svg>
+    </div>
+    <div class="modal-title" style="text-align:center;">Fecha de cita vencida</div>
+    <div class="modal-body">
+      <p style="text-align:center; color:#64748b; margin-bottom:8px;">
+        La cita solicitada por <strong id="warning-patient-name"></strong> era para el <strong id="warning-date" style="color:#dc2626;"></strong>.
+      </p>
+      <p style="text-align:center; color:#dc2626; font-weight:500;">
+        Esta fecha ya ha pasado. Deseas aprobar de todos modos?
+      </p>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="modal-btn modal-btn-cancel" onclick="closeWarningModal()">Cancelar</button>
+      <button type="button" class="modal-btn modal-btn-warning" id="confirm-warning-btn">Aprobar de todos modos</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toast-container"></div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function() {
+  function showToast(message, type) {
+    var container = document.getElementById('toast-container');
+    var toast = document.createElement('div');
+    toast.className = 'toast ' + (type || 'success');
+    var icons = {
+      success: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>',
+      error: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>'
+    };
+    toast.innerHTML = (icons[type] || icons.success) + '<span>' + message + '</span>';
+    container.appendChild(toast);
+    setTimeout(function() { toast.remove(); }, 4000);
+  }
+
+  // Pagination
+  var allRows = Array.from(document.querySelectorAll('#requests-tbody tr[data-id]'));
+  var currentPerPage = 10;
+  var currentPage = 0;
+
+  function updatePagination() {
+    var filteredRows = allRows.filter(function(r) { return r.dataset.filtered !== 'true'; });
+    var totalItems = filteredRows.length;
+    var totalPages = Math.ceil(totalItems / currentPerPage) || 1;
+    var startIdx = currentPage * currentPerPage;
+    var endIdx = startIdx + currentPerPage;
+
+    var visibleCount = 0;
+    allRows.forEach(function(row) {
+      if (row.dataset.filtered === 'true') {
+        row.style.display = 'none';
+      } else {
+        if (visibleCount >= startIdx && visibleCount < endIdx) {
+          row.style.display = '';
+        } else {
+          row.style.display = 'none';
+        }
+        visibleCount++;
+      }
+    });
+
+    var displayStart = totalItems > 0 ? startIdx + 1 : 0;
+    var displayEnd = Math.min(endIdx, totalItems);
+    var paginationInfo = document.getElementById('pagination-info');
+    if (paginationInfo) {
+      paginationInfo.textContent = displayStart + ' - ' + displayEnd + ' de ' + totalItems;
+    }
+
+    var prevBtn = document.getElementById('pg-prev');
+    var nextBtn = document.getElementById('pg-next');
+    if (prevBtn) prevBtn.disabled = currentPage <= 0;
+    if (nextBtn) nextBtn.disabled = currentPage >= totalPages - 1;
+  }
+
+  // Per page dropdown
+  var perPageToggle = document.getElementById('per-page-toggle');
+  var perPageMenu = document.getElementById('per-page-menu');
+  if (perPageToggle && perPageMenu) {
+    perPageToggle.onclick = function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      perPageMenu.classList.toggle('open');
+    };
+    perPageMenu.querySelectorAll('a').forEach(function(a) {
+      a.onclick = function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        perPageMenu.querySelectorAll('a').forEach(function(l) { l.classList.remove('active'); });
+        a.classList.add('active');
+        currentPerPage = parseInt(a.dataset.value);
+        currentPage = 0;
+        perPageToggle.firstChild.textContent = currentPerPage + ' ';
+        perPageMenu.classList.remove('open');
+        updatePagination();
+      };
+    });
+  }
+
+  // Pagination arrows
+  var prevBtn = document.getElementById('pg-prev');
+  var nextBtn = document.getElementById('pg-next');
+  if (prevBtn) {
+    prevBtn.onclick = function() {
+      if (currentPage > 0) {
+        currentPage--;
+        updatePagination();
+      }
+    };
+  }
+  if (nextBtn) {
+    nextBtn.onclick = function() {
+      var filteredRows = allRows.filter(function(r) { return r.dataset.filtered !== 'true'; });
+      var totalPages = Math.ceil(filteredRows.length / currentPerPage);
+      if (currentPage < totalPages - 1) {
+        currentPage++;
+        updatePagination();
+      }
+    };
+  }
+
+  // Search filter
+  document.getElementById('search-input').addEventListener('input', function() {
+    var query = this.value.toLowerCase();
+    allRows.forEach(function(row) {
+      var text = row.textContent.toLowerCase();
+      row.dataset.filtered = text.includes(query) ? 'false' : 'true';
+    });
+    currentPage = 0;
+    updatePagination();
+  });
+
+  // Close per-page menu on outside click
+  document.addEventListener('click', function(e) {
+    if (perPageMenu && perPageToggle && !perPageToggle.contains(e.target) && !perPageMenu.contains(e.target)) {
+      perPageMenu.classList.remove('open');
+    }
+  });
+
+  // Initialize pagination
+  updatePagination();
+
+  // Marcar fechas vencidas al cargar la pagina
+  function markExpiredDates() {
+    var today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    document.querySelectorAll('.date-cell').forEach(function(cell) {
+      var dateStr = cell.dataset.date;
+      if (dateStr) {
+        var cellDate = new Date(dateStr + 'T00:00:00');
+        if (cellDate < today) {
+          cell.classList.add('date-expired');
+          var dateText = cell.querySelector('.date-text');
+          if (dateText && !cell.querySelector('.b-expired')) {
+            dateText.innerHTML = dateText.textContent + ' <span class="b-expired">Vencida</span>';
+          }
+        }
+      }
+    });
+  }
+  markExpiredDates();
+
+  // Verificar si la fecha esta vencida
+  function isDateExpired(dateStr) {
+    if (!dateStr) return false;
+    var today = new Date();
+    today.setHours(0, 0, 0, 0);
+    var checkDate = new Date(dateStr + 'T00:00:00');
+    return checkDate < today;
+  }
+
+  // Warning modal para fechas vencidas
+  var warningModal = document.getElementById('warning-modal');
+  var warningPatientName = document.getElementById('warning-patient-name');
+  var warningDate = document.getElementById('warning-date');
+  var confirmWarningBtn = document.getElementById('confirm-warning-btn');
+  var pendingApproveId = null;
+
+  window.openWarningModal = function(id, patientName, dateStr) {
+    pendingApproveId = id;
+    warningPatientName.textContent = patientName;
+    var dateParts = dateStr.split('-');
+    warningDate.textContent = dateParts[2] + '/' + dateParts[1] + '/' + dateParts[0];
+    warningModal.classList.add('open');
+  };
+
+  window.closeWarningModal = function() {
+    warningModal.classList.remove('open');
+    pendingApproveId = null;
+  };
+
+  warningModal.addEventListener('click', function(e) {
+    if (e.target === warningModal) closeWarningModal();
+  });
+
+  confirmWarningBtn.addEventListener('click', function() {
+    if (pendingApproveId) {
+      doApproveRequest(pendingApproveId);
+      closeWarningModal();
+    }
+  });
+
+  // Funcion para aprobar la solicitud
+  function doApproveRequest(id) {
+    fetch('/api/appointment-requests/' + id + '/approve/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' }
+    })
+    .then(function(r) {
+      if (r.ok) {
+        showToast('Solicitud aprobada correctamente', 'success');
+        setTimeout(function() { location.reload(); }, 1000);
+      } else {
+        return r.json().then(function(data) {
+          showToast(data.detail || 'Error al aprobar', 'error');
+        });
+      }
+    })
+    .catch(function() {
+      showToast('Error al aprobar la solicitud', 'error');
+    });
+  }
+
+  // Approve request - ahora verifica la fecha primero
+  window.approveRequest = function(id) {
+    var row = document.querySelector('tr[data-id="' + id + '"]');
+    if (row) {
+      var dateStr = row.dataset.date;
+      var patientName = row.dataset.patient;
+      if (isDateExpired(dateStr)) {
+        openWarningModal(id, patientName, dateStr);
+        return;
+      }
+    }
+    doApproveRequest(id);
+  };
+
+  // Reject modal
+  var rejectModal = document.getElementById('reject-modal');
+  var rejectPatientName = document.getElementById('reject-patient-name');
+  var rejectReason = document.getElementById('reject-reason');
+  var confirmRejectBtn = document.getElementById('confirm-reject-btn');
+  var currentRejectId = null;
+
+  window.openRejectModal = function(id, patientName) {
+    currentRejectId = id;
+    rejectPatientName.textContent = patientName;
+    rejectReason.value = '';
+    rejectModal.classList.add('open');
+    rejectReason.focus();
+  };
+
+  window.closeRejectModal = function() {
+    rejectModal.classList.remove('open');
+    currentRejectId = null;
+  };
+
+  rejectModal.addEventListener('click', function(e) {
+    if (e.target === rejectModal) closeRejectModal();
+  });
+
+  confirmRejectBtn.addEventListener('click', function() {
+    var reason = rejectReason.value.trim();
+    if (!reason) {
+      showToast('Debe escribir el motivo del rechazo', 'error');
+      rejectReason.focus();
+      return;
+    }
+
+    fetch('/api/appointment-requests/' + currentRejectId + '/reject/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' },
+      body: JSON.stringify({ reason: reason })
+    })
+    .then(function(r) {
+      if (r.ok) {
+        showToast('Solicitud rechazada', 'success');
+        closeRejectModal();
+        setTimeout(function() { location.reload(); }, 1000);
+      } else {
+        return r.json().then(function(data) {
+          showToast(data.detail || 'Error al rechazar', 'error');
+        });
+      }
+    })
+    .catch(function() {
+      showToast('Error al rechazar la solicitud', 'error');
+    });
+  });
+})();
+</script>
+{% endblock %}

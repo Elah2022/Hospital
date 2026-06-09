@@ -1,0 +1,271 @@
+{% extends "nurse/base.html" %}
+{% load i18n static %}
+
+{% block title %}Editar Asignación{% endblock %}
+{% block active_nav %}beds{% endblock %}
+
+{% block extra_style %}
+  .page-container { padding: 16px 24px; }
+
+  .breadcrumb { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; font-size: 14px; }
+  .breadcrumb a { color: var(--muted); text-decoration: none; display: flex; align-items: center; }
+  .breadcrumb a:hover { color: var(--text); }
+  .breadcrumb svg { width: 16px; height: 16px; }
+  .breadcrumb .sep { color: var(--muted); }
+  .breadcrumb .current { color: var(--text); font-weight: 500; }
+
+  .form-card {
+    background: white; border: 1px solid var(--border); border-radius: 12px;
+    width: 100%;
+  }
+  .form-card-header { padding: 20px 28px; border-bottom: 1px solid var(--border); }
+  .form-card-title { font-size: 18px; font-weight: 600; color: var(--text); margin: 0 0 6px 0; }
+  .form-card-subtitle { font-size: 13px; color: var(--muted); margin: 0; }
+
+  .form-body { padding: 24px 28px; }
+
+  .form-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+
+  .form-section { margin-bottom: 24px; }
+  .form-section:last-child { margin-bottom: 0; }
+  .section-title { font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+
+  .form-group { margin-bottom: 16px; }
+  .form-group:last-child { margin-bottom: 0; }
+  .form-label { display: block; font-size: 13px; font-weight: 500; color: var(--text); margin-bottom: 8px; }
+  .form-label .required { color: var(--accent4); }
+
+  .form-control {
+    width: 100%; padding: 12px 16px; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 8px; font-size: 14px; color: var(--text); font-family: inherit;
+  }
+  .form-control:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1); }
+  .form-control::placeholder { color: var(--muted); }
+  .form-control:disabled { background: #f1f5f9; cursor: not-allowed; }
+
+  select.form-control {
+    appearance: none; cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 16px center;
+    padding-right: 40px;
+  }
+
+  textarea.form-control { min-height: 80px; resize: vertical; }
+
+  .form-hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+  .form-footer {
+    padding: 16px 28px; border-top: 1px solid var(--border);
+    display: flex; justify-content: flex-end; gap: 12px;
+  }
+
+  .btn {
+    padding: 12px 24px; border-radius: 8px; font-size: 14px; font-weight: 500;
+    cursor: pointer; font-family: inherit; border: none; text-decoration: none;
+  }
+  .btn-secondary { background: var(--bg); color: var(--text); border: 1px solid var(--border); }
+  .btn-secondary:hover { background: var(--border); }
+  .btn-primary { background: var(--accent); color: white; }
+  .btn-primary:hover { background: #1d4ed8; }
+  .btn-success { background: #16a34a; color: white; }
+  .btn-success:hover { background: #15803d; }
+
+  .alert {
+    padding: 12px 16px; border-radius: 8px; margin-bottom: 20px; font-size: 14px;
+  }
+  .alert-error { background: rgba(239, 68, 68, 0.1); color: var(--accent4); border: 1px solid rgba(239, 68, 68, 0.2); }
+  .alert-success { background: rgba(16, 185, 129, 0.1); color: var(--accent2); border: 1px solid rgba(16, 185, 129, 0.2); }
+
+  @media (max-width: 900px) {
+    .form-columns { grid-template-columns: 1fr; gap: 0; }
+  }
+{% endblock %}
+
+{% block content %}
+<div class="page-container">
+  <div class="breadcrumb">
+    <a href="{% url 'nurse-dashboard' %}" title="Inicio">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    </a>
+    <span class="sep">/</span>
+    <span class="current">Editar Asignación RA-{{ allotment.id|stringformat:"03d" }}</span>
+  </div>
+
+  <div class="form-card">
+    <div class="form-card-header">
+      <h2 class="form-card-title">Editar Asignación RA-{{ allotment.id|stringformat:"03d" }}</h2>
+      <p class="form-card-subtitle">Modifique la información de la asignación de habitación.</p>
+    </div>
+
+    <form id="allotment-form">
+      <div class="form-body">
+        <div id="alert-container"></div>
+
+        <div class="form-columns">
+          <!-- Left Column -->
+          <div class="form-column">
+            <div class="form-section">
+              <h3 class="section-title">Información del Paciente</h3>
+
+              <div class="form-group">
+                <label class="form-label">Paciente</label>
+                <input type="text" class="form-control" value="{{ allotment.patient.first_name }} {{ allotment.patient.last_name }}" disabled>
+                <div class="form-hint">{{ allotment.patient.medical_record_number }}</div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Medico Tratante</label>
+                <select class="form-control" id="attending_doctor" name="attending_doctor">
+                  <option value="">Sin medico asignado</option>
+                  {% for doctor in doctors %}
+                  <option value="{{ doctor.id }}" {% if allotment.attending_doctor_id == doctor.id %}selected{% endif %}>
+                    Dr. {{ doctor.user.first_name }} {{ doctor.user.last_name }}
+                  </option>
+                  {% endfor %}
+                </select>
+                <div class="form-hint">Especialista responsable del tratamiento del paciente</div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Motivo de Ingreso</label>
+                <textarea class="form-control" id="reason" name="reason" placeholder="Motivo del ingreso...">{{ allotment.reason }}</textarea>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column -->
+          <div class="form-column">
+            <div class="form-section">
+              <h3 class="section-title">Información de la Habitación</h3>
+
+              <div class="form-group">
+                <label class="form-label">Habitación <span class="required">*</span></label>
+                <select class="form-control" id="room" name="room" required>
+                  {% for room in rooms %}
+                  <option value="{{ room.id }}" data-type="{{ room.room_type }}" data-dept="{{ room.department.id }}" data-price="{{ room.price_per_day }}" {% if allotment.room_id == room.id %}selected{% endif %}>
+                    {{ room.room_number }} - {{ room.get_room_type_display }} ({{ room.available_beds }} camas disponibles)
+                  </option>
+                  {% endfor %}
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Departamento <span class="required">*</span></label>
+                <select class="form-control" id="department" name="department" required>
+                  {% for dept in departments %}
+                  <option value="{{ dept.id }}" {% if allotment.department_id == dept.id %}selected{% endif %}>{{ dept.name }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Tarifa Diaria ($)</label>
+                <input type="number" step="0.01" min="0" class="form-control" id="daily_rate" name="daily_rate" value="{{ allotment.daily_rate }}" placeholder="0.00">
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Fecha de Alta Esperada</label>
+                <input type="date" class="form-control" id="expected_discharge" name="expected_discharge" value="{% if allotment.expected_discharge %}{{ allotment.expected_discharge|date:'Y-m-d' }}{% endif %}">
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Notas</label>
+                <textarea class="form-control" id="notes" name="notes" placeholder="Notas adicionales...">{{ allotment.notes }}</textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-footer">
+        <a href="{% url 'nurse-beds' %}" class="btn btn-secondary">Cancelar</a>
+        <button type="submit" class="btn btn-primary">Guardar Cambios</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// Room selection - auto-fill department
+document.getElementById('room').addEventListener('change', function() {
+  var option = this.options[this.selectedIndex];
+  if (this.value) {
+    var deptId = option.dataset.dept;
+    if (deptId) {
+      document.getElementById('department').value = deptId;
+    }
+    var price = option.dataset.price;
+    if (price && !document.getElementById('daily_rate').value) {
+      document.getElementById('daily_rate').value = price;
+    }
+  }
+});
+
+// Form submit
+document.getElementById('allotment-form').addEventListener('submit', function(e) {
+  e.preventDefault();
+
+  var alertContainer = document.getElementById('alert-container');
+  alertContainer.innerHTML = '';
+
+  var data = {
+    room: document.getElementById('room').value,
+    department: document.getElementById('department').value,
+    daily_rate: document.getElementById('daily_rate').value || 0,
+    reason: document.getElementById('reason').value,
+    notes: document.getElementById('notes').value
+  };
+
+  var doctorVal = document.getElementById('attending_doctor').value;
+  if (doctorVal) {
+    data.attending_doctor = doctorVal;
+  } else {
+    data.attending_doctor = null;
+  }
+
+  var expectedDischarge = document.getElementById('expected_discharge').value;
+  if (expectedDischarge) {
+    data.expected_discharge = expectedDischarge + 'T12:00:00';
+  } else {
+    data.expected_discharge = null;
+  }
+
+  fetch('/api/rooms/allotments/{{ allotment.id }}/', {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRFToken': '{{ csrf_token }}'
+    },
+    body: JSON.stringify(data)
+  })
+  .then(function(r) {
+    if (r.ok) {
+      alertContainer.innerHTML = '<div class="alert alert-success">Asignación actualizada exitosamente. Redirigiendo...</div>';
+      setTimeout(function() {
+        window.location.href = '{% url "nurse-beds" %}';
+      }, 1500);
+    } else {
+      return r.json().then(function(err) { throw err; });
+    }
+  })
+  .catch(function(err) {
+    var msg = 'Error al actualizar la asignación';
+    if (typeof err === 'object') {
+      var messages = [];
+      for (var key in err) {
+        if (Array.isArray(err[key])) {
+          messages.push(key + ': ' + err[key].join(', '));
+        } else {
+          messages.push(key + ': ' + err[key]);
+        }
+      }
+      if (messages.length) msg = messages.join('<br>');
+    }
+    alertContainer.innerHTML = '<div class="alert alert-error">' + msg + '</div>';
+  });
+});
+</script>
+{% endblock %}

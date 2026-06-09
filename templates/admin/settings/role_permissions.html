@@ -1,0 +1,261 @@
+{% extends "admin/base_ui.html" %}
+{% load i18n static %}
+
+{% block title %}{{ title }}{% endblock %}
+{% block active_nav %}config_roles{% endblock %}
+
+{% block extra_style %}
+  .content { padding-top: 18px; gap: 16px; }
+
+  .pg-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .pg-head-left { display: flex; align-items: center; gap: 8px; }
+  .pg-title { font-size: 21px; font-weight: 700; color: #1e293b; }
+
+  .pg-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .pa-btn {
+    width: 34px; height: 34px; background: #fff; border: 1px solid #e2e8f0; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all .12s;
+  }
+  .pa-btn:hover { background: #f0f4f8; }
+  .pa-btn svg { width: 16px; height: 16px; color: #64748b; }
+  .pa-save {
+    display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; height: 34px;
+    background: #2563eb; color: white; border: none; border-radius: 6px;
+    font-size: 13.5px; font-weight: 600; cursor: pointer; font-family: inherit; white-space: nowrap;
+    transition: background .12s; text-decoration: none;
+  }
+  .pa-save:hover { background: #1d4ed8; }
+  .pa-save svg { width: 14px; height: 14px; }
+  .pa-back {
+    display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; height: 34px;
+    background: #fff; color: #64748b; border: 1px solid #e2e8f0; border-radius: 6px;
+    font-size: 13.5px; font-weight: 500; cursor: pointer; font-family: inherit; white-space: nowrap;
+    transition: all .12s; text-decoration: none;
+  }
+  .pa-back:hover { background: #f0f4f8; color: #1e293b; }
+  .pa-back svg { width: 14px; height: 14px; }
+
+  .notice {
+    background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a;
+    padding: 10px 12px; border-radius: 8px; font-size: 13px; margin-bottom: 16px;
+    transition: opacity 0.5s ease-out;
+  }
+  .notice.fade-out { opacity: 0; }
+  .notice.success { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
+
+  .perm-category {
+    background: #fff; border-radius: 10px; border: 1px solid #e2e8f0;
+    margin-bottom: 20px; overflow: hidden;
+  }
+  .perm-category-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 20px; background: #f8fafc; border-bottom: 1px solid #e2e8f0;
+  }
+  .perm-category-title { font-size: 15px; font-weight: 700; color: #1e293b; }
+  .perm-category-toggle {
+    display: flex; align-items: center; gap: 8px; font-size: 13px; color: #64748b;
+  }
+  .perm-category-toggle input { width: 16px; height: 16px; accent-color: #2563eb; }
+
+  .perm-table { width: 100%; border-collapse: collapse; }
+  .perm-table thead tr { background: #f8fafc; }
+  .perm-table thead th {
+    padding: 12px 14px; text-align: center; font-size: 12px; font-weight: 600;
+    color: #64748b; text-transform: uppercase; letter-spacing: 0.5px;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .perm-table thead th:first-child { text-align: left; width: 40%; }
+  .perm-table tbody tr { border-bottom: 1px solid #e2e8f0; transition: background .1s; }
+  .perm-table tbody tr:last-child { border-bottom: none; }
+  .perm-table tbody tr:hover { background: #f8fafc; }
+  .perm-table tbody td {
+    padding: 14px; font-size: 13.5px; vertical-align: middle; text-align: center;
+  }
+  .perm-table tbody td:first-child { text-align: left; }
+
+  .module-info { display: flex; flex-direction: column; gap: 2px; }
+  .module-name { font-weight: 600; color: #1e293b; display: flex; align-items: center; gap: 6px; }
+  .module-desc { font-size: 12px; color: #94a3b8; }
+
+  .superuser-badge {
+    display: inline-flex; align-items: center; gap: 3px;
+    background: #2563eb; color: #fff; padding: 2px 6px;
+    border-radius: 4px; font-size: 10px; font-weight: 600;
+  }
+  .superuser-badge svg { width: 10px; height: 10px; }
+
+  .perm-check {
+    width: 18px; height: 18px; accent-color: #2563eb; cursor: pointer;
+  }
+  .perm-check:disabled {
+    cursor: not-allowed; opacity: 0.5;
+  }
+
+  /* Responsive: tabla de permisos con scroll horizontal */
+  @media (max-width: 768px) {
+    .perm-category { overflow-x: auto; }
+    .perm-table { min-width: 420px; }
+  }
+
+{% endblock %}
+
+{% block content %}
+{% if messages %}
+  {% for message in messages %}
+    <div class="notice {% if 'success' in message.tags %}success{% endif %}" data-auto-hide="true">{{ message }}</div>
+  {% endfor %}
+{% endif %}
+
+<div class="pg-head">
+  <div class="pg-head-left">
+    <a href="{% url 'admin:index' %}" title="Inicio" style="color:#64748b;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    </a>
+    <a href="{% url 'admin-settings-roles' %}" style="color:#64748b; font-size:14px; text-decoration:none;">Permisos</a>
+    <div class="pg-title">{{ role.name }}</div>
+  </div>
+  <div class="pg-actions">
+    <a href="{% url 'admin-settings-roles' %}" class="pa-back">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      Volver
+    </a>
+    <button type="submit" form="permissions-form" class="pa-save">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+      Guardar Permisos
+    </button>
+  </div>
+</div>
+
+<form id="permissions-form" method="post" action="{% url 'admin_save_role_permissions' role_id=role.id %}">
+  {% csrf_token %}
+
+  {% for cat_code, category in categories.items %}
+  <div class="perm-category" data-category="{{ cat_code }}">
+    <div class="perm-category-header">
+      <span class="perm-category-title">{{ category.name }}</span>
+      <label class="perm-category-toggle">
+        <input type="checkbox" class="category-toggle" data-category="{{ cat_code }}">
+        Permitir todo
+      </label>
+    </div>
+    <table class="perm-table">
+      <thead>
+        <tr>
+          <th>Modulo</th>
+          <th>Crear</th>
+          <th>Editar</th>
+          <th>Borrar</th>
+          <th>Vista</th>
+          <th>Permitir todo</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for module in category.modules %}
+        <tr data-module="{{ module.code }}">
+          <td>
+            <div class="module-info">
+              <span class="module-name">
+                {{ module.name }}
+                {% if module.superuser_only %}
+                <span class="superuser-badge" title="Solo superusuarios pueden ver">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                  SUPER
+                </span>
+                {% endif %}
+              </span>
+              <span class="module-desc">{{ module.description }}</span>
+            </div>
+          </td>
+          <td>
+            <input type="checkbox" name="{{ module.code }}_create" class="perm-check perm-individual"
+                   data-module="{{ module.code }}" {% if module.can_create %}checked{% endif %}{% if module.disabled %} disabled{% endif %}>
+          </td>
+          <td>
+            <input type="checkbox" name="{{ module.code }}_edit" class="perm-check perm-individual"
+                   data-module="{{ module.code }}" {% if module.can_edit %}checked{% endif %}{% if module.disabled %} disabled{% endif %}>
+          </td>
+          <td>
+            <input type="checkbox" name="{{ module.code }}_delete" class="perm-check perm-individual"
+                   data-module="{{ module.code }}" {% if module.can_delete %}checked{% endif %}{% if module.disabled %} disabled{% endif %}>
+          </td>
+          <td>
+            <input type="checkbox" name="{{ module.code }}_view" class="perm-check perm-individual"
+                   data-module="{{ module.code }}" {% if module.can_view %}checked{% endif %}{% if module.disabled %} disabled{% endif %}>
+          </td>
+          <td>
+            <input type="checkbox" class="perm-check module-toggle" data-module="{{ module.code }}"
+                   {% if module.allow_all %}checked{% endif %}{% if module.disabled %} disabled{% endif %}>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endfor %}
+</form>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function() {
+  // Auto-hide notices after 5 seconds
+  document.querySelectorAll('.notice[data-auto-hide]').forEach(function(notice) {
+    setTimeout(function() {
+      notice.classList.add('fade-out');
+      setTimeout(function() { notice.remove(); }, 500);
+    }, 5000);
+  });
+
+  // Module "Permitir todo" toggle
+  document.querySelectorAll('.module-toggle').forEach(function(toggle) {
+    if (toggle.disabled) return;
+    toggle.addEventListener('change', function() {
+      var moduleCode = this.dataset.module;
+      var row = this.closest('tr');
+      var checks = row.querySelectorAll('.perm-individual:not(:disabled)');
+      checks.forEach(function(check) {
+        check.checked = toggle.checked;
+      });
+      updateCategoryToggle(row.closest('.perm-category'));
+    });
+  });
+
+  // Individual permission change
+  document.querySelectorAll('.perm-individual').forEach(function(check) {
+    if (check.disabled) return;
+    check.addEventListener('change', function() {
+      var row = this.closest('tr');
+      var moduleToggle = row.querySelector('.module-toggle');
+      var allChecks = row.querySelectorAll('.perm-individual:not(:disabled)');
+      var allChecked = Array.from(allChecks).every(function(c) { return c.checked; });
+      if (!moduleToggle.disabled) moduleToggle.checked = allChecked;
+      updateCategoryToggle(row.closest('.perm-category'));
+    });
+  });
+
+  // Category "Permitir todo" toggle
+  document.querySelectorAll('.category-toggle').forEach(function(toggle) {
+    toggle.addEventListener('change', function() {
+      var category = this.closest('.perm-category');
+      var allChecks = category.querySelectorAll('.perm-check:not(:disabled)');
+      allChecks.forEach(function(check) {
+        check.checked = toggle.checked;
+      });
+    });
+  });
+
+  // Update category toggle state based on individual permissions
+  function updateCategoryToggle(category) {
+    var categoryToggle = category.querySelector('.category-toggle');
+    var allIndividual = category.querySelectorAll('.perm-individual:not(:disabled)');
+    var allChecked = allIndividual.length > 0 && Array.from(allIndividual).every(function(c) { return c.checked; });
+    categoryToggle.checked = allChecked;
+  }
+
+  // Initialize category toggles
+  document.querySelectorAll('.perm-category').forEach(function(category) {
+    updateCategoryToggle(category);
+  });
+})();
+</script>
+{% endblock %}

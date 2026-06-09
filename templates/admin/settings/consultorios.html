@@ -1,0 +1,629 @@
+{% extends "admin/base_ui.html" %}
+{% load i18n static %}
+
+{% block title %}{% if hospital_settings %}{{ hospital_settings.hospital_name }}{% else %}MediCore EMR{% endif %} &mdash; Areas de Atencion{% endblock %}
+{% block active_nav %}config_consultorios{% endblock %}
+
+{% block extra_style %}
+  .content { padding-top: 18px; gap: 16px; }
+
+  .pg-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .pg-head-left { display: flex; flex-direction: column; gap: 4px; }
+  .pg-title { font-size: 21px; font-weight: 700; color: #1e293b; }
+  .pg-subtitle { font-size: 14px; color: #64748b; }
+  .pg-crumb { display: flex; align-items: center; gap: 5px; font-size: 13px; color: #64748b; }
+  .pg-crumb a { color: #64748b; text-decoration: none; }
+  .pg-crumb a:hover { color: #2563eb; }
+
+  .pg-actions { display: flex; align-items: center; gap: 6px; }
+  .pa-new {
+    display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; height: 36px;
+    background: #2563eb; color: white; border: none; border-radius: 8px;
+    font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit;
+    transition: background .12s; text-decoration: none;
+  }
+  .pa-new:hover { background: #1d4ed8; }
+  .pa-new svg { width: 16px; height: 16px; }
+
+  .rooms-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px;
+  }
+
+  .room-card {
+    background: #fff; border: 1px solid #e2e8f0; border-radius: 12px;
+    padding: 20px; transition: all 0.15s;
+  }
+  .room-card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+  .room-card.inactive { opacity: 0.6; }
+
+  .room-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 12px; }
+  .room-icon {
+    width: 48px; height: 48px; background: #059669; color: #fff; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .room-icon svg { width: 24px; height: 24px; }
+  .room-card.inactive .room-icon { background: #94a3b8; }
+  .room-actions { display: flex; gap: 6px; }
+  .room-btn {
+    width: 32px; height: 32px; border-radius: 6px; border: 1px solid #e2e8f0;
+    background: #fff; display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: all 0.12s;
+  }
+  .room-btn svg { width: 16px; height: 16px; color: #64748b; }
+  .room-btn:hover { background: #f8fafc; border-color: #2563eb; }
+  .room-btn:hover svg { color: #2563eb; }
+  .room-btn.delete:hover { background: #fef2f2; border-color: #ef4444; }
+  .room-btn.delete:hover svg { color: #ef4444; }
+
+  .room-info { margin-bottom: 12px; }
+  .room-name { font-size: 16px; font-weight: 600; color: #1e293b; margin-bottom: 4px; }
+  .room-number { font-size: 13px; color: #64748b; margin-bottom: 2px; }
+  .room-floor { font-size: 13px; color: #64748b; }
+
+  .room-status {
+    display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px;
+    border-radius: 6px; font-size: 12px; font-weight: 500;
+  }
+  .room-status.active { background: #d1fae5; color: #059669; }
+  .room-status.inactive { background: #f1f5f9; color: #64748b; }
+  .room-status svg { width: 14px; height: 14px; }
+
+  .room-doctor {
+    margin-top: 12px; padding-top: 12px; border-top: 1px solid #e2e8f0;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .room-doctor-avatar {
+    width: 36px; height: 36px; border-radius: 50%; background: #2563eb;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-size: 13px; font-weight: 600;
+  }
+  .room-doctor-info { flex: 1; }
+  .room-doctor-name { font-size: 13px; font-weight: 500; color: #1e293b; }
+  .room-doctor-specialty { font-size: 12px; color: #64748b; }
+  .room-no-doctor { font-size: 12px; color: #94a3b8; font-style: italic; margin-top: 12px; padding-top: 12px; border-top: 1px solid #e2e8f0; }
+
+  /* Modal */
+  .modal-overlay {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.5); display: flex;
+    align-items: center; justify-content: center; z-index: 1000;
+    opacity: 0; visibility: hidden; transition: all 0.2s;
+  }
+  .modal-overlay.open { opacity: 1; visibility: visible; }
+  .modal {
+    background: #fff; border-radius: 16px; width: 100%; max-width: 520px;
+    transform: translateY(20px); transition: transform 0.2s;
+    max-height: 90vh; overflow-y: auto;
+  }
+  .modal-overlay.open .modal { transform: translateY(0); }
+  .modal-header {
+    padding: 20px 24px; border-bottom: 1px solid #e2e8f0;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .modal-header h3 { font-size: 18px; font-weight: 700; color: #1e293b; margin: 0; }
+  .modal-close {
+    width: 36px; height: 36px; border-radius: 8px; border: none;
+    background: #f1f5f9; cursor: pointer; display: flex;
+    align-items: center; justify-content: center; color: #64748b;
+  }
+  .modal-close:hover { background: #e2e8f0; color: #1e293b; }
+  .modal-close svg { width: 20px; height: 20px; }
+  .modal-body { padding: 24px; }
+  .modal-footer {
+    padding: 16px 24px; border-top: 1px solid #e2e8f0;
+    display: flex; gap: 12px; justify-content: flex-end;
+  }
+
+  .form-group { margin-bottom: 16px; }
+  .form-group:last-child { margin-bottom: 0; }
+  .form-label { display: block; font-size: 13px; font-weight: 500; color: #1e293b; margin-bottom: 6px; }
+  .form-input {
+    width: 100%; padding: 10px 14px; border: 1px solid #e2e8f0; border-radius: 8px;
+    font-size: 14px; color: #1e293b; background: #fff; font-family: inherit;
+  }
+  .form-input:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,0.1); }
+  .form-input::placeholder { color: #94a3b8; }
+  textarea.form-input { resize: vertical; min-height: 80px; }
+
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+  .form-check { display: flex; align-items: center; gap: 10px; }
+  .form-check input[type="checkbox"] { width: 18px; height: 18px; accent-color: #2563eb; }
+  .form-check label { font-size: 14px; color: #1e293b; cursor: pointer; }
+
+  .btn { padding: 10px 20px; border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer; border: none; font-family: inherit; }
+  .btn-secondary { background: #f1f5f9; color: #1e293b; }
+  .btn-secondary:hover { background: #e2e8f0; }
+  .btn-primary { background: #2563eb; color: #fff; }
+  .btn-primary:hover { background: #1d4ed8; }
+  .btn-danger { background: #ef4444; color: #fff; }
+  .btn-danger:hover { background: #dc2626; }
+
+  .empty-state {
+    text-align: center; padding: 60px 20px; background: #fff;
+    border: 1px solid #e2e8f0; border-radius: 12px;
+  }
+  .empty-state svg { width: 64px; height: 64px; color: #cbd5e1; margin-bottom: 16px; }
+  .empty-state h3 { font-size: 18px; font-weight: 600; color: #1e293b; margin: 0 0 8px; }
+  .empty-state p { font-size: 14px; color: #64748b; margin: 0 0 20px; }
+
+  .dept-section { margin-bottom: 24px; }
+  .dept-section h3 {
+    font-size: 16px; font-weight: 600; color: #1e293b; margin-bottom: 12px;
+    padding: 4px 12px; border-left: 3px solid #059669;
+  }
+{% endblock %}
+
+{% block content %}
+<div class="pg-head">
+  <div class="pg-head-left">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <a href="{% url 'admin:index' %}" title="Inicio" style="color:#64748b;display:flex;align-items:center;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      </a>
+      <div class="pg-title">Areas de Atencion</div>
+    </div>
+    <div class="pg-subtitle">Configura consultorios, laboratorios, areas de imagen y otras areas de atencion al paciente.</div>
+  </div>
+  <div class="pg-actions">
+    <button class="btn btn-secondary" type="button" onclick="openClearAllModal()" style="margin-right:8px; display:inline-flex; align-items:center; padding: 0 14px; height: 36px; background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer; color: #dc2626;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;margin-right:6px;"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+      Vaciar Todos los Turnos
+    </button>
+    <button class="pa-new" type="button" onclick="openCreateModal()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Nueva Area
+    </button>
+  </div>
+</div>
+
+{% if consultorios %}
+{% for dept_name, dept_rooms in departments_with_rooms.items %}
+<div class="dept-section">
+  <h3>{{ dept_name }}</h3>
+  <div class="rooms-grid">
+    {% for room in dept_rooms %}
+    <div class="room-card {% if not room.is_active %}inactive{% endif %}">
+      <div class="room-header">
+        <div class="room-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        </div>
+        <div class="room-actions">
+          <button class="room-btn" type="button" onclick="openEditModal({{ room.id }}, '{{ room.name|escapejs }}', '{{ room.room_number|escapejs }}', '{{ room.floor|escapejs }}', '{{ room.notes|escapejs }}', {{ room.is_active|yesno:'true,false' }}, {{ room.department.id }}, {{ room.unit.id|default:'null' }}, {{ room.assigned_doctor.id|default:'null' }}, '{{ room.room_type }}')" title="Editar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          </button>
+          <button class="room-btn delete" type="button" onclick="openDeleteModal({{ room.id }}, '{{ room.name|escapejs }}')" title="Eliminar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="room-info">
+        <div class="room-name">{{ room.name }}</div>
+        <div class="room-type-badge" style="margin: 4px 0 6px; display:inline-block; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; background: #eff6ff; color: #2563eb;">{{ room.get_room_type_display }}</div>
+        {% if room.room_number %}<div class="room-number">No. {{ room.room_number }}</div>{% endif %}
+        {% if room.floor %}<div class="room-floor">Piso: {{ room.floor }}</div>{% endif %}
+        {% if room.unit %}<div class="room-floor">Unidad: {{ room.unit.name }}</div>{% endif %}
+      </div>
+      {% if room.is_active %}
+      <span class="room-status active">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        Activo
+      </span>
+      {% else %}
+      <span class="room-status inactive">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+        Inactivo
+      </span>
+      {% endif %}
+      {% if room.assigned_doctor %}
+      <div class="room-doctor">
+        <div class="room-doctor-avatar">
+          {{ room.assigned_doctor.user.first_name|slice:":1"|upper }}{{ room.assigned_doctor.user.last_name|slice:":1"|upper }}
+        </div>
+        <div class="room-doctor-info">
+          <div class="room-doctor-name">Dr. {{ room.assigned_doctor.user.first_name }} {{ room.assigned_doctor.user.last_name }}</div>
+          <div class="room-doctor-specialty">{% if room.assigned_doctor.specialty %}{{ room.assigned_doctor.specialty }}{% else %}Medicina General{% endif %}</div>
+        </div>
+      </div>
+      {% else %}
+      <div class="room-no-doctor">Sin doctor asignado</div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endfor %}
+
+{% if no_department_rooms %}
+<div class="dept-section">
+  <h3 style="color: #64748b; border-color: #94a3b8;">Sin Departamento</h3>
+  <div class="rooms-grid">
+    {% for room in no_department_rooms %}
+    <div class="room-card {% if not room.is_active %}inactive{% endif %}">
+      <div class="room-header">
+        <div class="room-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        </div>
+        <div class="room-actions">
+          <button class="room-btn" type="button" onclick="openEditModal({{ room.id }}, '{{ room.name|escapejs }}', '{{ room.room_number|escapejs }}', '{{ room.floor|escapejs }}', '{{ room.notes|escapejs }}', {{ room.is_active|yesno:'true,false' }}, null, {{ room.unit.id|default:'null' }}, {{ room.assigned_doctor.id|default:'null' }}, '{{ room.room_type }}')" title="Editar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          </button>
+          <button class="room-btn delete" type="button" onclick="openDeleteModal({{ room.id }}, '{{ room.name|escapejs }}')" title="Eliminar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="room-info">
+        <div class="room-name">{{ room.name }}</div>
+        <div class="room-type-badge" style="margin: 4px 0 6px; display:inline-block; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; background: #eff6ff; color: #2563eb;">{{ room.get_room_type_display }}</div>
+        {% if room.room_number %}<div class="room-number">No. {{ room.room_number }}</div>{% endif %}
+        {% if room.floor %}<div class="room-floor">Piso: {{ room.floor }}</div>{% endif %}
+      </div>
+      {% if room.is_active %}
+      <span class="room-status active">Activo</span>
+      {% else %}
+      <span class="room-status inactive">Inactivo</span>
+      {% endif %}
+      {% if room.assigned_doctor %}
+      <div class="room-doctor">
+        <div class="room-doctor-avatar">
+          {{ room.assigned_doctor.user.first_name|slice:":1"|upper }}{{ room.assigned_doctor.user.last_name|slice:":1"|upper }}
+        </div>
+        <div class="room-doctor-info">
+          <div class="room-doctor-name">Dr. {{ room.assigned_doctor.user.first_name }} {{ room.assigned_doctor.user.last_name }}</div>
+          <div class="room-doctor-specialty">{% if room.assigned_doctor.specialty %}{{ room.assigned_doctor.specialty }}{% else %}Medicina General{% endif %}</div>
+        </div>
+      </div>
+      {% else %}
+      <div class="room-no-doctor">Sin responsable asignado</div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+{% else %}
+<div class="empty-state">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+    <polyline points="9 22 9 12 15 12 15 22"/>
+  </svg>
+  <h3>No hay areas de atencion configuradas</h3>
+  <p>Crea consultorios, laboratorios, areas de imagen y otras areas donde se atienden pacientes.</p>
+  <button class="btn btn-primary" type="button" onclick="openCreateModal()">Crear primera area</button>
+</div>
+{% endif %}
+
+<!-- Create/Edit Modal -->
+<div class="modal-overlay" id="roomModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modalTitle">Nueva Area de Atencion</h3>
+      <button class="modal-close" type="button" onclick="closeModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <form method="POST" id="roomForm">
+      {% csrf_token %}
+      <input type="hidden" name="action" id="formAction" value="create">
+      <input type="hidden" name="room_id" id="formRoomId" value="">
+      <div class="modal-body">
+        <div class="form-group" id="departmentGroup">
+          <label class="form-label" id="departmentLabel">Departamento *</label>
+          <select name="department" id="formDepartment" class="form-input">
+            <option value="">Seleccione un departamento</option>
+            {% for dept in all_departments %}
+            <option value="{{ dept.id }}">{{ dept.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Tipo de Area *</label>
+          <select name="room_type" id="formRoomType" class="form-input" required>
+            {% for value, label in room_type_choices %}
+            <option value="{{ value }}">{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Unidad (opcional)</label>
+          <select name="unit" id="formUnit" class="form-input">
+            <option value="">Sin unidad especifica</option>
+            {% for unit in all_units %}
+            <option value="{{ unit.id }}" data-dept="{{ unit.department.id }}">{{ unit.department.name }} - {{ unit.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Nombre del Area *</label>
+          <input type="text" name="name" id="formName" class="form-input" placeholder="Ej: Consultorio 1, Laboratorio Principal" required>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Numero</label>
+            <input type="number" name="room_number" id="formRoomNumber" class="form-input" placeholder="101" min="0">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Piso</label>
+            <input type="number" name="floor" id="formFloor" class="form-input" placeholder="2" min="0">
+          </div>
+        </div>
+        <div class="form-group" id="doctorGroup">
+          <label class="form-label" id="doctorLabel">Doctor Asignado</label>
+          <select name="assigned_doctor" id="formDoctor" class="form-input">
+            <option value="">Sin doctor asignado</option>
+            {% for doctor in all_doctors %}
+            <option value="{{ doctor.id }}">Dr. {{ doctor.user.first_name }} {{ doctor.user.last_name }}{% if doctor.specialty %} - {{ doctor.specialty }}{% endif %}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group" id="technicianGroup" style="display:none;">
+          <label class="form-label">Tecnólogo Asignado</label>
+          <select name="assigned_technician" id="formTechnician" class="form-input">
+            <option value="">Sin tecnólogo asignado</option>
+            {% for tech in all_technicians %}
+            <option value="{{ tech.id }}">{{ tech.user.first_name }} {{ tech.user.last_name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Notas (opcional)</label>
+          <textarea name="notes" id="formNotes" class="form-input" placeholder="Notas adicionales..."></textarea>
+        </div>
+        <div class="form-group" id="activeCheckGroup" style="display:none;">
+          <div class="form-check">
+            <input type="checkbox" name="is_active" id="formIsActive" checked>
+            <label for="formIsActive">Consultorio activo</label>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+        <button type="submit" class="btn btn-primary" id="submitBtn">Crear Consultorio</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Delete Modal -->
+<div class="modal-overlay" id="deleteModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Eliminar Area</h3>
+      <button class="modal-close" type="button" onclick="closeDeleteModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <form method="POST">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="delete">
+      <input type="hidden" name="room_id" id="deleteRoomId" value="">
+      <div class="modal-body">
+        <p style="color:#64748b; margin:0;">Estas seguro que deseas eliminar <strong id="deleteRoomName">esta area</strong>? Esta accion no se puede deshacer.</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeDeleteModal()">Cancelar</button>
+        <button type="submit" class="btn btn-danger">Eliminar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Clear All Tickets Confirmation Modal -->
+<div class="modal-overlay" id="clearTicketsModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Vaciar Todos los Turnos</h3>
+      <button class="modal-close" type="button" onclick="closeClearModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div style="text-align:center; padding: 20px 0;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2" style="width:48px; height:48px; margin-bottom:16px;">
+          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+          <line x1="12" y1="9" x2="12" y2="13"/>
+          <line x1="12" y1="17" x2="12.01" y2="17"/>
+        </svg>
+        <p style="color:#1e293b; margin:0; font-size:15px; font-weight:600;">¿Está seguro que desea vaciar TODOS los turnos de hoy?</p>
+        <p style="color:#64748b; margin:8px 0 0; font-size:13px;">Esto incluye: Consultorios, Farmacia, Laboratorio e Imágenes.</p>
+        <p style="color:#ef4444; margin:8px 0 0; font-size:13px; font-weight:500;">Esta acción no se puede deshacer.</p>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" onclick="closeClearModal()" style="padding: 8px 16px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; cursor: pointer;">Cancelar</button>
+      <button type="button" class="btn btn-danger" onclick="confirmClearAllTickets()" style="padding: 8px 16px; background: #ef4444; color: white; border: none; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;margin-right:4px;"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        Vaciar Todos
+      </button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function openCreateModal() {
+  document.getElementById('modalTitle').textContent = 'Nueva Area de Atencion';
+  document.getElementById('formAction').value = 'create';
+  document.getElementById('formRoomId').value = '';
+  document.getElementById('formDepartment').value = '';
+  document.getElementById('formRoomType').value = 'CONSULT_ROOM';
+  document.getElementById('formUnit').value = '';
+  document.getElementById('formName').value = '';
+  document.getElementById('formRoomNumber').value = '';
+  document.getElementById('formFloor').value = '';
+  document.getElementById('formDoctor').value = '';
+  document.getElementById('formTechnician').value = '';
+  document.getElementById('formNotes').value = '';
+  document.getElementById('activeCheckGroup').style.display = 'none';
+  document.getElementById('submitBtn').textContent = 'Crear Area';
+  updateDepartmentVisibility();
+  document.getElementById('roomModal').classList.add('open');
+}
+
+function openEditModal(id, name, roomNumber, floor, notes, isActive, departmentId, unitId, doctorId, roomType) {
+  document.getElementById('modalTitle').textContent = 'Editar Area de Atencion';
+  document.getElementById('formAction').value = 'update';
+  document.getElementById('formRoomId').value = id;
+  document.getElementById('formRoomType').value = roomType || 'CONSULT_ROOM';
+  document.getElementById('formDepartment').value = departmentId || '';
+  document.getElementById('formUnit').value = unitId || '';
+  document.getElementById('formName').value = name;
+  document.getElementById('formRoomNumber').value = roomNumber || '';
+  document.getElementById('formFloor').value = floor || '';
+  // Set doctor or technician based on room type
+  if (typesWithoutDepartment.includes(roomType)) {
+    document.getElementById('formDoctor').value = '';
+    document.getElementById('formTechnician').value = doctorId || '';
+  } else {
+    document.getElementById('formDoctor').value = doctorId || '';
+    document.getElementById('formTechnician').value = '';
+  }
+  document.getElementById('formNotes').value = notes;
+  document.getElementById('formIsActive').checked = isActive;
+  document.getElementById('activeCheckGroup').style.display = 'block';
+  document.getElementById('submitBtn').textContent = 'Guardar Cambios';
+  updateDepartmentVisibility();
+  document.getElementById('roomModal').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('roomModal').classList.remove('open');
+}
+
+function openDeleteModal(id, name) {
+  document.getElementById('deleteRoomId').value = id;
+  document.getElementById('deleteRoomName').textContent = name;
+  document.getElementById('deleteModal').classList.add('open');
+}
+
+function closeDeleteModal() {
+  document.getElementById('deleteModal').classList.remove('open');
+}
+
+// Close modal on outside click
+document.getElementById('roomModal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+document.getElementById('deleteModal').addEventListener('click', function(e) {
+  if (e.target === this) closeDeleteModal();
+});
+
+// Clear tickets functions
+function openClearAllModal() {
+  document.getElementById('clearTicketsModal').classList.add('open');
+}
+
+function closeClearModal() {
+  document.getElementById('clearTicketsModal').classList.remove('open');
+}
+
+function confirmClearAllTickets() {
+  closeClearModal();
+
+  fetch('/api/clear-all-tickets/', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRFToken': '{{ csrf_token }}'
+    }
+  })
+  .then(response => response.json())
+  .then(data => {
+    if (data.success) {
+      showToast(data.message, 'info');
+    } else {
+      showToast(data.error || 'Error al vaciar turnos', 'error');
+    }
+  })
+  .catch(error => {
+    showToast('Error de conexión', 'error');
+  });
+}
+
+document.getElementById('clearTicketsModal').addEventListener('click', function(e) {
+  if (e.target === this) closeClearModal();
+});
+
+function showToast(message, type) {
+  var container = document.getElementById('toast-container');
+  if (!container) {
+    container = document.createElement('div');
+    container.id = 'toast-container';
+    container.style.cssText = 'position:fixed;top:20px;right:20px;z-index:9999;';
+    document.body.appendChild(container);
+  }
+  var toast = document.createElement('div');
+  toast.style.cssText = 'background:' + (type === 'error' ? '#ef4444' : '#2563eb') + ';color:white;padding:12px 20px;border-radius:8px;margin-bottom:8px;font-size:14px;box-shadow:0 4px 12px rgba(0,0,0,0.15);';
+  toast.textContent = message;
+  container.appendChild(toast);
+  setTimeout(function() { toast.remove(); }, 4000);
+}
+
+// Filter units by department
+document.getElementById('formDepartment').addEventListener('change', function() {
+  var deptId = this.value;
+  var unitSelect = document.getElementById('formUnit');
+  var options = unitSelect.querySelectorAll('option');
+
+  options.forEach(function(opt) {
+    if (opt.value === '') {
+      opt.style.display = '';
+    } else if (opt.dataset.dept === deptId || !deptId) {
+      opt.style.display = '';
+    } else {
+      opt.style.display = 'none';
+    }
+  });
+
+  // Reset unit selection if current is hidden
+  if (unitSelect.selectedOptions[0] && unitSelect.selectedOptions[0].style.display === 'none') {
+    unitSelect.value = '';
+  }
+});
+
+// Types that don't require department
+var typesWithoutDepartment = ['PHARMACY', 'LAB', 'IMAGING'];
+
+function updateDepartmentVisibility() {
+  var roomType = document.getElementById('formRoomType').value;
+  var deptGroup = document.getElementById('departmentGroup');
+  var deptLabel = document.getElementById('departmentLabel');
+  var deptSelect = document.getElementById('formDepartment');
+  var doctorGroup = document.getElementById('doctorGroup');
+  var doctorSelect = document.getElementById('formDoctor');
+  var technicianGroup = document.getElementById('technicianGroup');
+  var technicianSelect = document.getElementById('formTechnician');
+
+  if (typesWithoutDepartment.includes(roomType)) {
+    deptGroup.style.display = 'none';
+    deptLabel.textContent = 'Departamento';
+    deptSelect.value = '';
+    doctorGroup.style.display = 'none';
+    doctorSelect.value = '';
+    technicianGroup.style.display = '';
+  } else {
+    deptGroup.style.display = '';
+    deptLabel.textContent = 'Departamento *';
+    doctorGroup.style.display = '';
+    technicianGroup.style.display = 'none';
+    technicianSelect.value = '';
+  }
+}
+
+document.getElementById('formRoomType').addEventListener('change', updateDepartmentVisibility);
+
+// Form validation
+document.getElementById('roomForm').addEventListener('submit', function(e) {
+  var roomType = document.getElementById('formRoomType').value;
+  var deptValue = document.getElementById('formDepartment').value;
+
+  if (!typesWithoutDepartment.includes(roomType) && !deptValue) {
+    e.preventDefault();
+    alert('Por favor seleccione un departamento para este tipo de área.');
+    return false;
+  }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,336 @@
+{% extends "admin/base_ui.html" %}
+{% load i18n static %}
+
+{% block title %}Cirugias Programadas{% endblock %}
+{% block active_nav %}surgeries{% endblock %}
+
+{% block extra_style %}
+  .content { padding-top: 18px; gap: 16px; }
+
+  .pg-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .pg-head-left { display: flex; align-items: center; gap: 8px; }
+  .pg-title { font-size: 21px; font-weight: 700; color: #1e293b; }
+
+  .pg-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .pa-btn {
+    width: 34px; height: 34px; background: #fff; border: 1px solid #e2e8f0; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all .12s;
+    text-decoration: none;
+  }
+  .pa-btn:hover { background: #f0f4f8; }
+  .pa-btn svg { width: 16px; height: 16px; color: #64748b; }
+  .pa-new {
+    display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; height: 34px;
+    background: #2563eb; color: white; border: none; border-radius: 6px;
+    font-size: 13.5px; font-weight: 600; cursor: pointer; font-family: inherit; white-space: nowrap;
+    transition: background .12s; text-decoration: none;
+  }
+  .pa-new:hover { background: #1d4ed8; }
+  .pa-new svg { width: 14px; height: 14px; }
+
+  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 16px; }
+  .stat-card {
+    background: white; border-radius: 10px; padding: 16px; border: 1px solid #e2e8f0;
+  }
+  .stat-card .stat-label { font-size: 13px; color: #64748b; margin-bottom: 6px; }
+  .stat-card .stat-value { font-size: 28px; font-weight: 700; color: #1e293b; }
+
+  .tcard { background: #fff; border-radius: 10px; border: 1px solid #e2e8f0; max-width: 100%; overflow: hidden; }
+  .tcard-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 14px 20px; border-bottom: 1px solid #e2e8f0;
+    background: #DAE1F3;
+  }
+  .tcard-left { display: flex; align-items: center; gap: 12px; }
+  .tcard-right { display: flex; align-items: center; gap: 12px; }
+
+  .table-search {
+    display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+    background: white; border: 1px solid #e2e8f0; border-radius: 6px; min-width: 200px;
+  }
+  .table-search svg { width: 16px; height: 16px; color: #64748b; flex-shrink: 0; }
+  .table-search input {
+    border: none; outline: none; font-size: 13px; color: #1e293b;
+    background: transparent; width: 100%; font-family: inherit;
+  }
+
+  .filter-btn {
+    display: flex; align-items: center; gap: 6px; padding: 8px 12px;
+    background: white; border: 1px solid #e2e8f0; border-radius: 6px;
+    font-size: 13px; font-weight: 500; color: #1e293b; cursor: pointer; font-family: inherit;
+  }
+  .filter-btn:hover { background: #f8fafc; }
+
+  .table-wrapper { overflow-x: auto; }
+  /* Pie de paginacion */
+  .tcard-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 20px; border-top: 1px solid #e2e8f0; flex-wrap: wrap; font-size: 13px; color: #64748b; }
+  .tcard-foot select { padding: 6px 8px; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 13px; cursor: pointer; }
+  .tcard-foot .pg-nav { display: flex; align-items: center; gap: 8px; }
+  .tcard-foot .pg-arrow { padding: 4px 10px; border: 1px solid #e2e8f0; border-radius: 6px; background: #fff; cursor: pointer; }
+  .tcard-foot .pg-arrow:disabled { opacity: 0.4; cursor: default; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  thead { position: sticky; top: 0; z-index: 10; }
+  th {
+    text-align: left; padding: 12px 16px; background: #f8fafc;
+    font-weight: 600; color: #475569; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em;
+    border-bottom: 1px solid #e2e8f0; white-space: nowrap;
+  }
+  td {
+    padding: 14px 16px; border-bottom: 1px solid #e2e8f0; color: #334155;
+    vertical-align: middle;
+  }
+  tbody tr:hover { background: #f8fafc; }
+
+  .badge {
+    display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 20px;
+    font-size: 12px; font-weight: 500; white-space: nowrap;
+  }
+  .badge-scheduled { background: #dbeafe; color: #1d4ed8; }
+  .badge-preop { background: #dbeafe; color: #1d4ed8; }
+  .badge-in_or { background: #dbeafe; color: #1d4ed8; }
+  .badge-recovery { background: #dbeafe; color: #1d4ed8; }
+  .badge-completed { background: #dbeafe; color: #1d4ed8; }
+  .badge-cancelled { background: #fef2f2; color: #dc2626; }
+  .badge-postponed { background: #f1f5f9; color: #64748b; }
+
+  .badge-elective { background: #dbeafe; color: #2563eb; }
+  .badge-urgent { background: #fef3c7; color: #d97706; }
+  .badge-emergency { background: #fef2f2; color: #dc2626; }
+  .badge-ambulatory { background: #dcfce7; color: #16a34a; }
+
+  .priority-normal { color: #64748b; }
+  .priority-high { color: #f59e0b; font-weight: 600; }
+  .priority-critical { color: #ef4444; font-weight: 700; }
+
+  .patient-cell { display: flex; align-items: center; gap: 10px; }
+  .patient-avatar {
+    width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, #667eea, #764ba2);
+    display: flex; align-items: center; justify-content: center;
+    color: white; font-size: 13px; font-weight: 600; flex-shrink: 0;
+  }
+  .patient-name { font-weight: 600; color: #1e293b; }
+  .patient-id { font-size: 12px; color: #64748b; }
+
+  .consent-icon { width: 20px; height: 20px; }
+  .consent-yes { color: #2563eb; }
+  .consent-no { color: #dc2626; }
+
+  .action-btn {
+    display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px;
+    background: #2563eb; color: white; border-radius: 6px;
+    font-size: 12px; font-weight: 500; text-decoration: none;
+    transition: background .12s;
+  }
+  .action-btn:hover { background: #1d4ed8; }
+  .action-btn svg { width: 14px; height: 14px; }
+
+  @media (max-width: 900px) {
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+{% endblock %}
+
+{% block content %}
+<div class="pg-head">
+  <div class="pg-head-left">
+    <h1 class="pg-title">Cirugias Programadas</h1>
+  </div>
+  <div class="pg-actions">
+    <a href="{% url 'admin-surgery-calendar' %}" class="pa-btn" title="Calendario">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+    </a>
+    <a href="{% url 'admin-operating-rooms' %}" class="pa-btn" title="Quirofanos">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/></svg>
+    </a>
+    <a href="{% url 'admin-surgery-new' %}" class="pa-new">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+      Nueva Cirugia
+    </a>
+  </div>
+</div>
+
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-label">Cirugias Hoy</div>
+    <div class="stat-value">{{ today_surgeries }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Programadas</div>
+    <div class="stat-value">{{ pending }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">En Progreso</div>
+    <div class="stat-value">{{ in_progress }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Completadas Hoy</div>
+    <div class="stat-value">{{ completed_today }}</div>
+  </div>
+</div>
+
+<div class="tcard">
+  <div class="tcard-top">
+    <div class="tcard-left">
+      <span style="font-weight:600;">Lista de Cirugias</span>
+    </div>
+    <div class="tcard-right">
+      <div class="table-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input type="text" id="search-input" placeholder="Buscar cirugia...">
+      </div>
+      <select class="filter-btn" id="status-filter">
+        <option value="">Todos los estados</option>
+        {% for value, label in surgery_statuses %}
+        <option value="{{ value }}">{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+  </div>
+
+  <div class="table-wrapper">
+    <table id="surgeries-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Fecha/Hora</th>
+          <th>Paciente</th>
+          <th>Procedimiento</th>
+          <th>Cirujano</th>
+          <th>Quirofano</th>
+          <th>Tipo</th>
+          <th>Prioridad</th>
+          <th>Estado</th>
+          <th>Consentimiento</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for surgery in surgeries %}
+        <tr data-status="{{ surgery.status }}">
+          <td><strong>CX-{{ surgery.id|stringformat:"04d" }}</strong></td>
+          <td>
+            {% if surgery.status == 'POSTPONED' %}
+            <div style="white-space:nowrap;color:#64748b;font-style:italic;">Pendiente de reprogramar</div>
+            {% else %}
+            <div style="white-space:nowrap;">{{ surgery.scheduled_date|date:"d/m/Y" }}</div>
+            <div style="font-size:12px;color:#64748b;">{{ surgery.scheduled_start|time:"H:i" }} - {{ surgery.scheduled_end|time:"H:i" }}</div>
+            {% endif %}
+          </td>
+          <td>
+            <div class="patient-cell">
+              {% if surgery.patient.photo %}
+              <img src="{{ surgery.patient.photo.url }}" alt="Foto" style="width:36px;height:36px;border-radius:50%;object-fit:cover;">
+              {% else %}
+              <div class="patient-avatar">{{ surgery.patient.first_name|slice:":1" }}{{ surgery.patient.last_name|slice:":1" }}</div>
+              {% endif %}
+              <div>
+                <div class="patient-name">{{ surgery.patient.first_name }} {{ surgery.patient.last_name }}</div>
+                <div class="patient-id">{{ surgery.patient.medical_record_number }}</div>
+              </div>
+            </div>
+          </td>
+          <td>
+            <div style="max-width:200px;">{{ surgery.procedure_name }}</div>
+            {% if surgery.laterality %}<div style="font-size:12px;color:#64748b;">{{ surgery.laterality }}</div>{% endif %}
+          </td>
+          <td>Dr. {% if surgery.surgeon.user %}{{ surgery.surgeon.user.first_name }} {{ surgery.surgeon.user.last_name }}{% else %}{{ surgery.surgeon.first_name }} {{ surgery.surgeon.last_name }}{% endif %}</td>
+          <td>{{ surgery.operating_room.code }}</td>
+          <td>
+            <span class="badge badge-{{ surgery.surgery_type|lower }}">{{ surgery.get_surgery_type_display }}</span>
+          </td>
+          <td>
+            <span class="priority-{{ surgery.priority|lower }}">{{ surgery.get_priority_display }}</span>
+          </td>
+          <td>
+            <span class="badge badge-{{ surgery.status|lower }}">{{ surgery.get_status_display }}</span>
+          </td>
+          <td style="text-align:center;">
+            {% if surgery.consent_signed %}
+            <svg class="consent-icon consent-yes" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            {% else %}
+            <svg class="consent-icon consent-no" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M15 9l-6 6M9 9l6 6"/></svg>
+            {% endif %}
+          </td>
+          <td>
+            <a href="{% url 'admin-surgery-detail' surgery.id %}" class="action-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              Ver
+            </a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="11" style="text-align:center;padding:40px;color:#64748b;">
+            No hay cirugias programadas
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="tcard-foot" id="surg-foot">
+    <div style="display:flex;align-items:center;gap:8px;">
+      Elementos por página:
+      <select id="surg-pp">
+        <option value="10" selected>10</option>
+        <option value="20">20</option>
+        <option value="50">50</option>
+      </select>
+    </div>
+    <div class="pg-nav">
+      <span id="surg-info"></span>
+      <button type="button" class="pg-arrow" id="surg-prev">&lsaquo;</button>
+      <button type="button" class="pg-arrow" id="surg-next">&rsaquo;</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// Filtro (busqueda + estado) + paginacion unificados
+(function() {
+  var allRows = Array.prototype.slice.call(document.querySelectorAll('#surgeries-table tbody tr[data-status]'));
+  var searchEl = document.getElementById('search-input');
+  var statusEl = document.getElementById('status-filter');
+  var ppEl = document.getElementById('surg-pp');
+  var infoEl = document.getElementById('surg-info');
+  var prevEl = document.getElementById('surg-prev');
+  var nextEl = document.getElementById('surg-next');
+  if (!allRows.length || !ppEl) {
+    // Sin filas (estado vacio): no hay nada que paginar
+    return;
+  }
+  var page = 1;
+  function perPage() { return parseInt(ppEl.value, 10) || 10; }
+  function matched() {
+    var s = (searchEl.value || '').toLowerCase();
+    var st = statusEl.value || '';
+    return allRows.filter(function(r) {
+      var okSearch = r.textContent.toLowerCase().includes(s);
+      var okStatus = !st || r.dataset.status === st;
+      return okSearch && okStatus;
+    });
+  }
+  function render() {
+    var rows = matched();
+    var total = rows.length;
+    var pp = perPage();
+    var pages = Math.max(1, Math.ceil(total / pp));
+    if (page > pages) page = pages;
+    var start = (page - 1) * pp, end = start + pp;
+    allRows.forEach(function(r) { r.style.display = 'none'; });
+    rows.forEach(function(r, i) { r.style.display = (i >= start && i < end) ? '' : 'none'; });
+    if (infoEl) infoEl.textContent = total ? ((start + 1) + '-' + Math.min(end, total) + ' de ' + total) : '0 de 0';
+    if (prevEl) prevEl.disabled = page <= 1;
+    if (nextEl) nextEl.disabled = page >= pages;
+  }
+  searchEl.addEventListener('input', function() { page = 1; render(); });
+  statusEl.addEventListener('change', function() { page = 1; render(); });
+  ppEl.addEventListener('change', function() { page = 1; render(); });
+  prevEl.addEventListener('click', function() { if (page > 1) { page--; render(); } });
+  nextEl.addEventListener('click', function() { page++; render(); });
+  render();
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,310 @@
+{% extends "doctor/base.html" %}
+
+{% block title %}Consultas - Portal Médico{% endblock %}
+
+{% block page_title %}Consultas{% endblock %}
+{% block page_subtitle %}Gestión de consultas médicas{% endblock %}
+
+{% block extra_style %}
+.consult-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+.consult-tab {
+  padding: 10px 20px;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+  color: var(--muted);
+}
+.consult-tab:hover {
+  background: var(--bg);
+}
+.consult-tab.active {
+  background: var(--accent);
+  color: white;
+  border-color: var(--accent);
+}
+
+.consult-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.consult-item {
+  background: white;
+  border-radius: 14px;
+  padding: 20px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  transition: all 0.2s;
+}
+.consult-item:hover {
+  box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+}
+.consult-time-block {
+  min-width: 80px;
+  text-align: center;
+  padding: 12px;
+  background: var(--bg);
+  border-radius: 10px;
+}
+.consult-time {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text);
+}
+.consult-date {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.consult-patient {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: 1;
+}
+.consult-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), var(--accent5));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-weight: 600;
+}
+.consult-patient-info h4 {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+.consult-patient-info p {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.consult-type {
+  padding: 6px 14px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 500;
+}
+.consult-type.general { background: #dbeafe; color: #2563eb; }
+.consult-type.followup { background: #dcfce7; color: #16a34a; }
+.consult-type.urgent { background: #fee2e2; color: #dc2626; }
+.consult-type.first { background: #f3e8ff; color: #9333ea; }
+
+.consult-actions {
+  display: flex;
+  gap: 8px;
+}
+.consult-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+}
+.consult-btn svg { width: 18px; height: 18px; }
+.consult-btn.start {
+  background: var(--accent2);
+  color: white;
+}
+.consult-btn.view {
+  background: var(--bg);
+  color: var(--muted);
+}
+.consult-btn.view:hover {
+  background: var(--border);
+}
+
+.empty-state {
+  text-align: center;
+  padding: 60px 20px;
+  color: var(--muted);
+}
+.empty-state svg {
+  width: 64px;
+  height: 64px;
+  margin-bottom: 16px;
+  opacity: 0.5;
+}
+.empty-state h3 {
+  font-size: 18px;
+  color: var(--text);
+  margin-bottom: 8px;
+}
+
+.new-consult-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+{% endblock %}
+
+{% block content %}
+<div class="pg-head" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+  <div class="pg-head-left" style="display:flex;align-items:center;gap:8px;">
+    <a href="{% url 'doctor-dashboard' %}" title="Inicio" style="color:var(--muted);">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    </a>
+    <div style="font-size:21px;font-weight:700;color:var(--text);">Consultas</div>
+  </div>
+</div>
+
+<div class="card-header" style="background: white; padding: 20px; border-radius: 16px; margin-bottom: 24px;">
+  <div style="display: flex; justify-content: space-between; align-items: center;">
+    <div>
+      <h2 class="card-title">Consultas del Día</h2>
+      <p class="card-subtitle">{{ today|default:"Hoy" }} - Administra tus consultas médicas</p>
+    </div>
+    <button class="btn btn-primary new-consult-btn">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+      Nueva Consulta
+    </button>
+  </div>
+</div>
+
+<div class="consult-tabs">
+  <button class="consult-tab active">Pendientes <span style="opacity: 0.7;">(5)</span></button>
+  <button class="consult-tab">En Curso <span style="opacity: 0.7;">(1)</span></button>
+  <button class="consult-tab">Completadas <span style="opacity: 0.7;">(8)</span></button>
+  <button class="consult-tab">Todas</button>
+</div>
+
+<div class="consult-list">
+  <div class="consult-item">
+    <div class="consult-time-block">
+      <div class="consult-time">09:00</div>
+      <div class="consult-date">Hoy</div>
+    </div>
+    <div class="consult-patient">
+      <div class="consult-avatar">MG</div>
+      <div class="consult-patient-info">
+        <h4>María García López</h4>
+        <p>Expediente: PAC-2024-0145 • 45 años</p>
+      </div>
+    </div>
+    <span class="consult-type followup">Seguimiento</span>
+    <span class="badge confirmed">Confirmada</span>
+    <div class="consult-actions">
+      <button class="consult-btn start" title="Iniciar consulta">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+      </button>
+      <button class="consult-btn view" title="Ver detalles">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="consult-item">
+    <div class="consult-time-block">
+      <div class="consult-time">09:30</div>
+      <div class="consult-date">Hoy</div>
+    </div>
+    <div class="consult-patient">
+      <div class="consult-avatar">JP</div>
+      <div class="consult-patient-info">
+        <h4>Juan Pérez Rodríguez</h4>
+        <p>Expediente: PAC-2024-0089 • 32 años</p>
+      </div>
+    </div>
+    <span class="consult-type first">Primera Vez</span>
+    <span class="badge pending">Pendiente</span>
+    <div class="consult-actions">
+      <button class="consult-btn start" title="Iniciar consulta">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+      </button>
+      <button class="consult-btn view" title="Ver detalles">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="consult-item">
+    <div class="consult-time-block">
+      <div class="consult-time">10:00</div>
+      <div class="consult-date">Hoy</div>
+    </div>
+    <div class="consult-patient">
+      <div class="consult-avatar">AS</div>
+      <div class="consult-patient-info">
+        <h4>Ana Sofía Martínez</h4>
+        <p>Expediente: PAC-2024-0234 • 28 años</p>
+      </div>
+    </div>
+    <span class="consult-type urgent">Urgente</span>
+    <span class="badge pending">Pendiente</span>
+    <div class="consult-actions">
+      <button class="consult-btn start" title="Iniciar consulta">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+      </button>
+      <button class="consult-btn view" title="Ver detalles">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="consult-item">
+    <div class="consult-time-block">
+      <div class="consult-time">10:30</div>
+      <div class="consult-date">Hoy</div>
+    </div>
+    <div class="consult-patient">
+      <div class="consult-avatar">RC</div>
+      <div class="consult-patient-info">
+        <h4>Roberto Carlos Díaz</h4>
+        <p>Expediente: PAC-2024-0178 • 55 años</p>
+      </div>
+    </div>
+    <span class="consult-type general">General</span>
+    <span class="badge confirmed">Confirmada</span>
+    <div class="consult-actions">
+      <button class="consult-btn start" title="Iniciar consulta">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+      </button>
+      <button class="consult-btn view" title="Ver detalles">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="consult-item">
+    <div class="consult-time-block">
+      <div class="consult-time">11:00</div>
+      <div class="consult-date">Hoy</div>
+    </div>
+    <div class="consult-patient">
+      <div class="consult-avatar">LF</div>
+      <div class="consult-patient-info">
+        <h4>Laura Fernández Torres</h4>
+        <p>Expediente: PAC-2024-0312 • 38 años</p>
+      </div>
+    </div>
+    <span class="consult-type followup">Seguimiento</span>
+    <span class="badge pending">Pendiente</span>
+    <div class="consult-actions">
+      <button class="consult-btn start" title="Iniciar consulta">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+      </button>
+      <button class="consult-btn view" title="Ver detalles">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+{% endblock %}

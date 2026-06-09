@@ -1,0 +1,49 @@
+{% extends "admin/base.html" %}
+{% load static i18n %}
+
+{% block title %}Admin{% endblock %}
+
+{% block extrastyle %}
+  {{ block.super }}
+  <style>
+    #header {
+      display: none;
+    }
+
+    #logout-fab {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      z-index: 999;
+    }
+
+    #logout-fab button {
+      border: 1px solid #d9e3ef;
+      background: #ffffff;
+      color: #1f5ea8;
+      padding: 10px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(31, 94, 168, 0.16);
+    }
+
+    #logout-fab button:hover {
+      background: #f2f7ff;
+    }
+  </style>
+{% endblock %}
+
+{% block branding %}{% endblock %}
+
+{% block header %}
+  {% if has_permission %}
+    <div id="logout-fab">
+      <form id="logout-form" method="post" action="{% url 'admin:logout' %}">
+        {% csrf_token %}
+        <button type="submit">{% translate "Cerrar sesion" %}</button>
+      </form>
+    </div>
+  {% endif %}
+{% endblock %}

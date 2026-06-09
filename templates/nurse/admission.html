@@ -1,0 +1,824 @@
+﻿{% extends "nurse/base.html" %}
+
+{% block title %}Admision Hospitalaria{% endblock %}
+{% block page_title %}Admision Hospitalaria{% endblock %}
+{% block page_subtitle %}Gestion de ingresos y pacientes hospitalizados{% endblock %}
+
+{% block extra_style %}
+/* Stats Row */
+.stats-row {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.stat-card {
+  flex: 1;
+  background: var(--card);
+  border-radius: 10px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.stat-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.stat-icon svg { width: 18px; height: 18px; }
+.stat-icon.blue { background: #dbeafe; color: #2563eb; }
+.stat-icon.green { background: #d1fae5; color: #059669; }
+.stat-icon.yellow { background: #fef3c7; color: #d97706; }
+.stat-icon.purple { background: #f3e8ff; color: #9333ea; }
+.stat-info { flex: 1; }
+.stat-value { font-size: 20px; font-weight: 700; color: var(--text); }
+.stat-label { font-size: 11px; color: var(--muted); }
+
+/* Section Card */
+.section-card {
+  background: var(--card);
+  border-radius: 16px;
+  padding: 16px 20px;
+  border: 1px solid var(--border);
+}
+.section-card.warning {
+  border-left: 4px solid #f59e0b;
+}
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.section-header-info {}
+.section-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.section-title svg { width: 18px; height: 18px; }
+.section-title.warning { color: #b45309; }
+.section-subtitle {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.section-badge {
+  background: #374151;
+  color: white;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.section-badge.warning { background: #f59e0b; }
+
+/* Data Table */
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.data-table th {
+  text-align: left;
+  padding: 10px 12px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--border);
+  background: #f8fafc;
+}
+.data-table th:first-child { border-radius: 8px 0 0 0; }
+.data-table th:last-child { border-radius: 0 8px 0 0; }
+.data-table td {
+  padding: 10px 12px;
+  font-size: 13px;
+  color: var(--text);
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+.data-table tr:last-child td { border-bottom: none; }
+.data-table tr:hover td { background: #f8fafc; }
+
+.patient-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.patient-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #2563eb;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+.patient-avatar.warning { background: #f59e0b; }
+.patient-avatar.icu { background: #dc2626; }
+.patient-name { font-weight: 600; font-size: 13px; color: var(--text); }
+.patient-meta { font-size: 11px; color: var(--muted); margin-top: 1px; }
+
+.room-badge {
+  display: inline-flex;
+  padding: 4px 10px;
+  background: #dbeafe;
+  color: #2563eb;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.room-badge.pending { background: #fef3c7; color: #b45309; }
+.room-badge.icu { background: #fee2e2; color: #dc2626; }
+
+.days-cell {
+  text-align: center;
+}
+.days-value { font-size: 16px; font-weight: 700; color: var(--text); }
+.days-label { font-size: 10px; color: var(--muted); }
+
+.action-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: white;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  transition: all 0.15s;
+  margin-right: 4px;
+}
+.action-btn:hover { background: #f8fafc; color: var(--text); }
+.action-btn.primary { background: #2563eb; color: white; border-color: #2563eb; }
+.action-btn.primary:hover { background: #1d4ed8; }
+.action-btn.success { background: #2563eb; color: white; border-color: #2563eb; }
+.action-btn.success:hover { background: #1d4ed8; }
+.action-btn svg { width: 14px; height: 14px; }
+
+.empty-row {
+  text-align: center;
+  padding: 30px 20px !important;
+  color: var(--muted);
+}
+.empty-row svg { width: 40px; height: 40px; margin-bottom: 8px; opacity: 0.4; }
+.empty-row h4 { font-size: 14px; color: #64748b; margin-bottom: 4px; }
+
+/* Pagination */
+.table-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 0 0;
+  margin-top: 12px;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+  color: var(--muted);
+}
+.pagination-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pagination-select {
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 13px;
+  background: white;
+  cursor: pointer;
+}
+.pagination-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.pagination-nav span {
+  color: var(--text);
+  font-weight: 500;
+}
+.page-btn {
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--border);
+  background: white;
+  border-radius: 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  transition: all 0.15s;
+}
+.page-btn:hover:not(:disabled) { background: #f1f5f9; color: var(--text); }
+.page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.page-btn svg { width: 16px; height: 16px; }
+.empty-row p { font-size: 13px; }
+
+
+/* Modal */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.5);
+  z-index: 1000;
+  align-items: center;
+  justify-content: center;
+}
+.modal-overlay.open { display: flex; }
+.modal-box {
+  background: white;
+  border-radius: 16px;
+  width: 100%;
+  max-width: 500px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+}
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+}
+.modal-title { font-size: 18px; font-weight: 700; color: var(--text); }
+.modal-close {
+  width: 32px; height: 32px;
+  border: none;
+  background: #f1f5f9;
+  border-radius: 8px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.modal-body { padding: 20px; }
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 16px 20px;
+  border-top: 1px solid var(--border);
+  background: #f8fafc;
+  border-radius: 0 0 16px 16px;
+}
+.btn { padding: 10px 18px; border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer; border: none; }
+.btn-secondary { background: #f1f5f9; color: #64748b; }
+.btn-primary { background: #2563eb; color: white; }
+.btn-primary:hover { background: #1d4ed8; }
+.btn-success { background: #2563eb; color: white; }
+.btn-success:hover { background: #1d4ed8; }
+.form-group { margin-bottom: 14px; }
+.form-label { display: block; font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+.form-control {
+  width: 100%; padding: 10px 12px;
+  border: 1px solid var(--border); border-radius: 8px;
+  font-size: 14px; color: var(--text);
+  box-sizing: border-box;
+}
+.form-control:focus { outline: none; border-color: #2563eb; }
+
+.search-box {
+  display: flex;
+  gap: 10px;
+}
+.search-input {
+  flex: 1;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 14px;
+}
+.search-input:focus { outline: none; border-color: #2563eb; }
+
+/* Tabs Navigation */
+.tabs-nav {
+  display: flex;
+  gap: 4px;
+  background: #f1f5f9;
+  padding: 4px;
+  border-radius: 10px;
+  margin-bottom: 16px;
+}
+.tab-btn {
+  flex: 1;
+  padding: 10px 16px;
+  border: none;
+  background: transparent;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #64748b;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: all 0.2s;
+}
+.tab-btn:hover { background: #e2e8f0; color: #475569; }
+.tab-btn.active { background: white; color: #1e293b; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+.tab-btn svg { width: 18px; height: 18px; }
+.tab-btn .tab-badge {
+  background: #e2e8f0;
+  color: #64748b;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.tab-btn.active .tab-badge { background: #2563eb; color: white; }
+.tab-btn.warning .tab-badge { background: #fef3c7; color: #b45309; }
+.tab-btn.warning.active .tab-badge { background: #f59e0b; color: white; }
+
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+
+/* ===== RESPONSIVE ===== */
+.table-wrapper { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+@media (max-width: 768px) {
+  .stats-row { grid-template-columns: 1fr !important; }
+  .tabs-nav { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; flex-wrap: nowrap; }
+  .tabs-nav > * { flex-shrink: 0; white-space: nowrap; }
+  .data-table { min-width: 720px; }
+}
+{% endblock %}
+
+{% block content %}
+<div class="pg-head" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+  <div class="pg-head-left" style="display:flex;align-items:center;gap:8px;">
+    <a href="{% url 'nurse-dashboard' %}" title="Inicio" style="color:var(--muted);">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    </a>
+    <div style="font-size:21px;font-weight:700;color:var(--text);">Admision</div>
+  </div>
+</div>
+
+<!-- Stats Row -->
+<div class="stats-row">
+  <div class="stat-card">
+    <div class="stat-icon blue">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+    </div>
+    <div class="stat-info">
+      <div class="stat-value">{{ active_admissions|length|default:0 }}</div>
+      <div class="stat-label">Pacientes Hospitalizados</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon green">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    </div>
+    <div class="stat-info">
+      <div class="stat-value">{{ today_admissions_count|default:0 }}</div>
+      <div class="stat-label">Ingresos Hoy</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon yellow">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+    </div>
+    <div class="stat-info">
+      <div class="stat-value">{{ pending_hospitalization|length|default:0 }}</div>
+      <div class="stat-label">Pendientes de Ingreso</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon purple">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+    </div>
+    <div class="stat-info">
+      <div class="stat-value">{{ today_discharges_count|default:0 }}</div>
+      <div class="stat-label">Altas Hoy</div>
+    </div>
+  </div>
+</div>
+
+<!-- Tabs Navigation -->
+<div class="tabs-nav">
+  <button class="tab-btn warning {% if pending_hospitalization %}active{% endif %}" onclick="switchTab('pending')" id="tab-pending">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+    Pendientes de Ingreso
+    <span class="tab-badge">{{ pending_hospitalization|length|default:0 }}</span>
+  </button>
+  <button class="tab-btn {% if not pending_hospitalization %}active{% endif %}" onclick="switchTab('hospitalized')" id="tab-hospitalized">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 4v16"/><path d="M2 8h18a2 2 0 0 1 2 2v10"/><path d="M2 17h20"/><path d="M6 8v9"/></svg>
+    Pacientes Hospitalizados
+    <span class="tab-badge">{{ active_admissions|length|default:0 }}</span>
+  </button>
+</div>
+
+<!-- Pending Admissions Section -->
+<div class="tab-content {% if pending_hospitalization %}active{% endif %}" id="content-pending">
+  <div class="section-card warning">
+    <div class="section-header">
+      <div class="section-header-info">
+        <div class="section-title warning">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          Pendientes de Ingreso
+        </div>
+        <div class="section-subtitle">Pacientes de emergencias esperando asignacion de habitacion</div>
+      </div>
+      <span class="section-badge warning">{{ pending_hospitalization|length }}</span>
+    </div>
+    {% if pending_hospitalization %}
+    <div class="table-wrapper">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Paciente</th>
+          <th>Departamento Destino</th>
+          <th>Doctor</th>
+          <th>Desde</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for visit in pending_hospitalization %}
+        <tr>
+          <td>
+            <div class="patient-cell">
+              <div class="patient-avatar warning">{{ visit.patient.first_name|slice:":1" }}{{ visit.patient.last_name|slice:":1" }}</div>
+              <div>
+                <div class="patient-name">{{ visit.patient.first_name }} {{ visit.patient.last_name }}</div>
+                <div class="patient-meta">{{ visit.patient.cedula|default:"Sin documento" }}</div>
+              </div>
+            </div>
+          </td>
+          <td><strong>{{ visit.referral_department.name }}</strong></td>
+          <td>{% if visit.attending_doctor %}Dr. {{ visit.attending_doctor.user.first_name }} {{ visit.attending_doctor.user.last_name }}{% else %}<span style="color:var(--muted);">--</span>{% endif %}</td>
+          <td>{{ visit.department.name }}</td>
+          <td>
+            <button class="action-btn primary" title="Asignar Habitacion" onclick="window.location.href='/enfermera/camas/?patient_id={{ visit.patient.id }}&visit_id={{ visit.id }}&department_id={{ visit.referral_department.id }}'">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg>
+            </button>
+            <button class="action-btn" title="Ver Paciente" onclick="window.location.href='/enfermera/pacientes/{{ visit.patient.id }}/'">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    <div class="table-footer" id="pending-pagination">
+      <div class="pagination-info">
+        <span>Elementos por pagina:</span>
+        <select class="pagination-select" onchange="changePendingPageSize(this.value)">
+          <option value="5">5</option>
+          <option value="10" selected>10</option>
+          <option value="20">20</option>
+        </select>
+      </div>
+      <div class="pagination-nav">
+        <span id="pending-range">1 - {{ pending_hospitalization|length }} de {{ pending_hospitalization|length }}</span>
+        <button class="page-btn" id="pending-prev" onclick="changePendingPage(-1)" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <button class="page-btn" id="pending-next" onclick="changePendingPage(1)" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+      </div>
+    </div>
+    {% else %}
+    <div style="text-align:center; padding:30px 20px; color:var(--muted);">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:40px; height:40px; margin-bottom:8px; opacity:0.4;"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+      <h4 style="font-size:14px; color:#64748b; margin-bottom:4px;">No hay pacientes pendientes</h4>
+      <p style="font-size:13px;">Los pacientes referidos de emergencias apareceran aqui</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Hospitalized Patients Section -->
+<div class="tab-content {% if not pending_hospitalization %}active{% endif %}" id="content-hospitalized">
+  <div class="section-card">
+  <div class="section-header">
+    <div class="section-header-info">
+      <div class="section-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 4v16"/><path d="M2 8h18a2 2 0 0 1 2 2v10"/><path d="M2 17h20"/><path d="M6 8v9"/></svg>
+        Pacientes Hospitalizados
+      </div>
+      <div class="section-subtitle">Pacientes actualmente internados</div>
+    </div>
+    <div class="search-box">
+      <input type="text" class="search-input" id="search-patient" placeholder="Buscar paciente..." oninput="filterPatients()">
+    </div>
+  </div>
+  <div class="table-wrapper">
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Paciente</th>
+        <th>Habitacion</th>
+        <th>Departamento</th>
+        <th>Doctor</th>
+        <th>Dias</th>
+        <th>Acciones</th>
+      </tr>
+    </thead>
+    <tbody id="patients-tbody">
+      {% for admission in active_admissions %}
+      <tr data-name="{{ admission.patient.first_name|lower }} {{ admission.patient.last_name|lower }}" data-id="{{ admission.id }}">
+        <td>
+          <div class="patient-cell">
+            <div class="patient-avatar {% if admission.room.room_type == 'ICU' %}icu{% endif %}">{{ admission.patient.first_name|slice:":1" }}{{ admission.patient.last_name|slice:":1" }}</div>
+            <div>
+              <div class="patient-name">{{ admission.patient.first_name }} {{ admission.patient.last_name }}</div>
+              <div class="patient-meta">{{ admission.patient.medical_record_number|default:admission.patient.cedula }}</div>
+            </div>
+          </div>
+        </td>
+        <td><span class="room-badge {% if admission.room.room_type == 'ICU' %}icu{% endif %}">{{ admission.room.room_number }}</span></td>
+        <td>{{ admission.department.name|default:"--" }}</td>
+        <td>{% if admission.attending_doctor %}Dr. {{ admission.attending_doctor.user.last_name }}{% else %}<span style="color:var(--muted);">Sin asignar</span>{% endif %}</td>
+        <td>
+          <div class="days-cell">
+            <div class="days-value">{{ admission.days_stayed }}</div>
+            <div class="days-label">dias</div>
+          </div>
+        </td>
+        <td>
+          <button class="action-btn" title="Ver Paciente" onclick="window.location.href='/enfermera/pacientes/{{ admission.patient.id }}/'">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+          <button class="action-btn primary" title="Editar Asignacion" onclick="window.location.href='/enfermera/camas/asignaciones/{{ admission.id }}/editar/'">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          </button>
+          <button class="action-btn success" title="Dar de Alta" onclick="openDischargeModal({{ admission.id }}, '{{ admission.patient.first_name }} {{ admission.patient.last_name }}', '{{ admission.room.room_number }}')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          </button>
+        </td>
+      </tr>
+      {% empty %}
+      <tr>
+        <td colspan="6" class="empty-row">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 4v16"/><path d="M2 8h18a2 2 0 0 1 2 2v10"/><path d="M2 17h20"/></svg>
+          <h4>No hay pacientes hospitalizados</h4>
+          <p>Los pacientes apareceran aqui cuando sean ingresados</p>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <div class="table-footer" id="hospitalized-pagination">
+    <div class="pagination-info">
+      <span>Elementos por pagina:</span>
+      <select class="pagination-select" id="hosp-page-size" onchange="changeHospPageSize(this.value)">
+        <option value="5">5</option>
+        <option value="10" selected>10</option>
+        <option value="20">20</option>
+      </select>
+    </div>
+    <div class="pagination-nav">
+      <span id="hosp-range">1 - {{ active_admissions|length }} de {{ active_admissions|length }}</span>
+      <button class="page-btn" id="hosp-prev" onclick="changeHospPage(-1)" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <button class="page-btn" id="hosp-next" onclick="changeHospPage(1)" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>
+    </div>
+  </div>
+  </div>
+</div>
+
+<!-- Discharge Modal -->
+<div class="modal-overlay" id="dischargeModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3 class="modal-title">Dar de Alta</h3>
+      <button class="modal-close" onclick="closeDischargeModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div style="background:#fff; border:1px solid #e2e8f0; padding:14px; border-radius:10px; margin-bottom:16px; text-align:center;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" style="width:40px; height:40px; margin-bottom:8px;"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        <div style="font-weight:600; color:#1e293b;" id="discharge-patient-name">--</div>
+        <div style="font-size:13px; color:#64748b;" id="discharge-room">Habitacion --</div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Notas de Alta</label>
+        <textarea class="form-control" id="discharge-notes" rows="3" placeholder="Instrucciones, medicamentos, seguimiento..."></textarea>
+      </div>
+
+      <input type="hidden" id="discharge-admission-id">
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeDischargeModal()">Cancelar</button>
+      <button class="btn btn-success" onclick="confirmDischarge()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px; height:16px; margin-right:6px; vertical-align:middle;"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        Confirmar Alta
+      </button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// Tab switching
+function switchTab(tab) {
+  // Remove active from all tabs and contents
+  document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+
+  // Add active to selected tab and content
+  document.getElementById('tab-' + tab).classList.add('active');
+  document.getElementById('content-' + tab).classList.add('active');
+}
+
+// Pagination for Hospitalized Patients
+let hospCurrentPage = 1;
+let hospPageSize = 10;
+let hospSearchTerm = '';
+
+function getFilteredHospRows() {
+  const allRows = Array.from(document.querySelectorAll('#patients-tbody tr[data-name]'));
+  if (!hospSearchTerm) return allRows;
+  return allRows.filter(row => row.dataset.name.includes(hospSearchTerm));
+}
+
+function filterPatients() {
+  hospSearchTerm = document.getElementById('search-patient').value.toLowerCase();
+  hospCurrentPage = 1;
+  updateHospPagination();
+}
+
+function updateHospPagination() {
+  const allRows = Array.from(document.querySelectorAll('#patients-tbody tr[data-name]'));
+  const filteredRows = getFilteredHospRows();
+  const total = filteredRows.length;
+  const totalPages = Math.ceil(total / hospPageSize) || 1;
+
+  if (hospCurrentPage > totalPages) hospCurrentPage = totalPages;
+  if (hospCurrentPage < 1) hospCurrentPage = 1;
+
+  const start = (hospCurrentPage - 1) * hospPageSize;
+  const end = Math.min(start + hospPageSize, total);
+
+  // Hide all rows first
+  allRows.forEach(row => row.style.display = 'none');
+
+  // Show only rows in current page
+  filteredRows.forEach((row, i) => {
+    row.style.display = (i >= start && i < end) ? '' : 'none';
+  });
+
+  document.getElementById('hosp-range').textContent = total > 0 ? `${start + 1} - ${end} de ${total}` : '0 de 0';
+  document.getElementById('hosp-prev').disabled = hospCurrentPage <= 1;
+  document.getElementById('hosp-next').disabled = hospCurrentPage >= totalPages;
+}
+
+function changeHospPage(delta) {
+  hospCurrentPage += delta;
+  updateHospPagination();
+}
+
+function changeHospPageSize(size) {
+  hospPageSize = parseInt(size);
+  hospCurrentPage = 1;
+  updateHospPagination();
+}
+
+// Pagination for Pending Admissions
+let pendingCurrentPage = 1;
+let pendingPageSize = 10;
+const pendingTbody = document.querySelector('#content-pending tbody');
+const pendingRows = () => pendingTbody ? Array.from(pendingTbody.querySelectorAll('tr')) : [];
+
+function updatePendingPagination() {
+  const rows = pendingRows();
+  const total = rows.length;
+  const totalPages = Math.ceil(total / pendingPageSize) || 1;
+
+  if (pendingCurrentPage > totalPages) pendingCurrentPage = totalPages;
+
+  const start = (pendingCurrentPage - 1) * pendingPageSize;
+  const end = Math.min(start + pendingPageSize, total);
+
+  rows.forEach((row, i) => {
+    row.style.display = (i >= start && i < end) ? '' : 'none';
+  });
+
+  const rangeEl = document.getElementById('pending-range');
+  if (rangeEl) rangeEl.textContent = total > 0 ? `${start + 1} - ${end} de ${total}` : '0 de 0';
+
+  const prevBtn = document.getElementById('pending-prev');
+  const nextBtn = document.getElementById('pending-next');
+  if (prevBtn) prevBtn.disabled = pendingCurrentPage <= 1;
+  if (nextBtn) nextBtn.disabled = pendingCurrentPage >= totalPages;
+}
+
+function changePendingPage(delta) {
+  pendingCurrentPage += delta;
+  updatePendingPagination();
+}
+
+function changePendingPageSize(size) {
+  pendingPageSize = parseInt(size);
+  pendingCurrentPage = 1;
+  updatePendingPagination();
+}
+
+// Initialize pagination on load
+document.addEventListener('DOMContentLoaded', function() {
+  updateHospPagination();
+  updatePendingPagination();
+});
+
+function getCookie(name) {
+  const cookies = document.cookie.split(';');
+  for (let c of cookies) {
+    c = c.trim();
+    if (c.startsWith(name + '=')) return decodeURIComponent(c.substring(name.length + 1));
+  }
+  return null;
+}
+
+// Discharge Modal
+function openDischargeModal(admissionId, patientName, roomNumber) {
+  document.getElementById('discharge-admission-id').value = admissionId;
+  document.getElementById('discharge-patient-name').textContent = patientName;
+  document.getElementById('discharge-room').textContent = 'Habitacion ' + roomNumber;
+  document.getElementById('discharge-notes').value = '';
+  document.getElementById('dischargeModal').classList.add('open');
+}
+
+function closeDischargeModal() {
+  document.getElementById('dischargeModal').classList.remove('open');
+}
+
+async function confirmDischarge() {
+  const admissionId = document.getElementById('discharge-admission-id').value;
+  const notes = document.getElementById('discharge-notes').value;
+
+  if (!admissionId) {
+    alert('Error: ID de admision no encontrado');
+    return;
+  }
+
+  try {
+    const resp = await fetch(`/api/admissions/${admissionId}/`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': getCookie('csrftoken')
+      },
+      body: JSON.stringify({
+        action: 'discharge',
+        notes: notes
+      })
+    });
+
+    // Parse safely even if the server returns HTML
+    const text = await resp.text();
+    let data;
+    try { data = text ? JSON.parse(text) : {}; }
+    catch (_) { data = { error: 'El servidor devolvió una respuesta inesperada.' }; }
+
+    if (resp.ok && data.success) {
+      closeDischargeModal();
+      showAdmToast('Paciente dado de alta exitosamente. Cargo total: $' + (data.total_charge || 0).toFixed(2));
+      setTimeout(function(){ location.reload(); }, 1400);
+    } else {
+      showAdmToast(data.error || data.detail || 'Error al dar de alta');
+    }
+  } catch (e) {
+    console.error('Error:', e);
+    showAdmToast('Error de conexion: ' + e.message);
+  }
+}
+
+// Blue toast notification
+function showAdmToast(message) {
+  var t = document.createElement('div');
+  t.style.cssText = 'position:fixed;bottom:24px;right:24px;z-index:10000;max-width:420px;padding:14px 18px;border-radius:10px;font-size:14px;line-height:1.5;color:#fff;background:#2563eb;box-shadow:0 8px 24px rgba(0,0,0,.18);display:flex;align-items:flex-start;gap:10px;';
+  t.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;flex-shrink:0;margin-top:1px;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg><span>' + message + '</span>';
+  document.body.appendChild(t);
+  setTimeout(function(){ t.style.transition='opacity .3s'; t.style.opacity='0'; setTimeout(function(){ t.remove(); }, 300); }, 5000);
+}
+
+// Close modals on overlay click
+document.getElementById('dischargeModal')?.addEventListener('click', function(e) {
+  if (e.target === this) closeDischargeModal();
+});
+</script>
+{% endblock %}

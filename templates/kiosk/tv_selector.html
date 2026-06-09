@@ -1,0 +1,275 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Seleccionar Pantalla - {{ hospital_name|default:"MediCore Hospital" }}</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --accent: #3b82f6;
+    --green: #22c55e;
+    --orange: #f59e0b;
+    --purple: #8b5cf6;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  .container {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 40px;
+    max-width: 1200px;
+    margin: 0 auto;
+    width: 100%;
+  }
+  .header {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .logo-icon {
+    width: 64px;
+    height: 64px;
+    background: var(--accent);
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .logo-icon svg {
+    width: 36px;
+    height: 36px;
+    fill: white;
+  }
+  .logo h1 {
+    font-size: 32px;
+    font-weight: 700;
+  }
+  .subtitle {
+    font-size: 18px;
+    color: var(--muted);
+  }
+  .screens-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 24px;
+    flex: 1;
+  }
+  .screen-card {
+    background: var(--panel);
+    border-radius: 20px;
+    padding: 32px;
+    text-decoration: none;
+    color: inherit;
+    transition: all 0.2s;
+    display: flex;
+    flex-direction: column;
+    border: 2px solid transparent;
+  }
+  .screen-card:hover {
+    transform: translateY(-4px);
+    border-color: var(--accent);
+    box-shadow: 0 12px 40px rgba(59, 130, 246, 0.2);
+  }
+  .screen-icon {
+    width: 64px;
+    height: 64px;
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 20px;
+  }
+  .screen-icon svg {
+    width: 32px;
+    height: 32px;
+    stroke: white;
+    fill: none;
+    stroke-width: 2;
+  }
+  .screen-icon.cajas { background: var(--orange); }
+  .screen-icon.doctores { background: var(--green); }
+  .screen-icon.mixto { background: var(--purple); }
+  .screen-name {
+    font-size: 22px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .screen-type {
+    font-size: 14px;
+    color: var(--muted);
+    margin-bottom: 16px;
+  }
+  .screen-type .badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .screen-type .badge.cajas { background: rgba(245, 158, 11, 0.2); color: var(--orange); }
+  .screen-type .badge.doctores { background: rgba(34, 197, 94, 0.2); color: var(--green); }
+  .screen-type .badge.mixto { background: rgba(139, 92, 246, 0.2); color: var(--purple); }
+  .screen-details {
+    font-size: 13px;
+    color: var(--muted);
+    flex: 1;
+  }
+  .screen-action {
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 1px solid #334155;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .screen-action svg {
+    width: 20px;
+    height: 20px;
+  }
+  .empty-state {
+    text-align: center;
+    padding: 80px 40px;
+    background: var(--panel);
+    border-radius: 20px;
+    grid-column: 1 / -1;
+  }
+  .empty-state svg {
+    width: 80px;
+    height: 80px;
+    stroke: var(--muted);
+    fill: none;
+    stroke-width: 1.5;
+    margin-bottom: 24px;
+    opacity: 0.5;
+  }
+  .empty-state h2 {
+    font-size: 24px;
+    margin-bottom: 12px;
+  }
+  .empty-state p {
+    color: var(--muted);
+    font-size: 16px;
+    margin-bottom: 24px;
+  }
+  .empty-state a {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--accent);
+    color: white;
+    padding: 12px 24px;
+    border-radius: 10px;
+    text-decoration: none;
+    font-weight: 600;
+    transition: background 0.2s;
+  }
+  .empty-state a:hover {
+    background: #2563eb;
+  }
+  .footer {
+    text-align: center;
+    padding: 24px;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .footer a {
+    color: var(--accent);
+    text-decoration: none;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <div class="logo">
+      {% if hospital_settings.hospital_logo %}
+      <div class="logo-icon" style="overflow:hidden; background:transparent;">
+        <img src="{{ hospital_settings.hospital_logo.url }}" alt="Logo" style="width:100%; height:100%; object-fit:cover; border-radius:16px;">
+      </div>
+      {% else %}
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 10h-4v4h-2v-4H7v-2h4V7h2v4h4v2z"/></svg>
+      </div>
+      {% endif %}
+      <h1>{{ hospital_name|default:"MediCore Hospital" }}</h1>
+    </div>
+    <p class="subtitle">Selecciona una pantalla para mostrar en la sala de espera</p>
+  </div>
+
+  <div class="screens-grid">
+    {% for pantalla in pantallas %}
+    <a href="{{ pantalla.get_url }}" class="screen-card">
+      <div class="screen-icon {% if pantalla.tipo == 'CAJAS' %}cajas{% elif pantalla.tipo == 'DOCTORES' %}doctores{% else %}mixto{% endif %}">
+        {% if pantalla.tipo == 'CAJAS' %}
+        <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+        {% elif pantalla.tipo == 'DOCTORES' %}
+        <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><path d="M20 8v6"/><path d="M23 11h-6"/></svg>
+        {% else %}
+        <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+        {% endif %}
+      </div>
+      <div class="screen-name">{{ pantalla.nombre }}</div>
+      <div class="screen-type">
+        <span class="badge {% if pantalla.tipo == 'CAJAS' %}cajas{% elif pantalla.tipo == 'DOCTORES' %}doctores{% else %}mixto{% endif %}">
+          {{ pantalla.get_tipo_display }}
+        </span>
+      </div>
+      <div class="screen-details">
+        {% if pantalla.tipo != 'CAJAS' and pantalla.consultorios.exists %}
+        Consultorios: {{ pantalla.get_consultorios_display }}
+        {% endif %}
+        {% if pantalla.tipo != 'DOCTORES' and pantalla.cajas.exists %}
+        Cajas: {{ pantalla.get_cajas_display }}
+        {% endif %}
+        {% if not pantalla.consultorios.exists and not pantalla.cajas.exists %}
+        Muestra todos los turnos
+        {% endif %}
+      </div>
+      <div class="screen-action">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+        Abrir Pantalla
+      </div>
+    </a>
+    {% empty %}
+    <div class="empty-state">
+      <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+      <h2>No hay pantallas configuradas</h2>
+      <p>Configura pantallas de turnos desde el panel de administracion para mostrarlas aqui.</p>
+      <a href="/admin/settings/pantallas/">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+        Ir a Configuracion
+      </a>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="footer">
+  <a href="/admin/settings/pantallas/">Configurar Pantallas</a> &bull; Sistema de Turnos
+</div>
+
+</body>
+</html>

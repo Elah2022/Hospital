@@ -1,0 +1,234 @@
+{% extends "admin/base_ui.html" %}
+{% load i18n static %}
+
+{% block title %}Panel de Facturación{% endblock %}
+{% block active_nav %}billing_panel{% endblock %}
+
+{% block extra_style %}
+  /* Page header */
+  .pg-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .pg-head-left { display: flex; align-items: center; gap: 8px; }
+  .pg-title { font-size: 21px; font-weight: 700; color: #1e293b; }
+  .pg-actions { display: flex; align-items: center; gap: 6px; }
+
+  /* Stats Cards */
+  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-bottom: 24px; }
+  .stat-card { background: white; border-radius: 12px; padding: 20px; border: 1px solid var(--border); }
+  .stat-card .stat-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .stat-card .stat-icon { width: 42px; height: 42px; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+  .stat-card .stat-icon svg { width: 22px; height: 22px; color: white; }
+  .stat-card .stat-icon.blue { background: var(--accent); }
+  .stat-card .stat-icon.green { background: var(--accent2); }
+  .stat-card .stat-icon.orange { background: var(--accent3); }
+  .stat-card .stat-icon.red { background: var(--accent4); }
+  .stat-card .stat-value { font-size: 28px; font-weight: 700; color: var(--text); }
+  .stat-card .stat-label { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+  /* Content Grid */
+  .content-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 24px; }
+  .card { background: white; border-radius: 12px; border: 1px solid var(--border); }
+  .card-header { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .card-title { font-size: 15px; font-weight: 600; color: var(--text); }
+  .card-body { padding: 20px; }
+
+  /* Recent Invoices Table */
+  .inv-table { width: 100%; border-collapse: collapse; }
+  .inv-table thead tr { background: #f8fafc; }
+  .inv-table th { text-align: left; font-size: 12px; font-weight: 700; color: #1e293b; padding: 10px 14px; border-bottom: 1px solid #e2e8f0; }
+  .inv-table td { padding: 12px 14px; font-size: 13px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; color: #1e293b; }
+  .inv-table tr:last-child td { border-bottom: none; }
+  .inv-table tbody tr:hover { background: #f8fafc; }
+  .inv-num { font-weight: 600; color: #2563eb; text-decoration: none; }
+  .inv-num:hover { text-decoration: underline; }
+  .inv-patient { display: flex; align-items: center; gap: 8px; }
+  .inv-avatar { width: 28px; height: 28px; min-width: 28px; border-radius: 50%; background: #eff6ff; color: #2563eb; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; }
+  .inv-name { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .inv-amount { font-weight: 600; text-align: right; }
+  .status-badge { padding: 3px 9px; border-radius: 20px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+  .status-badge.paid { background: rgba(16, 185, 129, 0.1); color: #10b981; }
+  .status-badge.pending { background: rgba(245, 158, 11, 0.1); color: #f59e0b; }
+  .status-badge.draft { background: rgba(100, 116, 139, 0.1); color: #64748b; }
+  .status-badge.cancelled { background: rgba(239, 68, 68, 0.1); color: #ef4444; }
+
+  /* Payment Methods */
+  .payment-list { display: flex; flex-direction: column; gap: 12px; }
+  .payment-item { display: flex; align-items: center; gap: 12px; padding: 12px; background: var(--bg); border-radius: 10px; }
+  .payment-item .payment-icon { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+  .payment-item .payment-icon svg { width: 20px; height: 20px; }
+  .payment-item .payment-icon.cash { background: rgba(16, 185, 129, 0.15); color: var(--accent2); }
+  .payment-item .payment-icon.card { background: rgba(37, 99, 235, 0.15); color: var(--accent); }
+  .payment-item .payment-icon.transfer { background: rgba(139, 92, 246, 0.15); color: var(--accent5); }
+  .payment-item .payment-icon.insurance { background: rgba(245, 158, 11, 0.15); color: var(--accent3); }
+  .payment-item .payment-info { flex: 1; }
+  .payment-item .payment-name { font-size: 14px; font-weight: 500; color: var(--text); }
+  .payment-item .payment-count { font-size: 12px; color: var(--muted); }
+  .payment-item .payment-amount { font-size: 14px; font-weight: 600; color: var(--text); }
+
+  @media (max-width: 1200px) {
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    .content-grid { grid-template-columns: 1fr; }
+  }
+  .table-wrapper { overflow-x: auto; }
+  @media (max-width: 768px) {
+    .inv-table { min-width: 540px; }
+  }
+{% endblock %}
+
+{% block content %}
+<div class="pg-head">
+  <div class="pg-head-left">
+    <a href="{% url 'admin:index' %}" title="Inicio" style="color:#64748b;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    </a>
+    <div class="pg-title">Panel de Facturación</div>
+  </div>
+</div>
+
+<!-- Stats Cards -->
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-header">
+      <div class="stat-icon blue">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+      </div>
+    </div>
+    <div class="stat-value">${{ stats.facturado_mes|default:"0.00" }}</div>
+    <div class="stat-label">Facturado este mes</div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-header">
+      <div class="stat-icon green">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
+      </div>
+    </div>
+    <div class="stat-value">${{ stats.cobrado_mes|default:"0.00" }}</div>
+    <div class="stat-label">Cobrado este mes</div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-header">
+      <div class="stat-icon orange">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+      </div>
+    </div>
+    <div class="stat-value">${{ stats.pendiente|default:"0.00" }}</div>
+    <div class="stat-label">Pendiente de cobro</div>
+    <div class="stat-label" style="margin-top:4px;font-size:12px;color:#94a3b8;">{{ stats.facturas_pendientes|default:"0" }} factura{{ stats.facturas_pendientes|pluralize:"s" }} emitida{{ stats.facturas_pendientes|pluralize:"s" }}</div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-header">
+      <div class="stat-icon red">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      </div>
+    </div>
+    <div class="stat-value">{{ stats.facturas_hoy|default:"0" }}</div>
+    <div class="stat-label">Facturas hoy</div>
+    <div class="stat-label" style="margin-top:4px;font-size:12px;color:#94a3b8;">${{ stats.total_hoy|default:"0.00" }} recaudado</div>
+  </div>
+</div>
+
+<!-- Content Grid -->
+<div class="content-grid">
+  <!-- Recent Invoices -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Facturas Recientes</span>
+      <a href="/admin/billing/invoices/" style="font-size: 13px; color: var(--accent); text-decoration: none;">Ver todas</a>
+    </div>
+    <div class="card-body" style="padding: 0;">
+      <div class="table-wrapper">
+      <table class="inv-table">
+        <thead>
+          <tr>
+            <th>Factura</th>
+            <th>Paciente</th>
+            <th>Fecha</th>
+            <th>Estado</th>
+            <th style="text-align:right;">Monto</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for invoice in recent_invoices %}
+          <tr>
+            <td><a href="/admin/billing/invoices/{{ invoice.id }}/" class="inv-num">{{ invoice.invoice_number }}</a></td>
+            <td>
+              <div class="inv-patient">
+                <div class="inv-avatar">{{ invoice.patient.first_name|slice:":1" }}{{ invoice.patient.last_name|slice:":1" }}</div>
+                <span class="inv-name">{{ invoice.patient.first_name }} {{ invoice.patient.last_name }}</span>
+              </div>
+            </td>
+            <td style="color:#64748b;">{{ invoice.created_at|date:"d/m/Y H:i" }}</td>
+            <td>
+              <span class="status-badge {% if invoice.status == 'PAID' %}paid{% elif invoice.status == 'ISSUED' %}pending{% elif invoice.status == 'DRAFT' %}draft{% else %}cancelled{% endif %}">
+                {% if invoice.status == 'PAID' %}Pagada{% elif invoice.status == 'ISSUED' %}Pendiente{% elif invoice.status == 'DRAFT' %}Borrador{% else %}Anulada{% endif %}
+              </span>
+            </td>
+            <td class="inv-amount">${{ invoice.amount }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5" style="text-align:center;color:#94a3b8;padding:32px 0;font-size:13px;">No hay facturas recientes</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sidebar -->
+  <div style="display: flex; flex-direction: column; gap: 24px;">
+    <!-- Payment Methods -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Cobros por Método</span>
+      </div>
+      <div class="card-body">
+        <div class="payment-list">
+          <div class="payment-item">
+            <div class="payment-icon cash">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2"/><circle cx="12" cy="12" r="3"/></svg>
+            </div>
+            <div class="payment-info">
+              <div class="payment-name">Efectivo</div>
+              <div class="payment-count">{{ payments_by_method.cash_count|default:"0" }} pagos</div>
+            </div>
+            <div class="payment-amount">${{ payments_by_method.cash|default:"0.00" }}</div>
+          </div>
+          <div class="payment-item">
+            <div class="payment-icon card">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+            </div>
+            <div class="payment-info">
+              <div class="payment-name">Tarjeta</div>
+              <div class="payment-count">{{ payments_by_method.card_count|default:"0" }} pagos</div>
+            </div>
+            <div class="payment-amount">${{ payments_by_method.card|default:"0.00" }}</div>
+          </div>
+          <div class="payment-item">
+            <div class="payment-icon transfer">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 014-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 01-4 4H3"/></svg>
+            </div>
+            <div class="payment-info">
+              <div class="payment-name">Transferencia</div>
+              <div class="payment-count">{{ payments_by_method.transfer_count|default:"0" }} pagos</div>
+            </div>
+            <div class="payment-amount">${{ payments_by_method.transfer|default:"0.00" }}</div>
+          </div>
+          <div class="payment-item">
+            <div class="payment-icon insurance">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            </div>
+            <div class="payment-info">
+              <div class="payment-name">Seguro</div>
+              <div class="payment-count">{{ payments_by_method.insurance_count|default:"0" }} pagos</div>
+            </div>
+            <div class="payment-amount">${{ payments_by_method.insurance|default:"0.00" }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

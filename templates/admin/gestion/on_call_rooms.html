@@ -1,0 +1,1182 @@
+{% extends "admin/base_ui.html" %}
+{% load i18n static %}
+
+{% block title %}Salas de Guardia{% endblock %}
+{% block active_nav %}gestion{% endblock %}
+
+{% block extra_style %}
+  .content { padding-top: 18px; gap: 16px; }
+
+  .pg-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .pg-head-left { display: flex; align-items: center; gap: 8px; }
+  .pg-title { font-size: 21px; font-weight: 700; color: #1e293b; }
+
+  .pg-actions { display: flex; align-items: center; gap: 6px; }
+  .pa-btn {
+    width: 34px; height: 34px; background: #fff; border: 1px solid #e2e8f0; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+  }
+  .pa-btn:hover { background: #f0f4f8; }
+  .pa-btn svg { width: 16px; height: 16px; color: #64748b; }
+  .pa-new {
+    display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; height: 34px;
+    background: #2563eb; color: white; border: none; border-radius: 6px;
+    font-size: 13.5px; font-weight: 600; cursor: pointer; font-family: inherit;
+  }
+  .pa-new:hover { background: #1d4ed8; }
+  .pa-new svg { width: 14px; height: 14px; }
+
+  .tcard { background: #fff; border-radius: 10px; border: 1px solid #e2e8f0; overflow: hidden; }
+  .tcard-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 14px 20px; border-bottom: 1px solid #e2e8f0; background: #DAE1F3;
+  }
+  .tcard-left { display: flex; align-items: center; gap: 12px; }
+  .tcard-left > span { font-weight: 600; font-size: 14px; color: #1e293b; }
+  .tcard-right { display: flex; align-items: center; gap: 12px; }
+
+  .status-tabs { display: flex; gap: 4px; }
+  .status-tab {
+    padding: 6px 14px; border-radius: 6px; font-size: 13px; font-weight: 500;
+    background: transparent; border: none; cursor: pointer; color: #64748b;
+  }
+  .status-tab:hover { background: rgba(255,255,255,0.5); }
+  .status-tab.active { background: white; color: #1e293b; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+
+  .table-search {
+    display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+    background: white; border: 1px solid #e2e8f0; border-radius: 6px; min-width: 200px;
+  }
+  .table-search svg { width: 16px; height: 16px; color: #64748b; flex-shrink: 0; }
+  .table-search input {
+    border: none; outline: none; font-size: 13px; color: #1e293b;
+    background: transparent; width: 100%; font-family: inherit;
+  }
+  .table-search input::placeholder { color: #94a3b8; }
+
+  .bulk-actions { display: none; align-items: center; gap: 12px; }
+  .bulk-actions.show { display: flex; }
+  .bulk-actions span { font-size: 13px; color: #64748b; }
+  .bulk-delete-btn {
+    display: flex; align-items: center; gap: 6px; padding: 6px 12px;
+    background: #fee2e2; color: #b91c1c; border: none; border-radius: 6px;
+    font-size: 13px; font-weight: 500; cursor: pointer;
+  }
+  .bulk-delete-btn:hover { background: #fecaca; }
+  .bulk-delete-btn svg { width: 14px; height: 14px; }
+
+  .table-wrapper { overflow-x: auto; max-height: calc(100vh - 280px); }
+  table { width: 100%; border-collapse: collapse; min-width: 800px; }
+  thead tr { background: #f8fafc; }
+  thead th {
+    padding: 12px 14px; text-align: left; font-size: 13px; font-weight: 700;
+    color: #1e293b; border-bottom: 1px solid #e2e8f0;
+    position: sticky; top: 0; background: #f8fafc; z-index: 10;
+  }
+  thead th input[type="checkbox"] { width: 16px; height: 16px; cursor: pointer; }
+  tbody tr { border-bottom: 1px solid #e2e8f0; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: #f8fafc; }
+  tbody td { padding: 14px; font-size: 13.5px; color: #1e293b; }
+  tbody td input[type="checkbox"] { width: 16px; height: 16px; cursor: pointer; }
+
+  .t-name { display: flex; align-items: center; gap: 12px; }
+  .t-icon {
+    width: 40px; height: 40px; border-radius: 10px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+    border: 2px solid #e2e8f0;
+  }
+  .t-icon svg { width: 20px; height: 20px; color: white; }
+  .t-nm { font-weight: 600; font-size: 14px; color: #1e293b; }
+  .t-code { font-size: 12px; color: #64748b; }
+  .t-muted { color: #64748b; }
+
+  .dept-badge {
+    font-size: 13px; color: #64748b;
+  }
+
+  .b-active { display: inline-block; padding: 3px 11px; background: #dbeafe; color: #2563eb; border: 1px solid #bfdbfe; border-radius: 20px; font-size: 11.5px; font-weight: 600; }
+  .b-inactive { display: inline-block; padding: 3px 11px; background: #fff1f2; color: #be123c; border: 1px solid #fecdd3; border-radius: 20px; font-size: 11.5px; font-weight: 600; }
+  .b-maintenance { display: inline-block; padding: 3px 11px; background: #fef3c7; color: #b45309; border: 1px solid #fcd34d; border-radius: 20px; font-size: 11.5px; font-weight: 600; }
+
+  /* Staff section in table */
+  .staff-row { background: #f8fafc; }
+  .staff-row td { padding: 0 !important; }
+  .staff-container { padding: 12px 14px 12px 70px; }
+  .staff-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px dashed #e2e8f0;
+  }
+  .staff-title { font-size: 12px; font-weight: 600; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; }
+  .capacity-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 13px; font-weight: 500; color: #374151;
+  }
+  .staff-list { display: flex; flex-wrap: wrap; gap: 8px; }
+  .staff-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 12px; background: white; border: 1px solid #e2e8f0;
+    border-radius: 8px; font-size: 12px;
+  }
+  .staff-chip-icon {
+    width: 24px; height: 24px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .staff-chip-icon svg { width: 12px; height: 12px; }
+  .staff-chip-icon.doctor { background: #dbeafe; color: #2563eb; }
+  .staff-chip-icon.nurse { background: #fce7f3; color: #db2777; }
+  .staff-chip-icon.technician { background: #fef3c7; color: #d97706; }
+  .staff-chip-icon.admin { background: #e0e7ff; color: #4f46e5; }
+  .staff-chip-name { font-weight: 500; color: #1e293b; }
+  .staff-chip-shift { font-size: 11px; color: #64748b; }
+  .staff-chip.unavailable { opacity: 0.6; border-style: dashed; }
+  .staff-chip.unavailable .staff-chip-name { color: #94a3b8; }
+  .availability-badge { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 600; margin-left: 4px; }
+  .availability-badge.available { background: #dcfce7; color: #16a34a; }
+  .availability-badge.unavailable { background: #fee2e2; color: #dc2626; }
+  .staff-empty { color: #94a3b8; font-size: 12px; font-style: italic; }
+  .toggle-staff {
+    cursor: pointer; color: #2563eb; font-size: 11px;
+    display: flex; align-items: center; gap: 4px;
+  }
+  .toggle-staff:hover { text-decoration: underline; }
+  .toggle-staff svg { width: 14px; height: 14px; transition: transform 0.2s; }
+  .toggle-staff.open svg { transform: rotate(180deg); }
+
+  /* Alert banner */
+  .alert-banner {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 16px; background: #fef2f2; border: 1px solid #fecaca;
+    border-radius: 8px; margin-bottom: 12px;
+  }
+  .alert-banner svg { width: 20px; height: 20px; color: #dc2626; flex-shrink: 0; }
+  .alert-banner-text { font-size: 13px; color: #991b1b; }
+  .alert-banner-text strong { font-weight: 600; }
+
+  /* Row selection */
+  tbody tr[data-pk] { cursor: pointer; }
+  tbody tr[data-pk].selected-row { background: #eff6ff !important; }
+  tbody tr[data-pk].selected-row td:first-child { border-left: 3px solid #2563eb; }
+
+  /* Pagination */
+  .pagination-controls {
+    display: flex; align-items: center; gap: 20px;
+  }
+  .page-size-select {
+    display: flex; align-items: center; gap: 8px; font-size: 13px; color: #64748b;
+  }
+  .page-size-select select {
+    padding: 4px 8px; border: 1px solid #e2e8f0; border-radius: 4px;
+    font-size: 13px; background: white; cursor: pointer;
+  }
+  .page-info { font-size: 13px; color: #64748b; }
+  .page-nav { display: flex; gap: 4px; }
+  .page-nav button {
+    width: 28px; height: 28px; border: 1px solid #e2e8f0; border-radius: 4px;
+    background: white; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  }
+  .page-nav button:hover:not(:disabled) { background: #f1f5f9; }
+  .page-nav button:disabled { opacity: 0.4; cursor: not-allowed; }
+  .page-nav button svg { width: 14px; height: 14px; color: #64748b; }
+
+  /* Detail panel */
+  .detail-panel {
+    position: fixed; top: 0; right: -450px; width: 450px; height: 100vh;
+    background: white; box-shadow: -4px 0 20px rgba(0,0,0,0.15);
+    z-index: 1000; transition: right 0.3s ease;
+    display: flex; flex-direction: column;
+  }
+  .detail-panel.open { right: 0; }
+  .detail-header {
+    padding: 20px 24px; border-bottom: 1px solid #e2e8f0;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .detail-header h2 { font-size: 18px; font-weight: 700; color: #1e293b; margin: 0; }
+  .detail-close {
+    width: 32px; height: 32px; border: none; background: #f1f5f9;
+    border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  }
+  .detail-close:hover { background: #e2e8f0; }
+  .detail-close svg { width: 18px; height: 18px; color: #64748b; }
+  .detail-body { flex: 1; overflow-y: auto; padding: 20px 24px; }
+  .detail-section { margin-bottom: 24px; }
+  .detail-section-title {
+    font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase;
+    letter-spacing: 0.5px; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #e2e8f0;
+  }
+  .detail-field { margin-bottom: 12px; }
+  .detail-label { font-size: 12px; color: #64748b; margin-bottom: 2px; }
+  .detail-value { font-size: 14px; color: #1e293b; font-weight: 500; }
+  .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .detail-staff-list { display: flex; flex-direction: column; gap: 8px; }
+  .detail-staff-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px; background: #f8fafc; border-radius: 8px;
+  }
+  .detail-staff-avatar {
+    width: 36px; height: 36px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .detail-staff-avatar.doctor { background: #dbeafe; color: #2563eb; }
+  .detail-staff-avatar.nurse { background: #fce7f3; color: #db2777; }
+  .detail-staff-avatar svg { width: 16px; height: 16px; }
+  .detail-staff-info { flex: 1; }
+  .detail-staff-name { font-size: 13px; font-weight: 600; color: #1e293b; }
+  .detail-staff-meta { font-size: 11px; color: #64748b; }
+  .detail-footer { padding: 16px 24px; border-top: 1px solid #e2e8f0; display: flex; gap: 10px; }
+  .detail-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.3);
+    z-index: 999; opacity: 0; visibility: hidden; transition: all 0.2s;
+  }
+  .detail-overlay.show { opacity: 1; visibility: visible; }
+
+  .t-actions { display: flex; gap: 6px; }
+  .action-btn {
+    width: 30px; height: 30px; border: none; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+    transition: all 0.15s;
+  }
+  .action-btn svg { width: 15px; height: 15px; }
+  .action-assign { background: #eff6ff; color: #2563eb; }
+  .action-assign:hover { background: #dbeafe; }
+  .action-edit { background: #eff6ff; color: #2563eb; }
+  .action-edit:hover { background: #dbeafe; }
+  .action-delete { background: #fef2f2; color: #dc2626; }
+  .action-delete:hover { background: #fee2e2; }
+
+  .tcard-foot {
+    display: flex; align-items: center; justify-content: flex-end; gap: 20px;
+    padding: 12px 20px; border-top: 1px solid #e2e8f0;
+  }
+  .foot-info { font-size: 13px; color: #64748b; }
+
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(15,23,42,0.6);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 1000; opacity: 0; visibility: hidden; transition: all 0.2s;
+  }
+  .modal-overlay.show { opacity: 1; visibility: visible; }
+  .modal {
+    background: white; border-radius: 16px; width: 100%; max-width: 550px;
+    max-height: 90vh; overflow: hidden; transform: scale(0.95);
+    transition: transform 0.2s;
+  }
+  .modal-overlay.show .modal { transform: scale(1); }
+  .modal-header { padding: 20px 24px; border-bottom: 1px solid #e2e8f0; }
+  .modal-header h2 { font-size: 18px; font-weight: 700; color: #1e293b; margin: 0 0 4px; }
+  .modal-header p { font-size: 13px; color: #64748b; margin: 0; }
+  .modal-body { padding: 20px 24px; overflow-y: auto; max-height: calc(90vh - 180px); }
+  .modal-footer {
+    padding: 16px 24px; border-top: 1px solid #e2e8f0;
+    display: flex; justify-content: flex-end; gap: 10px;
+  }
+  .form-group { margin-bottom: 16px; }
+  .form-label { display: block; font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 6px; }
+  .form-control {
+    width: 100%; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 8px;
+    font-size: 14px; color: #1e293b; background: white; transition: border-color 0.15s;
+  }
+  .form-control:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,0.1); }
+  .form-hint { font-size: 12px; color: #9ca3af; margin-top: 4px; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .btn {
+    padding: 10px 20px; border-radius: 8px; font-size: 14px; font-weight: 600;
+    cursor: pointer; transition: all 0.15s; border: none;
+  }
+  .btn-cancel { background: #f1f5f9; color: #475569; }
+  .btn-cancel:hover { background: #e2e8f0; }
+  .btn-primary { background: #2563eb; color: white; }
+  .btn-primary:hover { background: #1d4ed8; }
+
+  /* ===== RESPONSIVE ===== */
+  @media (max-width: 600px) {
+    /* Panel deslizante a ancho completo (450px no cabe en movil) */
+    .detail-panel { width: 100%; max-width: 100%; right: -100%; }
+    .detail-grid { grid-template-columns: 1fr; }
+    .detail-footer { flex-wrap: wrap; }
+  }
+{% endblock %}
+
+{% block content %}
+<div class="pg-head">
+  <div class="pg-head-left">
+    <a href="{% url 'admin:index' %}" title="Inicio" style="color:#64748b;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    </a>
+    <div class="pg-title">Salas de Guardia</div>
+  </div>
+  <div class="pg-actions">
+    <button class="pa-btn" type="button" onclick="location.reload()" title="Actualizar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+    </button>
+    <button class="pa-new" type="button" onclick="openModal()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+      Nueva Sala
+    </button>
+  </div>
+</div>
+
+{% if overcapacity_count > 0 %}
+<div class="alert-banner">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+  <div class="alert-banner-text">
+    <strong>{{ overcapacity_count }} sala(s)</strong> tienen mas personal del permitido. Se han enviado notificaciones a los administradores.
+  </div>
+</div>
+{% endif %}
+
+<div class="tcard">
+  <div class="tcard-top">
+    <div class="tcard-left">
+      <div class="status-tabs">
+        <button class="status-tab active" data-filter="all">Todos</button>
+        <button class="status-tab" data-filter="ACTIVE">Activas</button>
+        <button class="status-tab" data-filter="INACTIVE">Inactivas</button>
+        <button class="status-tab" data-filter="MAINTENANCE">Mantenimiento</button>
+      </div>
+      <div class="table-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input type="text" id="table-filter" placeholder="Buscar...">
+      </div>
+    </div>
+    <div class="tcard-right">
+      <div class="bulk-actions" id="bulk-actions">
+        <span><span id="selected-count">0</span> seleccionados</span>
+        <button class="bulk-delete-btn" type="button" onclick="openDeleteConfirm()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+          Eliminar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:45px;"><input type="checkbox" id="select-all" /></th>
+          <th>Sala de Guardia</th>
+          <th>Departamento</th>
+          <th>Ubicacion</th>
+          <th>Capacidad</th>
+          <th>Estado</th>
+          <th style="width:100px;">Acciones</th>
+        </tr>
+      </thead>
+      <tbody id="rooms-table">
+        {% for item in rooms_with_staff %}
+        <tr data-pk="{{ item.room.pk }}" data-status="{{ item.room.status }}">
+          <td><input type="checkbox" class="row-select" value="{{ item.room.pk }}" /></td>
+          <td>
+            <div class="t-name">
+              <div class="t-icon" {% if item.is_over_capacity %}style="background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);"{% endif %}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                  <circle cx="9" cy="7" r="4"/>
+                  <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                  <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                </svg>
+              </div>
+              <div>
+                <div class="t-nm">{{ item.room.name }}</div>
+                <div class="t-code">{{ item.room.code }}</div>
+              </div>
+            </div>
+          </td>
+          <td><span class="dept-badge">{{ item.room.department.name }}</span></td>
+          <td class="t-muted">{{ item.room.floor|default:"-" }} {{ item.room.location|default:"" }}</td>
+          <td>
+            <span class="capacity-badge">
+              {{ item.current_count }}/{{ item.room.capacity }}
+              {% if item.is_over_capacity %}
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:12px;height:12px;"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+              {% endif %}
+            </span>
+          </td>
+          <td>
+            {% if item.room.status == 'ACTIVE' %}
+              <span class="b-active">Activa</span>
+            {% elif item.room.status == 'INACTIVE' %}
+              <span class="b-inactive">Inactiva</span>
+            {% else %}
+              <span class="b-maintenance">Mantenimiento</span>
+            {% endif %}
+          </td>
+          <td>
+            <div class="t-actions">
+              <button type="button" class="action-btn action-assign" title="Asignar Personal" onclick="openAssignModal({{ item.room.pk }}, '{{ item.room.name|escapejs }}', {{ item.room.department.id }})">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+              </button>
+              <button type="button" class="action-btn action-edit" title="Editar" onclick="openEditModal({{ item.room.pk }}, '{{ item.room.name|escapejs }}', {{ item.room.department.id }}, '{{ item.room.location|default:""|escapejs }}', '{{ item.room.floor|default:""|escapejs }}', {{ item.room.capacity }}, '{{ item.room.phone_extension|default:""|escapejs }}', '{{ item.room.status }}', '{{ item.room.description|default:""|escapejs }}', {{ item.room.is_mixed|yesno:'true,false' }}, {{ item.room.allows_doctors|yesno:'true,false' }}, {{ item.room.allows_nurses|yesno:'true,false' }}, {{ item.room.allows_technicians|yesno:'true,false' }}, {{ item.room.min_doctors }}, {{ item.room.min_nurses }})">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+              </button>
+              <button type="button" class="action-btn action-delete" title="Eliminar" data-id="{{ item.room.pk }}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+              </button>
+            </div>
+          </td>
+        </tr>
+        <!-- Staff row (hidden by default) -->
+        <tr class="staff-row" data-staff-row="{{ item.room.pk }}" style="display:none;">
+          <td colspan="7">
+            <div class="staff-container">
+              <div class="staff-header">
+                <span class="staff-title">Personal con turnos asignados ({{ item.current_count }} en turno / {{ item.total_assigned }} total)</span>
+                {% if item.is_over_capacity %}
+                <span class="capacity-badge capacity-danger">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:12px;height:12px;"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+                  Exceso: +{{ item.overflow_count }} persona(s)
+                </span>
+                {% endif %}
+              </div>
+              <div class="staff-list">
+                {% for staff in item.auto_staff %}
+                <div class="staff-chip {% if not staff.is_available %}unavailable{% endif %}">
+                  <div class="staff-chip-icon {% if staff.type == 'DOCTOR' %}doctor{% elif staff.type == 'NURSE' %}nurse{% elif staff.type == 'TECHNICIAN' %}technician{% else %}admin{% endif %}">
+                    {% if staff.type == 'DOCTOR' %}
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+                    {% else %}
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                    {% endif %}
+                  </div>
+                  <div>
+                    <div class="staff-chip-name">
+                      {{ staff.name }}
+                      {% if staff.is_available %}
+                      <span class="availability-badge available">En turno</span>
+                      {% else %}
+                      <span class="availability-badge unavailable">No disponible</span>
+                      {% endif %}
+                    </div>
+                    <div class="staff-chip-shift">{{ staff.type_label }} · {{ staff.shift_start }} - {{ staff.shift_end }}{% if staff.work_days %} · Días: {{ staff.work_days }}{% endif %}</div>
+                  </div>
+                </div>
+                {% empty %}
+                <span class="staff-empty">No hay personal con turnos asignados para esta sala</span>
+                {% endfor %}
+              </div>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="6" style="text-align: center; color: #64748b; padding: 40px;">No se encontraron salas de guardia</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="tcard-foot">
+    <div class="pagination-controls">
+      <div class="page-size-select">
+        <span>Elementos por pagina:</span>
+        <select id="page-size" onchange="changePageSize()">
+          <option value="5">5</option>
+          <option value="10" selected>10</option>
+          <option value="25">25</option>
+          <option value="50">50</option>
+        </select>
+      </div>
+      <div class="page-info">
+        <span id="page-range">1 - {{ rooms_with_staff|length }}</span> of <span id="total-items">{{ rooms_with_staff|length }}</span>
+      </div>
+      <div class="page-nav">
+        <button type="button" id="prev-page" onclick="prevPage()" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <button type="button" id="next-page" onclick="nextPage()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Detail Panel -->
+<div class="detail-overlay" id="detail-overlay" onclick="closeDetailPanel()"></div>
+<div class="detail-panel" id="detail-panel">
+  <div class="detail-header">
+    <h2 id="detail-title">Detalles de Sala</h2>
+    <button type="button" class="detail-close" onclick="closeDetailPanel()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+  </div>
+  <div class="detail-body">
+    <div class="detail-section">
+      <div class="detail-section-title">Informacion General</div>
+      <div class="detail-grid">
+        <div class="detail-field">
+          <div class="detail-label">Codigo</div>
+          <div class="detail-value" id="detail-code">-</div>
+        </div>
+        <div class="detail-field">
+          <div class="detail-label">Estado</div>
+          <div class="detail-value" id="detail-status">-</div>
+        </div>
+      </div>
+      <div class="detail-field">
+        <div class="detail-label">Departamento</div>
+        <div class="detail-value" id="detail-dept">-</div>
+      </div>
+      <div class="detail-grid">
+        <div class="detail-field">
+          <div class="detail-label">Piso</div>
+          <div class="detail-value" id="detail-floor">-</div>
+        </div>
+        <div class="detail-field">
+          <div class="detail-label">Ubicacion</div>
+          <div class="detail-value" id="detail-location">-</div>
+        </div>
+      </div>
+      <div class="detail-grid">
+        <div class="detail-field">
+          <div class="detail-label">Capacidad</div>
+          <div class="detail-value" id="detail-capacity">-</div>
+        </div>
+        <div class="detail-field">
+          <div class="detail-label">Extension</div>
+          <div class="detail-value" id="detail-phone">-</div>
+        </div>
+      </div>
+      <div class="detail-field">
+        <div class="detail-label">Descripcion</div>
+        <div class="detail-value" id="detail-desc" style="font-weight:400;">-</div>
+      </div>
+    </div>
+    <div class="detail-section">
+      <div class="detail-section-title">Personal en Turno (<span id="detail-staff-count">0</span>)</div>
+      <div class="detail-staff-list" id="detail-staff-list">
+        <div style="color:#94a3b8;font-size:13px;text-align:center;padding:20px;">Sin personal asignado</div>
+      </div>
+    </div>
+  </div>
+  <div class="detail-footer">
+    <button type="button" class="btn btn-cancel" onclick="closeDetailPanel()">Cerrar</button>
+    <button type="button" class="btn btn-primary" id="detail-edit-btn">Editar Sala</button>
+  </div>
+</div>
+
+<!-- Modal de Confirmacion -->
+<div class="modal-overlay" id="delete-modal">
+  <div class="modal" style="max-width: 400px;">
+    <div class="modal-header">
+      <h2>Confirmar Eliminacion</h2>
+      <p>Esta accion no se puede deshacer</p>
+    </div>
+    <div class="modal-body">
+      <p style="margin: 0;">Esta seguro de que desea eliminar <strong id="delete-count">0</strong> sala(s)?</p>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-cancel" onclick="closeDeleteModal()">Cancelar</button>
+      <button type="button" class="btn" style="background:#ef4444;color:white;" onclick="confirmBulkDelete()">Eliminar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Agregar/Editar -->
+<div class="modal-overlay" id="add-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="modal-title">Nueva Sala de Guardia</h2>
+      <p id="modal-subtitle">Ingrese los datos de la sala</p>
+    </div>
+    <form id="room-form">
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Nombre</label>
+          <input type="text" class="form-control" id="room_name" placeholder="Ej. Sala de Guardia Cirugia" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Departamento</label>
+          <select class="form-control" id="room_department" required>
+            <option value="">Seleccionar...</option>
+            {% for dept in departments %}
+            <option value="{{ dept.id }}">{{ dept.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Piso</label>
+            <input type="text" class="form-control" id="room_floor" placeholder="Ej. Piso 2">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Ubicacion</label>
+            <input type="text" class="form-control" id="room_location" placeholder="Ej. Ala Norte">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Capacidad</label>
+            <input type="number" class="form-control" id="room_capacity" value="5" min="1">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Extension Telefonica</label>
+            <input type="text" class="form-control" id="room_phone" placeholder="Ej. 1234">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Estado</label>
+          <select class="form-control" id="room_status">
+            {% for value, label in statuses %}
+            <option value="{{ value }}">{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Descripcion</label>
+          <textarea class="form-control" id="room_description" rows="2" placeholder="Descripcion opcional..."></textarea>
+        </div>
+
+        <div style="border-top:1px solid #e2e8f0;padding-top:16px;margin-top:8px;">
+          <div class="form-group">
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+              <input type="checkbox" id="room_is_mixed" checked style="width:18px;height:18px;">
+              <span class="form-label" style="margin:0;">Sala Mixta (permite todos los tipos de personal)</span>
+            </label>
+          </div>
+          <div id="staff-type-options" style="display:none;padding:12px;background:#f8fafc;border-radius:8px;margin-top:8px;">
+            <div class="form-label" style="margin-bottom:10px;">Tipos de personal permitidos:</div>
+            <div style="display:flex;flex-wrap:wrap;gap:16px;">
+              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+                <input type="checkbox" id="room_allows_doctors" checked style="width:16px;height:16px;">
+                <span style="font-size:13px;">Médicos</span>
+              </label>
+              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+                <input type="checkbox" id="room_allows_nurses" checked style="width:16px;height:16px;">
+                <span style="font-size:13px;">Enfermeras</span>
+              </label>
+              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+                <input type="checkbox" id="room_allows_technicians" style="width:16px;height:16px;">
+                <span style="font-size:13px;">Técnicos</span>
+              </label>
+            </div>
+            <div class="form-row" style="margin-top:12px;">
+              <div class="form-group" style="margin-bottom:0;">
+                <label class="form-label">Mín. Médicos</label>
+                <input type="number" class="form-control" id="room_min_doctors" value="0" min="0" style="padding:8px;">
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label class="form-label">Mín. Enfermeras</label>
+                <input type="number" class="form-control" id="room_min_nurses" value="0" min="0" style="padding:8px;">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-cancel" onclick="closeModal()">Cancelar</button>
+        <button type="submit" class="btn btn-primary" id="submit-btn">Crear Sala</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Asignar Personal -->
+<div class="modal-overlay" id="assign-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="assign-modal-title">Asignar Personal</h2>
+      <p id="assign-modal-subtitle">Seleccione el personal en turno para esta sala</p>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="assign-room-id" value="">
+      <div id="available-staff-list" style="display:flex;flex-direction:column;gap:8px;">
+        <p style="color:#94a3b8;text-align:center;padding:20px;">No hay personal disponible en turno</p>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-cancel" onclick="closeAssignModal()">Cancelar</button>
+      <button type="button" class="btn btn-primary" onclick="saveStaffAssignment()">Guardar</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function() {
+  var editingId = null;
+  var deleteIds = [];
+
+  // Toggle staff type options visibility based on is_mixed checkbox
+  var isMixedCheckbox = document.getElementById('room_is_mixed');
+  var staffTypeOptions = document.getElementById('staff-type-options');
+
+  function updateStaffTypeVisibility() {
+    if (isMixedCheckbox.checked) {
+      staffTypeOptions.style.display = 'none';
+    } else {
+      staffTypeOptions.style.display = 'block';
+    }
+  }
+
+  isMixedCheckbox.addEventListener('change', updateStaffTypeVisibility);
+  updateStaffTypeVisibility();
+
+  function resetStaffTypeFields() {
+    document.getElementById('room_is_mixed').checked = true;
+    document.getElementById('room_allows_doctors').checked = true;
+    document.getElementById('room_allows_nurses').checked = true;
+    document.getElementById('room_allows_technicians').checked = false;
+    document.getElementById('room_min_doctors').value = 0;
+    document.getElementById('room_min_nurses').value = 0;
+    updateStaffTypeVisibility();
+  }
+
+  window.openModal = function() {
+    editingId = null;
+    document.getElementById('room-form').reset();
+    resetStaffTypeFields();
+    document.getElementById('modal-title').textContent = 'Nueva Sala de Guardia';
+    document.getElementById('modal-subtitle').textContent = 'Ingrese los datos de la sala';
+    document.getElementById('submit-btn').textContent = 'Crear Sala';
+    document.getElementById('add-modal').classList.add('show');
+  };
+
+  window.openEditModal = function(id, name, deptId, location, floor, capacity, phone, status, desc, isMixed, allowsDoctors, allowsNurses, allowsTechnicians, minDoctors, minNurses) {
+    editingId = id;
+    document.getElementById('room_name').value = name || '';
+    document.getElementById('room_department').value = deptId || '';
+    document.getElementById('room_location').value = location || '';
+    document.getElementById('room_floor').value = floor || '';
+    document.getElementById('room_capacity').value = capacity || 5;
+    document.getElementById('room_phone').value = phone || '';
+    document.getElementById('room_status').value = status || 'ACTIVE';
+    document.getElementById('room_description').value = desc || '';
+    // Staff type fields
+    document.getElementById('room_is_mixed').checked = isMixed !== false;
+    document.getElementById('room_allows_doctors').checked = allowsDoctors !== false;
+    document.getElementById('room_allows_nurses').checked = allowsNurses !== false;
+    document.getElementById('room_allows_technicians').checked = allowsTechnicians === true;
+    document.getElementById('room_min_doctors').value = minDoctors || 0;
+    document.getElementById('room_min_nurses').value = minNurses || 0;
+    updateStaffTypeVisibility();
+    document.getElementById('modal-title').textContent = 'Editar Sala de Guardia';
+    document.getElementById('modal-subtitle').textContent = 'Modifique los datos de la sala';
+    document.getElementById('submit-btn').textContent = 'Guardar Cambios';
+    document.getElementById('add-modal').classList.add('show');
+  };
+
+  window.closeModal = function() {
+    document.getElementById('add-modal').classList.remove('show');
+    editingId = null;
+  };
+
+  document.getElementById('add-modal').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+  });
+
+  // Form submit
+  document.getElementById('room-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    var data = {
+      id: editingId,
+      name: document.getElementById('room_name').value,
+      department: document.getElementById('room_department').value,
+      location: document.getElementById('room_location').value,
+      floor: document.getElementById('room_floor').value,
+      capacity: parseInt(document.getElementById('room_capacity').value) || 5,
+      phone_extension: document.getElementById('room_phone').value,
+      status: document.getElementById('room_status').value,
+      description: document.getElementById('room_description').value,
+      // Staff type fields
+      is_mixed: document.getElementById('room_is_mixed').checked,
+      allows_doctors: document.getElementById('room_allows_doctors').checked,
+      allows_nurses: document.getElementById('room_allows_nurses').checked,
+      allows_technicians: document.getElementById('room_allows_technicians').checked,
+      min_doctors: parseInt(document.getElementById('room_min_doctors').value) || 0,
+      min_nurses: parseInt(document.getElementById('room_min_nurses').value) || 0
+    };
+
+    fetch(window.location.pathname, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' },
+      body: JSON.stringify(data)
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(json) {
+      if (json.success) {
+        window.location.reload();
+      } else {
+        alert('Error: ' + (json.error || 'Error desconocido'));
+      }
+    })
+    .catch(function(err) { alert('Error: ' + err); });
+  });
+
+  // Delete
+  window.openDeleteConfirm = function() {
+    var selected = Array.from(document.querySelectorAll('.row-select:checked')).map(function(cb) { return cb.value; });
+    if (selected.length === 0) return;
+    deleteIds = selected;
+    document.getElementById('delete-count').textContent = selected.length;
+    document.getElementById('delete-modal').classList.add('show');
+  };
+
+  window.closeDeleteModal = function() {
+    document.getElementById('delete-modal').classList.remove('show');
+  };
+
+  document.getElementById('delete-modal').addEventListener('click', function(e) {
+    if (e.target === this) closeDeleteModal();
+  });
+
+  document.querySelectorAll('.action-delete').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      deleteIds = [this.dataset.id];
+      document.getElementById('delete-count').textContent = 1;
+      document.getElementById('delete-modal').classList.add('show');
+    });
+  });
+
+  window.confirmBulkDelete = function() {
+    var promises = deleteIds.map(function(id) {
+      return fetch(window.location.pathname, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' },
+        body: JSON.stringify({ action: 'delete', id: id })
+      });
+    });
+    Promise.all(promises).then(function() { window.location.reload(); });
+  };
+
+  // Filters
+  var filterTabs = document.querySelectorAll('.status-tab');
+  var searchInput = document.getElementById('table-filter');
+  var rows = document.querySelectorAll('#rooms-table tr[data-pk]');
+
+  function applyFilters() {
+    var activeTab = document.querySelector('.status-tab.active');
+    var filter = activeTab ? activeTab.dataset.filter : 'all';
+    var search = searchInput.value.toLowerCase();
+
+    rows.forEach(function(row) {
+      var status = row.dataset.status;
+      var text = row.textContent.toLowerCase();
+      var matchStatus = filter === 'all' || status === filter;
+      var matchSearch = !search || text.indexOf(search) !== -1;
+      row.style.display = matchStatus && matchSearch ? '' : 'none';
+    });
+  }
+
+  filterTabs.forEach(function(tab) {
+    tab.addEventListener('click', function() {
+      filterTabs.forEach(function(t) { t.classList.remove('active'); });
+      this.classList.add('active');
+      applyFilters();
+    });
+  });
+
+  searchInput.addEventListener('input', applyFilters);
+
+  // Bulk selection
+  var selectAll = document.getElementById('select-all');
+  var bulkActions = document.getElementById('bulk-actions');
+  var selectedCount = document.getElementById('selected-count');
+
+  function updateBulkUI() {
+    var checked = document.querySelectorAll('.row-select:checked').length;
+    selectedCount.textContent = checked;
+    bulkActions.classList.toggle('show', checked > 0);
+  }
+
+  selectAll.addEventListener('change', function() {
+    document.querySelectorAll('.row-select').forEach(function(cb) {
+      if (cb.closest('tr').style.display !== 'none') {
+        cb.checked = selectAll.checked;
+      }
+    });
+    updateBulkUI();
+  });
+
+  document.querySelectorAll('.row-select').forEach(function(cb) {
+    cb.addEventListener('change', updateBulkUI);
+  });
+
+  // Toggle staff row visibility
+  window.toggleStaffRow = function(roomId) {
+    var staffRow = document.querySelector('tr[data-staff-row="' + roomId + '"]');
+    var toggleBtn = document.querySelector('.toggle-staff[data-room="' + roomId + '"]');
+    if (staffRow.style.display === 'none') {
+      staffRow.style.display = '';
+      toggleBtn.classList.add('open');
+      toggleBtn.innerHTML = 'Ocultar <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>';
+    } else {
+      staffRow.style.display = 'none';
+      toggleBtn.classList.remove('open');
+      toggleBtn.innerHTML = 'Ver personal <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>';
+    }
+  };
+
+  // Room data for detail panel
+  var roomsData = {
+    {% for item in rooms_with_staff %}
+    {{ item.room.pk }}: {
+      id: {{ item.room.pk }},
+      name: "{{ item.room.name|escapejs }}",
+      code: "{{ item.room.code|escapejs }}",
+      department: "{{ item.room.department.name|escapejs }}",
+      departmentId: {{ item.room.department.id }},
+      floor: "{{ item.room.floor|default:'No especificado'|escapejs }}",
+      location: "{{ item.room.location|default:'No especificada'|escapejs }}",
+      capacity: {{ item.room.capacity }},
+      phone: "{{ item.room.phone_extension|default:'No asignada'|escapejs }}",
+      status: "{{ item.room.status }}",
+      statusLabel: "{% if item.room.status == 'ACTIVE' %}Activa{% elif item.room.status == 'INACTIVE' %}Inactiva{% else %}En Mantenimiento{% endif %}",
+      description: "{{ item.room.description|default:'Sin descripcion'|escapejs }}",
+      currentCount: {{ item.current_count }},
+      isOverCapacity: {{ item.is_over_capacity|yesno:"true,false" }},
+      assignedStaffIds: [{% for sid in item.assigned_staff_ids %}{{ sid }}{% if not forloop.last %},{% endif %}{% endfor %}],
+      availableStaff: [
+        {% for staff in item.available_staff %}
+        { id: {{ staff.id }}, name: "{{ staff.name|escapejs }}", type: "{{ staff.type }}", shiftStart: "{{ staff.shift_start }}", shiftEnd: "{{ staff.shift_end }}", isAvailable: {{ staff.is_available|yesno:"true,false" }}, workDays: "{{ staff.work_days|default:''|escapejs }}" }{% if not forloop.last %},{% endif %}
+        {% endfor %}
+      ],
+      staff: [
+        {% for staff in item.auto_staff %}
+        { id: {{ staff.id }}, name: "{{ staff.name|escapejs }}", type: "{{ staff.type }}", typeLabel: "{{ staff.type_label }}", shiftStart: "{{ staff.shift_start }}", shiftEnd: "{{ staff.shift_end }}", isAvailable: {{ staff.is_available|yesno:"true,false" }}, workDays: "{{ staff.work_days|default:''|escapejs }}" }{% if not forloop.last %},{% endif %}
+        {% endfor %}
+      ]
+    }{% if not forloop.last %},{% endif %}
+    {% endfor %}
+  };
+
+  // Staff assignment modal functions
+  var currentAssignRoomId = null;
+
+  window.openAssignModal = function(roomId, roomName, deptId) {
+    currentAssignRoomId = roomId;
+    document.getElementById('assign-room-id').value = roomId;
+    document.getElementById('assign-modal-title').textContent = 'Asignar Personal - ' + roomName;
+
+    var room = roomsData[roomId];
+    var container = document.getElementById('available-staff-list');
+
+    if (!room || !room.availableStaff || room.availableStaff.length === 0) {
+      container.innerHTML = '<p style="color:#94a3b8;text-align:center;padding:20px;">No hay personal con turnos asignados para este departamento</p>';
+    } else {
+      var html = '';
+      room.availableStaff.forEach(function(staff) {
+        var isAssigned = room.assignedStaffIds && room.assignedStaffIds.indexOf(staff.id) !== -1;
+        var availabilityBadge = staff.isAvailable
+          ? '<span style="display:inline-block;padding:2px 6px;background:#dcfce7;color:#16a34a;border-radius:4px;font-size:10px;font-weight:600;margin-left:6px;">En turno</span>'
+          : '<span style="display:inline-block;padding:2px 6px;background:#fee2e2;color:#dc2626;border-radius:4px;font-size:10px;font-weight:600;margin-left:6px;">No disponible</span>';
+        var daysInfo = staff.workDays ? ' · Días: ' + staff.workDays : '';
+        html += '<label style="display:flex;align-items:center;gap:12px;padding:12px;background:#f8fafc;border-radius:8px;cursor:pointer;' + (staff.isAvailable ? '' : 'opacity:0.7;') + '">' +
+          '<input type="checkbox" class="staff-checkbox" value="' + staff.id + '" ' + (isAssigned ? 'checked' : '') + ' style="width:18px;height:18px;">' +
+          '<div style="flex:1;">' +
+            '<div style="font-weight:600;color:#1e293b;">' + staff.name + availabilityBadge + '</div>' +
+            '<div style="font-size:12px;color:#64748b;">Turno: ' + staff.shiftStart + ' - ' + staff.shiftEnd + daysInfo + '</div>' +
+          '</div>' +
+        '</label>';
+      });
+      container.innerHTML = html;
+    }
+
+    document.getElementById('assign-modal').classList.add('show');
+  };
+
+  window.closeAssignModal = function() {
+    document.getElementById('assign-modal').classList.remove('show');
+    currentAssignRoomId = null;
+  };
+
+  document.getElementById('assign-modal').addEventListener('click', function(e) {
+    if (e.target === this) closeAssignModal();
+  });
+
+  window.saveStaffAssignment = function() {
+    var staffIds = Array.from(document.querySelectorAll('.staff-checkbox:checked')).map(function(cb) {
+      return parseInt(cb.value);
+    });
+
+    fetch(window.location.pathname, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' },
+      body: JSON.stringify({ action: 'assign_staff', room_id: currentAssignRoomId, staff_ids: staffIds })
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(json) {
+      if (json.success) {
+        window.location.reload();
+      } else {
+        alert('Error: ' + (json.error || 'Error desconocido'));
+      }
+    })
+    .catch(function(err) { alert('Error: ' + err); });
+  };
+
+  var selectedRoomId = null;
+
+  // Row click handler - open detail panel
+  document.querySelectorAll('#rooms-table tr[data-pk]').forEach(function(row) {
+    row.addEventListener('click', function(e) {
+      // Ignore clicks on checkboxes, buttons, and toggle-staff links
+      if (e.target.closest('input[type="checkbox"]') || e.target.closest('button') || e.target.closest('.toggle-staff')) {
+        return;
+      }
+      var roomId = parseInt(this.dataset.pk);
+      openDetailPanel(roomId);
+    });
+  });
+
+  window.openDetailPanel = function(roomId) {
+    var room = roomsData[roomId];
+    if (!room) return;
+
+    selectedRoomId = roomId;
+
+    // Highlight selected row
+    document.querySelectorAll('#rooms-table tr[data-pk]').forEach(function(r) {
+      r.classList.remove('selected-row');
+    });
+    document.querySelector('#rooms-table tr[data-pk="' + roomId + '"]').classList.add('selected-row');
+
+    // Populate detail panel
+    document.getElementById('detail-title').textContent = room.name;
+    document.getElementById('detail-code').textContent = room.code;
+    document.getElementById('detail-status').innerHTML = room.status === 'ACTIVE'
+      ? '<span class="b-active">Activa</span>'
+      : room.status === 'INACTIVE'
+        ? '<span class="b-inactive">Inactiva</span>'
+        : '<span class="b-maintenance">Mantenimiento</span>';
+    document.getElementById('detail-dept').textContent = room.department;
+    document.getElementById('detail-floor').textContent = room.floor;
+    document.getElementById('detail-location').textContent = room.location;
+    document.getElementById('detail-capacity').innerHTML = room.currentCount + '/' + room.capacity + ' personas' +
+      (room.isOverCapacity ? ' <span style="color:#dc2626;font-weight:600;">(Excedida)</span>' : '');
+    document.getElementById('detail-phone').textContent = room.phone;
+    document.getElementById('detail-desc').textContent = room.description;
+    document.getElementById('detail-staff-count').textContent = room.staff.length;
+
+    // Populate staff list
+    var staffListEl = document.getElementById('detail-staff-list');
+    if (room.staff.length === 0) {
+      staffListEl.innerHTML = '<div style="color:#94a3b8;font-size:13px;text-align:center;padding:20px;">Sin personal con turnos asignados</div>';
+    } else {
+      var html = '';
+      room.staff.forEach(function(s) {
+        var isDoctor = s.type === 'DOCTOR';
+        var avatarClass = isDoctor ? 'doctor' : (s.type === 'NURSE' ? 'nurse' : 'nurse');
+        var availabilityBadge = s.isAvailable
+          ? '<span style="display:inline-block;padding:2px 6px;background:#dcfce7;color:#16a34a;border-radius:4px;font-size:10px;font-weight:600;margin-left:6px;">En turno</span>'
+          : '<span style="display:inline-block;padding:2px 6px;background:#fee2e2;color:#dc2626;border-radius:4px;font-size:10px;font-weight:600;margin-left:6px;">No disponible</span>';
+        var daysInfo = s.workDays ? ' · Días: ' + s.workDays : '';
+        html += '<div class="detail-staff-item" style="' + (s.isAvailable ? '' : 'opacity:0.6;') + '">' +
+          '<div class="detail-staff-avatar ' + avatarClass + '">' +
+            (isDoctor
+              ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>'
+              : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>') +
+          '</div>' +
+          '<div class="detail-staff-info">' +
+            '<div class="detail-staff-name">' + s.name + availabilityBadge + '</div>' +
+            '<div class="detail-staff-meta">' + s.typeLabel + ' · Turno: ' + s.shiftStart + ' - ' + s.shiftEnd + daysInfo + '</div>' +
+          '</div>' +
+        '</div>';
+      });
+      staffListEl.innerHTML = html;
+    }
+
+    // Set edit button action
+    document.getElementById('detail-edit-btn').onclick = function() {
+      closeDetailPanel();
+      openEditModal(room.id, room.name, room.departmentId, room.location === 'No especificada' ? '' : room.location, room.floor === 'No especificado' ? '' : room.floor, room.capacity, room.phone === 'No asignada' ? '' : room.phone, room.status, room.description === 'Sin descripcion' ? '' : room.description);
+    };
+
+    // Show panel
+    document.getElementById('detail-overlay').classList.add('show');
+    document.getElementById('detail-panel').classList.add('open');
+  };
+
+  window.closeDetailPanel = function() {
+    document.getElementById('detail-overlay').classList.remove('show');
+    document.getElementById('detail-panel').classList.remove('open');
+    document.querySelectorAll('#rooms-table tr[data-pk]').forEach(function(r) {
+      r.classList.remove('selected-row');
+    });
+    selectedRoomId = null;
+  };
+
+  // Pagination
+  var currentPage = 1;
+  var pageSize = 10;
+  var allRows = Array.from(document.querySelectorAll('#rooms-table tr[data-pk]'));
+  var staffRows = Array.from(document.querySelectorAll('#rooms-table tr.staff-row'));
+
+  function getVisibleRows() {
+    var activeTab = document.querySelector('.status-tab.active');
+    var filter = activeTab ? activeTab.dataset.filter : 'all';
+    var search = searchInput.value.toLowerCase();
+    return allRows.filter(function(row) {
+      var status = row.dataset.status;
+      var text = row.textContent.toLowerCase();
+      var matchStatus = filter === 'all' || status === filter;
+      var matchSearch = !search || text.indexOf(search) !== -1;
+      return matchStatus && matchSearch;
+    });
+  }
+
+  function applyPagination() {
+    var visibleRows = getVisibleRows();
+    var totalItems = visibleRows.length;
+    var totalPages = Math.ceil(totalItems / pageSize);
+    if (currentPage > totalPages) currentPage = totalPages || 1;
+
+    var start = (currentPage - 1) * pageSize;
+    var end = start + pageSize;
+
+    // Hide all rows first
+    allRows.forEach(function(row) { row.style.display = 'none'; });
+    staffRows.forEach(function(row) { row.style.display = 'none'; });
+
+    // Show paginated rows
+    visibleRows.slice(start, end).forEach(function(row) {
+      row.style.display = '';
+    });
+
+    // Update UI
+    var rangeStart = totalItems > 0 ? start + 1 : 0;
+    var rangeEnd = Math.min(end, totalItems);
+    document.getElementById('page-range').textContent = rangeStart + ' - ' + rangeEnd;
+    document.getElementById('total-items').textContent = totalItems;
+    document.getElementById('prev-page').disabled = currentPage <= 1;
+    document.getElementById('next-page').disabled = currentPage >= totalPages;
+  }
+
+  window.changePageSize = function() {
+    pageSize = parseInt(document.getElementById('page-size').value);
+    currentPage = 1;
+    applyPagination();
+  };
+
+  window.prevPage = function() {
+    if (currentPage > 1) {
+      currentPage--;
+      applyPagination();
+    }
+  };
+
+  window.nextPage = function() {
+    var visibleRows = getVisibleRows();
+    var totalPages = Math.ceil(visibleRows.length / pageSize);
+    if (currentPage < totalPages) {
+      currentPage++;
+      applyPagination();
+    }
+  };
+
+  // Override applyFilters to include pagination
+  var originalApplyFilters = applyFilters;
+  applyFilters = function() {
+    currentPage = 1;
+    applyPagination();
+  };
+
+  // Initial pagination
+  applyPagination();
+})();
+</script>
+{% endblock %}

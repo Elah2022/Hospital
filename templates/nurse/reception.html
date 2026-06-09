@@ -1,0 +1,274 @@
+{% extends "nurse/base.html" %}
+
+{% block title %}Asignar Pacientes - Enfermera Jefe{% endblock %}
+{% block page_title %}Asignar Pacientes a Enfermeras{% endblock %}
+{% block page_subtitle %}Asigne pacientes de su piso/departamento a las enfermeras clinicas{% endblock %}
+
+{% block extra_style %}
+<style>
+/* Tabs (como en Notas) */
+.recep-tabs {
+  display: inline-flex; gap: 4px; background: var(--bg); padding: 6px;
+  border-radius: 12px; width: fit-content; border: 1px solid var(--border); margin-bottom: 24px;
+}
+.recep-tab {
+  padding: 10px 24px; border-radius: 8px; border: none; background: transparent;
+  font-size: 14px; font-weight: 500; color: var(--muted); cursor: pointer; transition: all 0.2s;
+}
+.recep-tab:hover { color: var(--text); }
+.recep-tab.active { background: #2563eb; color: white; }
+.tab-badge {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px;
+  padding: 0 5px; font-size: 11px; font-weight: 700; background: #2563eb; color: white;
+  border-radius: 9px; margin-left: 6px;
+}
+.recep-tab.active .tab-badge { background: #fff; color: #2563eb; }
+.recep-content { display: none; }
+.recep-content.active { display: block; }
+
+/* Alerts */
+.alert { padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; }
+.alert-success { background: #dbeafe; color: #1e40af; border: 1px solid #2563eb; }
+.alert-error { background: #fee2e2; color: #991b1b; border: 1px solid #dc2626; }
+
+/* Card */
+.recep-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; }
+.recep-card-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 18px 20px; border-bottom: 1px solid var(--border); background: #f8fafc;
+}
+.recep-card-header h3 { font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 10px; }
+.count-badge { padding: 4px 12px; background: #dbeafe; color: #1e40af; border-radius: 20px; font-size: 13px; font-weight: 600; }
+.search-box { display: flex; align-items: center; gap: 8px; padding: 8px 14px; background: #fff; border: 1px solid var(--border); border-radius: 8px; }
+.search-box input { border: none; outline: none; font-size: 14px; width: 180px; background: transparent; }
+.search-box i { color: var(--muted); }
+
+.recep-list { }
+.patient-row { display: flex; align-items: center; gap: 16px; padding: 14px 20px; border-bottom: 1px solid var(--border); transition: background 0.2s; }
+.patient-row:hover { background: #f8fafc; }
+.patient-row:last-child { border-bottom: none; }
+
+.patient-avatar { width: 42px; height: 42px; border-radius: 50%; background: linear-gradient(135deg, #2563eb, #1d4ed8); display: flex; align-items: center; justify-content: center; color: white; font-weight: 600; font-size: 14px; flex-shrink: 0; }
+.patient-info { flex: 1; min-width: 0; }
+.patient-name { font-size: 15px; font-weight: 600; color: var(--text); }
+.patient-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+.assigned-badge { display: flex; align-items: center; gap: 6px; padding: 6px 12px; background: #d1fae5; color: #065f46; border-radius: 20px; font-size: 12px; font-weight: 600; }
+.assign-select { padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; min-width: 180px; background: #fff; }
+.assign-btn { padding: 8px 16px; background: var(--accent); color: white; border: none; border-radius: 8px; font-size: 13px; font-weight: 500; cursor: pointer; }
+.assign-btn:hover { background: #1d4ed8; }
+.unassign-btn { padding: 6px 12px; background: #fee2e2; color: #dc2626; border: none; border-radius: 6px; font-size: 12px; cursor: pointer; }
+.unassign-btn:hover { background: #fecaca; }
+
+.nurse-patients-count { padding: 6px 14px; background: #dbeafe; color: #1e40af; border-radius: 20px; font-size: 13px; font-weight: 600; }
+.nurse-role { font-size: 12px; color: var(--muted); }
+
+.empty-state-box { text-align: center; padding: 48px 20px; color: var(--muted); }
+.empty-state-box i { font-size: 32px; margin-bottom: 12px; display: block; opacity: 0.5; }
+
+/* Pagination foot */
+.recep-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 20px; border-top: 1px solid var(--border); flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+.recep-foot select { padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px; cursor: pointer; }
+.recep-foot .pg-btn { padding: 4px 10px; border: 1px solid var(--border); border-radius: 6px; background: #fff; cursor: pointer; }
+.recep-foot .pg-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 768px) {
+  /* Pestañas deslizables (no se desbordan) */
+  .recep-tabs { width: 100% !important; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; flex-wrap: nowrap; }
+  .recep-tab { flex-shrink: 0; white-space: nowrap; }
+  /* Cabecera de tarjeta: titulo + buscador se apilan */
+  .recep-card-header { flex-direction: column; align-items: stretch; gap: 12px; }
+  .recep-card-header .search-box { width: 100%; }
+  /* Filas de paciente: se envuelven, acciones bajan debajo */
+  .patient-row { flex-wrap: wrap; gap: 12px; }
+  .patient-info { min-width: 0; flex: 1 1 100%; }
+  .assign-select { min-width: 0; flex: 1 1 160px; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="pg-head" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+  <div class="pg-head-left" style="display:flex;align-items:center;gap:8px;">
+    <a href="{% url 'nurse-dashboard' %}" title="Inicio" style="color:var(--muted);">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    </a>
+    <div style="font-size:21px;font-weight:700;color:var(--text);">Asignar Pacientes a Enfermeras</div>
+  </div>
+  {% if dept_name %}
+  <div style="font-size:13px;color:var(--muted);">{{ dept_name }}{% if nurse_floor %} &bull; Piso {{ nurse_floor }}{% endif %}</div>
+  {% endif %}
+</div>
+
+{% if messages %}
+{% for message in messages %}
+<div class="alert {% if message.tags == 'success' %}alert-success{% else %}alert-error{% endif %}">{{ message }}</div>
+{% endfor %}
+{% endif %}
+
+<!-- Tabs -->
+<div class="recep-tabs">
+  <button class="recep-tab active" onclick="showRecepTab('sin-asignar', this)">Sin asignar<span class="tab-badge">{{ unassigned_patients|length }}</span></button>
+  <button class="recep-tab" onclick="showRecepTab('asignados', this)">Asignados<span class="tab-badge">{{ assigned_list|length }}</span></button>
+  <button class="recep-tab" onclick="showRecepTab('enfermeras', this)">Enfermeras<span class="tab-badge">{{ nurses|length }}</span></button>
+</div>
+
+<!-- ===== TAB: SIN ASIGNAR ===== -->
+<div class="recep-content active" id="recep-sin-asignar">
+  <div class="recep-card">
+    <div class="recep-card-header">
+      <h3><i class="fas fa-user-clock"></i> Pacientes sin enfermera</h3>
+      <div class="search-box"><i class="fas fa-search"></i><input type="text" class="recep-search" data-target="list-sin-asignar" placeholder="Buscar paciente..."></div>
+    </div>
+    <div class="recep-list" id="list-sin-asignar">
+      {% for patient in unassigned_patients %}
+      <div class="patient-row" data-name="{{ patient.first_name }} {{ patient.last_name }}">
+        <div class="patient-avatar">{{ patient.first_name|slice:":1" }}{{ patient.last_name|slice:":1" }}</div>
+        <div class="patient-info">
+          <div class="patient-name">{{ patient.first_name }} {{ patient.last_name }}</div>
+          <div class="patient-meta">{{ patient.medical_record_number }}{% if patient.room_obj %} &bull; Hab. {{ patient.room_obj.room_number }}{% if patient.bed_number %} - Cama {{ patient.bed_number }}{% endif %}{% endif %}</div>
+        </div>
+        {% if can_manage_assignments %}
+        <form method="post" style="display:flex; gap:8px;">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="assign">
+          <input type="hidden" name="patient_id" value="{{ patient.id }}">
+          <select name="nurse_id" class="assign-select" required>
+            <option value="">Seleccionar enfermera...</option>
+            {% for nurse in nurses %}
+            <option value="{{ nurse.id }}">{{ nurse.get_full_name }} ({% for nid, count in nurse_patient_counts.items %}{% if nid == nurse.id %}{{ count }}{% endif %}{% empty %}0{% endfor %} pac.)</option>
+            {% endfor %}
+          </select>
+          <button type="submit" class="assign-btn"><i class="fas fa-check"></i> Asignar</button>
+        </form>
+        {% endif %}
+      </div>
+      {% empty %}
+      <div class="empty-state-box"><i class="fas fa-check-circle"></i><p>No hay pacientes sin asignar en este departamento</p></div>
+      {% endfor %}
+    </div>
+    {% if unassigned_patients %}
+    <div class="recep-foot" data-list="list-sin-asignar"></div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- ===== TAB: ASIGNADOS ===== -->
+<div class="recep-content" id="recep-asignados">
+  <div class="recep-card">
+    <div class="recep-card-header">
+      <h3><i class="fas fa-user-check"></i> Pacientes asignados</h3>
+      <div class="search-box"><i class="fas fa-search"></i><input type="text" class="recep-search" data-target="list-asignados" placeholder="Buscar paciente..."></div>
+    </div>
+    <div class="recep-list" id="list-asignados">
+      {% for item in assigned_list %}
+      <div class="patient-row" data-name="{{ item.patient.first_name }} {{ item.patient.last_name }}">
+        <div class="patient-avatar">{{ item.patient.first_name|slice:":1" }}{{ item.patient.last_name|slice:":1" }}</div>
+        <div class="patient-info">
+          <div class="patient-name">{{ item.patient.first_name }} {{ item.patient.last_name }}</div>
+          <div class="patient-meta">{{ item.patient.medical_record_number }}{% if item.room %} &bull; Hab. {{ item.room.room_number }}{% if item.bed_number %} - Cama {{ item.bed_number }}{% endif %}{% endif %}</div>
+        </div>
+        <div class="assigned-badge"><i class="fas fa-user-nurse"></i> {{ item.nurse.get_full_name }}</div>
+        {% if can_manage_assignments %}
+        <form method="post" style="display:inline;">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="unassign">
+          <input type="hidden" name="patient_id" value="{{ item.patient.id }}">
+          <button type="submit" class="unassign-btn" title="Quitar asignacion"><i class="fas fa-times"></i> Quitar</button>
+        </form>
+        {% endif %}
+      </div>
+      {% empty %}
+      <div class="empty-state-box"><i class="fas fa-user-check"></i><p>Aun no hay pacientes asignados</p></div>
+      {% endfor %}
+    </div>
+    {% if assigned_list %}
+    <div class="recep-foot" data-list="list-asignados"></div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- ===== TAB: ENFERMERAS ===== -->
+<div class="recep-content" id="recep-enfermeras">
+  <div class="recep-card">
+    <div class="recep-card-header">
+      <h3><i class="fas fa-user-nurse"></i> Enfermeras del departamento</h3>
+      <div class="search-box"><i class="fas fa-search"></i><input type="text" class="recep-search" data-target="list-enfermeras" placeholder="Buscar enfermera..."></div>
+    </div>
+    <div class="recep-list" id="list-enfermeras">
+      {% for nurse in nurses %}
+      <div class="patient-row" data-name="{{ nurse.get_full_name }}">
+        <div class="patient-avatar">{{ nurse.first_name|slice:":1" }}{{ nurse.last_name|slice:":1" }}</div>
+        <div class="patient-info">
+          <div class="patient-name">{{ nurse.get_full_name }}</div>
+          <div class="nurse-role">Enfermera Clinica</div>
+        </div>
+        <span class="nurse-patients-count">{% for nid, count in nurse_patient_counts.items %}{% if nid == nurse.id %}{{ count }}{% endif %}{% empty %}0{% endfor %} pacientes</span>
+      </div>
+      {% empty %}
+      <div class="empty-state-box"><i class="fas fa-user-nurse"></i><p>No hay enfermeras clinicas en este departamento</p></div>
+      {% endfor %}
+    </div>
+    {% if nurses %}
+    <div class="recep-foot" data-list="list-enfermeras"></div>
+    {% endif %}
+  </div>
+</div>
+
+<script>
+function showRecepTab(name, btn) {
+  document.querySelectorAll('.recep-content').forEach(function(c){ c.classList.remove('active'); });
+  document.querySelectorAll('.recep-tab').forEach(function(t){ t.classList.remove('active'); });
+  document.getElementById('recep-' + name).classList.add('active');
+  btn.classList.add('active');
+}
+
+// Busqueda por lista
+document.querySelectorAll('.recep-search').forEach(function(input){
+  input.addEventListener('input', function(){
+    var list = document.getElementById(this.dataset.target);
+    var q = this.value.toLowerCase();
+    list.querySelectorAll('.patient-row').forEach(function(row){
+      row.dataset.match = (row.dataset.name.toLowerCase().indexOf(q) !== -1) ? '1' : '0';
+    });
+    if (list._repaginate) list._repaginate();
+  });
+});
+
+// Paginacion por lista
+function setupRecepPagination(foot) {
+  var list = document.getElementById(foot.dataset.list);
+  if (!list) return;
+  foot.innerHTML =
+    '<div style="display:flex;align-items:center;gap:8px;">Elementos por pagina:' +
+      '<select><option value="10">10</option><option value="25">25</option><option value="50">50</option></select></div>' +
+    '<div style="display:flex;align-items:center;gap:12px;"><span class="pg-info"></span>' +
+      '<button class="pg-btn pg-prev">&lsaquo;</button><button class="pg-btn pg-next">&rsaquo;</button></div>';
+  var select = foot.querySelector('select');
+  var info = foot.querySelector('.pg-info');
+  var prev = foot.querySelector('.pg-prev');
+  var next = foot.querySelector('.pg-next');
+  var perPage = parseInt(select.value, 10);
+  var page = 1;
+
+  function render() {
+    var rows = Array.prototype.filter.call(list.querySelectorAll('.patient-row'), function(r){ return r.dataset.match !== '0'; });
+    list.querySelectorAll('.patient-row').forEach(function(r){ if (r.dataset.match === '0') r.style.display = 'none'; });
+    var total = rows.length;
+    var pages = Math.max(1, Math.ceil(total / perPage));
+    if (page > pages) page = pages;
+    var start = (page - 1) * perPage, end = Math.min(start + perPage, total);
+    rows.forEach(function(r, i){ r.style.display = (i >= start && i < end) ? '' : 'none'; });
+    info.textContent = total ? (start + 1) + ' - ' + end + ' de ' + total : '0 de 0';
+    prev.disabled = page <= 1; next.disabled = page >= pages;
+  }
+  list._repaginate = function(){ page = 1; render(); };
+  select.addEventListener('change', function(){ perPage = parseInt(this.value, 10); page = 1; render(); });
+  prev.addEventListener('click', function(){ if (page > 1){ page--; render(); } });
+  next.addEventListener('click', function(){ page++; render(); });
+  render();
+}
+document.querySelectorAll('.recep-foot').forEach(setupRecepPagination);
+</script>
+{% endblock %}

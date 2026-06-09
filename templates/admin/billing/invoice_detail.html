@@ -1,0 +1,510 @@
+{% extends "admin/base_ui.html" %}
+{% load i18n static %}
+
+{% block title %}Factura {{ invoice.invoice_number }}{% endblock %}
+{% block active_nav %}billing_invoices{% endblock %}
+
+{% block extra_style %}
+  .pg-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .pg-head-left { display: flex; align-items: center; gap: 8px; }
+  .pg-title { font-size: 21px; font-weight: 700; color: #1e293b; }
+  .pg-actions { display: flex; gap: 8px; }
+  .btn { padding: 10px 16px; border: none; border-radius: 8px; font-size: 13px; font-weight: 500; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+  .btn svg { width: 16px; height: 16px; }
+  .btn-primary { background: var(--accent); color: white; }
+  .btn-primary:hover { background: #1d4ed8; }
+  .btn-secondary { background: white; color: var(--text); border: 1px solid var(--border); }
+  .btn-secondary:hover { background: var(--bg); }
+  .btn-success { background: #10b981; color: white; }
+  .btn-success:hover { background: #059669; }
+  .btn-warning { background: #f59e0b; color: white; }
+  .btn-warning:hover { background: #d97706; }
+  .btn-danger { background: #ef4444; color: white; }
+  .btn-danger:hover { background: #dc2626; }
+  .btn-sm { padding: 6px 10px; font-size: 12px; }
+
+  .invoice-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 24px; }
+  .card { background: white; border-radius: 12px; border: 1px solid var(--border); }
+  .card-header { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .card-title { font-size: 15px; font-weight: 600; color: var(--text); }
+  .card-body { padding: 20px; }
+
+  .info-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .info-label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .info-value { font-size: 14px; font-weight: 500; color: var(--text); }
+
+  .status-badge { padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; display: inline-block; }
+  .status-badge.paid { background: #dcfce7; color: #15803d; }
+  .status-badge.issued { background: #fef3c7; color: #b45309; }
+  .status-badge.draft { background: #f1f5f9; color: #64748b; }
+  .status-badge.cancelled { background: #fee2e2; color: #b91c1c; }
+
+  .charges-table { width: 100%; border-collapse: collapse; }
+  .charges-table th { text-align: left; font-size: 12px; font-weight: 600; color: var(--muted); padding: 10px 12px; border-bottom: 1px solid var(--border); background: #f8fafc; }
+  .charges-table td { padding: 12px; font-size: 13px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  .charges-table tr:last-child td { border-bottom: none; }
+  .charges-table .text-right { text-align: right; }
+
+  .summary-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .summary-row:last-child { border-bottom: none; font-weight: 700; font-size: 15px; }
+  .summary-label { color: var(--muted); font-size: 13px; }
+  .summary-value { font-weight: 500; }
+
+  /* Modal */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.45); display: none; align-items: center; justify-content: center; z-index: 1000; }
+  .modal-overlay.active { display: flex; }
+  .modal-box { background: white; border-radius: 12px; width: 100%; max-width: 500px; max-height: 90vh; overflow: auto; }
+  .modal-header { padding: 18px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .modal-header h3 { font-size: 16px; font-weight: 600; margin: 0; }
+  .modal-close { background: none; border: none; cursor: pointer; color: var(--muted); font-size: 20px; line-height: 1; padding: 0; }
+  .modal-body { padding: 20px; }
+  .modal-footer { padding: 14px 20px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 10px; }
+  .form-group { margin-bottom: 14px; }
+  .form-label { display: block; font-size: 13px; font-weight: 500; color: var(--text); margin-bottom: 5px; }
+  .form-control { width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 7px; font-size: 13px; box-sizing: border-box; }
+  .form-control:focus { outline: none; border-color: var(--accent); }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .price-preview { background: #f8fafc; border-radius: 8px; padding: 12px; font-size: 13px; display: flex; justify-content: space-between; font-weight: 600; }
+
+  /* Toast */
+  .toast { position: fixed; top: 20px; right: 20px; padding: 12px 18px; border-radius: 8px; font-size: 13px; font-weight: 500; z-index: 2000; transform: translateX(130%); transition: transform 0.3s ease; max-width: 340px; }
+  .toast.show { transform: translateX(0); }
+  .toast.success { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+  .toast.error { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+
+  @media (max-width: 1024px) { .invoice-grid { grid-template-columns: 1fr; } }
+{% endblock %}
+
+{% block content %}
+<div id="toast" class="toast"></div>
+
+<div class="pg-head">
+  <div class="pg-head-left">
+    <a href="{% url 'admin-billing-invoices' %}" title="Volver" style="color:#64748b;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+    </a>
+    <div class="pg-title">{{ invoice.invoice_number }}</div>
+    <span class="status-badge {% if invoice.status == 'PAID' %}paid{% elif invoice.status == 'ISSUED' %}issued{% elif invoice.status == 'DRAFT' %}draft{% else %}cancelled{% endif %}">
+      {% if invoice.status == 'PAID' %}Pagada{% elif invoice.status == 'ISSUED' %}Pendiente{% elif invoice.status == 'DRAFT' %}Borrador{% else %}Anulada{% endif %}
+    </span>
+  </div>
+  <div class="pg-actions">
+    <a href="{% url 'admin-billing-invoice-print' invoice.id %}" target="_blank" class="btn btn-secondary">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+      Imprimir
+    </a>
+    {% if invoice.status == 'DRAFT' %}
+    {% if invoice.charges.exists %}
+    <button type="button" class="btn btn-primary" onclick="issueInvoice()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+      Emitir Factura
+    </button>
+    {% else %}
+    <button type="button" class="btn btn-primary" style="opacity:0.5;cursor:not-allowed;" disabled title="Agrega al menos un cobro antes de emitir">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+      Emitir Factura
+    </button>
+    {% endif %}
+    {% elif invoice.status == 'ISSUED' %}
+    <button type="button" class="btn btn-success" onclick="payInvoice()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
+      Registrar Pago
+    </button>
+    {% endif %}
+  </div>
+</div>
+
+<div class="invoice-grid">
+  <!-- Left column -->
+  <div>
+    <!-- Invoice info -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Informacion de la Factura</span>
+      </div>
+      <div class="card-body">
+        <div class="info-grid">
+          <div>
+            <div class="info-label">Numero</div>
+            <div class="info-value">{{ invoice.invoice_number }}</div>
+          </div>
+          <div>
+            <div class="info-label">Fecha</div>
+            <div class="info-value">{{ invoice.created_at|date:"d/m/Y H:i" }}</div>
+          </div>
+          <div>
+            <div class="info-label">Paciente</div>
+            <div class="info-value">{{ invoice.patient.first_name }} {{ invoice.patient.last_name }}</div>
+          </div>
+          <div>
+            <div class="info-label">Documento</div>
+            <div class="info-value">{{ invoice.patient.document_id|default:"-" }}</div>
+          </div>
+          <div>
+            <div class="info-label">Departamento</div>
+            <div class="info-value">{{ invoice.department.name }}</div>
+          </div>
+          <div>
+            <div class="info-label">Aseguradora</div>
+            <div class="info-value">{% if invoice.insurer %}{{ invoice.insurer.name }}{% else %}—{% endif %}</div>
+          </div>
+          {% if invoice.issued_at %}
+          <div>
+            <div class="info-label">Emitida</div>
+            <div class="info-value">{{ invoice.issued_at|date:"d/m/Y H:i" }}</div>
+          </div>
+          <div>
+            <div class="info-label">Emitida por</div>
+            <div class="info-value">{% if invoice.issued_by %}{{ invoice.issued_by.get_full_name }}{% else %}—{% endif %}</div>
+          </div>
+          {% endif %}
+        </div>
+        {% if invoice.notes %}
+        <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border);">
+          <div class="info-label">Notas</div>
+          <div class="info-value">{{ invoice.notes }}</div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Charges table -->
+    <div class="card" style="margin-top:20px;">
+      <div class="card-header">
+        <span class="card-title">Cobros / Items</span>
+        {% if invoice.status == 'DRAFT' %}
+        <button type="button" class="btn btn-primary btn-sm" onclick="openAddModal()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;"><path d="M12 5v14M5 12h14"/></svg>
+          Agregar Cobro
+        </button>
+        {% endif %}
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="charges-table" id="charges-table">
+          <thead>
+            <tr>
+              <th>Descripcion</th>
+              <th>Tipo</th>
+              <th class="text-right">Cant.</th>
+              <th class="text-right">P. Unit.</th>
+              <th class="text-right">Subtotal</th>
+              {% if invoice.status == 'DRAFT' %}<th></th>{% endif %}
+            </tr>
+          </thead>
+          <tbody id="charges-body">
+            {% for charge in invoice.charges.all %}
+            <tr id="charge-row-{{ charge.id }}">
+              <td style="font-weight:500;">
+                {% if charge.service %}{{ charge.service.name }}
+                {% elif charge.exam %}{{ charge.exam.name }}
+                {% elif charge.pharmacy_product %}{{ charge.pharmacy_product.name }}
+                {% else %}{{ charge.description|default:"Cargo" }}{% endif %}
+                {% if charge.description %}<div style="font-size:11px;color:var(--muted);">{{ charge.description }}</div>{% endif %}
+              </td>
+              <td style="color:var(--muted);">{{ charge.get_charge_type_display }}</td>
+              <td class="text-right">{{ charge.quantity }}</td>
+              <td class="text-right">${{ charge.unit_price|floatformat:0 }}</td>
+              <td class="text-right" style="font-weight:600;">${{ charge.subtotal|floatformat:0 }}</td>
+              {% if invoice.status == 'DRAFT' %}
+              <td class="text-right">
+                <button onclick="deleteCharge({{ charge.id }})" style="background:none;border:none;cursor:pointer;color:#ef4444;padding:4px;" title="Eliminar">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:15px;height:15px;"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+                </button>
+              </td>
+              {% endif %}
+            </tr>
+            {% empty %}
+            <tr id="empty-row">
+              <td colspan="{% if invoice.status == 'DRAFT' %}6{% else %}5{% endif %}" style="text-align:center;color:var(--muted);padding:32px;">
+                No hay cobros registrados. {% if invoice.status == 'DRAFT' %}Haz clic en "Agregar Cobro" para comenzar.{% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right sidebar -->
+  <div>
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Resumen</span>
+      </div>
+      <div class="card-body" id="summary-body">
+        <div class="summary-row">
+          <span class="summary-label">Subtotal</span>
+          <span class="summary-value">${{ invoice.amount|floatformat:0 }}</span>
+        </div>
+        {% if invoice.insurer %}
+        <div class="summary-row">
+          <span class="summary-label">Cobertura seguro ({{ invoice.insurer.coverage_percentage }}%)</span>
+          <span class="summary-value" style="color:#15803d;">- ${{ invoice.amount|floatformat:0 }}</span>
+        </div>
+        <div class="summary-row">
+          <span class="summary-label">Copago paciente</span>
+          <span class="summary-value">${{ invoice.copay|floatformat:0 }}</span>
+        </div>
+        {% endif %}
+        <div class="summary-row">
+          <span>Total a Pagar</span>
+          <span>${{ invoice.copay|default:invoice.amount|floatformat:0 }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add Charge Modal -->
+<div class="modal-overlay" id="add-modal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>Agregar Cobro</h3>
+      <button class="modal-close" onclick="closeAddModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Servicio *</label>
+        <select class="form-control" id="modal-service" onchange="onServiceChange()" required>
+          <option value="">Seleccionar servicio...</option>
+          {% for svc in services %}
+          <option value="{{ svc.id }}" data-price="{{ svc.base_amount }}" data-name="{{ svc.name }}">
+            {{ svc.name }} — ${{ svc.base_amount|floatformat:0 }}
+          </option>
+          {% empty %}
+          <option value="" disabled>No hay servicios configurados. Ve a Facturación → Servicios.</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Cantidad *</label>
+          <input type="number" class="form-control" id="modal-quantity" value="1" min="1" onchange="onServiceChange()">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Precio unitario</label>
+          <input type="number" class="form-control" id="modal-price" step="1" min="0" onchange="onPriceChange()">
+        </div>
+      </div>
+      <div class="price-preview">
+        <span>Subtotal:</span>
+        <span id="modal-subtotal">$0</span>
+      </div>
+      <div class="form-group" style="margin-top:14px;">
+        <label class="form-label">Descripcion adicional (opcional)</label>
+        <input type="text" class="form-control" id="modal-description" placeholder="Ej: Consulta de control...">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeAddModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveCharge()" id="save-btn">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal de confirmacion (azul) -->
+<div class="modal-overlay" id="confirm-modal">
+  <div class="modal-box" style="max-width:420px;">
+    <div style="padding:24px 24px 8px;text-align:center;">
+      <div style="width:52px;height:52px;border-radius:50%;background:#dbeafe;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" style="width:26px;height:26px;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      </div>
+      <h3 id="confirm-title" style="font-size:17px;font-weight:600;color:#1e293b;margin:0 0 8px;">Confirmar</h3>
+      <p id="confirm-text" style="font-size:14px;color:#64748b;margin:0;line-height:1.5;"></p>
+    </div>
+    <div class="modal-footer" style="border-top:none;justify-content:center;padding:18px 24px 22px;">
+      <button class="btn btn-secondary" type="button" onclick="closeConfirm()" style="flex:1;">Cancelar</button>
+      <button class="btn btn-primary" type="button" id="confirm-ok" style="flex:1;">Confirmar</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+var INVOICE_ID = {{ invoice.id }};
+var CSRF = '{{ csrf_token }}';
+
+function showToast(msg, type) {
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast ' + (type || 'success') + ' show';
+  setTimeout(function() { t.classList.remove('show'); }, 3500);
+}
+
+// ── Add charge modal ──────────────────────────────────────
+function openAddModal() {
+  document.getElementById('modal-service').value = '';
+  document.getElementById('modal-quantity').value = '1';
+  document.getElementById('modal-price').value = '';
+  document.getElementById('modal-description').value = '';
+  document.getElementById('modal-subtotal').textContent = '$0';
+  document.getElementById('add-modal').classList.add('active');
+}
+
+function closeAddModal() {
+  document.getElementById('add-modal').classList.remove('active');
+}
+
+function onServiceChange() {
+  var sel = document.getElementById('modal-service');
+  var opt = sel.options[sel.selectedIndex];
+  var price = parseFloat(opt.dataset.price) || 0;
+  document.getElementById('modal-price').value = price ? price.toFixed(0) : '';
+  updateSubtotal();
+}
+
+function onPriceChange() {
+  updateSubtotal();
+}
+
+function updateSubtotal() {
+  var qty = parseFloat(document.getElementById('modal-quantity').value) || 0;
+  var price = parseFloat(document.getElementById('modal-price').value) || 0;
+  var sub = qty * price;
+  document.getElementById('modal-subtotal').textContent = '$' + sub.toLocaleString('es-CO', {maximumFractionDigits: 0});
+}
+
+function saveCharge() {
+  var serviceId = document.getElementById('modal-service').value;
+  var quantity = document.getElementById('modal-quantity').value;
+  var unitPrice = document.getElementById('modal-price').value;
+  var description = document.getElementById('modal-description').value;
+
+  if (!serviceId) { showToast('Seleccione un servicio', 'error'); return; }
+  if (!quantity || quantity < 1) { showToast('Ingrese una cantidad valida', 'error'); return; }
+  if (!unitPrice) { showToast('Ingrese el precio', 'error'); return; }
+
+  var btn = document.getElementById('save-btn');
+  btn.disabled = true;
+  btn.textContent = 'Guardando...';
+
+  fetch('/api/billing/charges/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+    body: JSON.stringify({
+      invoice: INVOICE_ID,
+      patient: {{ invoice.patient.id }},
+      charge_type: 'SERVICE',
+      service: parseInt(serviceId),
+      quantity: parseFloat(quantity),
+      unit_price: parseFloat(unitPrice),
+      subtotal: parseFloat(quantity) * parseFloat(unitPrice),
+      description: description
+    })
+  })
+  .then(function(r) { return r.json().then(function(d) { return {ok: r.ok, data: d}; }); })
+  .then(function(res) {
+    btn.disabled = false;
+    btn.textContent = 'Guardar';
+    if (!res.ok) {
+      showToast('Error: ' + (res.data.detail || JSON.stringify(res.data)), 'error');
+      return;
+    }
+    closeAddModal();
+    showToast('Cobro agregado correctamente', 'success');
+    // Add row to table without reload
+    var charge = res.data;
+    var emptyRow = document.getElementById('empty-row');
+    if (emptyRow) emptyRow.remove();
+    var tbody = document.getElementById('charges-body');
+    var tr = document.createElement('tr');
+    tr.id = 'charge-row-' + charge.id;
+    tr.innerHTML =
+      '<td style="font-weight:500;">' + (charge.item_name || charge.description || 'Cargo') + '</td>' +
+      '<td style="color:var(--muted);">' + (charge.charge_type_display || 'Servicio') + '</td>' +
+      '<td class="text-right">' + charge.quantity + '</td>' +
+      '<td class="text-right">$' + parseFloat(charge.unit_price).toLocaleString('es-CO', {maximumFractionDigits:0}) + '</td>' +
+      '<td class="text-right" style="font-weight:600;">$' + parseFloat(charge.subtotal).toLocaleString('es-CO', {maximumFractionDigits:0}) + '</td>' +
+      '<td class="text-right"><button onclick="deleteCharge(' + charge.id + ')" style="background:none;border:none;cursor:pointer;color:#ef4444;padding:4px;" title="Eliminar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:15px;height:15px;"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg></button></td>';
+    tbody.appendChild(tr);
+    reloadSummary();
+  })
+  .catch(function(err) {
+    btn.disabled = false;
+    btn.textContent = 'Guardar';
+    showToast('Error de conexion', 'error');
+  });
+}
+
+// ── Delete charge ──────────────────────────────────────
+function deleteCharge(id) {
+  if (!confirm('Eliminar este cobro?')) return;
+  fetch('/api/billing/charges/' + id + '/', {
+    method: 'DELETE',
+    headers: { 'X-CSRFToken': CSRF }
+  })
+  .then(function(r) {
+    if (r.ok || r.status === 204) {
+      var row = document.getElementById('charge-row-' + id);
+      if (row) row.remove();
+      showToast('Cobro eliminado', 'success');
+      reloadSummary();
+    } else {
+      showToast('Error al eliminar', 'error');
+    }
+  })
+  .catch(function() { showToast('Error de conexion', 'error'); });
+}
+
+// ── Reload summary sidebar ──────────────────────────────
+function reloadSummary() {
+  // Reload page to recalculate totals (invoice.amount recalculated on backend)
+  setTimeout(function() { window.location.reload(); }, 800);
+}
+
+// ── Modal de confirmacion (azul) ──────────────────────
+var _confirmCb = null;
+function openConfirm(title, text, okLabel, cb) {
+  document.getElementById('confirm-title').textContent = title;
+  document.getElementById('confirm-text').textContent = text;
+  var ok = document.getElementById('confirm-ok');
+  ok.textContent = okLabel || 'Confirmar';
+  _confirmCb = cb;
+  document.getElementById('confirm-modal').classList.add('active');
+}
+function closeConfirm() {
+  document.getElementById('confirm-modal').classList.remove('active');
+  _confirmCb = null;
+}
+document.getElementById('confirm-ok').addEventListener('click', function() {
+  var cb = _confirmCb;
+  closeConfirm();
+  if (cb) cb();
+});
+document.getElementById('confirm-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeConfirm();
+});
+
+// ── Issue / Pay ───────────────────────────────────────
+function issueInvoice() {
+  openConfirm('Emitir factura', 'Una vez emitida no podras agregar mas cobros. ¿Deseas emitir esta factura?', 'Emitir', function() {
+    fetch('/api/billing/invoices/{{ invoice.id }}/issue/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF }
+    })
+    .then(function(r) {
+      if (r.ok) { window.location.reload(); return; }
+      r.json().then(function(d) { showToast((d && d.detail) || 'Error al emitir', 'error'); })
+        .catch(function() { showToast('Error al emitir', 'error'); });
+    });
+  });
+}
+
+function payInvoice() {
+  openConfirm('Registrar pago', '¿Registrar el pago de esta factura?', 'Registrar pago', function() {
+    fetch('/api/billing/invoices/{{ invoice.id }}/pay/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF }
+    })
+    .then(function(r) { if (r.ok) window.location.reload(); else showToast('Error al registrar pago', 'error'); });
+  });
+}
+
+// Close modal on backdrop click
+document.getElementById('add-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeAddModal();
+});
+</script>
+{% endblock %}

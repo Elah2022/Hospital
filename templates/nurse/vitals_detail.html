@@ -1,0 +1,1313 @@
+{% extends "nurse/base.html" %}
+
+{% block title %}{{ title }} - Enfermeria{% endblock %}
+{% block page_title %}{% endblock %}
+{% block page_subtitle %}{% endblock %}
+
+{% block page_actions %}{% endblock %}
+
+{% block extra_style %}
+<style>
+/* Patient Header - Inline Layout */
+.patient-header {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.patient-header > a.back-btn {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  border-radius: 10px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text);
+  text-decoration: none;
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+.patient-header > a.back-btn:hover { background: var(--bg); color: var(--accent); }
+.patient-header > .patient-header-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+}
+.patient-header > .patient-header-info h1 {
+  font-size: 20px;
+  font-weight: 600;
+  margin: 0;
+  line-height: 1.2;
+}
+.patient-header > .patient-header-info p {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0;
+}
+
+/* Breadcrumb */
+.breadcrumb-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--muted);
+  margin-bottom: 20px;
+}
+.breadcrumb-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+.breadcrumb-nav a {
+  color: var(--muted);
+  text-decoration: none;
+}
+.breadcrumb-nav a:hover { color: var(--accent); }
+.breadcrumb-nav i { font-size: 12px; }
+
+/* Actions Header */
+.actions-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.actions-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.actions-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.search-input-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 14px;
+  width: 280px;
+}
+.search-input-wrapper i {
+  color: var(--muted);
+  font-size: 14px;
+}
+.search-input-wrapper input {
+  border: none;
+  background: none;
+  outline: none;
+  font-size: 14px;
+  color: var(--text);
+  width: 100%;
+}
+.search-input-wrapper input::placeholder {
+  color: var(--muted);
+}
+.action-icon-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  transition: all 0.2s;
+}
+.action-icon-btn:hover {
+  background: var(--bg);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+/* ECG Panel - Full Width */
+.ecg-panel {
+  background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+  border-radius: 12px;
+  padding: 20px;
+  color: #fff;
+  margin-bottom: 16px;
+}
+.ecg-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.ecg-header .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #3b82f6;
+  animation: pulse 2s infinite;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+.ecg-container {
+  height: 150px;
+  background: rgba(0,0,0,0.4);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.ecg-container canvas {
+  width: 100%;
+  height: 100%;
+}
+
+/* Vitals Grid - Horizontal Row */
+.vitals-row {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 12px;
+  margin-bottom: 0;
+}
+@media (max-width: 1200px) {
+  .vitals-row { grid-template-columns: repeat(3, 1fr); }
+}
+@media (max-width: 768px) {
+  .vitals-row { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 500px) {
+  .vitals-row { grid-template-columns: 1fr; }
+}
+
+.vital-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+.vital-card .vital-label {
+  font-size: 10px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 6px;
+}
+.vital-card .vital-value {
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1;
+  margin-bottom: 6px;
+}
+.vital-card .vital-value small {
+  font-size: 12px;
+  font-weight: 400;
+  opacity: 0.6;
+}
+.vital-card .vital-value .separator {
+  font-size: 20px;
+  opacity: 0.5;
+  margin: 0 2px;
+}
+.vital-card .vital-source {
+  font-size: 10px;
+  color: var(--muted);
+  margin-bottom: 2px;
+}
+.vital-card .vital-range {
+  font-size: 9px;
+  color: var(--muted);
+  opacity: 0.7;
+}
+
+/* Tabs Navigation */
+.tabs-container {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.tabs-nav {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  padding: 0 20px;
+}
+.tab-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 20px;
+  background: none;
+  border: none;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  transition: all 0.2s;
+}
+.tab-btn:hover { color: var(--text); }
+.tab-btn.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+.tab-btn i { font-size: 14px; }
+
+.tab-content {
+  display: none;
+  padding: 20px;
+}
+.tab-content.active { display: block; }
+
+/* History Card */
+.history-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.history-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+}
+.history-header h3 { font-size: 15px; font-weight: 600; margin: 0; }
+
+/* Action Buttons Table */
+.action-buttons {
+  display: flex;
+  gap: 8px;
+}
+.action-btn-table {
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  font-size: 14px;
+}
+.action-btn-table.blue {
+  background: #dbeafe;
+  color: #2563eb;
+}
+.action-btn-table.blue:hover {
+  background: #bfdbfe;
+}
+.action-btn-table.pink {
+  background: #fce7f3;
+  color: #db2777;
+}
+.action-btn-table.pink:hover {
+  background: #fbcfe8;
+}
+
+/* Table Footer */
+.table-footer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  padding: 12px 20px;
+  border-top: 1px solid var(--border);
+  gap: 20px;
+  background: var(--bg);
+}
+.pagination-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.pagination-info select {
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 13px;
+  background: var(--card);
+}
+.pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.pagination-controls span { font-size: 13px; color: var(--muted); }
+.pagination-buttons { display: flex; gap: 4px; }
+.pagination-btn {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--card);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  font-size: 12px;
+}
+.pagination-btn:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); }
+.pagination-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* Modal */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.5);
+  z-index: 1000;
+  align-items: center;
+  justify-content: center;
+}
+.modal-overlay.open { display: flex; }
+.vitals-modal {
+  background: var(--card);
+  border-radius: 16px;
+  width: 100%;
+  max-width: 500px;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+.modal-header {
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--border);
+}
+.modal-header h2 { font-size: 18px; font-weight: 600; margin: 0; }
+.modal-header p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+.modal-body { padding: 20px 24px; }
+.modal-footer {
+  padding: 16px 24px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.vital-input-group { margin-bottom: 14px; }
+.vital-input-group label {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  margin-bottom: 6px;
+}
+.vital-input-row { display: flex; gap: 8px; }
+.vital-input-row input {
+  flex: 1;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 14px;
+}
+.vital-unit {
+  padding: 8px 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--muted);
+  min-width: 50px;
+  text-align: center;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Patient Header + Actions -->
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; margin-top: -32px; flex-wrap: wrap;">
+  <div style="display: flex; align-items: center; gap: 12px;">
+    <a href="{% url 'nurse-vitals' %}" style="width:36px;height:36px;background:var(--card);border:1px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--muted);text-decoration:none;flex-shrink:0;">
+      <i class="fas fa-chevron-left" style="font-size:13px;"></i>
+    </a>
+    <div>
+      <div style="font-size:20px;font-weight:700;color:var(--text);">Signos Vitales</div>
+      <div style="font-size:13px;color:var(--muted);">{{ patient.first_name }} {{ patient.last_name }}</div>
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+    {% if is_monitoring %}
+      {% for device in connected_devices %}
+      <form method="post" style="display:inline;margin:0;">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="disconnect">
+        <input type="hidden" name="device_id" value="{{ device.id }}">
+        <button type="submit" style="display:flex;align-items:center;gap:6px;padding:8px 14px;background:#fee2e2;color:#b91c1c;border:1px solid #fecaca;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;">
+          <i class="fas fa-unlink"></i> Desconectar {{ device.name }}
+        </button>
+      </form>
+      {% endfor %}
+    {% else %}
+      {% if available_devices %}
+      <div style="position:relative;display:inline-block;">
+        <button onclick="toggleIoTDropdown(event)" type="button" style="display:flex;align-items:center;gap:6px;padding:8px 14px;background:var(--card);border:1px solid var(--border);border-radius:8px;font-size:13px;font-weight:600;color:var(--text);cursor:pointer;font-family:inherit;">
+          <i class="fas fa-link" style="color:var(--accent);"></i> Conectar Monitor IoT
+        </button>
+        <div id="deviceDropdown" style="display:none;position:absolute;top:calc(100% + 4px);right:0;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:6px 0;min-width:240px;z-index:100;box-shadow:0 4px 12px rgba(0,0,0,0.12);">
+          {% for device in available_devices %}
+          <form method="post" style="margin:0;">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="connect">
+            <input type="hidden" name="device_id" value="{{ device.id }}">
+            <button type="submit" style="width:100%;padding:10px 14px;border:none;background:none;text-align:left;cursor:pointer;font-size:13px;display:flex;align-items:center;gap:10px;font-family:inherit;">
+              <i class="fas {% if device.device_type == 'MAX30102' %}fa-heartbeat{% else %}fa-wave-square{% endif %}" style="color:{% if device.device_type == 'MAX30102' %}#dc2626{% else %}#2563eb{% endif %};"></i>
+              <span>{{ device.name }}</span>
+              <span style="margin-left:auto;font-size:11px;padding:2px 8px;border-radius:10px;{% if device.status == 'ONLINE' %}background:#d1fae5;color:#059669;{% else %}background:#fee2e2;color:#dc2626;{% endif %}">{{ device.get_status_display }}</span>
+            </button>
+          </form>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+    {% endif %}
+    <button class="btn-warning" onclick="simulateCriticalValues()" style="display:flex;align-items:center;gap:6px;padding:8px 14px;background:#fef3c7;color:#b45309;border:1px solid #fcd34d;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;">
+      <i class="fas fa-exclamation-triangle"></i> Activar Crisis
+    </button>
+    <button onclick="openVitalsModal()" style="display:flex;align-items:center;gap:6px;padding:8px 14px;background:var(--accent);color:white;border:none;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;">
+      <i class="fas fa-plus"></i> Registrar Signos
+    </button>
+  </div>
+</div>
+
+
+<!-- Tabs Container -->
+<div class="tabs-container">
+  <!-- Tabs Navigation -->
+  <div class="tabs-nav" style="display: flex; align-items: center; justify-content: space-between;">
+    <div style="display: flex;">
+      <button class="tab-btn active" onclick="switchTab('vitals')">
+        <i class="fas fa-heartbeat"></i> Signos Vitales
+      </button>
+      <button class="tab-btn" onclick="switchTab('history')">
+        <i class="fas fa-clipboard-list"></i> Historial de Registros
+      </button>
+    </div>
+    <div style="display: flex; align-items: center; gap: 8px; padding-right: 16px;">
+      <button class="action-icon-btn" title="Recargar" onclick="location.reload()"><i class="fas fa-sync-alt"></i></button>
+      <button class="action-icon-btn" title="Descargar" onclick="downloadHistory()"><i class="fas fa-download"></i></button>
+    </div>
+  </div>
+
+  <!-- Tab 1: Signos Vitales -->
+  <div class="tab-content active" id="tab-vitals">
+    <!-- IoT Connection Status -->
+    {% if is_monitoring %}
+    <div style="background: #dbeafe; border: 1px solid #93c5fd; border-radius: 8px; padding: 12px 16px; margin-bottom: 16px; display: flex; align-items: center; gap: 10px;">
+      <i class="fas fa-wifi" style="color: #1d4ed8;"></i>
+      <span style="color: #1e40af; font-weight: 500;">Monitor IoT Conectado</span>
+      {% for device in connected_devices %}
+      <span style="background: #2563eb; color: white; padding: 2px 10px; border-radius: 12px; font-size: 12px; margin-left: 8px;">{{ device.name }}</span>
+      {% endfor %}
+      <span style="margin-left: auto; font-size: 12px; color: #1e40af;">Actualizando cada 5 segundos</span>
+    </div>
+    {% else %}
+    <div style="background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-bottom: 16px; display: flex; align-items: center; gap: 10px;">
+      <i class="fas fa-plug" style="color: var(--muted);"></i>
+      <span style="color: var(--muted);">Sin monitor IoT conectado. Use "Conectar a Monitor IoT" para iniciar monitoreo en tiempo real.</span>
+    </div>
+    {% endif %}
+
+    <!-- ECG Graph -->
+    {% if is_monitoring %}
+    <div class="ecg-panel">
+      <div class="ecg-header">
+        <span class="dot"></span>
+        <span>SENAL CARDIACA (AD8232) — ECG EN TIEMPO REAL</span>
+        <button id="soundToggle" onclick="toggleEcgSound()" style="margin-left: auto; padding: 6px 12px; border-radius: 6px; border: 1px solid #3b82f6; background: transparent; color: #3b82f6; font-size: 12px; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+          <i class="fas fa-volume-mute" id="soundIcon"></i>
+          <span id="soundLabel">Activar Sonido</span>
+        </button>
+      </div>
+      <div class="ecg-container">
+        <canvas id="ecgCanvas"></canvas>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Vital Signs Cards -->
+    <div class="vitals-row">
+      <div class="vital-card">
+        <div class="vital-label">PULSO</div>
+        <div class="vital-value" id="live-heart-rate">{% if latest_vital and latest_vital.heart_rate %}{{ latest_vital.heart_rate }}{% else %}--{% endif %}</div>
+        <div class="vital-source">lpm {% if is_monitoring %}· IoT{% else %}· Manual{% endif %}</div>
+        <div class="vital-range">Normal: 60-100</div>
+      </div>
+
+      <div class="vital-card">
+        <div class="vital-label">SPO<small>2</small></div>
+        <div class="vital-value" id="live-spo2">{% if latest_vital and latest_vital.spo2 %}{{ latest_vital.spo2 }}{% else %}--{% endif %}<small>%</small></div>
+        <div class="vital-source">{% if is_monitoring %}IoT{% else %}Manual{% endif %}</div>
+        <div class="vital-range">Normal: >= 95%</div>
+      </div>
+
+      <div class="vital-card">
+        <div class="vital-label">PRESION ARTERIAL</div>
+        <div class="vital-value">
+          {% if latest_vital and latest_vital.systolic_pressure %}
+          {{ latest_vital.systolic_pressure }}<span class="separator">/</span>{{ latest_vital.diastolic_pressure }}
+          {% else %}--<span class="separator">/</span>--{% endif %}
+        </div>
+        <div class="vital-source">mmHg · Manual</div>
+        <div class="vital-range">Normal: <120/80</div>
+      </div>
+
+      <div class="vital-card">
+        <div class="vital-label">TEMPERATURA</div>
+        <div class="vital-value">{% if latest_vital and latest_vital.temperature %}{{ latest_vital.temperature }}{% else %}--{% endif %}<small>°C</small></div>
+        <div class="vital-source">Celsius · Manual</div>
+        <div class="vital-range">Normal: 36.1-37.2</div>
+      </div>
+
+      <div class="vital-card">
+        <div class="vital-label">FREC. RESPIRATORIA</div>
+        <div class="vital-value">{% if latest_vital and latest_vital.respiratory_rate %}{{ latest_vital.respiratory_rate }}{% else %}--{% endif %}</div>
+        <div class="vital-source">rpm · Manual</div>
+        <div class="vital-range">Normal: 12-20</div>
+      </div>
+
+      <div class="vital-card">
+        <div class="vital-label">ECG STATUS</div>
+        <div class="vital-value" id="live-ecg-status">{% if is_monitoring %}OK{% else %}--{% endif %}</div>
+        <div class="vital-source">AD8232 {% if is_monitoring %}· IoT{% else %}· Sin conexion{% endif %}</div>
+        <div class="vital-range">Ritmo cardiaco</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab 2: Historial de Registros -->
+  <div class="tab-content" id="tab-history">
+  <table class="data-table" id="vitals-history-table">
+    <thead>
+      <tr>
+        <th>Fecha/Hora</th>
+        <th>Presion</th>
+        <th>Pulso</th>
+        <th>SpO2</th>
+        <th>Temp</th>
+        <th>Estado</th>
+      </tr>
+    </thead>
+    <tbody id="vitals-history-body">
+      {% for vital in vitals %}
+      <tr class="vitals-row">
+        <td style="font-size: 12px;">{{ vital.recorded_at|date:"d/m/Y H:i" }}</td>
+        <td>{% if vital.systolic_pressure %}{{ vital.systolic_pressure }}/{{ vital.diastolic_pressure }}{% else %}-{% endif %}</td>
+        <td>{% if vital.heart_rate %}{{ vital.heart_rate }}{% else %}-{% endif %}</td>
+        <td>{% if vital.spo2 %}{{ vital.spo2 }}%{% else %}-{% endif %}</td>
+        <td>{% if vital.temperature %}{{ vital.temperature }}{% else %}-{% endif %}</td>
+        <td>
+          {% if vital.status == 'NORMAL' %}
+          <span class="badge success">Normal</span>
+          {% elif vital.status == 'WARNING' %}
+          <span class="badge warning">Alerta</span>
+          {% else %}
+          <span class="badge danger">Critico</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr>
+        <td colspan="6" style="text-align: center; padding: 40px; color: var(--muted);">
+          <i class="fas fa-inbox" style="font-size: 32px; margin-bottom: 12px; display: block;"></i>
+          <p style="margin: 0;">No hay registros de signos vitales</p>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <div class="table-footer">
+    <div class="pagination-info">
+      <span>Elementos por pagina:</span>
+      <select id="vitalsPerPage" onchange="vitalsChangePage(1)">
+        <option value="10">10</option>
+        <option value="25">25</option>
+        <option value="50">50</option>
+      </select>
+    </div>
+    <div class="pagination-controls">
+      <span id="vitals-page-info">-</span>
+      <div class="pagination-buttons">
+        <button class="pagination-btn" id="vitalsPrevBtn" onclick="vitalsChangePage(vitalsCurrentPage - 1)"><i class="fas fa-chevron-left"></i></button>
+        <button class="pagination-btn" id="vitalsNextBtn" onclick="vitalsChangePage(vitalsCurrentPage + 1)"><i class="fas fa-chevron-right"></i></button>
+      </div>
+    </div>
+  </div>
+  </div><!-- end tab-history -->
+</div><!-- end tabs-container -->
+
+<!-- Modal -->
+<div class="modal-overlay" id="vitals-modal">
+  <div class="vitals-modal">
+    <div class="modal-header">
+      <h2><i class="fas fa-heartbeat"></i> Registrar Signos Vitales</h2>
+      <p>{{ patient.first_name }} {{ patient.last_name }}</p>
+    </div>
+    <div class="modal-body">
+      <form id="vitalsForm">
+        <div class="vital-input-group">
+          <label>Presion Arterial</label>
+          <div class="vital-input-row">
+            <input type="number" id="systolic" placeholder="Sistolica" min="60" max="250">
+            <span style="padding: 8px;">/</span>
+            <input type="number" id="diastolic" placeholder="Diastolica" min="40" max="150">
+            <span class="vital-unit">mmHg</span>
+          </div>
+        </div>
+        <div class="vital-input-group">
+          <label>Frecuencia Cardiaca</label>
+          <div class="vital-input-row">
+            <input type="number" id="heartRate" placeholder="Pulso" min="30" max="300">
+            <span class="vital-unit">bpm</span>
+          </div>
+        </div>
+        <div class="vital-input-group">
+          <label>Saturacion O2</label>
+          <div class="vital-input-row">
+            <input type="number" id="spo2" placeholder="SpO2" min="70" max="100">
+            <span class="vital-unit">%</span>
+          </div>
+        </div>
+        <div class="vital-input-group">
+          <label>Temperatura</label>
+          <div class="vital-input-row">
+            <input type="number" id="temperature" step="0.1" placeholder="Temp" min="34" max="43">
+            <span class="vital-unit">°C</span>
+          </div>
+        </div>
+        <div class="vital-input-group">
+          <label>Frecuencia Respiratoria</label>
+          <div class="vital-input-row">
+            <input type="number" id="respRate" placeholder="Respiraciones" min="8" max="60">
+            <span class="vital-unit">rpm</span>
+          </div>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeVitalsModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveVitals()"><i class="fas fa-save"></i> Guardar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// Configuration
+const PATIENT_ID = {{ patient.id }};
+const POLL_INTERVAL = 1000; // 1 segundo
+let isMonitoring = {% if is_monitoring %}true{% else %}false{% endif %};
+let hasAD8232Connected = false; // Solo true si hay AD8232 conectado
+let realEcgData = []; // Buffer para datos ECG reales del sensor
+let ecgLeadsConnected = true; // Estado de conexion de electrodos
+
+// ============ SISTEMA DE AUDIO ECG ============
+let audioContext = null;
+let soundEnabled = false;
+let lastBeepTime = 0;
+const BEEP_COOLDOWN = 400; // Minimo ms entre beeps (previene ruido)
+
+function initAudioContext() {
+  if (!audioContext) {
+    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  return audioContext;
+}
+
+function playBeep() {
+  if (!soundEnabled || !audioContext) return;
+
+  // Evitar beeps muy seguidos
+  const now = Date.now();
+  if (now - lastBeepTime < BEEP_COOLDOWN) return;
+  lastBeepTime = now;
+
+  // Crear oscilador para el beep
+  const oscillator = audioContext.createOscillator();
+  const gainNode = audioContext.createGain();
+
+  oscillator.connect(gainNode);
+  gainNode.connect(audioContext.destination);
+
+  // Frecuencia tipica de monitor cardiaco (~880 Hz)
+  oscillator.frequency.value = 880;
+  oscillator.type = 'sine';
+
+  // Envelope para sonido suave
+  const currentTime = audioContext.currentTime;
+  gainNode.gain.setValueAtTime(0, currentTime);
+  gainNode.gain.linearRampToValueAtTime(0.3, currentTime + 0.01); // Ataque rapido
+  gainNode.gain.exponentialRampToValueAtTime(0.01, currentTime + 0.1); // Decay
+
+  oscillator.start(currentTime);
+  oscillator.stop(currentTime + 0.1);
+
+  // Efecto visual - parpadeo del indicador
+  const dot = document.querySelector('.ecg-header .dot');
+  if (dot) {
+    dot.style.background = '#ef4444'; // Rojo brillante
+    dot.style.boxShadow = '0 0 10px #ef4444';
+    setTimeout(() => {
+      dot.style.background = '#3b82f6';
+      dot.style.boxShadow = 'none';
+    }, 100);
+  }
+}
+
+function toggleEcgSound() {
+  const btn = document.getElementById('soundToggle');
+  const icon = document.getElementById('soundIcon');
+  const label = document.getElementById('soundLabel');
+
+  if (!soundEnabled) {
+    // Activar sonido
+    initAudioContext();
+    if (audioContext.state === 'suspended') {
+      audioContext.resume();
+    }
+    soundEnabled = true;
+    btn.style.background = '#3b82f6';
+    btn.style.color = '#fff';
+    icon.className = 'fas fa-volume-up';
+    label.textContent = 'Sonido ON';
+
+    // Beep de confirmacion
+    playBeep();
+  } else {
+    // Desactivar sonido
+    soundEnabled = false;
+    btn.style.background = 'transparent';
+    btn.style.color = '#3b82f6';
+    icon.className = 'fas fa-volume-mute';
+    label.textContent = 'Activar Sonido';
+  }
+}
+
+// Variables para deteccion de picos
+let previousEcgValue = 0;
+let peakDetected = false;
+const PEAK_THRESHOLD = 0.3; // 30% por encima del centro = pico
+
+// Dropdown toggle for IoT device selection
+var iotDropdownOpen = false;
+function toggleIoTDropdown(event) {
+  if (event) {
+    event.stopPropagation();
+    event.preventDefault();
+  }
+  var dropdown = document.getElementById('deviceDropdown');
+  if (dropdown) {
+    iotDropdownOpen = !iotDropdownOpen;
+    dropdown.style.display = iotDropdownOpen ? 'block' : 'none';
+  }
+}
+document.addEventListener('click', function(e) {
+  var dropdown = document.getElementById('deviceDropdown');
+  var dropdownBtn = document.querySelector('.dropdown');
+  if (dropdown && dropdownBtn && !dropdownBtn.contains(e.target)) {
+    dropdown.style.display = 'none';
+    iotDropdownOpen = false;
+  }
+});
+
+// ============ SIMULACION DE CRISIS ============
+let simulationActive = false;
+let simulationInterval = null;
+
+function simulateCriticalValues() {
+  if (simulationActive) {
+    // Detener simulacion
+    clearInterval(simulationInterval);
+    simulationActive = false;
+    document.querySelector('.btn-warning').innerHTML = '<i class="fas fa-exclamation-triangle"></i> Activar Crisis';
+    document.querySelector('.btn-warning').style.background = '';
+    fetch(`/enfermera/crisis/${PATIENT_ID}/`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' },
+      body: JSON.stringify({ action: 'stop' }),
+    }).catch(() => {});
+    // Restaurar valores normales
+    updateVitalCards({
+      heart_rate: null,
+      spo2: null,
+      is_data_fresh: false,
+      signal_quality: 'NO_FINGER'
+    });
+    return;
+  }
+
+  // Iniciar simulacion
+  simulationActive = true;
+  document.querySelector('.btn-warning').innerHTML = '<i class="fas fa-stop"></i> Detener Simulacion';
+  document.querySelector('.btn-warning').style.background = '#dc2626';
+
+  // Avisar al movil de la enfermera (suena/vibra)
+  fetch(`/enfermera/crisis/${PATIENT_ID}/`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' },
+    body: JSON.stringify({ action: 'start', message: 'Paciente en crisis' }),
+  }).catch(() => {});
+
+  // Simular valores criticos que cambian
+  const criticalScenarios = [
+    { heart_rate: 145, spo2: 88, status: 'Taquicardia + Hipoxia' },
+    { heart_rate: 42, spo2: 85, status: 'Bradicardia severa' },
+    { heart_rate: 160, spo2: 82, status: 'Crisis cardiaca' },
+    { heart_rate: 38, spo2: 78, status: 'Estado critico' },
+    { heart_rate: 130, spo2: 91, status: 'Recuperando...' },
+  ];
+
+  let scenarioIndex = 0;
+
+  function updateSimulation() {
+    const scenario = criticalScenarios[scenarioIndex];
+    updateVitalCards({
+      heart_rate: scenario.heart_rate,
+      spo2: scenario.spo2,
+      is_data_fresh: true,
+      signal_quality: 'GOOD'
+    });
+
+    // Reproducir alerta sonora
+    playAlertSound();
+
+    scenarioIndex = (scenarioIndex + 1) % criticalScenarios.length;
+  }
+
+  updateSimulation(); // Primera actualizacion inmediata
+  simulationInterval = setInterval(updateSimulation, 3000); // Cambiar cada 3 segundos
+}
+
+function playAlertSound() {
+  if (!audioContext) {
+    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+  }
+
+  const oscillator = audioContext.createOscillator();
+  const gainNode = audioContext.createGain();
+
+  oscillator.connect(gainNode);
+  gainNode.connect(audioContext.destination);
+
+  // Tono de alerta (mas grave y largo que el beep normal)
+  oscillator.frequency.value = 440;
+  oscillator.type = 'square';
+  gainNode.gain.value = 0.3;
+
+  oscillator.start();
+  gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+  oscillator.stop(audioContext.currentTime + 0.5);
+}
+
+// ============ AJAX POLLING - SIN RECARGA DE PAGINA ============
+let lastDataTimestamp = null;
+
+async function fetchRealtimeData() {
+  try {
+    const response = await fetch(`/api/records/iot/realtime/${PATIENT_ID}/`);
+    if (!response.ok) return;
+
+    const data = await response.json();
+
+    // Actualizar estado de monitoreo
+    const wasMonitoring = isMonitoring;
+    isMonitoring = data.is_monitoring;
+
+    // Si cambió el estado, actualizar UI
+    if (wasMonitoring !== isMonitoring) {
+      console.log('Monitoring state changed:', isMonitoring);
+      updateMonitoringUI(isMonitoring, data.connected_devices);
+    }
+
+    // Actualizar tarjetas de signos vitales
+    if (data.vitals) {
+      updateVitalCards(data.vitals);
+    }
+
+    // Actualizar ECG con datos reales si hay nuevos datos
+    if (data.ecg_data && Array.isArray(data.ecg_data) && data.ecg_data.length > 0) {
+      // Solo agregar si hay datos nuevos (timestamp diferente)
+      if (data.ecg_timestamp !== lastDataTimestamp) {
+        realEcgData = data.ecg_data; // Reemplazar con datos frescos
+        lastDataTimestamp = data.ecg_timestamp;
+        console.log('Nuevos datos ECG recibidos:', data.ecg_data.length, 'muestras');
+      }
+    }
+
+    // Actualizar indicador ECG status y estado de electrodos
+    const ecgStatusEl = document.getElementById('live-ecg-status');
+    if (ecgStatusEl) {
+      if (data.vitals && data.vitals.ecg_status) {
+        ecgStatusEl.textContent = data.vitals.ecg_status;
+        // Detectar si los electrodos estan conectados
+        ecgLeadsConnected = (data.vitals.ecg_status !== 'LEADS_OFF');
+      } else if (hasAD8232Connected) {
+        ecgStatusEl.textContent = 'SIM';
+        ecgLeadsConnected = true; // Simulacion siempre "conectada"
+      } else {
+        ecgStatusEl.textContent = '--';
+        ecgLeadsConnected = false;
+      }
+    }
+
+  } catch (err) {
+    console.log('Error fetching realtime data:', err);
+  }
+}
+
+function updateMonitoringUI(monitoring, devices) {
+  // Detectar si hay AD8232 conectado
+  hasAD8232Connected = devices && devices.some(d => d.type === 'AD8232');
+
+  // Actualizar indicadores visuales cuando cambia el estado
+  const ecgPanel = document.querySelector('.ecg-panel');
+  const ecgHeader = document.querySelector('.ecg-header span:last-child');
+
+  if (ecgPanel) {
+    ecgPanel.style.opacity = hasAD8232Connected ? '1' : '0.5';
+  }
+  if (ecgHeader) {
+    ecgHeader.textContent = hasAD8232Connected ?
+      'SENAL CARDIACA (AD8232) — ECG EN TIEMPO REAL' :
+      'SENAL CARDIACA (AD8232) — SIN CONEXION';
+  }
+}
+
+function updateVitalCards(vitals) {
+  // Verificar si hay datos frescos y dedo detectado
+  const isDataValid = vitals.is_data_fresh && vitals.signal_quality !== 'NO_FINGER';
+
+  // Heart Rate
+  const hrEl = document.getElementById('live-heart-rate');
+  const hrCard = hrEl ? hrEl.closest('.vital-card') : null;
+  if (hrEl) {
+    if (isDataValid && vitals.heart_rate) {
+      hrEl.textContent = vitals.heart_rate;
+      // Colorear según estado
+      if (hrCard) {
+        if (vitals.heart_rate < 50 || vitals.heart_rate > 120) {
+          hrCard.style.borderColor = '#dc2626'; // Rojo - crítico
+          hrCard.style.background = '#fef2f2';
+        } else if (vitals.heart_rate < 60 || vitals.heart_rate > 100) {
+          hrCard.style.borderColor = '#f59e0b'; // Amarillo - precaución
+          hrCard.style.background = '#fffbeb';
+        } else {
+          hrCard.style.borderColor = '#10b981'; // Verde - normal
+          hrCard.style.background = '#f0fdf4';
+        }
+      }
+    } else {
+      hrEl.textContent = '--';
+      if (hrCard) {
+        hrCard.style.borderColor = '#e5e7eb';
+        hrCard.style.background = '';
+      }
+    }
+  }
+
+  // SpO2
+  const spo2El = document.getElementById('live-spo2');
+  const spo2Card = spo2El ? spo2El.closest('.vital-card') : null;
+  if (spo2El) {
+    if (isDataValid && vitals.spo2) {
+      spo2El.innerHTML = vitals.spo2 + '<small>%</small>';
+      // Colorear según estado
+      if (spo2Card) {
+        if (vitals.spo2 < 90) {
+          spo2Card.style.borderColor = '#dc2626'; // Rojo - crítico
+          spo2Card.style.background = '#fef2f2';
+        } else if (vitals.spo2 < 95) {
+          spo2Card.style.borderColor = '#f59e0b'; // Amarillo - precaución
+          spo2Card.style.background = '#fffbeb';
+        } else {
+          spo2Card.style.borderColor = '#10b981'; // Verde - normal
+          spo2Card.style.background = '#f0fdf4';
+        }
+      }
+    } else {
+      spo2El.innerHTML = '--<small>%</small>';
+      if (spo2Card) {
+        spo2Card.style.borderColor = '#e5e7eb';
+        spo2Card.style.background = '';
+      }
+    }
+  }
+
+  // ECG Status
+  const ecgEl = document.getElementById('live-ecg-status');
+  if (ecgEl && vitals.ecg_status) {
+    ecgEl.textContent = vitals.ecg_status;
+  }
+}
+
+// SIEMPRE iniciar polling para detectar cuando se conecte un dispositivo
+setInterval(fetchRealtimeData, POLL_INTERVAL);
+fetchRealtimeData(); // Primera llamada inmediata
+
+// ============ ECG GRAFICA EN TIEMPO REAL ============
+const ecgCanvas = document.getElementById('ecgCanvas');
+if (ecgCanvas) {
+  const ctx = ecgCanvas.getContext('2d');
+  let ecgDisplayData = [];
+  let ecgTime = 0;
+  let realDataIndex = 0;
+
+  function initEcg() {
+    ecgCanvas.width = ecgCanvas.offsetWidth;
+    ecgCanvas.height = ecgCanvas.offsetHeight;
+    ecgDisplayData = [];
+    for (let i = 0; i < ecgCanvas.width; i++) {
+      ecgDisplayData.push(ecgCanvas.height / 2);
+    }
+  }
+
+  function generateSimulatedPoint(t) {
+    // Simula ECG cuando no hay datos reales
+    const period = 80;
+    const pos = t % period;
+    const baseline = ecgCanvas.height / 2;
+    const amp = ecgCanvas.height * 0.4;
+    if (pos < 5) return baseline - amp * 0.05;
+    if (pos < 10) return baseline + amp * 0.1;
+    if (pos < 15) return baseline - amp * 0.95;
+    if (pos < 20) return baseline + amp * 0.85;
+    if (pos < 25) return baseline - amp * 0.1;
+    if (pos < 40) return baseline + amp * 0.15;
+    return baseline;
+  }
+
+  function getNextEcgPoint() {
+    if (!hasAD8232Connected) {
+      // Linea plana si no hay AD8232 conectado
+      previousEcgValue = ecgCanvas.height / 2;
+      return ecgCanvas.height / 2;
+    }
+
+    // Linea plana si los electrodos estan desconectados (LEADS_OFF)
+    if (!ecgLeadsConnected) {
+      previousEcgValue = ecgCanvas.height / 2;
+      peakDetected = false; // Reset deteccion de picos
+      return ecgCanvas.height / 2;
+    }
+
+    let currentValue;
+    let rawValue = 2048; // Valor neutral por defecto
+
+    // Usar datos reales si hay disponibles
+    if (realEcgData.length > 0) {
+      // Ciclar a través de los datos reales
+      if (realDataIndex >= realEcgData.length) {
+        realDataIndex = 0; // Reiniciar al principio
+      }
+      rawValue = realEcgData[realDataIndex];
+      realDataIndex++;
+
+      // Normalizar valor del sensor (0-4095) a coordenadas canvas
+      const center = ecgCanvas.height / 2;
+      const scale = ecgCanvas.height * 0.8;
+      currentValue = center - ((rawValue - 2048) / 2048) * (scale / 2);
+      currentValue = Math.max(10, Math.min(ecgCanvas.height - 10, currentValue));
+    } else {
+      // Si no hay datos reales, simular
+      currentValue = generateSimulatedPoint(ecgTime);
+      // Para simulacion, calcular "rawValue" equivalente
+      rawValue = 2048 + (ecgCanvas.height / 2 - currentValue) * (2048 / (ecgCanvas.height * 0.4));
+    }
+
+    // DETECCION DE PICOS para el beep
+    // Un pico R ocurre cuando el valor sube por encima del umbral y luego baja
+    const center = ecgCanvas.height / 2;
+    const threshold = center - (ecgCanvas.height * PEAK_THRESHOLD);
+
+    // Detectar cruce descendente del pico (cuando baja despues de estar alto)
+    if (previousEcgValue < threshold && currentValue >= threshold && !peakDetected) {
+      // Acabamos de cruzar hacia arriba del pico
+      peakDetected = true;
+    }
+    if (previousEcgValue > threshold && currentValue <= threshold && peakDetected) {
+      // Cruzamos hacia abajo - pico R detectado!
+      playBeep();
+      peakDetected = false;
+    }
+
+    previousEcgValue = currentValue;
+    return currentValue;
+  }
+
+  function drawEcg() {
+    // Fondo con efecto de barrido
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.15)';
+    ctx.fillRect(0, 0, ecgCanvas.width, ecgCanvas.height);
+
+    // Obtener siguiente punto
+    ecgDisplayData.shift();
+    ecgDisplayData.push(getNextEcgPoint());
+    ecgTime++;
+
+    // Dibujar linea ECG
+    // Color: azul siempre (igual que el tema de la web)
+    ctx.strokeStyle = '#3b82f6'; // Azul del tema
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let i = 0; i < ecgDisplayData.length; i++) {
+      if (i === 0) ctx.moveTo(i, ecgDisplayData[i]);
+      else ctx.lineTo(i, ecgDisplayData[i]);
+    }
+    ctx.stroke();
+
+    // Dibujar punto actual (pulsante) solo si hay AD8232 conectado
+    if (hasAD8232Connected && ecgLeadsConnected) {
+      const lastX = ecgDisplayData.length - 1;
+      const lastY = ecgDisplayData[lastX];
+      ctx.beginPath();
+      ctx.arc(lastX, lastY, 4, 0, Math.PI * 2);
+      ctx.fillStyle = '#3b82f6'; // Azul del tema
+      ctx.fill();
+    }
+
+    requestAnimationFrame(drawEcg);
+  }
+
+  initEcg();
+  drawEcg();
+  window.addEventListener('resize', () => { ecgDisplayData = []; initEcg(); });
+}
+
+// ============ UTILIDADES ============
+function downloadHistory() {
+  var table = document.querySelector('#tab-history table');
+  var rows = table.querySelectorAll('tr');
+  var csv = [];
+  rows.forEach(function(row) {
+    var cols = row.querySelectorAll('th, td');
+    var rowData = [];
+    cols.forEach(function(col, idx) {
+      if (idx < cols.length - 1) {
+        rowData.push('"' + col.textContent.trim().replace(/"/g, '""') + '"');
+      }
+    });
+    csv.push(rowData.join(','));
+  });
+  var blob = new Blob([csv.join('\n')], { type: 'text/csv' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = 'historial_signos_vitales.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function switchTab(tabName) {
+  document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+  document.querySelector(`[onclick="switchTab('${tabName}')"]`).classList.add('active');
+  document.getElementById('tab-' + tabName).classList.add('active');
+  if (tabName === 'vitals' && ecgCanvas) {
+    ecgCanvas.width = ecgCanvas.offsetWidth;
+    ecgCanvas.height = ecgCanvas.offsetHeight;
+  }
+  if (tabName === 'history') vitalsChangePage(1);
+}
+
+// ===== VITALS HISTORY PAGINATION =====
+var vitalsCurrentPage = 1;
+function vitalsChangePage(page) {
+  var perPage = parseInt(document.getElementById('vitalsPerPage').value) || 10;
+  var rows = Array.from(document.querySelectorAll('#vitals-history-body .vitals-row'));
+  var total = rows.length;
+  if (total === 0) { document.getElementById('vitals-page-info').textContent = '0 - 0 de 0'; return; }
+  var totalPages = Math.ceil(total / perPage);
+  if (page < 1) page = 1;
+  if (page > totalPages) page = totalPages;
+  vitalsCurrentPage = page;
+  var start = (page - 1) * perPage;
+  var end = Math.min(start + perPage, total);
+  rows.forEach(function(row, i) { row.style.display = (i >= start && i < end) ? '' : 'none'; });
+  document.getElementById('vitals-page-info').textContent = (start + 1) + ' - ' + end + ' de ' + total;
+  document.getElementById('vitalsPrevBtn').disabled = (page <= 1);
+  document.getElementById('vitalsNextBtn').disabled = (page >= totalPages);
+}
+document.addEventListener('DOMContentLoaded', function() { vitalsChangePage(1); });
+
+// ============ MODAL ============
+function openVitalsModal() {
+  document.getElementById('vitals-modal').classList.add('open');
+}
+function closeVitalsModal() {
+  document.getElementById('vitals-modal').classList.remove('open');
+}
+document.getElementById('vitals-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeVitalsModal();
+});
+
+function showVitalsToast(message, type) {
+  var existing = document.getElementById('vitals-toast');
+  if (existing) existing.remove();
+  var toast = document.createElement('div');
+  toast.id = 'vitals-toast';
+  var isSuccess = type === 'success';
+  toast.style.cssText = [
+    'position:fixed', 'top:24px', 'right:24px', 'z-index:9999',
+    'background:' + (isSuccess ? '#eff6ff' : '#fef2f2'),
+    'color:' + (isSuccess ? '#1d4ed8' : '#dc2626'),
+    'border:1px solid ' + (isSuccess ? '#bfdbfe' : '#fecaca'),
+    'border-radius:10px', 'padding:14px 18px',
+    'display:flex', 'align-items:center', 'gap:10px',
+    'font-size:14px', 'font-weight:500',
+    'box-shadow:0 4px 16px rgba(0,0,0,0.1)',
+    'min-width:280px', 'max-width:400px'
+  ].join(';');
+  var icon = isSuccess
+    ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:18px;height:18px;flex-shrink:0;"><polyline points="20 6 9 17 4 12"/></svg>'
+    : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:18px;height:18px;flex-shrink:0;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>';
+  toast.innerHTML = icon + '<span>' + message + '</span>';
+  document.body.appendChild(toast);
+  setTimeout(function() { if (toast.parentNode) toast.remove(); }, 3500);
+}
+
+async function saveVitals() {
+  const formData = {
+    patient: PATIENT_ID,
+    systolic_pressure: document.getElementById('systolic').value || null,
+    diastolic_pressure: document.getElementById('diastolic').value || null,
+    heart_rate: document.getElementById('heartRate').value || null,
+    spo2: document.getElementById('spo2').value || null,
+    temperature: document.getElementById('temperature').value || null,
+    respiratory_rate: document.getElementById('respRate').value || null,
+    data_source: 'MANUAL'
+  };
+
+  try {
+    const response = await fetch('/api/records/vitals/', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': '{{ csrf_token }}'
+      },
+      body: JSON.stringify(formData)
+    });
+    if (response.ok) {
+      closeVitalsModal();
+      fetchRealtimeData();
+      showVitalsToast('Signos vitales guardados correctamente', 'success');
+    } else {
+      const error = await response.json();
+      showVitalsToast('Error: ' + (error.detail || error.error || JSON.stringify(error)), 'error');
+    }
+  } catch (err) {
+    alert('Error: ' + err.message);
+  }
+}
+</script>
+{% endblock %}

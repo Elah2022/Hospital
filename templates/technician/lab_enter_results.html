@@ -1,0 +1,446 @@
+{% extends "technician/base.html" %}
+{% load i18n static %}
+
+{% block title %}Resultados - Orden #{{ order.order_number }}{% endblock %}
+{% block page_title %}{% endblock %}
+
+{% block extra_style %}
+<style>
+  .order-doc {
+    background: white; border-radius: 12px; overflow: hidden;
+    border: 1px solid #e2e8f0; box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  }
+
+  /* Info rows */
+  .info-row {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .info-row.four-cols { grid-template-columns: repeat(4, 1fr); }
+  .info-cell {
+    padding: 12px 20px; border-right: 1px solid #e2e8f0;
+  }
+  .info-cell:last-child { border-right: none; }
+  .info-cell .label {
+    font-size: 10px; color: #64748b; text-transform: uppercase; font-weight: 600;
+    letter-spacing: 0.3px; margin-bottom: 4px;
+  }
+  .info-cell .value { font-size: 14px; color: #1e293b; font-weight: 500; }
+
+  /* Sample type badge */
+  .sample-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 12px; border-radius: 6px; font-size: 13px; font-weight: 600;
+  }
+  .sample-badge svg { width: 16px; height: 16px; }
+  .sample-badge.sangre { background: #fee2e2; color: #991b1b; }
+  .sample-badge.orina { background: #fef3c7; color: #92400e; }
+  .sample-badge.heces { background: #fef3c7; color: #78350f; }
+  .sample-badge.otro { background: #f1f5f9; color: #475569; }
+
+  /* Exams section */
+  .exams-section {
+    padding: 16px 20px; background: #f8fafc;
+  }
+  .exam-card {
+    background: white; border: 1px solid #e2e8f0; border-radius: 8px;
+    margin-bottom: 12px; overflow: hidden;
+  }
+  .exam-card:last-child { margin-bottom: 0; }
+  .exam-header {
+    padding: 12px 16px; border-bottom: 1px solid #e2e8f0;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .exam-header .exam-name { font-size: 14px; font-weight: 600; color: #1e293b; }
+  .exam-header .exam-code { font-size: 12px; color: #64748b; margin-left: 8px; }
+  .exam-header .sample-type {
+    font-size: 11px; color: #64748b; display: flex; align-items: center; gap: 4px;
+  }
+  .exam-header .sample-type svg { width: 14px; height: 14px; }
+
+  /* Parameters table */
+  .params-table { width: 100%; border-collapse: collapse; }
+  .params-table th {
+    text-align: left; font-size: 10px; font-weight: 600; color: #64748b;
+    text-transform: uppercase; padding: 10px 16px; background: #fafafa;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .params-table td {
+    padding: 10px 16px; font-size: 13px; color: #1e293b;
+    border-bottom: 1px solid #f1f5f9; vertical-align: middle;
+  }
+  .params-table tr:last-child td { border-bottom: none; }
+  .params-table tr:hover { background: #fafafa; }
+
+  .param-name { font-weight: 500; }
+  .param-unit { color: #64748b; font-size: 12px; }
+  .param-ref { color: #64748b; font-size: 12px; }
+
+  .result-input {
+    width: 100px; padding: 8px 10px; border: 1px solid #e2e8f0; border-radius: 6px;
+    font-size: 14px; color: #1e293b; text-align: center;
+  }
+  .result-input:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,0.1); }
+  .result-input.normal { border-color: #e2e8f0; background: #fafafa; }
+  .result-input.abnormal { border-color: #f59e0b; background: #fffbeb; }
+  .result-input.critical { border-color: #dc2626; background: #fef2f2; }
+
+  .flag-badge {
+    display: inline-flex; padding: 3px 8px; border-radius: 4px;
+    font-size: 10px; font-weight: 600; text-transform: uppercase;
+  }
+  .flag-badge.normal { background: #f1f5f9; color: #64748b; }
+  .flag-badge.abnormal { background: #fef3c7; color: #92400e; }
+  .flag-badge.critical { background: #fee2e2; color: #991b1b; }
+
+  /* Actions footer */
+  .actions-footer {
+    padding: 14px 20px; background: #f8fafc; border-top: 1px solid #e2e8f0;
+    display: flex; align-items: center; justify-content: flex-end; gap: 10px;
+  }
+  .btn {
+    padding: 10px 18px; border-radius: 6px; font-size: 13px; font-weight: 600;
+    cursor: pointer; border: none; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn svg { width: 16px; height: 16px; }
+  .btn-secondary { background: #f1f5f9; color: #475569; }
+  .btn-secondary:hover { background: #e2e8f0; }
+  .btn-primary { background: #2563eb; color: white; }
+  .btn-primary:hover { background: #1d4ed8; }
+
+  /* Toast */
+  .toast-container { position: fixed; top: 20px; right: 20px; z-index: 9999; }
+  .toast {
+    padding: 12px 18px; border-radius: 8px; font-size: 13px; font-weight: 500;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15); margin-bottom: 8px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .toast.success { background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; }
+  .toast.error { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+  .toast svg { width: 16px; height: 16px; }
+
+  .no-params {
+    padding: 30px; text-align: center; color: #94a3b8; font-size: 13px;
+  }
+
+  /* ===== RESPONSIVE ===== */
+  .params-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  @media (max-width: 768px) {
+    .info-row, .info-row.four-cols { grid-template-columns: 1fr 1fr !important; }
+    .params-table { min-width: 560px; }
+    .actions-footer { flex-wrap: wrap; gap: 12px; }
+  }
+  @media (max-width: 480px) {
+    .info-row, .info-row.four-cols { grid-template-columns: 1fr !important; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div id="toast-container" class="toast-container"></div>
+
+<div class="order-doc">
+  <!-- Info Orden -->
+  <div class="info-row four-cols">
+    <div class="info-cell">
+      <div class="label">Orden</div>
+      <div class="value">#{{ order.order_number }}</div>
+    </div>
+    <div class="info-cell">
+      <div class="label">Fecha</div>
+      <div class="value">{{ order.ordered_at|date:"d/m/Y H:i" }}</div>
+    </div>
+    <div class="info-cell">
+      <div class="label">Estado</div>
+      <div class="value">{{ order.get_status_display }}</div>
+    </div>
+    <div class="info-cell">
+      <div class="label">Tipo de Muestra</div>
+      <div class="value">
+        {% if order.exam and order.exam.sample_type %}
+        <span class="sample-badge {% if order.exam.sample_type == 'SANGRE' %}sangre{% elif order.exam.sample_type == 'ORINA' %}orina{% elif order.exam.sample_type == 'HECES' %}heces{% else %}otro{% endif %}">
+          {% if order.exam.sample_type == 'SANGRE' %}
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c-5.33 4.55-8 8.48-8 11.8 0 4.98 3.8 8.2 8 8.2s8-3.22 8-8.2c0-3.32-2.67-7.25-8-11.8z"/></svg>
+          {% elif order.exam.sample_type == 'ORINA' %}
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 2v2h1v14c0 2.21 1.79 4 4 4s4-1.79 4-4V4h1V2H7zm6 16c0 1.1-.9 2-2 2s-2-.9-2-2V4h4v14z"/></svg>
+          {% else %}
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 2v2h1v14c0 2.21 1.79 4 4 4s4-1.79 4-4V4h1V2H7zm6 16c0 1.1-.9 2-2 2s-2-.9-2-2V4h4v14z"/></svg>
+          {% endif %}
+          {{ order.exam.get_sample_type_display }}
+        </span>
+        {% else %}--{% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Info Paciente -->
+  <div class="info-row">
+    <div class="info-cell">
+      <div class="label">Paciente</div>
+      <div class="value">{% if order.patient %}{{ order.patient.first_name }} {{ order.patient.last_name }}{% else %}{{ order.patient_name }}{% endif %}</div>
+    </div>
+    <div class="info-cell">
+      <div class="label">Identificación</div>
+      <div class="value">{% if order.patient %}{{ order.patient.identity_document }}{% else %}--{% endif %}</div>
+    </div>
+    <div class="info-cell">
+      <div class="label">Médico Solicitante</div>
+      <div class="value">{% if order.created_by %}Dr(a). {{ order.created_by.first_name }} {{ order.created_by.last_name }}{% else %}--{% endif %}</div>
+    </div>
+  </div>
+
+  <!-- Examenes y Parametros -->
+  <div class="exams-section">
+    {% regroup parameters by param.exam as exams_grouped %}
+    {% for exam_group in exams_grouped %}
+    <div class="exam-card">
+      <div class="exam-header">
+        <div>
+          <span class="exam-name">{{ exam_group.grouper.name }}</span>
+          <span class="exam-code">({{ exam_group.grouper.code }})</span>
+        </div>
+        {% if exam_group.grouper.sample_type %}
+        <div class="sample-type">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 2v2h1v14c0 2.21 1.79 4 4 4s4-1.79 4-4V4h1V2H7z"/></svg>
+          {{ exam_group.grouper.get_sample_type_display }}
+        </div>
+        {% endif %}
+      </div>
+      <div class="params-table-wrap">
+      <table class="params-table">
+        <thead>
+          <tr>
+            <th>Parámetro</th>
+            <th>Unidad</th>
+            <th>Referencia</th>
+            <th style="width: 120px;">Resultado</th>
+            <th style="width: 80px;">Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in exam_group.list %}
+          <tr data-param-id="{{ item.param.id }}"
+              data-ref-min="{{ item.param.reference_min|default:'' }}"
+              data-ref-max="{{ item.param.reference_max|default:'' }}">
+            <td><span class="param-name">{{ item.param.name }}</span></td>
+            <td><span class="param-unit">{{ item.param.unit|default:"-" }}</span></td>
+            <td><span class="param-ref">{{ item.param.reference_range|default:"-" }}</span></td>
+            <td>
+              <input type="text"
+                     class="result-input {% if item.result %}{% if item.result.flag == 'NORMAL' %}normal{% elif item.result.flag == 'ABNORMAL' %}abnormal{% elif item.result.flag == 'CRITICAL' %}critical{% endif %}{% endif %}"
+                     name="result_{{ item.param.id }}"
+                     value="{{ item.result.value|default:'' }}"
+                     placeholder="--"
+                     {% if is_readonly %}readonly disabled style="background:#f1f5f9;cursor:not-allowed;"{% else %}onchange="checkValue(this)"{% endif %}>
+            </td>
+            <td>
+              <span class="flag-badge {% if item.result %}{% if item.result.flag == 'NORMAL' %}normal{% elif item.result.flag == 'ABNORMAL' %}abnormal{% elif item.result.flag == 'CRITICAL' %}critical{% endif %}{% else %}normal{% endif %}"
+                    id="flag_{{ item.param.id }}">
+                {% if item.result %}{{ item.result.flag }}{% else %}--{% endif %}
+              </span>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      </div>
+    </div>
+    {% empty %}
+    <div class="no-params">No hay parámetros definidos para los exámenes de esta orden</div>
+    {% endfor %}
+  </div>
+
+  <!-- Actions -->
+  <div class="actions-footer">
+    {% if is_readonly %}
+    <div style="display:flex;align-items:center;gap:10px;color:#64748b;font-size:13px;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      <span>{% if order.status == 'REPORTED' %}Resultados validados - Solo lectura{% else %}Resultados enviados a validación - Solo lectura{% endif %}</span>
+    </div>
+    <a href="{% url 'tech-lab-print' order.id %}" class="btn btn-primary" target="_blank">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+      Imprimir
+    </a>
+    {% else %}
+    <button type="button" class="btn btn-primary" onclick="saveResults()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+      Guardar
+    </button>
+    {% if can_validate_lab %}
+    <button type="button" class="btn btn-primary" onclick="saveAndValidate()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+      Validar
+    </button>
+    {% endif %}
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const orderId = {{ order.id }};
+
+function getCookie(name) {
+  let v = null;
+  if (document.cookie) {
+    document.cookie.split(';').forEach(c => {
+      c = c.trim();
+      if (c.startsWith(name + '=')) v = decodeURIComponent(c.substring(name.length + 1));
+    });
+  }
+  return v;
+}
+
+function showToast(message, type) {
+  const container = document.getElementById('toast-container');
+  const icons = {
+    success: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>',
+    error: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>'
+  };
+  const toast = document.createElement('div');
+  toast.className = 'toast ' + type;
+  toast.innerHTML = icons[type] + '<span>' + message + '</span>';
+  container.appendChild(toast);
+  setTimeout(() => toast.remove(), 4000);
+}
+
+function checkValue(input) {
+  const row = input.closest('tr');
+  const refMin = parseFloat(row.dataset.refMin);
+  const refMax = parseFloat(row.dataset.refMax);
+  const paramId = row.dataset.paramId;
+  const flagBadge = document.getElementById('flag_' + paramId);
+
+  const value = parseFloat(input.value.replace(',', '.'));
+
+  input.classList.remove('normal', 'abnormal', 'critical');
+  flagBadge.classList.remove('normal', 'abnormal', 'critical');
+
+  if (isNaN(value) || (isNaN(refMin) && isNaN(refMax))) {
+    flagBadge.textContent = '--';
+    flagBadge.classList.add('normal');
+    return;
+  }
+
+  if (!isNaN(refMin) && !isNaN(refMax)) {
+    if (value >= refMin && value <= refMax) {
+      input.classList.add('normal');
+      flagBadge.classList.add('normal');
+      flagBadge.textContent = 'NORMAL';
+    } else {
+      const rangeSize = refMax - refMin;
+      const midpoint = (refMin + refMax) / 2;
+      const deviation = Math.abs(value - midpoint);
+
+      if (deviation > rangeSize) {
+        input.classList.add('critical');
+        flagBadge.classList.add('critical');
+        flagBadge.textContent = 'CRITICO';
+      } else {
+        input.classList.add('abnormal');
+        flagBadge.classList.add('abnormal');
+        flagBadge.textContent = 'ANORMAL';
+      }
+    }
+  }
+}
+
+async function saveResults() {
+  const results = [];
+  document.querySelectorAll('.params-table tbody tr').forEach(row => {
+    const paramId = row.dataset.paramId;
+    if (!paramId) return;
+    const input = row.querySelector('.result-input');
+    if (input && input.value.trim()) {
+      results.push({
+        parameter_id: parseInt(paramId),
+        value: input.value.trim(),
+      });
+    }
+  });
+
+  if (results.length === 0) {
+    showToast('Ingrese al menos un resultado', 'error');
+    return;
+  }
+
+  try {
+    const response = await fetch('/api/lab-orders/' + orderId + '/results/', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': getCookie('csrftoken')
+      },
+      body: JSON.stringify({ results: results })
+    });
+
+    const data = await response.json();
+    if (response.ok) {
+      showToast(data.message || 'Resultados guardados', 'success');
+    } else {
+      showToast(data.error || 'Error al guardar', 'error');
+    }
+  } catch (error) {
+    showToast('Error de conexión', 'error');
+  }
+}
+
+async function saveAndValidate() {
+  const results = [];
+  document.querySelectorAll('.params-table tbody tr').forEach(row => {
+    const paramId = row.dataset.paramId;
+    if (!paramId) return;
+    const input = row.querySelector('.result-input');
+    if (input && input.value.trim()) {
+      results.push({
+        parameter_id: parseInt(paramId),
+        value: input.value.trim(),
+      });
+    }
+  });
+
+  if (results.length === 0) {
+    showToast('Ingrese al menos un resultado', 'error');
+    return;
+  }
+
+  try {
+    const saveResponse = await fetch('/api/lab-orders/' + orderId + '/results/', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': getCookie('csrftoken')
+      },
+      body: JSON.stringify({ results: results })
+    });
+
+    if (!saveResponse.ok) {
+      const data = await saveResponse.json();
+      showToast(data.error || 'Error al guardar', 'error');
+      return;
+    }
+
+    const validateResponse = await fetch('/api/lab-orders/' + orderId + '/validate/', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': getCookie('csrftoken')
+      }
+    });
+
+    const data = await validateResponse.json();
+    if (validateResponse.ok) {
+      showToast('Resultados validados', 'success');
+      setTimeout(() => {
+        window.location.href = '{% url "tech-lab-orders" %}';
+      }, 1500);
+    } else {
+      showToast(data.error || 'Error al validar', 'error');
+    }
+  } catch (error) {
+    showToast('Error de conexión', 'error');
+  }
+}
+</script>
+{% endblock %}

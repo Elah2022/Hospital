@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Factura {{ invoice.invoice_number }}</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; font-size: 12px; color: #1e293b; padding: 20px; }
+    .invoice-container { max-width: 800px; margin: 0 auto; }
+
+    .header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 30px; padding-bottom: 20px; border-bottom: 2px solid #2563eb; }
+    .logo-section { display: flex; align-items: center; gap: 12px; }
+    .logo-box { width: 50px; height: 50px; background: #2563eb; color: white; display: flex; align-items: center; justify-content: center; border-radius: 8px; font-weight: bold; font-size: 18px; }
+    .hospital-name { font-size: 20px; font-weight: 700; color: #1e293b; }
+    .hospital-info { font-size: 11px; color: #64748b; margin-top: 4px; }
+
+    .invoice-info { text-align: right; }
+    .invoice-number { font-size: 24px; font-weight: 700; color: #2563eb; }
+    .invoice-date { font-size: 12px; color: #64748b; margin-top: 4px; }
+    .invoice-status { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 11px; font-weight: 600; margin-top: 8px; }
+    .invoice-status.paid { background: rgba(16, 185, 129, 0.1); color: #10b981; }
+    .invoice-status.issued { background: rgba(245, 158, 11, 0.1); color: #f59e0b; }
+    .invoice-status.draft { background: rgba(100, 116, 139, 0.1); color: #64748b; }
+
+    .parties { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-bottom: 30px; }
+    .party-section h3 { font-size: 11px; font-weight: 600; color: #64748b; text-transform: uppercase; margin-bottom: 8px; }
+    .party-name { font-size: 14px; font-weight: 600; color: #1e293b; }
+    .party-detail { font-size: 12px; color: #64748b; margin-top: 2px; }
+
+    .items-table { width: 100%; border-collapse: collapse; margin-bottom: 30px; }
+    .items-table th { text-align: left; font-size: 11px; font-weight: 600; color: #64748b; text-transform: uppercase; padding: 10px 8px; border-bottom: 2px solid #e2e8f0; background: #f8fafc; }
+    .items-table td { padding: 12px 8px; font-size: 12px; border-bottom: 1px solid #e2e8f0; }
+    .items-table .text-right { text-align: right; }
+    .items-table tr:last-child td { border-bottom: 2px solid #e2e8f0; }
+
+    .totals { display: flex; justify-content: flex-end; margin-bottom: 30px; }
+    .totals-box { width: 280px; }
+    .total-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #e2e8f0; }
+    .total-row:last-child { border-bottom: none; }
+    .total-row.grand-total { font-size: 16px; font-weight: 700; color: #1e293b; padding-top: 12px; margin-top: 8px; border-top: 2px solid #1e293b; }
+    .total-label { color: #64748b; }
+    .total-value { font-weight: 500; color: #1e293b; }
+
+    .footer { text-align: center; padding-top: 20px; border-top: 1px solid #e2e8f0; }
+    .footer p { font-size: 11px; color: #64748b; }
+
+    .notes-section { background: #f8fafc; padding: 12px; border-radius: 8px; margin-bottom: 30px; }
+    .notes-section h4 { font-size: 11px; font-weight: 600; color: #64748b; margin-bottom: 6px; }
+    .notes-section p { font-size: 12px; color: #1e293b; }
+
+    @media print {
+      body { padding: 0; }
+      .no-print { display: none; }
+    }
+
+    /* Vista en movil (pantalla, no impresion) */
+    @media screen and (max-width: 600px) {
+      body { padding: 12px; overflow-x: hidden; }
+      .header { flex-direction: column; gap: 16px; }
+      .invoice-info { text-align: left; }
+      .parties { grid-template-columns: 1fr; gap: 20px; }
+      .totals-box { width: 100%; }
+      /* Tabla de items: scroll horizontal (arrastrar) si no cabe */
+      .items-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
+      .items-table { min-width: 560px; width: 100%; }
+      .invoice-number { font-size: 20px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="invoice-container">
+    <div class="header">
+      <div class="logo-section">
+        <div class="logo-box">{% if hospital_settings.hospital_name %}{{ hospital_settings.hospital_name|slice:":2"|upper }}{% else %}CB{% endif %}</div>
+        <div>
+          <div class="hospital-name">{{ hospital_settings.hospital_name|default:"Clinica Belsa" }}</div>
+          <div class="hospital-info">{{ hospital_settings.hospital_address|default:"" }}</div>
+          <div class="hospital-info">Tel: {{ hospital_settings.hospital_phone|default:"" }}</div>
+        </div>
+      </div>
+      <div class="invoice-info">
+        <div class="invoice-number">{{ invoice.invoice_number }}</div>
+        <div class="invoice-date">Fecha: {{ invoice.created_at|date:"d/m/Y" }}</div>
+        <span class="invoice-status {% if invoice.status == 'PAID' %}paid{% elif invoice.status == 'ISSUED' %}issued{% else %}draft{% endif %}">
+          {% if invoice.status == 'PAID' %}PAGADA{% elif invoice.status == 'ISSUED' %}PENDIENTE{% elif invoice.status == 'DRAFT' %}BORRADOR{% else %}ANULADA{% endif %}
+        </span>
+      </div>
+    </div>
+
+    <div class="parties">
+      <div class="party-section">
+        <h3>Facturado a</h3>
+        <div class="party-name">{{ invoice.patient.first_name }} {{ invoice.patient.last_name }}</div>
+        <div class="party-detail">Documento: {{ invoice.patient.document_id|default:"-" }}</div>
+        <div class="party-detail">{% if invoice.patient.email %}Email: {{ invoice.patient.email }}{% endif %}</div>
+        <div class="party-detail">{% if invoice.patient.phone %}Tel: {{ invoice.patient.phone }}{% endif %}</div>
+      </div>
+      <div class="party-section">
+        <h3>Detalles</h3>
+        <div class="party-detail">Departamento: {{ invoice.department.name }}</div>
+        {% if invoice.insurer %}
+        <div class="party-detail">Aseguradora: {{ invoice.insurer.name }}</div>
+        <div class="party-detail">Cobertura: {{ invoice.insurer.coverage_percentage }}% · Copago: {{ invoice.insurer.patient_copay_percentage }}%</div>
+        {% if invoice.patient.eps_member_id %}<div class="party-detail">Póliza: {{ invoice.patient.eps_member_id }}</div>{% endif %}
+        {% if invoice.patient.eps_valid_until %}<div class="party-detail">Vigencia: {{ invoice.patient.eps_valid_until|date:"d/m/Y" }}</div>{% endif %}
+        {% endif %}
+        {% if invoice.issued_at %}
+        <div class="party-detail">Emitida: {{ invoice.issued_at|date:"d/m/Y H:i" }}</div>
+        {% endif %}
+        {% if invoice.paid_at %}
+        <div class="party-detail">Fecha de pago: {{ invoice.paid_at|date:"d/m/Y H:i" }}</div>
+        {% endif %}
+        {% if invoice.payment_method %}
+        <div class="party-detail">Método de pago:
+          {% if invoice.payment_method == 'CASH' %}Efectivo
+          {% elif invoice.payment_method == 'CARD' %}Tarjeta
+          {% elif invoice.payment_method == 'TRANSFER' %}Transferencia
+          {% elif invoice.payment_method == 'INSURANCE' %}Seguro
+          {% else %}{{ invoice.payment_method }}{% endif %}
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="items-table-wrap">
+    <table class="items-table">
+      <thead>
+        <tr>
+          <th style="width: 50%;">Descripcion</th>
+          <th>Tipo</th>
+          <th class="text-right">Cantidad</th>
+          <th class="text-right">P. Unitario</th>
+          <th class="text-right">Subtotal</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for charge in invoice.charges.all %}
+        <tr>
+          <td>
+            {% if charge.service %}{{ charge.service.name }}
+            {% elif charge.exam %}{{ charge.exam.name }}
+            {% elif charge.pharmacy_product %}{{ charge.pharmacy_product.name }}
+            {% else %}{{ charge.description|default:"Cargo" }}{% endif %}
+          </td>
+          <td>{{ charge.get_charge_type_display }}</td>
+          <td class="text-right">{{ charge.quantity }}</td>
+          <td class="text-right">${{ charge.unit_price }}</td>
+          <td class="text-right">${{ charge.subtotal }}</td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="5" style="text-align: center; color: #64748b; padding: 20px;">Sin items</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+
+    <div class="totals">
+      <div class="totals-box">
+        <div class="total-row">
+          <span class="total-label">Subtotal</span>
+          <span class="total-value">${{ invoice.amount }}</span>
+        </div>
+        {% if invoice.insurer %}
+        <div class="total-row">
+          <span class="total-label">Cobertura Seguro ({{ invoice.insurer.coverage_percentage }}%)</span>
+          <span class="total-value" style="color: #10b981;">-${{ invoice.amount|add:"-"|add:invoice.copay }}</span>
+        </div>
+        <div class="total-row">
+          <span class="total-label">Copago Paciente</span>
+          <span class="total-value">${{ invoice.copay }}</span>
+        </div>
+        {% endif %}
+        <div class="total-row grand-total">
+          <span>TOTAL A PAGAR</span>
+          {% if invoice.insurer %}<span>${{ invoice.copay }}</span>{% else %}<span>${{ invoice.amount }}</span>{% endif %}
+        </div>
+      </div>
+    </div>
+
+    {% if invoice.notes %}
+    <div class="notes-section">
+      <h4>Notas</h4>
+      <p>{{ invoice.notes }}</p>
+    </div>
+    {% endif %}
+
+    <div class="footer">
+      <p>{{ hospital_settings.hospital_name|default:"Clinica Belsa" }} - {{ hospital_settings.hospital_address|default:"" }}</p>
+      <p style="margin-top: 4px;">Gracias por su preferencia</p>
+    </div>
+  </div>
+
+  <div class="no-print" style="text-align: center; margin-top: 30px;">
+    <button onclick="window.print()" style="padding: 10px 30px; background: #2563eb; color: white; border: none; border-radius: 8px; font-size: 14px; cursor: pointer;">
+      Imprimir Factura
+    </button>
+    <button onclick="window.close()" style="padding: 10px 30px; background: white; color: #1e293b; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 14px; cursor: pointer; margin-left: 10px;">
+      Cerrar
+    </button>
+  </div>
+
+  <script>
+    // Auto print if desired
+    // window.onload = function() { window.print(); }
+  </script>
+</body>
+</html>

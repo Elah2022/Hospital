@@ -1,0 +1,118 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ingreso Personal</title>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=Source+Sans+3:wght@400;600;700&display=swap"
+    />
+    <style>
+      :root {
+        --bg: #f6f4ef;
+        --panel: #ffffff;
+        --ink: #1f1f1f;
+        --muted: #6b6b6b;
+        --accent: #0f766e;
+        --accent-dark: #0b5a54;
+        --border: #e3ded5;
+        --shadow: 0 14px 40px rgba(31, 31, 31, 0.12);
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: "Source Sans 3", sans-serif;
+        background: radial-gradient(circle at top right, #eff7f4, transparent 45%), var(--bg);
+        color: var(--ink);
+      }
+      .wrap {
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+      }
+      .card {
+        width: min(420px, 100%);
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        padding: 28px;
+        box-shadow: var(--shadow);
+      }
+      h1 {
+        margin: 0;
+        font-family: "Playfair Display", serif;
+        font-size: 26px;
+      }
+      p {
+        margin: 8px 0 18px;
+        color: var(--muted);
+      }
+      label {
+        display: block;
+        margin: 10px 0 6px;
+        font-weight: 600;
+      }
+      input {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background: #faf9f7;
+        font-size: 14px;
+      }
+      button {
+        width: 100%;
+        margin-top: 18px;
+        padding: 12px 16px;
+        border: 0;
+        border-radius: 12px;
+        background: var(--accent);
+        color: #fff;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      button:hover { background: var(--accent-dark); }
+      .messages {
+        margin-top: 12px;
+        padding: 10px;
+        border-radius: 10px;
+        background: #f1f7f6;
+        font-size: 13px;
+      }
+      .admin-link {
+        margin-top: 12px;
+        text-align: center;
+        font-size: 13px;
+      }
+      .admin-link a { color: var(--accent-dark); text-decoration: none; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="card">
+        <h1>Ingreso de Personal</h1>
+        <p>Acceso para doctores, enfermeria, farmacia y recepcion.</p>
+        <form method="post">
+          {% csrf_token %}
+          <label>Usuario</label>
+          <input name="username" autocomplete="username" required />
+          <label>Contrasena</label>
+          <input type="password" name="password" autocomplete="current-password" required />
+          <button type="submit">Ingresar</button>
+        </form>
+        {% if messages %}
+          <div class="messages">
+            {% for message in messages %}
+              <div>{{ message }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+        <div class="admin-link">
+          Eres admin? <a href="/admin/">Entrar al panel admin</a>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

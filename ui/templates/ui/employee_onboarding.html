@@ -1,0 +1,431 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Alta de Empleado</title>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=Source+Sans+3:wght@400;600;700&display=swap"
+    />
+    <style>
+      :root {
+        --bg: #f6f4ef;
+        --panel: #ffffff;
+        --ink: #1f1f1f;
+        --muted: #6b6b6b;
+        --accent: #0f766e;
+        --accent-dark: #0b5a54;
+        --border: #e3ded5;
+        --shadow: 0 10px 30px rgba(31, 31, 31, 0.08);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: "Source Sans 3", sans-serif;
+        background: radial-gradient(circle at top right, #eff7f4, transparent 45%), var(--bg);
+        color: var(--ink);
+      }
+      header {
+        padding: 28px 32px;
+        background: linear-gradient(120deg, #f2efe7, #e4efe9);
+        border-bottom: 1px solid var(--border);
+      }
+      h1 {
+        margin: 0;
+        font-family: "Playfair Display", serif;
+        font-size: 30px;
+      }
+      .subtitle {
+        margin-top: 6px;
+        color: var(--muted);
+      }
+      .container {
+        max-width: 1200px;
+        margin: 24px auto;
+        padding: 0 24px 40px;
+        display: grid;
+        gap: 20px;
+        grid-template-columns: 1.3fr 1fr;
+      }
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 22px;
+        box-shadow: var(--shadow);
+      }
+      .section-title {
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 1.5px;
+        color: var(--muted);
+        margin-bottom: 12px;
+      }
+      label {
+        display: block;
+        margin: 10px 0 6px;
+        font-weight: 600;
+      }
+      input, select, textarea {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background: #faf9f7;
+        font-size: 14px;
+      }
+      .row {
+        display: grid;
+        gap: 12px;
+        grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      }
+      .btn {
+        margin-top: 16px;
+        padding: 12px 16px;
+        border: 0;
+        border-radius: 12px;
+        background: var(--accent);
+        color: white;
+        font-weight: 700;
+        cursor: pointer;
+        transition: transform 0.1s ease, background 0.2s ease;
+      }
+      .btn:hover {
+        background: var(--accent-dark);
+        transform: translateY(-1px);
+      }
+      .badge {
+        display: inline-block;
+        padding: 6px 10px;
+        border-radius: 8px;
+        background: #e6f2f1;
+        color: #0b5a54;
+        font-size: 12px;
+        margin: 4px 6px 0 0;
+      }
+      .muted {
+        color: var(--muted);
+      }
+      .message {
+        margin-top: 12px;
+        padding: 10px;
+        border-radius: 8px;
+        background: #f1f7f6;
+        font-size: 13px;
+      }
+      @media (max-width: 900px) {
+        .container {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Alta de Empleado</h1>
+      <div class="subtitle">Departamento primero, rol despues. Permisos claros por rol.</div>
+    </header>
+
+    <div id="root"></div>
+
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <script type="text/babel">
+      const { useEffect, useMemo, useState } = React;
+
+      function getCookie(name) {
+        const value = `; ${document.cookie}`;
+        const parts = value.split(`; ${name}=`);
+        if (parts.length === 2) return parts.pop().split(";").shift();
+      }
+
+      function extractItems(payload) {
+        if (Array.isArray(payload)) return payload;
+        return payload?.results || [];
+      }
+
+      function sanitizeNumber(value) {
+        return (value || "").replace(/[^\d]/g, "");
+      }
+
+      function formatThousands(value) {
+        const raw = sanitizeNumber(value);
+        if (!raw) return "";
+        return raw.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+      }
+
+      function App() {
+        const [departments, setDepartments] = useState([]);
+        const [roles, setRoles] = useState([]);
+        const [jobPositions, setJobPositions] = useState([]);
+        const [permissions, setPermissions] = useState([]);
+        const [permissionCatalog, setPermissionCatalog] = useState({});
+        const [form, setForm] = useState({
+          department_id: "",
+          role_code: "",
+          job_position_id: "",
+          username: "",
+          password: "",
+          create_user_now: true,
+          first_name: "",
+          last_name: "",
+          document_id: "",
+          phone: "",
+          institutional_email: "",
+          address: "",
+          salary_cop: ""
+        });
+        const [photo, setPhoto] = useState(null);
+        const [message, setMessage] = useState("");
+
+        const selectedDepartment = useMemo(
+          () => departments.find(d => String(d.id) === String(form.department_id)),
+          [departments, form.department_id]
+        );
+
+        useEffect(() => {
+          fetch("/api/departments/permissions-catalog/")
+            .then(res => res.json())
+            .then(data => {
+              const map = {};
+              data.forEach(item => { map[item.code] = item.label; });
+              setPermissionCatalog(map);
+            });
+
+          fetch("/api/departments/core/?is_active=true")
+            .then(res => res.json())
+            .then(data => {
+              const items = extractItems(data);
+              setDepartments(items);
+              if (items.length) {
+                setForm(prev => ({ ...prev, department_id: String(items[0].id) }));
+              }
+            });
+        }, []);
+
+        useEffect(() => {
+          if (!form.department_id) return;
+          fetch(`/api/departments/core/${form.department_id}/allowed_roles/`)
+            .then(res => res.json())
+            .then(data => {
+              setRoles(data);
+              if (data.length) {
+                setForm(prev => ({ ...prev, role_code: data[0].code }));
+              } else {
+                setForm(prev => ({ ...prev, role_code: "" }));
+              }
+            });
+        }, [form.department_id]);
+
+        useEffect(() => {
+          if (!form.department_id || !form.role_code) return;
+          fetch(`/api/departments/role-permissions/?department=${form.department_id}&role_code=${form.role_code}&is_allowed=true`)
+            .then(res => res.json())
+            .then(data => setPermissions(extractItems(data)));
+
+          let url = `/api/staff/job-positions/?department=${form.department_id}&is_active=true&role_code=${form.role_code}`;
+          fetch(url)
+            .then(res => res.json())
+            .then(data => {
+              const items = extractItems(data);
+              setJobPositions(items);
+              const openPosition = items.find(item => item.is_open);
+              setForm(prev => ({ ...prev, job_position_id: openPosition ? String(openPosition.id) : "" }));
+            });
+        }, [form.department_id, form.role_code]);
+
+        function updateField(field, value) {
+          setForm(prev => ({ ...prev, [field]: value }));
+        }
+
+        async function submit() {
+          setMessage("");
+          if (!form.job_position_id) {
+            setMessage("No hay cargos disponibles para este departamento/rol.");
+            return;
+          }
+          if (form.create_user_now && (!form.username || !form.password)) {
+            setMessage("Usuario y contrasena son obligatorios si vas a crear el usuario ahora.");
+            return;
+          }
+          const payload = new FormData();
+          payload.append("department_id", form.department_id);
+          payload.append("job_position_id", form.job_position_id);
+          payload.append("first_name", form.first_name);
+          payload.append("last_name", form.last_name);
+          payload.append("document_id", form.document_id);
+          payload.append("phone", form.phone);
+          payload.append("institutional_email", form.institutional_email);
+          payload.append("address", form.address);
+          payload.append("salary_cop", form.salary_cop || "0");
+          if (photo) payload.append("photo", photo);
+
+          const res = await fetch("/api/staff/pre-onboard/", {
+            method: "POST",
+            headers: { "X-CSRFToken": getCookie("csrftoken") },
+            body: payload
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            setMessage(JSON.stringify(data));
+            return;
+          }
+          if (!form.create_user_now) {
+            setMessage(`Empleado creado: staff_id=${data.staff_id}. Usuario pendiente.`);
+            return;
+          }
+
+          const userRes = await fetch(`/api/staff/${data.staff_id}/provision-user/`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-CSRFToken": getCookie("csrftoken")
+            },
+            body: JSON.stringify({
+              username: form.username,
+              password: form.password,
+              email: form.institutional_email || "",
+              first_name: form.first_name,
+              last_name: form.last_name,
+              is_staff: true
+            })
+          });
+          const userData = await userRes.json();
+          if (!userRes.ok) {
+            setMessage(`Empleado creado: staff_id=${data.staff_id}. Error al crear usuario: ${JSON.stringify(userData)}`);
+            return;
+          }
+          setMessage(`Empleado creado: staff_id=${data.staff_id}, user_id=${userData.user_id}`);
+        }
+
+        return (
+          <div className="container">
+            <div className="card">
+              <div className="section-title">Datos base</div>
+              <label>Departamento</label>
+              <select value={form.department_id} onChange={e => updateField("department_id", e.target.value)}>
+                {departments.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
+              </select>
+
+              <label>Rol disponible (segun departamento)</label>
+              <select value={form.role_code} onChange={e => updateField("role_code", e.target.value)}>
+                {roles.map(r => <option key={r.code} value={r.code}>{r.label}</option>)}
+              </select>
+
+              <label>Cargo disponible</label>
+              <select value={form.job_position_id} onChange={e => updateField("job_position_id", e.target.value)}>
+                {jobPositions.map(p => (
+                  <option key={p.id} value={p.id} disabled={!p.is_open}>
+                    {p.title}
+                    {p.specialty ? ` - ${p.specialty}` : ""}
+                    {!p.is_open && p.occupied_by ? ` (Ocupado por ${p.occupied_by})` : ""}
+                  </option>
+                ))}
+              </select>
+
+              <div className="row">
+                <div>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={form.create_user_now}
+                      onChange={e => updateField("create_user_now", e.target.checked)}
+                      style={{ marginRight: "8px" }}
+                    />
+                    Crear usuario ahora
+                  </label>
+                </div>
+              </div>
+
+              {form.create_user_now && (
+                <div className="row">
+                  <div>
+                    <label>Usuario</label>
+                    <input value={form.username} onChange={e => updateField("username", e.target.value)} />
+                  </div>
+                  <div>
+                    <label>Contrasena</label>
+                    <input type="password" value={form.password} onChange={e => updateField("password", e.target.value)} />
+                  </div>
+                </div>
+              )}
+
+              <div className="row">
+                <div>
+                  <label>Nombres</label>
+                  <input value={form.first_name} onChange={e => updateField("first_name", e.target.value)} />
+                </div>
+                <div>
+                  <label>Apellidos</label>
+                  <input value={form.last_name} onChange={e => updateField("last_name", e.target.value)} />
+                </div>
+                <div>
+                  <label>Documento / ID</label>
+                  <input value={form.document_id} onChange={e => updateField("document_id", e.target.value)} />
+                </div>
+              </div>
+
+              <div className="row">
+                <div>
+                  <label>Telefono</label>
+                  <input value={form.phone} onChange={e => updateField("phone", e.target.value)} />
+                </div>
+                <div>
+                  <label>Correo institucional</label>
+                  <input value={form.institutional_email} onChange={e => updateField("institutional_email", e.target.value)} />
+                </div>
+                <div>
+                  <label>Salario (COP)</label>
+                  <input
+                    inputMode="numeric"
+                    value={formatThousands(form.salary_cop)}
+                    onChange={e => updateField("salary_cop", sanitizeNumber(e.target.value))}
+                  />
+                </div>
+              </div>
+
+              <label>Direccion</label>
+              <input value={form.address} onChange={e => updateField("address", e.target.value)} />
+
+              <label>Foto</label>
+              <input type="file" onChange={e => setPhoto(e.target.files[0])} />
+
+              <button className="btn" onClick={submit}>Crear empleado</button>
+              <div className="message muted">{message}</div>
+            </div>
+
+            <div className="card">
+              <div className="section-title">Permisos del rol</div>
+              <div className="muted" style={{ marginBottom: "10px" }}>
+                {selectedDepartment ? `Departamento: ${selectedDepartment.name}` : "Selecciona un departamento"}
+              </div>
+              <div>
+                {permissions.length === 0 && <div className="muted">Sin permisos asignados.</div>}
+                {permissions.map(p => (
+                  <span className="badge" key={p.id}>
+                    {permissionCatalog[p.permission_code] || p.permission_code}
+                  </span>
+                ))}
+              </div>
+
+              <div className="section-title" style={{ marginTop: "20px" }}>Resumen</div>
+              <div className="muted">
+                Rol: {form.role_code || "N/D"}<br />
+                Cargo: {jobPositions.find(p => String(p.id) === String(form.job_position_id))?.title || "N/D"}<br />
+                Especialidad: {jobPositions.find(p => String(p.id) === String(form.job_position_id))?.specialty || "N/D"}<br />
+                Usuario: {form.create_user_now ? "Se creara en este paso" : "Pendiente"}
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+    </script>
+  </body>
+</html>

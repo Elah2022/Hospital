@@ -1,0 +1,792 @@
+{% extends "technician/base.html" %}
+{% load i18n static l10n %}
+
+{% block title %}Historial de Ventas{% endblock %}
+
+{% block extra_style %}
+/* Table card */
+.tcard { background: #fff; border-radius: 10px; border: 1px solid #e2e8f0; max-width: 100%; overflow: hidden; }
+.tcard-top {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 14px 20px; border-bottom: 1px solid #e2e8f0;
+}
+.tcard-left { display: flex; align-items: center; gap: 12px; }
+.tcard-right { display: flex; align-items: center; gap: 12px; }
+
+/* Table search */
+.table-search {
+  display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+  background: white; border: 1px solid #e2e8f0; border-radius: 6px; min-width: 200px;
+}
+.table-search svg { width: 16px; height: 16px; color: #64748b; flex-shrink: 0; }
+.table-search input {
+  border: none; outline: none; font-size: 13px; color: #1e293b;
+  background: transparent; width: 100%; font-family: inherit;
+}
+.table-search input::placeholder { color: #94a3b8; }
+
+/* Table container */
+.table-wrapper { overflow-x: auto; overflow-y: auto; max-height: calc(100vh - 300px); position: relative; }
+.table-wrapper::-webkit-scrollbar { width: 8px; height: 8px; }
+.table-wrapper::-webkit-scrollbar-track { background: #f1f5f9; }
+.table-wrapper::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+
+/* Table */
+table { width: 100%; border-collapse: collapse; min-width: 700px; table-layout: auto; }
+thead tr { background: #f8fafc; }
+thead th {
+  padding: 12px 14px; text-align: left; font-size: 13px; font-weight: 700;
+  color: #1e293b; border-bottom: 1px solid #e2e8f0;
+  position: sticky; top: 0; background: #f8fafc; z-index: 10;
+}
+tbody tr { border-bottom: 1px solid #e2e8f0; transition: background .1s; }
+tbody tr:last-child { border-bottom: none; }
+tbody tr:hover { background: #f8fafc; }
+tbody td {
+  padding: 14px; font-size: 13.5px; vertical-align: middle;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 0; color: #1e293b;
+}
+
+/* Column widths */
+thead th:nth-child(1), tbody td:nth-child(1) { width: 80px; min-width: 70px; }
+thead th:nth-child(2), tbody td:nth-child(2) { width: 180px; min-width: 150px; }
+thead th:nth-child(3), tbody td:nth-child(3) { width: 120px; min-width: 100px; }
+thead th:nth-child(4), tbody td:nth-child(4) { width: 200px; min-width: 160px; }
+thead th:nth-child(5), tbody td:nth-child(5) { width: 100px; min-width: 90px; }
+thead th:nth-child(6), tbody td:nth-child(6) { width: 90px; min-width: 80px; }
+thead th:nth-child(7), tbody td:nth-child(7) { width: 140px; min-width: 120px; }
+
+.t-name { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.t-av {
+  width: 32px; height: 32px; min-width: 32px; min-height: 32px;
+  border-radius: 50%; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700; border: 2px solid #e2e8f0;
+  background: #f1f5f9; color: #475569; overflow: hidden;
+}
+.t-av img { width: 100%; height: 100%; object-fit: cover; }
+.t-nm {
+  font-weight: 600; font-size: 13.5px; color: #1e293b;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0;
+}
+.t-sub { font-size: 12px; color: #64748b; }
+.t-muted { color: #64748b; }
+
+.status-badge { display: inline-block; padding: 3px 11px; border-radius: 20px; font-size: 11.5px; font-weight: 600; }
+.status-badge.waiting { background: #fef3c7; color: #d97706; border: 1px solid #fcd34d; }
+.status-badge.calling { background: #dbeafe; color: #2563eb; border: 1px solid #93c5fd; }
+.status-badge.attending { background: #dcfce7; color: #16a34a; border: 1px solid #86efac; }
+.status-badge.dispensed { background: #f0fdf4; color: #15803d; border: 1px solid #86efac; }
+.status-badge.urgent { background: #fee2e2; color: #dc2626; border: 1px solid #fca5a5; }
+
+.ticket-number {
+  font-size: 13px; font-weight: 600; color: #1e293b;
+}
+
+.meds-list { display: flex; flex-direction: column; gap: 2px; white-space: normal; }
+.med-item { font-size: 12px; color: #475569; }
+.med-item strong { color: #1e293b; }
+
+.action-btn {
+  width: 32px; height: 32px; border-radius: 6px; border: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  cursor: pointer; transition: all 0.2s; margin-right: 4px;
+}
+.action-btn svg { width: 16px; height: 16px; }
+.action-btn.call { background: #dbeafe; color: #2563eb; }
+.action-btn.call:hover { background: #2563eb; color: white; }
+.action-btn.attend { background: #dbeafe; color: #2563eb; }
+.action-btn.attend:hover { background: #2563eb; color: white; }
+.action-btn.dispense { background: #dbeafe; color: #2563eb; }
+.action-btn.dispense:hover { background: #2563eb; color: white; }
+.action-btn.view { background: #dbeafe; color: #2563eb; }
+.action-btn.view:hover { background: #2563eb; color: white; }
+
+.empty-row { text-align: center; color: #64748b; font-size: 13px; padding: 40px; }
+
+/* Stats row */
+.stats-row { display: flex; gap: 16px; margin-bottom: 20px; flex-wrap: wrap; }
+.stat-mini {
+  padding: 14px 20px; background: white; border-radius: 10px; border: 1px solid #e2e8f0;
+  display: flex; align-items: center; gap: 12px;
+}
+.stat-mini .stat-count { font-size: 20px; font-weight: 700; color: #1e293b; }
+.stat-mini .stat-label { font-size: 13px; color: #64748b; }
+
+/* Modal comprobante */
+.modal-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 9999; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; }
+.modal-overlay.active { display: flex; }
+.modal { background: white; border-radius: 12px; width: 100%; max-width: 460px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); overflow: hidden; }
+.modal-header { padding: 20px 24px; border-bottom: 1px solid #e2e8f0; display: flex; align-items: flex-start; justify-content: space-between; }
+.modal-header h2 { font-size: 18px; font-weight: 600; color: #1e293b; margin: 0; }
+.modal-header p { font-size: 13px; color: #64748b; margin: 4px 0 0 0; }
+.modal-close { background: none; border: none; cursor: pointer; color: #94a3b8; padding: 2px; line-height: 1; flex-shrink: 0; margin-left: 12px; }
+.modal-close:hover { color: #1e293b; }
+.modal-close svg { width: 20px; height: 20px; display: block; }
+.modal-body { padding: 20px 24px; }
+.modal-footer { padding: 14px 24px; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end; }
+.detail-section { margin-bottom: 20px; }
+.detail-section-title { font-size: 14px; font-weight: 600; color: #64748b; margin-bottom: 12px; text-transform: uppercase; }
+.detail-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #f1f5f9; }
+.detail-row:last-child { border-bottom: none; }
+.detail-label { color: #64748b; font-size: 13px; }
+.detail-value { color: #1e293b; font-weight: 500; font-size: 14px; }
+.med-card { background: #f8fafc; border-radius: 8px; padding: 12px; margin-bottom: 8px; }
+.med-card-name { font-weight: 600; color: #1e293b; margin-bottom: 4px; }
+.med-card-detail { font-size: 13px; color: #64748b; }
+
+.link-btn {
+  display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px;
+  background: #2563eb; color: white; border-radius: 6px; text-decoration: none;
+  font-size: 13px; font-weight: 500; transition: background 0.2s;
+}
+.link-btn:hover { background: #1d4ed8; }
+.link-btn svg { width: 16px; height: 16px; }
+
+/* Pagination footer */
+.tcard-foot {
+  display: flex; align-items: center; justify-content: flex-end; gap: 20px;
+  padding: 12px 20px; border-top: 1px solid #e2e8f0;
+}
+.foot-per-page { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #64748b; }
+.per-page-select { position: relative; display: inline-block; }
+.per-page-btn {
+  display: flex; align-items: center; gap: 8px; padding: 6px 10px;
+  background: white; border: 1px solid #e2e8f0; border-radius: 4px;
+  font-size: 13px; color: #1e293b; cursor: pointer; font-family: inherit;
+}
+.per-page-btn:hover { border-color: #2563eb; }
+.per-page-btn svg { width: 16px; height: 16px; color: #2563eb; }
+.per-page-menu {
+  position: absolute; bottom: calc(100% + 4px); left: 0; background: white;
+  border: 1px solid #e2e8f0; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  min-width: 60px; z-index: 100; display: none;
+}
+.per-page-menu.open { display: block; }
+.per-page-menu a {
+  display: block; padding: 8px 14px; font-size: 13px; color: #1e293b;
+  text-decoration: none; text-align: center;
+}
+.per-page-menu a:hover { background: #f0f4f8; }
+.per-page-menu a.active { background: #eff6ff; color: #2563eb; }
+.foot-info { font-size: 13px; color: #64748b; }
+.pg-nav { display: flex; align-items: center; gap: 8px; }
+.pg-arrow {
+  background: none; border: none; padding: 4px 8px;
+  cursor: pointer; color: #94a3b8; font-size: 18px; transition: color 0.15s;
+}
+.pg-arrow:hover:not(:disabled) { color: #1e293b; }
+.pg-arrow:disabled { color: #e2e8f0; cursor: not-allowed; }
+
+/* Tabs */
+.tabs-nav {
+  display: flex; gap: 8px; margin-bottom: 20px;
+}
+.tab-btn {
+  padding: 10px 20px; border: 1px solid #e2e8f0; background: white;
+  font-size: 13px; font-weight: 600; color: #64748b; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  transition: all 0.2s; border-radius: 8px;
+}
+.tab-btn:hover { background: #f8fafc; border-color: #2563eb; }
+.tab-btn.active { background: #2563eb; color: white; border-color: #2563eb; }
+.tab-btn .tab-count {
+  padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 700;
+  background: #e2e8f0; color: #64748b;
+}
+.tab-btn.active .tab-count { background: rgba(255,255,255,0.2); color: white; }
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+
+/* Stats row spacing */
+.stats-row { display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+{% endblock %}
+
+{% block content %}
+<div class="pg-head" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+  <div style="display:flex;align-items:center;gap:8px;">
+    <a href="{% url 'tech-dashboard' %}" title="Inicio" style="color:#64748b;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    </a>
+    <span style="font-size:21px;font-weight:700;color:#1e293b;">Historial de Ventas</span>
+  </div>
+  <div style="display:flex;align-items:center;gap:8px;">
+    <a href="{% url 'tech-pharmacy-waiting-room' %}" class="link-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      Sala de Espera
+    </a>
+    <button class="pa-btn" type="button" onclick="location.reload()" title="Actualizar" style="width:34px;height:34px;background:#fff;border:1px solid #e2e8f0;border-radius:6px;display:flex;align-items:center;justify-content:center;cursor:pointer;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;color:#64748b;"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+    </button>
+  </div>
+</div>
+
+<!-- Tabs Navigation -->
+<div class="tabs-nav">
+  <button class="tab-btn active" onclick="switchTab('ventas')" id="tab-ventas">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+    Historial de Ventas
+    <span class="tab-count">{{ total_sales_today|default:"0" }}</span>
+  </button>
+  <button class="tab-btn" onclick="switchTab('cola')" id="tab-cola">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+    Cola de Espera
+    <span class="tab-count">{{ waiting_count|default:"0" }}</span>
+  </button>
+</div>
+
+<!-- Tab: Ventas -->
+<div class="tab-content active" id="content-ventas">
+  <div class="tcard">
+  <div class="tcard-top">
+    <div class="tcard-left">
+      <div class="table-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input type="text" id="table-filter" placeholder="Buscar por numero de venta o paciente...">
+      </div>
+      <select id="sale-type-filter" style="padding: 8px 12px; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 13px; background: white;">
+        <option value="all">Todas las ventas</option>
+        <option value="prescription">Con receta</option>
+        <option value="direct">Sin receta</option>
+      </select>
+    </div>
+    <div class="tcard-right" style="display:flex;gap:16px;align-items:center;">
+      <div style="text-align:center;"><span style="font-size:16px;font-weight:700;color:#1e293b;">{{ sales_with_prescription|default:"0" }}</span><span style="font-size:12px;color:#64748b;margin-left:4px;">Con Receta</span></div>
+      <div style="text-align:center;"><span style="font-size:16px;font-weight:700;color:#1e293b;">{{ sales_without_prescription|default:"0" }}</span><span style="font-size:12px;color:#64748b;margin-left:4px;">Sin Receta</span></div>
+      <div style="text-align:center;"><span style="font-size:16px;font-weight:700;color:#1e293b;">{{ total_sales_today|default:"0" }}</span><span style="font-size:12px;color:#64748b;margin-left:4px;">Total</span></div>
+    </div>
+  </div>
+
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 120px;">Venta</th>
+          <th style="width: 180px;">Cliente/Paciente</th>
+          <th style="width: 130px;">Tipo</th>
+          <th style="width: 200px;">Productos</th>
+          <th style="width: 100px;">Hora</th>
+          <th style="width: 100px;">Total</th>
+          <th style="width: 80px;">Acciones</th>
+        </tr>
+      </thead>
+      <tbody id="sales-tbody">
+        {% for sale in all_sales %}
+        <tr data-id="{{ sale.id }}" data-type="{% if sale.ticket %}prescription{% else %}direct{% endif %}" data-search="{{ sale.sale_number|lower }} {% if sale.patient %}{{ sale.patient.first_name|lower }} {{ sale.patient.last_name|lower }} {{ sale.patient.identity_document|default:''|lower }}{% endif %}">
+          <td><span class="ticket-number">{{ sale.sale_number }}</span></td>
+          <td>
+            {% if sale.patient %}
+            <div class="t-name">
+              <div class="t-av">
+                {% if sale.patient.photo %}
+                  <img src="{{ sale.patient.photo.url }}" alt="">
+                {% else %}
+                  {{ sale.patient.first_name|slice:":1"|upper }}{{ sale.patient.last_name|slice:":1"|upper }}
+                {% endif %}
+              </div>
+              <div style="min-width:0;">
+                <div class="t-nm">{{ sale.patient.first_name }} {{ sale.patient.last_name }}</div>
+                <div class="t-sub">{{ sale.patient.identity_document|default:"-" }}</div>
+              </div>
+            </div>
+            {% else %}
+            <span style="color: #64748b;">Cliente General</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if sale.ticket %}
+            <span class="status-badge" style="background: #dbeafe; color: #2563eb; border: 1px solid #93c5fd;">Con Receta</span>
+            <div class="t-sub" style="margin-top: 4px;">{{ sale.ticket.prescription.prescription_number }}</div>
+            {% else %}
+            <span class="status-badge" style="background: #eff6ff; color: #2563eb; border: 1px solid #93c5fd;">Venta Directa</span>
+            {% endif %}
+          </td>
+          <td>
+            <div class="meds-list">
+              {% for item in sale.items.all|slice:":2" %}
+              <div class="med-item"><strong>{{ item.product.name }}</strong> x{{ item.quantity }}</div>
+              {% empty %}
+              <span style="color: #94a3b8;">Sin productos</span>
+              {% endfor %}
+              {% if sale.items.count > 2 %}
+              <span style="font-size: 11px; color: #64748b;">+{{ sale.items.count|add:"-2" }} mas</span>
+              {% endif %}
+            </div>
+          </td>
+          <td class="t-muted">{{ sale.created_at|time:"H:i" }}</td>
+          <td style="font-weight: 600; color: #1e293b;">${{ sale.total|floatformat:2 }}</td>
+          <td>
+            <button class="action-btn view" title="Ver comprobante" onclick="viewSale({{ sale.id }})">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+            </button>
+          </td>
+        </tr>
+        {% empty %}
+        <tr class="empty-row-tr">
+          <td colspan="7" class="empty-row">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:12px;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:48px;height:48px;color:#94a3b8;"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+              <div>No hay ventas hoy</div>
+              <div style="font-size:12px;color:#94a3b8;">Las ventas apareceran aqui cuando se completen</div>
+              <a href="{% url 'tech-pharmacy' %}" class="link-btn" style="margin-top:8px;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                Ir a Punto de Venta
+              </a>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="tcard-foot">
+    <div class="foot-per-page">
+      Elementos por pagina:
+      <div class="per-page-select">
+        <button class="per-page-btn" type="button" id="per-page-toggle">
+          10
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="per-page-menu" id="per-page-menu">
+          <a href="#" data-value="10" class="active">10</a>
+          <a href="#" data-value="20">20</a>
+          <a href="#" data-value="50">50</a>
+        </div>
+      </div>
+    </div>
+    <div class="foot-info" id="pagination-info">0 - 0 de 0</div>
+    <div class="pg-nav">
+      <button class="pg-arrow" type="button" id="pg-prev" title="Anterior">&lt;</button>
+      <button class="pg-arrow" type="button" id="pg-next" title="Siguiente">&gt;</button>
+    </div>
+  </div>
+</div>
+</div><!-- End Tab Ventas -->
+
+<!-- Tab: Cola -->
+<div class="tab-content" id="content-cola">
+  <div class="stats-row">
+    <div class="stat-mini">
+      <div class="stat-count">{{ waiting_count|default:"0" }}</div>
+      <div class="stat-label">En Espera</div>
+    </div>
+    <div class="stat-mini">
+      <div class="stat-count">{{ attending_count|default:"0" }}</div>
+      <div class="stat-label">Atendiendo</div>
+    </div>
+  </div>
+
+  <div class="tcard">
+    <div class="tcard-top">
+      <div class="tcard-left">
+        <span style="font-weight: 600; color: #1e293b;">Cola de Pacientes</span>
+        <span style="font-size: 12px; color: #64748b; margin-left: 8px;">Pacientes con receta en espera de atencion</span>
+      </div>
+      <div class="tcard-right">
+        <a href="{% url 'tech-pharmacy-waiting-room' %}" class="link-btn" style="font-size:12px;padding:6px 12px;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Check-in
+        </a>
+      </div>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Ticket</th>
+            <th>Paciente</th>
+            <th>Prescripcion</th>
+            <th>Medicamentos</th>
+            <th>Hora</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for ticket in active_tickets %}
+          <tr data-id="{{ ticket.id }}">
+            <td><span class="ticket-number">F-{{ ticket.ticket_number }}</span></td>
+            <td>
+              <div class="t-name">
+                <div class="t-av">
+                  {% if ticket.patient.photo %}
+                    <img src="{{ ticket.patient.photo.url }}" alt="">
+                  {% else %}
+                    {{ ticket.patient.first_name|slice:":1"|upper }}{{ ticket.patient.last_name|slice:":1"|upper }}
+                  {% endif %}
+                </div>
+                <div style="min-width:0;">
+                  <div class="t-nm">{{ ticket.patient.first_name }} {{ ticket.patient.last_name }}</div>
+                  <div class="t-sub">{{ ticket.patient.identity_document|default:"-" }}</div>
+                </div>
+              </div>
+            </td>
+            <td>
+              <div><strong>{{ ticket.prescription.prescription_number }}</strong></div>
+              <div class="t-sub">Dr. {{ ticket.prescription.doctor.first_name|slice:":1" }}. {{ ticket.prescription.doctor.last_name }}</div>
+            </td>
+            <td>
+              <div class="meds-list">
+                {% for med in ticket.prescription.medications.all|slice:":2" %}
+                <div class="med-item"><strong>{{ med.name }}</strong> - {{ med.dosage }}</div>
+                {% empty %}
+                <span style="color: #94a3b8;">Sin medicamentos</span>
+                {% endfor %}
+                {% if ticket.prescription.medications.count > 2 %}
+                <span style="font-size: 11px; color: #64748b;">+{{ ticket.prescription.medications.count|add:"-2" }} mas</span>
+                {% endif %}
+              </div>
+            </td>
+            <td class="t-muted">{{ ticket.checked_in_at|time:"H:i" }}</td>
+            <td>
+              {% if ticket.status == 'WAITING' %}
+              <span class="status-badge waiting">En Espera</span>
+              {% elif ticket.status == 'CALLING' %}
+              <span class="status-badge calling">Llamando</span>
+              {% elif ticket.status == 'ATTENDING' %}
+              <span class="status-badge attending">Atendiendo</span>
+              {% endif %}
+              {% if ticket.prescription.is_urgent %}
+              <span class="status-badge urgent" style="margin-left:4px;">Urgente</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if ticket.status == 'WAITING' %}
+              <button class="action-btn call" title="Llamar" onclick="callTicket({{ ticket.id }})">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+              </button>
+              {% endif %}
+              {% if ticket.status == 'WAITING' or ticket.status == 'CALLING' %}
+              <button class="action-btn attend" title="Atender" onclick="attendTicket({{ ticket.id }})">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><polyline points="17 11 19 13 23 9"/></svg>
+              </button>
+              {% endif %}
+              {% if ticket.status == 'ATTENDING' %}
+              <button class="action-btn dispense" title="Despachar" onclick="dispenseTicket({{ ticket.id }})">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+              </button>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr class="empty-row-tr">
+            <td colspan="7" class="empty-row">
+              <div style="display:flex;flex-direction:column;align-items:center;gap:12px;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:48px;height:48px;color:#94a3b8;"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                <div>No hay pacientes en cola</div>
+                <div style="font-size:12px;color:#94a3b8;">Los pacientes deben hacer check-in con su codigo de receta</div>
+                <a href="{% url 'tech-pharmacy-waiting-room' %}" class="link-btn" style="margin-top:8px;">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                  Ir a Check-in
+                </a>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div><!-- End Tab Cola -->
+
+<!-- Modal Comprobante -->
+<div class="modal-overlay" id="ticket-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <h2 id="modal-sale-number">Comprobante</h2>
+        <p id="modal-sale-subtitle">Detalle de venta</p>
+      </div>
+      <button class="modal-close" onclick="closeModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body" id="ticket-detail-content"></div>
+    <div class="modal-footer">
+      <button type="button" onclick="closeModal()" style="padding:9px 20px;border-radius:8px;border:1px solid #e2e8f0;background:white;font-size:14px;font-weight:500;color:#374151;cursor:pointer;">Cerrar</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// Tab switching function
+function switchTab(tabName) {
+  // Update tab buttons
+  document.querySelectorAll('.tab-btn').forEach(function(btn) {
+    btn.classList.remove('active');
+  });
+  document.getElementById('tab-' + tabName).classList.add('active');
+
+  // Update tab content
+  document.querySelectorAll('.tab-content').forEach(function(content) {
+    content.classList.remove('active');
+  });
+  document.getElementById('content-' + tabName).classList.add('active');
+
+  // Save to localStorage
+  localStorage.setItem('techPrescriptionsTab', tabName);
+}
+
+// Restore last active tab on page load
+document.addEventListener('DOMContentLoaded', function() {
+  var savedTab = localStorage.getItem('techPrescriptionsTab');
+  if (savedTab && document.getElementById('tab-' + savedTab)) {
+    switchTab(savedTab);
+  }
+});
+
+// Sales data for modal display
+const salesData = {
+  {% for sale in all_sales %}
+  {{ sale.id }}: {
+    saleNumber: "{{ sale.sale_number|escapejs }}",
+    patient: "{% if sale.patient %}{{ sale.patient.first_name|escapejs }} {{ sale.patient.last_name|escapejs }}{% else %}Cliente General{% endif %}",
+    patientCedula: "{% if sale.patient %}{{ sale.patient.identity_document|default:'-'|escapejs }}{% else %}-{% endif %}",
+    hasPrescription: {% if sale.ticket %}true{% else %}false{% endif %},
+    prescriptionCode: "{% if sale.ticket %}{{ sale.ticket.prescription.prescription_number|escapejs }}{% else %}-{% endif %}",
+    doctor: "{% if sale.ticket %}Dr. {{ sale.ticket.prescription.doctor.first_name|escapejs }} {{ sale.ticket.prescription.doctor.last_name|escapejs }}{% else %}-{% endif %}",
+    createdAt: "{{ sale.created_at|date:'d/m/Y H:i' }}",
+    createdBy: "{% if sale.created_by %}{{ sale.created_by.first_name|escapejs }} {{ sale.created_by.last_name|escapejs }}{% else %}-{% endif %}",
+    subtotal: {{ sale.subtotal|unlocalize }},
+    tax: {{ sale.tax|unlocalize }},
+    discount: {{ sale.discount|unlocalize }},
+    total: {{ sale.total|unlocalize }},
+    items: [
+      {% for item in sale.items.all %}
+      { name: "{{ item.product.name|escapejs }}", quantity: {{ item.quantity|default:1 }}, unitPrice: {{ item.unit_price|unlocalize }}, subtotal: {{ item.subtotal|unlocalize }} },
+      {% endfor %}
+    ]
+  },
+  {% endfor %}
+};
+
+// Pagination variables
+var allRows = Array.from(document.querySelectorAll('#sales-tbody tr[data-id]'));
+var currentPerPage = 10;
+var currentPage = 0;
+var currentTypeFilter = 'all';
+var currentSearchQuery = '';
+
+// Filter and pagination function
+function updateFiltersAndPagination() {
+  allRows.forEach(function(row) {
+    var typeMatch = currentTypeFilter === 'all' || row.dataset.type === currentTypeFilter;
+    var searchMatch = currentSearchQuery === '' || (row.dataset.search || '').includes(currentSearchQuery);
+    row.dataset.filtered = (typeMatch && searchMatch) ? 'false' : 'true';
+  });
+
+  var filteredRows = allRows.filter(function(r) { return r.dataset.filtered !== 'true'; });
+  var totalItems = filteredRows.length;
+  var totalPages = Math.ceil(totalItems / currentPerPage) || 1;
+  var startIdx = currentPage * currentPerPage;
+  var endIdx = startIdx + currentPerPage;
+
+  var visibleCount = 0;
+  allRows.forEach(function(row) {
+    if (row.dataset.filtered === 'true') {
+      row.style.display = 'none';
+    } else {
+      if (visibleCount >= startIdx && visibleCount < endIdx) {
+        row.style.display = '';
+      } else {
+        row.style.display = 'none';
+      }
+      visibleCount++;
+    }
+  });
+
+  var displayStart = totalItems > 0 ? startIdx + 1 : 0;
+  var displayEnd = Math.min(endIdx, totalItems);
+  var paginationInfo = document.getElementById('pagination-info');
+  if (paginationInfo) {
+    paginationInfo.textContent = displayStart + ' - ' + displayEnd + ' de ' + totalItems;
+  }
+
+  var prevBtn = document.getElementById('pg-prev');
+  var nextBtn = document.getElementById('pg-next');
+  if (prevBtn) prevBtn.disabled = currentPage <= 0;
+  if (nextBtn) nextBtn.disabled = currentPage >= totalPages - 1;
+}
+
+// Per page dropdown
+var perPageToggle = document.getElementById('per-page-toggle');
+var perPageMenu = document.getElementById('per-page-menu');
+if (perPageToggle && perPageMenu) {
+  perPageToggle.onclick = function(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    perPageMenu.classList.toggle('open');
+  };
+  perPageMenu.querySelectorAll('a').forEach(function(a) {
+    a.onclick = function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      perPageMenu.querySelectorAll('a').forEach(function(l) { l.classList.remove('active'); });
+      a.classList.add('active');
+      currentPerPage = parseInt(a.dataset.value);
+      currentPage = 0;
+      perPageToggle.firstChild.textContent = currentPerPage + ' ';
+      perPageMenu.classList.remove('open');
+      updateFiltersAndPagination();
+    };
+  });
+}
+
+// Pagination arrows
+var prevBtn = document.getElementById('pg-prev');
+var nextBtn = document.getElementById('pg-next');
+if (prevBtn) {
+  prevBtn.onclick = function() {
+    if (currentPage > 0) {
+      currentPage--;
+      updateFiltersAndPagination();
+    }
+  };
+}
+if (nextBtn) {
+  nextBtn.onclick = function() {
+    var filteredRows = allRows.filter(function(r) { return r.dataset.filtered !== 'true'; });
+    var totalPages = Math.ceil(filteredRows.length / currentPerPage);
+    if (currentPage < totalPages - 1) {
+      currentPage++;
+      updateFiltersAndPagination();
+    }
+  };
+}
+
+// Close dropdown on outside click
+document.addEventListener('click', function(e) {
+  if (perPageMenu && perPageToggle && !perPageToggle.contains(e.target) && !perPageMenu.contains(e.target)) {
+    perPageMenu.classList.remove('open');
+  }
+});
+
+// Search filter
+var tableFilter = document.getElementById('table-filter');
+if (tableFilter) {
+  tableFilter.addEventListener('input', function() {
+    currentSearchQuery = this.value.toLowerCase();
+    currentPage = 0;
+    updateFiltersAndPagination();
+  });
+}
+
+// Type filter
+var saleTypeFilter = document.getElementById('sale-type-filter');
+if (saleTypeFilter) {
+  saleTypeFilter.addEventListener('change', function() {
+    currentTypeFilter = this.value;
+    currentPage = 0;
+    updateFiltersAndPagination();
+  });
+}
+
+// Initialize pagination
+updateFiltersAndPagination();
+
+function callTicket(id) {
+  fetch("{% url 'tech-pharmacy-ticket-call' pk=0 %}".replace('/0/', '/' + id + '/'), {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRFToken': '{{ csrf_token }}'
+    }
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.success) {
+      location.reload();
+    } else {
+      alert(data.error || 'Error al llamar');
+    }
+  });
+}
+
+function attendTicket(id) {
+  fetch("{% url 'tech-pharmacy-ticket-attend' pk=0 %}".replace('/0/', '/' + id + '/'), {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRFToken': '{{ csrf_token }}'
+    }
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.success) {
+      location.reload();
+    } else {
+      alert(data.error || 'Error al atender');
+    }
+  });
+}
+
+function dispenseTicket(id) {
+  // Redirect to pharmacy page with ticket ID to process the sale
+  window.location.href = "{% url 'tech-pharmacy' %}?ticket=" + id;
+}
+
+function viewSale(id) {
+  var data = salesData[id];
+  if (!data) { alert('No se encontraron datos de la venta'); return; }
+
+  var subtotalVal  = parseFloat(data.subtotal)  || 0;
+  var taxVal       = parseFloat(data.tax)        || 0;
+  var discountVal  = parseFloat(data.discount)   || 0;
+  var totalVal     = parseFloat(data.total)      || 0;
+  var items        = data.items || [];
+
+  // Actualizar header del modal
+  document.getElementById('modal-sale-number').textContent = data.saleNumber;
+  document.getElementById('modal-sale-subtitle').textContent =
+    data.createdAt + ' · ' + (data.hasPrescription ? 'Con Receta' : 'Venta Directa');
+
+  // Cabecera productos
+  var html = '<div style="font-size:11px;font-weight:600;color:#94a3b8;text-transform:uppercase;letter-spacing:.5px;display:flex;justify-content:space-between;padding-bottom:6px;border-bottom:1px solid #e2e8f0;margin-bottom:4px;">' +
+    '<span style="flex:1;">Producto</span><span style="width:36px;text-align:center;">Cant</span><span style="width:64px;text-align:right;">Total</span></div>';
+
+  items.forEach(function(item) {
+    html += '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #f8fafc;">' +
+      '<span style="flex:1;font-size:13px;color:#1e293b;padding-right:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + (item.name||'Producto') + '</span>' +
+      '<span style="width:36px;text-align:center;font-size:13px;color:#64748b;">' + (item.quantity||1) + '</span>' +
+      '<span style="width:64px;text-align:right;font-size:13px;font-weight:600;color:#1e293b;">$' + (parseFloat(item.subtotal)||0).toFixed(2) + '</span>' +
+    '</div>';
+  });
+
+  // Totales
+  html += '<div style="margin-top:10px;padding-top:10px;border-top:2px solid #e2e8f0;">';
+  if (discountVal > 0)
+    html += '<div style="display:flex;justify-content:space-between;font-size:13px;color:#64748b;margin-bottom:4px;"><span>Descuento</span><span style="color:#16a34a;">-$' + discountVal.toFixed(2) + '</span></div>';
+  if (taxVal > 0)
+    html += '<div style="display:flex;justify-content:space-between;font-size:13px;color:#64748b;margin-bottom:4px;"><span>IVA</span><span>$' + taxVal.toFixed(2) + '</span></div>';
+  html +=
+    '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;">' +
+      '<span style="font-size:15px;font-weight:700;color:#1e293b;">Total</span>' +
+      '<span style="font-size:20px;font-weight:800;color:#1e293b;">$' + totalVal.toFixed(2) + '</span>' +
+    '</div></div>' +
+  // Info cliente
+  '<div style="margin-top:14px;padding-top:12px;border-top:1px solid #f1f5f9;">' +
+    '<div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px;"><span style="color:#64748b;">Cliente</span><span style="color:#1e293b;font-weight:500;">' + data.patient + '</span></div>' +
+    '<div style="display:flex;justify-content:space-between;font-size:13px;"><span style="color:#64748b;">Atendido por</span><span style="color:#1e293b;font-weight:500;">' + data.createdBy + '</span></div>' +
+    (data.hasPrescription ? '<div style="display:flex;justify-content:space-between;font-size:13px;margin-top:6px;"><span style="color:#64748b;">Receta</span><span style="color:#1e293b;font-weight:500;">' + data.prescriptionCode + '</span></div>' : '') +
+  '</div>';
+
+  document.getElementById('ticket-detail-content').innerHTML = html;
+  document.getElementById('ticket-modal').classList.add('active');
+}
+
+function closeModal() {
+  document.getElementById('ticket-modal').classList.remove('active');
+}
+
+document.getElementById('ticket-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+// Auto-refresh every 30 seconds
+setInterval(function() { location.reload(); }, 30000);
+</script>
+{% endblock %}

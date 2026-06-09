@@ -1,0 +1,782 @@
+﻿{% extends "nurse/base.html" %}
+
+{% block title %}Encuestas - Portal Enfermera{% endblock %}
+{% block page_title %}Encuestas{% endblock %}
+{% block page_subtitle %}Feedback de tu departamento{% endblock %}
+
+{% block extra_style %}
+/* FEEDBACK MANAGEMENT STYLES - LIGHT THEME */
+.feedback-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+.feedback-header-left h1 {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #1e293b;
+  margin: 0 0 4px 0;
+}
+.feedback-header-left p {
+  color: #64748b;
+  margin: 0;
+  font-size: 0.95rem;
+}
+.feedback-header-actions {
+  display: flex;
+  gap: 12px;
+}
+.btn-export {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  color: #1e293b;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-export:hover {
+  background: #f1f5f9;
+}
+.btn-export svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Stats Cards */
+.stats-grid-feedback {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+  margin-bottom: 24px;
+}
+.stat-card-feedback {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 20px;
+}
+.stat-card-label {
+  color: #64748b;
+  font-size: 0.9rem;
+  margin-bottom: 8px;
+}
+.stat-card-value {
+  font-size: 2rem;
+  font-weight: 700;
+  color: #1e293b;
+}
+.stat-card-sub {
+  color: #64748b;
+  font-size: 0.85rem;
+  margin-top: 4px;
+}
+
+/* Tabs */
+.tabs-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+.tabs-container {
+  display: flex;
+  gap: 4px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  padding: 4px;
+  border-radius: 10px;
+}
+.tab-btn-feedback {
+  padding: 10px 20px;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  color: #64748b;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.tab-btn-feedback:hover {
+  color: #1e293b;
+}
+.tab-btn-feedback.active {
+  background: #2563eb;
+  color: #fff;
+}
+
+/* Search and Filter Bar */
+.filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+  gap: 16px;
+}
+.filter-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.search-input-feedback {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 10px 14px;
+  min-width: 240px;
+}
+.search-input-feedback svg {
+  width: 16px;
+  height: 16px;
+  color: #64748b;
+}
+.search-input-feedback input {
+  background: transparent;
+  border: none;
+  outline: none;
+  color: #1e293b;
+  font-size: 0.9rem;
+  width: 100%;
+}
+.search-input-feedback input::placeholder {
+  color: #94a3b8;
+}
+.status-filter-container {
+  position: relative;
+  display: inline-block;
+}
+.status-dropdown {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 10px 14px;
+  color: #1e293b;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.status-dropdown svg {
+  width: 14px;
+  height: 14px;
+  color: #64748b;
+}
+.status-filter-menu {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  min-width: 160px;
+  z-index: 100;
+  margin-top: 4px;
+  overflow: hidden;
+}
+.status-filter-menu.active {
+  display: block;
+}
+.status-filter-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  color: #1e293b;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.15s;
+  border: none;
+  background: transparent;
+  width: 100%;
+  text-align: left;
+  text-decoration: none;
+}
+.status-filter-item:hover {
+  background: #f1f5f9;
+}
+.status-filter-item.selected {
+  background: #f1f5f9;
+  font-weight: 500;
+}
+.filter-right {
+  color: #64748b;
+  font-size: 0.9rem;
+}
+
+/* Survey Cards */
+.surveys-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.survey-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 24px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.survey-card:hover {
+  border-color: #cbd5e1;
+}
+.survey-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+.survey-card-header h3 {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #1e293b;
+  margin: 0 0 6px 0;
+}
+.survey-card-header p {
+  color: #64748b;
+  margin: 0;
+  font-size: 0.9rem;
+}
+.menu-container {
+  position: relative;
+  display: inline-block;
+}
+.menu-btn {
+  background: transparent;
+  border: none;
+  color: #64748b;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 4px;
+}
+.menu-btn:hover {
+  background: #f1f5f9;
+  color: #1e293b;
+}
+.menu-btn svg {
+  width: 20px;
+  height: 20px;
+}
+.dropdown-menu {
+  display: none;
+  position: absolute;
+  top: 100%;
+  right: 0;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  min-width: 180px;
+  z-index: 100;
+  overflow: hidden;
+  margin-top: 4px;
+}
+.dropdown-menu.active {
+  display: block;
+}
+.dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  color: #1e293b;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.15s;
+  border: none;
+  background: transparent;
+  width: 100%;
+  text-align: left;
+  text-decoration: none;
+}
+.dropdown-item:hover {
+  background: #f1f5f9;
+}
+.dropdown-item svg {
+  width: 16px;
+  height: 16px;
+  color: #64748b;
+}
+
+/* Survey Stats Grid */
+.survey-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+  margin-bottom: 20px;
+}
+.survey-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.survey-stat-label {
+  color: #64748b;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+.survey-stat-value {
+  color: #1e293b;
+  font-size: 1.1rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  background: #f1f5f9;
+  color: #1e293b;
+  border: 1px solid #e2e8f0;
+}
+.status-badge.status-active {
+  background: rgba(16, 185, 129, 0.15);
+  color: #10b981;
+  border-color: rgba(16, 185, 129, 0.3);
+}
+.status-badge.status-new {
+  background: rgba(245, 158, 11, 0.15);
+  color: #f59e0b;
+  border-color: rgba(245, 158, 11, 0.3);
+}
+.status-badge.status-completed {
+  background: rgba(37, 99, 235, 0.15);
+  color: #2563eb;
+  border-color: rgba(37, 99, 235, 0.3);
+}
+.star-icon {
+  width: 14px;
+  height: 14px;
+  color: #eab308;
+  fill: #eab308;
+}
+
+/* Completion Rate */
+.completion-section {
+  margin-bottom: 16px;
+}
+.completion-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.completion-label {
+  color: #64748b;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+.completion-value {
+  color: #1e293b;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.completion-bar {
+  height: 6px;
+  background: #e2e8f0;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.completion-fill {
+  height: 100%;
+  background: #2563eb;
+  border-radius: 3px;
+  transition: width 0.5s ease;
+}
+
+/* Survey Footer */
+.survey-footer {
+  color: #64748b;
+  font-size: 0.85rem;
+}
+
+/* Recent Responses Tab Content */
+.recent-responses-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+.recent-responses-header h2 {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #1e293b;
+  margin: 0;
+}
+
+/* Response Card */
+.response-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 24px;
+  margin-bottom: 16px;
+}
+.response-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.response-card-header h3 {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #1e293b;
+  margin: 0 0 8px 0;
+}
+.response-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.response-date {
+  color: #64748b;
+  font-size: 0.85rem;
+}
+.dept-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  color: #1e293b;
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+.response-rating {
+  display: flex;
+  gap: 2px;
+}
+.response-rating svg {
+  width: 16px;
+  height: 16px;
+}
+.response-rating svg.filled {
+  color: #eab308;
+  fill: #eab308;
+}
+.response-rating svg.empty {
+  color: #e2e8f0;
+  fill: #e2e8f0;
+}
+.response-from {
+  color: #64748b;
+  font-size: 0.9rem;
+  margin-bottom: 12px;
+}
+.response-text {
+  color: #334155;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  margin-bottom: 16px;
+}
+
+/* Tab Content */
+.tab-content {
+  display: none;
+}
+.tab-content.active {
+  display: block;
+}
+
+@media (max-width: 1024px) {
+  .stats-grid-feedback { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 640px) {
+  .stats-grid-feedback { grid-template-columns: 1fr; }
+  .filter-bar { flex-direction: column; align-items: stretch; }
+}
+{% endblock %}
+
+{% block content %}
+<div class="pg-head" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+  <div class="pg-head-left" style="display:flex;align-items:center;gap:8px;">
+    <a href="{% url 'nurse-dashboard' %}" title="Inicio" style="color:var(--muted);">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    </a>
+    <div style="font-size:21px;font-weight:700;color:var(--text);">Encuestas</div>
+  </div>
+</div>
+
+<!-- Header -->
+<div class="feedback-header">
+  <div class="feedback-header-left">
+    <h1>Gestion de Feedback</h1>
+    <p>Encuestas de retroalimentacion {% if current_department %}de {{ current_department.name }}{% else %}generales{% endif %}</p>
+  </div>
+  <div class="feedback-header-actions">
+    <button class="btn-export">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+      Exportar
+    </button>
+  </div>
+</div>
+
+<!-- Stats Cards -->
+<div class="stats-grid-feedback">
+  <div class="stat-card-feedback">
+    <div class="stat-card-label">Encuestas Activas</div>
+    <div class="stat-card-value">{{ active_surveys_count|default:0 }}</div>
+    <div class="stat-card-sub">{% if current_department %}En {{ current_department.name }}{% else %}Globales{% endif %}</div>
+  </div>
+  <div class="stat-card-feedback">
+    <div class="stat-card-label">Total Respuestas</div>
+    <div class="stat-card-value">{{ monthly_responses|default:0 }}</div>
+    <div class="stat-card-sub">Este mes</div>
+  </div>
+  <div class="stat-card-feedback">
+    <div class="stat-card-label">Calificacion Promedio</div>
+    <div class="stat-card-value">{% if avg_rating %}{{ avg_rating }}/5{% else %}N/A{% endif %}</div>
+    <div class="stat-card-sub">Puntuacion de satisfaccion</div>
+  </div>
+  <div class="stat-card-feedback">
+    <div class="stat-card-label">Tasa de Finalizacion</div>
+    <div class="stat-card-value">{{ avg_completion|default:0 }}%</div>
+    <div class="stat-card-sub">Promedio departamento</div>
+  </div>
+</div>
+
+<!-- Tabs -->
+<div class="tabs-row">
+  <div class="tabs-container">
+    <button class="tab-btn-feedback active" onclick="showTabContent('surveys')">Encuestas</button>
+    <button class="tab-btn-feedback" onclick="showTabContent('responses')">Respuestas Recientes</button>
+  </div>
+</div>
+
+<!-- Surveys Tab Content -->
+<div class="tab-content active" id="surveys-tab">
+  <!-- Filter Bar -->
+  <div class="filter-bar">
+    <div class="filter-left">
+      <div class="search-input-feedback">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" placeholder="Buscar encuestas..." id="search-surveys" onkeyup="searchSurveys()">
+      </div>
+      <div class="status-filter-container">
+        <div class="status-dropdown" onclick="toggleStatusFilter()">
+          <span id="status-filter-text">Todos los Estados</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </div>
+        <div class="status-filter-menu" id="status-filter-menu">
+          <button class="status-filter-item selected" onclick="filterByStatus('all')">Todos los Estados</button>
+          <button class="status-filter-item" onclick="filterByStatus('active')">Activa</button>
+          <button class="status-filter-item" onclick="filterByStatus('closed')">Cerrada</button>
+          <button class="status-filter-item" onclick="filterByStatus('draft')">Borrador</button>
+        </div>
+      </div>
+    </div>
+    <div class="filter-right">
+      Mostrando <span id="survey-count">{{ surveys|length }}</span> encuesta{{ surveys|length|pluralize:"s" }}
+    </div>
+  </div>
+
+  <!-- Survey Cards -->
+  <div class="surveys-list">
+    {% for survey in surveys %}
+    <div class="survey-card" data-status="{{ survey.status|lower }}" data-title="{{ survey.title|lower }}">
+      <div class="survey-card-header">
+        <div>
+          <h3>{{ survey.title }}</h3>
+          <p>{{ survey.description|default:"Sin descripcion" }}</p>
+        </div>
+        <div class="menu-container" onclick="event.stopPropagation();">
+          <button class="menu-btn" onclick="toggleSurveyDropdown(this)">
+            <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+          </button>
+          <div class="dropdown-menu">
+            <button class="dropdown-item">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+              Ver Detalles
+            </button>
+            <button class="dropdown-item">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              Ver Respuestas ({{ survey.responses_count|default:0 }})
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="survey-stats">
+        <div class="survey-stat">
+          <span class="survey-stat-label">Estado</span>
+          <span class="survey-stat-value">
+            <span class="status-badge {% if survey.status == 'active' %}status-active{% elif survey.status == 'pending' %}status-new{% else %}status-completed{% endif %}">
+              {% if survey.status == 'active' %}Activa{% elif survey.status == 'pending' %}Pendiente{% else %}Completada{% endif %}
+            </span>
+          </span>
+        </div>
+        <div class="survey-stat">
+          <span class="survey-stat-label">Respuestas</span>
+          <span class="survey-stat-value">{{ survey.responses_count|default:0 }}</span>
+        </div>
+        <div class="survey-stat">
+          <span class="survey-stat-label">Calificacion Promedio</span>
+          <span class="survey-stat-value">
+            {% if survey.average_score %}
+              {{ survey.average_score }} <svg class="star-icon" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            {% else %}
+              N/A
+            {% endif %}
+          </span>
+        </div>
+      </div>
+      <div class="completion-section">
+        <div class="completion-header">
+          <span class="completion-label">Tasa de Finalizacion</span>
+          <span class="completion-value">{{ survey.progress_percent|default:0 }}%</span>
+        </div>
+        <div class="completion-bar">
+          <div class="completion-fill" style="width: {{ survey.progress_percent|default:0 }}%;"></div>
+        </div>
+      </div>
+      <div class="survey-footer">
+        {{ survey.questions_count|default:0 }} preguntas · {{ survey.responses_count|default:0 }} de {{ survey.target_responses|default:100 }} respuestas
+      </div>
+    </div>
+    {% empty %}
+    <div class="survey-card" style="text-align: center; padding: 40px;">
+      <p style="color: #64748b; margin: 0;">No hay encuestas disponibles.</p>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Recent Responses Tab Content -->
+<div class="tab-content" id="responses-tab">
+  <div class="recent-responses-header">
+    <h2>Respuestas Recientes</h2>
+  </div>
+
+  {% for response in recent_responses %}
+  <div class="response-card">
+    <div class="response-card-header">
+      <div>
+        <h3>Respuesta a {{ response.survey.title }}</h3>
+        <div class="response-meta">
+          <span class="response-date">{{ response.created_at|timesince }} atras</span>
+          <span class="dept-badge">{% if response.survey.department %}{{ response.survey.department.name }}{% else %}Global{% endif %}</span>
+        </div>
+      </div>
+      <div class="response-rating">
+        {% for i in "12345" %}
+          {% if forloop.counter <= response.rating %}
+            <svg viewBox="0 0 24 24" class="filled"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          {% else %}
+            <svg viewBox="0 0 24 24" class="empty"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          {% endif %}
+        {% endfor %}
+      </div>
+    </div>
+    <p class="response-from">De {{ response.respondent_display_name|default:"Anonimo" }}</p>
+    {% if response.comment %}
+    <p class="response-text">{{ response.comment }}</p>
+    {% else %}
+    <p class="response-text" style="color: #94a3b8; font-style: italic;">Sin comentario adicional</p>
+    {% endif %}
+  </div>
+  {% empty %}
+  <div class="response-card" style="text-align: center; padding: 40px;">
+    <p style="color: #64748b; margin: 0;">No hay respuestas recientes.</p>
+  </div>
+  {% endfor %}
+</div>
+
+<script>
+function showTabContent(tab) {
+  // Update tab buttons
+  const tabs = document.querySelectorAll('.tab-btn-feedback');
+  tabs.forEach(t => t.classList.remove('active'));
+  event.target.classList.add('active');
+
+  // Update tab content
+  document.querySelectorAll('.tab-content').forEach(content => {
+    content.classList.remove('active');
+  });
+  document.getElementById(tab + '-tab').classList.add('active');
+}
+
+function toggleSurveyDropdown(btn) {
+  document.querySelectorAll('.dropdown-menu.active').forEach(menu => {
+    if (menu !== btn.nextElementSibling) {
+      menu.classList.remove('active');
+    }
+  });
+  const dropdown = btn.nextElementSibling;
+  dropdown.classList.toggle('active');
+}
+
+document.addEventListener('click', function(e) {
+  if (!e.target.closest('.menu-container')) {
+    document.querySelectorAll('.dropdown-menu.active').forEach(menu => {
+      menu.classList.remove('active');
+    });
+  }
+  if (!e.target.closest('.status-filter-container')) {
+    const statusMenu = document.getElementById('status-filter-menu');
+    if (statusMenu) statusMenu.classList.remove('active');
+  }
+});
+
+function toggleStatusFilter() {
+  event.stopPropagation();
+  document.getElementById('status-filter-menu').classList.toggle('active');
+}
+
+function filterByStatus(status) {
+  const cards = document.querySelectorAll('.survey-card');
+  const filterText = document.getElementById('status-filter-text');
+  const items = document.querySelectorAll('.status-filter-item');
+
+  items.forEach(i => i.classList.remove('selected'));
+  event.target.classList.add('selected');
+
+  if (status === 'all') {
+    filterText.textContent = 'Todos los Estados';
+    cards.forEach(card => card.style.display = '');
+  } else {
+    filterText.textContent = status === 'active' ? 'Activa' : status === 'closed' ? 'Cerrada' : 'Borrador';
+    cards.forEach(card => {
+      card.style.display = card.dataset.status === status ? '' : 'none';
+    });
+  }
+
+  updateCount();
+  document.getElementById('status-filter-menu').classList.remove('active');
+}
+
+function searchSurveys() {
+  const searchTerm = document.getElementById('search-surveys').value.toLowerCase();
+  const cards = document.querySelectorAll('.survey-card');
+
+  cards.forEach(card => {
+    const title = card.dataset.title || '';
+    card.style.display = title.includes(searchTerm) || searchTerm === '' ? '' : 'none';
+  });
+
+  updateCount();
+}
+
+function updateCount() {
+  const visibleCount = document.querySelectorAll('.survey-card:not([style*="display: none"])').length;
+  document.getElementById('survey-count').textContent = visibleCount;
+}
+</script>
+{% endblock %}

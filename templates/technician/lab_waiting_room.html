@@ -1,0 +1,828 @@
+{% extends "technician/base.html" %}
+{% load i18n static %}
+
+{% block title %}Cola de Laboratorio{% endblock %}
+
+{% block extra_style %}
+/* Tabs */
+.tabs-container {
+  display: flex;
+  gap: 4px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  padding: 4px;
+  border-radius: 10px;
+  margin-bottom: 16px;
+  width: fit-content;
+}
+.tab-btn {
+  padding: 8px 18px;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  color: #64748b;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.tab-btn:hover { color: #1e293b; }
+.tab-btn.active { background: #2563eb; color: #fff; }
+
+/* Tab Content */
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+
+/* Table card */
+.tcard {
+  background: white; border-radius: 10px; border: 1px solid #e2e8f0;
+  overflow: hidden;
+}
+.tcard table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.tcard th {
+  text-align: left;
+  padding: 12px 16px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748b;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+}
+.tcard td {
+  padding: 12px 16px;
+  font-size: 14px;
+  color: #1e293b;
+  border-bottom: 1px solid #f1f5f9;
+}
+.tcard tr:last-child td { border-bottom: none; }
+.tcard tr:hover td { background: #f8fafc; }
+
+.ticket-num {
+  font-size: 16px;
+  font-weight: 700;
+  color: #2563eb;
+}
+.patient-name {
+  font-weight: 600;
+  color: #1e293b;
+}
+.patient-id {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.status-badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.status-badge.waiting { background: #dbeafe; color: #2563eb; }
+.status-badge.calling { background: #bfdbfe; color: #1e40af; }
+.status-badge.attending { background: #93c5fd; color: #1e3a8a; }
+.status-badge.completed { background: #f1f5f9; color: #64748b; }
+
+.action-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  border: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: #dbeafe;
+  color: #2563eb;
+}
+.action-btn:hover { background: #2563eb; color: white; }
+.action-btn svg { width: 15px; height: 15px; }
+
+.empty-row td {
+  text-align: center;
+  padding: 40px 16px;
+  color: #94a3b8;
+}
+.empty-row svg {
+  width: 40px;
+  height: 40px;
+  margin-bottom: 10px;
+  display: block;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* Pagination footer */
+.tcard-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 20px;
+  padding: 12px 16px;
+  border-top: 1px solid #e2e8f0;
+  background: #f8fafc;
+}
+.foot-per-page {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #64748b;
+}
+.per-page-select { position: relative; }
+.per-page-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #1e293b;
+  cursor: pointer;
+}
+.per-page-btn:hover { border-color: #2563eb; }
+.per-page-btn svg { width: 14px; height: 14px; color: #64748b; }
+.per-page-menu {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 0;
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  min-width: 60px;
+  z-index: 100;
+  display: none;
+}
+.per-page-menu.open { display: block; }
+.per-page-menu a {
+  display: block;
+  padding: 8px 12px;
+  font-size: 13px;
+  color: #1e293b;
+  text-decoration: none;
+  text-align: center;
+}
+.per-page-menu a:hover { background: #f1f5f9; }
+.per-page-menu a.active { background: #eff6ff; color: #2563eb; }
+.foot-info { font-size: 13px; color: #64748b; }
+.pg-nav { display: flex; gap: 4px; }
+.pg-arrow {
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 4px;
+  padding: 4px 8px;
+  cursor: pointer;
+  color: #64748b;
+  font-size: 14px;
+}
+.pg-arrow:hover:not(:disabled) { border-color: #2563eb; color: #2563eb; }
+.pg-arrow:disabled { color: #e2e8f0; cursor: not-allowed; }
+
+/* Area assignment card */
+.area-card {
+  background: white;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  padding: 16px 20px;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.area-card.warning {
+  background: #dbeafe;
+  border-color: #3b82f6;
+}
+.area-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.area-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  background: #dbeafe;
+  color: #2563eb;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.area-icon.warning {
+  background: #bfdbfe;
+  color: #2563eb;
+}
+.area-icon svg {
+  width: 20px;
+  height: 20px;
+}
+.area-text h4 {
+  font-size: 14px;
+  font-weight: 600;
+  color: #1e293b;
+  margin: 0;
+}
+.area-text p {
+  font-size: 12px;
+  color: #64748b;
+  margin: 4px 0 0 0;
+}
+.area-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.area-select {
+  padding: 8px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #1e293b;
+  background: white;
+  min-width: 180px;
+}
+.area-select:focus {
+  outline: none;
+  border-color: #2563eb;
+}
+.area-btn {
+  padding: 8px 16px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.area-btn.primary {
+  background: #2563eb;
+  color: white;
+}
+.area-btn.primary:hover {
+  background: #1d4ed8;
+}
+.area-btn.secondary {
+  background: #f1f5f9;
+  color: #64748b;
+}
+.area-btn.secondary:hover {
+  background: #e2e8f0;
+}
+.area-btn.danger {
+  background: #fee2e2;
+  color: #dc2626;
+}
+.area-btn.danger:hover {
+  background: #fecaca;
+}
+
+/* Area Modal */
+.area-modal-overlay {
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.4); z-index: 1000;
+  display: none; align-items: center; justify-content: center;
+}
+.area-modal-overlay.open { display: flex; }
+.area-modal {
+  background: white; border-radius: 12px; width: 100%; max-width: 400px;
+  box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+}
+.area-modal-header {
+  padding: 16px 20px; border-bottom: 1px solid #e2e8f0;
+  display: flex; align-items: center; gap: 12px;
+}
+.area-modal-icon {
+  width: 40px; height: 40px; border-radius: 10px;
+  background: #dbeafe; color: #2563eb;
+  display: flex; align-items: center; justify-content: center;
+}
+.area-modal-icon svg { width: 20px; height: 20px; }
+.area-modal-title { font-size: 16px; font-weight: 600; color: #1e293b; }
+.area-modal-body { padding: 20px; }
+.area-modal-text { font-size: 14px; color: #64748b; margin-bottom: 16px; }
+.area-modal-select {
+  width: 100%; padding: 10px 12px; border: 1px solid #e2e8f0;
+  border-radius: 8px; font-size: 14px; margin-bottom: 8px;
+}
+.area-modal-select:focus { outline: none; border-color: #2563eb; }
+.area-modal-footer {
+  padding: 16px 20px; border-top: 1px solid #e2e8f0;
+  display: flex; gap: 8px; justify-content: flex-end;
+}
+.area-modal-btn {
+  padding: 10px 20px; border-radius: 8px; font-size: 14px;
+  font-weight: 500; border: none; cursor: pointer;
+}
+.area-modal-btn.cancel { background: #f1f5f9; color: #64748b; }
+.area-modal-btn.cancel:hover { background: #e2e8f0; }
+.area-modal-btn.primary { background: #2563eb; color: white; }
+.area-modal-btn.primary:hover { background: #1d4ed8; }
+
+/* La tabla se desplaza horizontalmente, pero el footer (paginacion) queda fijo */
+.table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+/* ===== RESPONSIVE ===== */
+@media (max-width: 768px) {
+  .area-card { flex-direction: column; align-items: stretch; }
+  .area-actions { flex-wrap: wrap; }
+  .area-select { min-width: 0; flex: 1 1 160px; }
+  .area-btn { flex: 1 1 auto; }
+  .table-scroll table { min-width: 640px; }
+}
+{% endblock %}
+
+{% block content %}
+<!-- Area Assignment Card -->
+<div class="area-card {% if not current_assignment %}warning{% endif %}" id="area-card">
+  <div class="area-info">
+    <div class="area-icon {% if not current_assignment %}warning{% endif %}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+        <polyline points="9 22 9 12 15 12 15 22"/>
+      </svg>
+    </div>
+    <div class="area-text">
+      {% if current_assignment %}
+      <h4>Area de Atencion: {{ current_assignment.room.name }}</h4>
+      <p>Asignado desde {{ current_assignment.start_time|time:"H:i" }}</p>
+      {% else %}
+      <h4>Sin area de atencion asignada</h4>
+      <p>Debe seleccionar un area para poder llamar pacientes</p>
+      {% endif %}
+    </div>
+  </div>
+  <div class="area-actions">
+    {% if current_assignment %}
+    <button type="button" class="area-btn secondary" onclick="openAreaModal()">Cambiar Area</button>
+    <button type="button" class="area-btn danger" onclick="confirmUnassign()">Desasignar</button>
+    {% else %}
+    <select id="area-select" class="area-select">
+      <option value="">Seleccionar area...</option>
+      {% for room in available_rooms %}
+      <option value="{{ room.id }}">{{ room.name }}{% if room.room_number %} ({{ room.room_number }}){% endif %}</option>
+      {% endfor %}
+    </select>
+    <button type="button" class="area-btn primary" onclick="assignArea()">Asignar</button>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Area Change Modal -->
+<div class="area-modal-overlay" id="areaModal">
+  <div class="area-modal">
+    <div class="area-modal-header">
+      <div class="area-modal-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+          <polyline points="9 22 9 12 15 12 15 22"/>
+        </svg>
+      </div>
+      <div class="area-modal-title">Cambiar Area de Atencion</div>
+    </div>
+    <div class="area-modal-body">
+      <p class="area-modal-text">Seleccione la nueva area de atencion:</p>
+      <select id="modal-area-select" class="area-modal-select">
+        <option value="">Seleccionar area...</option>
+        {% for room in available_rooms %}
+        <option value="{{ room.id }}">{{ room.name }}{% if room.room_number %} ({{ room.room_number }}){% endif %}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="area-modal-footer">
+      <button type="button" class="area-modal-btn cancel" onclick="closeAreaModal()">Cancelar</button>
+      <button type="button" class="area-modal-btn primary" onclick="changeArea()">Cambiar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Unassign Confirmation Modal -->
+<div class="area-modal-overlay" id="unassignModal">
+  <div class="area-modal">
+    <div class="area-modal-header">
+      <div class="area-modal-icon" style="background:#dbeafe;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"/>
+          <line x1="15" y1="9" x2="9" y2="15"/>
+          <line x1="9" y1="9" x2="15" y2="15"/>
+        </svg>
+      </div>
+      <div class="area-modal-title">Desasignar Area</div>
+    </div>
+    <div class="area-modal-body">
+      <p class="area-modal-text">¿Esta seguro de desasignarse de esta area de atencion? No podra llamar pacientes hasta seleccionar otra area.</p>
+    </div>
+    <div class="area-modal-footer">
+      <button type="button" class="area-modal-btn cancel" onclick="closeUnassignModal()">Cancelar</button>
+      <button type="button" class="area-modal-btn primary" onclick="unassignArea()">Desasignar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Tabs -->
+<div class="tabs-container">
+  <button class="tab-btn active" onclick="showTab('waiting')">Sala de Espera</button>
+  <button class="tab-btn" onclick="showTab('completed')">Atendidos Hoy</button>
+</div>
+
+<!-- Tab: Sala de Espera -->
+<div class="tab-content active" id="waiting-tab">
+  <div class="tcard">
+    <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:80px;">Turno</th>
+          <th>Paciente</th>
+          <th style="width:80px;">Hora</th>
+          <th style="width:100px;">Estado</th>
+          <th style="width:80px;">Accion</th>
+        </tr>
+      </thead>
+      <tbody id="waiting-tbody">
+        {% if calling_ticket %}
+        <tr class="queue-row">
+          <td><span class="ticket-num">L-{{ calling_ticket.ticket_number }}</span></td>
+          <td>
+            <div class="patient-name">{% if calling_ticket.patient %}{{ calling_ticket.patient.first_name }} {{ calling_ticket.patient.last_name }}{% else %}{{ calling_ticket.patient_name }}{% endif %}</div>
+            <div class="patient-id">{% if calling_ticket.patient %}{{ calling_ticket.patient.identity_document }}{% endif %}</div>
+          </td>
+          <td>{{ calling_ticket.arrived_at|time:"H:i" }}</td>
+          <td><span class="status-badge calling">Llamando</span></td>
+          <td>
+            <button class="action-btn" title="Atender" onclick="attendTicket({{ calling_ticket.id }})">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 11 19 13 23 9"/></svg>
+            </button>
+          </td>
+        </tr>
+        {% endif %}
+
+        {% for ticket in attending_tickets %}
+        <tr class="queue-row">
+          <td><span class="ticket-num">L-{{ ticket.ticket_number }}</span></td>
+          <td>
+            <div class="patient-name">{% if ticket.patient %}{{ ticket.patient.first_name }} {{ ticket.patient.last_name }}{% else %}{{ ticket.patient_name }}{% endif %}</div>
+            <div class="patient-id">{% if ticket.patient %}{{ ticket.patient.identity_document }}{% endif %}</div>
+          </td>
+          <td>{{ ticket.arrived_at|time:"H:i" }}</td>
+          <td><span class="status-badge attending">Atendiendo</span></td>
+          <td>
+            <a href="{% url 'tech-lab-orders' %}" class="action-btn" title="Ir a Ordenes">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 2v2h1v14c0 2.21 1.79 4 4 4s4-1.79 4-4V4h1V2H7zm6 16c0 1.1-.9 2-2 2s-2-.9-2-2V4h4v14z"/></svg>
+            </a>
+          </td>
+        </tr>
+        {% endfor %}
+
+        {% for ticket in waiting_tickets %}
+        <tr class="queue-row">
+          <td><span class="ticket-num">L-{{ ticket.ticket_number }}</span></td>
+          <td>
+            <div class="patient-name">{% if ticket.patient %}{{ ticket.patient.first_name }} {{ ticket.patient.last_name }}{% else %}{{ ticket.patient_name }}{% endif %}</div>
+            <div class="patient-id">{% if ticket.patient %}{{ ticket.patient.identity_document }}{% endif %}</div>
+          </td>
+          <td>{{ ticket.arrived_at|time:"H:i" }}</td>
+          <td><span class="status-badge waiting">Espera</span></td>
+          <td>
+            <button class="action-btn" title="Llamar" onclick="callTicket({{ ticket.id }})">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+            </button>
+          </td>
+        </tr>
+        {% empty %}
+        {% if not calling_ticket and not attending_tickets %}
+        <tr class="empty-row">
+          <td colspan="5">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+            No hay pacientes en espera
+          </td>
+        </tr>
+        {% endif %}
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    <div class="tcard-footer" id="waiting-footer">
+      <div class="foot-per-page">
+        Items por página:
+        <div class="per-page-select">
+          <button class="per-page-btn" type="button" id="waiting-pp-toggle">
+            <span id="waiting-pp-val">10</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <div class="per-page-menu" id="waiting-pp-menu">
+            <a href="#" data-value="10" class="active">10</a>
+            <a href="#" data-value="20">20</a>
+            <a href="#" data-value="50">50</a>
+          </div>
+        </div>
+      </div>
+      <div class="foot-info" id="waiting-info">0 - 0 de 0</div>
+      <div class="pg-nav">
+        <button class="pg-arrow" type="button" id="waiting-prev">&lt;</button>
+        <button class="pg-arrow" type="button" id="waiting-next">&gt;</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Tab: Atendidos Hoy -->
+<div class="tab-content" id="completed-tab">
+  <div class="tcard">
+    <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:80px;">Turno</th>
+          <th>Paciente</th>
+          <th style="width:100px;">Completado</th>
+          <th style="width:100px;">Estado</th>
+        </tr>
+      </thead>
+      <tbody id="completed-tbody">
+        {% for ticket in recently_completed %}
+        <tr class="completed-row">
+          <td><span class="ticket-num" style="color:#64748b;">L-{{ ticket.ticket_number }}</span></td>
+          <td>
+            <div class="patient-name" style="color:#64748b;">{% if ticket.patient %}{{ ticket.patient.first_name }} {{ ticket.patient.last_name }}{% else %}{{ ticket.patient_name }}{% endif %}</div>
+            <div class="patient-id">{% if ticket.patient %}{{ ticket.patient.identity_document }}{% endif %}</div>
+          </td>
+          <td>{{ ticket.completed_at|time:"H:i" }}</td>
+          <td><span class="status-badge completed">Completado</span></td>
+        </tr>
+        {% empty %}
+        <tr class="empty-row">
+          <td colspan="4">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            Sin atenciones completadas hoy
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    <div class="tcard-footer" id="completed-footer">
+      <div class="foot-per-page">
+        Items por página:
+        <div class="per-page-select">
+          <button class="per-page-btn" type="button" id="completed-pp-toggle">
+            <span id="completed-pp-val">10</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <div class="per-page-menu" id="completed-pp-menu">
+            <a href="#" data-value="10" class="active">10</a>
+            <a href="#" data-value="20">20</a>
+            <a href="#" data-value="50">50</a>
+          </div>
+        </div>
+      </div>
+      <div class="foot-info" id="completed-info">0 - 0 de 0</div>
+      <div class="pg-nav">
+        <button class="pg-arrow" type="button" id="completed-prev">&lt;</button>
+        <button class="pg-arrow" type="button" id="completed-next">&gt;</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function showTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach(t => t.classList.remove('active'));
+  event.target.classList.add('active');
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  document.getElementById(tab + '-tab').classList.add('active');
+}
+
+// Pagination for waiting table
+(function() {
+  var waitingRows = Array.from(document.querySelectorAll('#waiting-tbody .queue-row'));
+  var waitingPerPage = 10;
+  var waitingPage = 0;
+
+  function updateWaiting() {
+    var total = waitingRows.length;
+    var pages = Math.ceil(total / waitingPerPage) || 1;
+    var start = waitingPage * waitingPerPage;
+    var end = start + waitingPerPage;
+    waitingRows.forEach(function(r, i) {
+      r.style.display = (i >= start && i < end) ? '' : 'none';
+    });
+    var dispStart = total > 0 ? start + 1 : 0;
+    var dispEnd = Math.min(end, total);
+    document.getElementById('waiting-info').textContent = dispStart + ' - ' + dispEnd + ' de ' + total;
+    document.getElementById('waiting-prev').disabled = waitingPage <= 0;
+    document.getElementById('waiting-next').disabled = waitingPage >= pages - 1;
+  }
+
+  document.getElementById('waiting-pp-toggle').onclick = function(e) {
+    e.stopPropagation();
+    document.getElementById('waiting-pp-menu').classList.toggle('open');
+  };
+  document.querySelectorAll('#waiting-pp-menu a').forEach(function(a) {
+    a.onclick = function(e) {
+      e.preventDefault();
+      document.querySelectorAll('#waiting-pp-menu a').forEach(function(l) { l.classList.remove('active'); });
+      a.classList.add('active');
+      waitingPerPage = parseInt(a.dataset.value);
+      waitingPage = 0;
+      document.getElementById('waiting-pp-val').textContent = waitingPerPage;
+      document.getElementById('waiting-pp-menu').classList.remove('open');
+      updateWaiting();
+    };
+  });
+  document.getElementById('waiting-prev').onclick = function() { if (waitingPage > 0) { waitingPage--; updateWaiting(); } };
+  document.getElementById('waiting-next').onclick = function() {
+    var pages = Math.ceil(waitingRows.length / waitingPerPage);
+    if (waitingPage < pages - 1) { waitingPage++; updateWaiting(); }
+  };
+  updateWaiting();
+
+  // Pagination for completed table
+  var completedRows = Array.from(document.querySelectorAll('#completed-tbody .completed-row'));
+  var completedPerPage = 10;
+  var completedPage = 0;
+
+  function updateCompleted() {
+    var total = completedRows.length;
+    var pages = Math.ceil(total / completedPerPage) || 1;
+    var start = completedPage * completedPerPage;
+    var end = start + completedPerPage;
+    completedRows.forEach(function(r, i) {
+      r.style.display = (i >= start && i < end) ? '' : 'none';
+    });
+    var dispStart = total > 0 ? start + 1 : 0;
+    var dispEnd = Math.min(end, total);
+    document.getElementById('completed-info').textContent = dispStart + ' - ' + dispEnd + ' de ' + total;
+    document.getElementById('completed-prev').disabled = completedPage <= 0;
+    document.getElementById('completed-next').disabled = completedPage >= pages - 1;
+  }
+
+  document.getElementById('completed-pp-toggle').onclick = function(e) {
+    e.stopPropagation();
+    document.getElementById('completed-pp-menu').classList.toggle('open');
+  };
+  document.querySelectorAll('#completed-pp-menu a').forEach(function(a) {
+    a.onclick = function(e) {
+      e.preventDefault();
+      document.querySelectorAll('#completed-pp-menu a').forEach(function(l) { l.classList.remove('active'); });
+      a.classList.add('active');
+      completedPerPage = parseInt(a.dataset.value);
+      completedPage = 0;
+      document.getElementById('completed-pp-val').textContent = completedPerPage;
+      document.getElementById('completed-pp-menu').classList.remove('open');
+      updateCompleted();
+    };
+  });
+  document.getElementById('completed-prev').onclick = function() { if (completedPage > 0) { completedPage--; updateCompleted(); } };
+  document.getElementById('completed-next').onclick = function() {
+    var pages = Math.ceil(completedRows.length / completedPerPage);
+    if (completedPage < pages - 1) { completedPage++; updateCompleted(); }
+  };
+  updateCompleted();
+
+  // Close menus on outside click
+  document.addEventListener('click', function(e) {
+    if (!document.getElementById('waiting-pp-toggle').contains(e.target)) {
+      document.getElementById('waiting-pp-menu').classList.remove('open');
+    }
+    if (!document.getElementById('completed-pp-toggle').contains(e.target)) {
+      document.getElementById('completed-pp-menu').classList.remove('open');
+    }
+  });
+})();
+
+function assignArea() {
+  var roomId = document.getElementById('area-select').value;
+  if (!roomId) {
+    alert('Seleccione un area de atencion');
+    return;
+  }
+  fetch('/tecnologo/asignar-area/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' },
+    body: JSON.stringify({ room_id: roomId, area_type: '{{ area_type }}' })
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.success) location.reload();
+    else alert(data.error || 'Error al asignar area');
+  });
+}
+
+function openAreaModal() {
+  document.getElementById('areaModal').classList.add('open');
+}
+
+function closeAreaModal() {
+  document.getElementById('areaModal').classList.remove('open');
+}
+
+function changeArea() {
+  var roomId = document.getElementById('modal-area-select').value;
+  if (!roomId) {
+    alert('Seleccione un area de atencion');
+    return;
+  }
+  fetch('/tecnologo/desasignar-area/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' },
+    body: JSON.stringify({ area_type: '{{ area_type }}' })
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.success) {
+      return fetch('/tecnologo/asignar-area/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' },
+        body: JSON.stringify({ room_id: roomId, area_type: '{{ area_type }}' })
+      });
+    } else {
+      throw new Error(data.error || 'Error al desasignar area');
+    }
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.success) location.reload();
+    else alert(data.error || 'Error al asignar nueva area');
+  })
+  .catch(err => alert(err.message));
+}
+
+function confirmUnassign() {
+  document.getElementById('unassignModal').classList.add('open');
+}
+
+function closeUnassignModal() {
+  document.getElementById('unassignModal').classList.remove('open');
+}
+
+function unassignArea() {
+  fetch('/tecnologo/desasignar-area/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' },
+    body: JSON.stringify({ area_type: '{{ area_type }}' })
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.success) location.reload();
+    else alert(data.error || 'Error al desasignar area');
+  });
+}
+
+function callTicket(id) {
+  {% if not current_assignment %}
+  alert('Debe seleccionar un area de atencion antes de llamar pacientes');
+  return;
+  {% endif %}
+  fetch('/tecnologo/laboratorio/ticket/' + id + '/call/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' }
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.success) location.reload();
+    else alert(data.error || 'Error al llamar');
+  });
+}
+
+function attendTicket(id) {
+  fetch('/tecnologo/laboratorio/ticket/' + id + '/attend/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' }
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.success) location.reload();
+    else alert(data.error || 'Error al atender');
+  });
+}
+
+setInterval(function() { location.reload(); }, 30000);
+
+// Close modals on escape key
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') {
+    closeAreaModal();
+    closeUnassignModal();
+  }
+});
+
+// Close modals on overlay click
+document.querySelectorAll('.area-modal-overlay').forEach(function(overlay) {
+  overlay.addEventListener('click', function(e) {
+    if (e.target === overlay) {
+      closeAreaModal();
+      closeUnassignModal();
+    }
+  });
+});
+</script>
+{% endblock %}

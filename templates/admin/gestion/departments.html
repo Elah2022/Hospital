@@ -1,0 +1,692 @@
+{% extends "admin/base_ui.html" %}
+{% load i18n static %}
+
+{% block title %}Departamentos{% endblock %}
+{% block active_nav %}gestion_departments{% endblock %}
+
+{% block extra_style %}
+  .content { padding-top: 18px; gap: 16px; }
+
+  .pg-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .pg-head-left { display: flex; align-items: center; gap: 8px; }
+  .pg-title { font-size: 21px; font-weight: 700; color: #1e293b; }
+
+  .pg-actions { display: flex; align-items: center; gap: 6px; }
+  .pa-btn {
+    width: 34px; height: 34px; background: #fff; border: 1px solid #e2e8f0; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+  }
+  .pa-btn:hover { background: #f0f4f8; }
+  .pa-btn svg { width: 16px; height: 16px; color: #64748b; }
+  .pa-new {
+    display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; height: 34px;
+    background: #2563eb; color: white; border: none; border-radius: 6px;
+    font-size: 13.5px; font-weight: 600; cursor: pointer; font-family: inherit;
+  }
+  .pa-new:hover { background: #1d4ed8; }
+  .pa-new svg { width: 14px; height: 14px; }
+
+  /* Stats Cards */
+  .stats-row { display: flex; gap: 16px; margin-bottom: 16px; }
+  .stat-card {
+    flex: 1; background: white; border: 1px solid #e2e8f0; border-radius: 10px;
+    padding: 16px 20px; display: flex; justify-content: space-between; align-items: center;
+  }
+  .stat-info h3 { font-size: 13px; font-weight: 500; color: #64748b; margin: 0 0 8px 0; }
+  .stat-value { font-size: 28px; font-weight: 700; color: #1e293b; }
+  .stat-change { font-size: 11px; color: #10b981; margin-top: 4px; }
+  .stat-icon {
+    width: 40px; height: 40px; border-radius: 8px; background: #f8fafc;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .stat-icon svg { width: 20px; height: 20px; color: #64748b; }
+
+  /* Table card */
+  .tcard { background: #fff; border-radius: 10px; border: 1px solid #e2e8f0; overflow: hidden; }
+  .tcard-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 14px 20px; border-bottom: 1px solid #e2e8f0; background: #DAE1F3;
+  }
+  .tcard-left { display: flex; align-items: center; gap: 12px; }
+  .tcard-left > span { font-weight: 600; font-size: 14px; color: #1e293b; }
+  .tcard-right { display: flex; align-items: center; gap: 12px; }
+
+  .table-search {
+    display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+    background: white; border: 1px solid #e2e8f0; border-radius: 6px; min-width: 200px;
+  }
+  .table-search svg { width: 16px; height: 16px; color: #64748b; flex-shrink: 0; }
+  .table-search input {
+    border: none; outline: none; font-size: 13px; color: #1e293b;
+    background: transparent; width: 100%; font-family: inherit;
+  }
+  .table-search input::placeholder { color: #94a3b8; }
+
+  /* Status Tabs */
+  .status-tabs { display: flex; align-items: center; gap: 0; background: #f1f5f9; border-radius: 6px; padding: 3px; }
+  .status-tab {
+    padding: 6px 14px; font-size: 13px; font-weight: 500; color: #64748b;
+    background: transparent; border: none; border-radius: 4px; cursor: pointer;
+  }
+  .status-tab:hover { color: #1e293b; }
+  .status-tab.active { background: white; color: #1e293b; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+
+  /* Bulk Actions */
+  .bulk-actions {
+    display: none; align-items: center; gap: 8px; padding: 8px 12px;
+    background: #fef2f2; border-radius: 6px;
+  }
+  .bulk-actions.show { display: flex; }
+  .bulk-actions span { font-size: 13px; color: #1e293b; }
+  .bulk-delete-btn {
+    display: flex; align-items: center; gap: 6px; padding: 6px 12px;
+    background: #ef4444; color: white; border: none; border-radius: 4px;
+    font-size: 12px; font-weight: 500; cursor: pointer;
+  }
+  .bulk-delete-btn:hover { background: #dc2626; }
+  .bulk-delete-btn svg { width: 14px; height: 14px; }
+
+  /* Table */
+  .table-wrapper { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; min-width: 800px; }
+  thead tr { background: #f8fafc; }
+  thead th {
+    padding: 12px 14px; text-align: left; font-size: 13px; font-weight: 700;
+    color: #1e293b; border-bottom: 1px solid #e2e8f0; background: #f8fafc;
+  }
+  thead th input[type="checkbox"] { width: 16px; height: 16px; cursor: pointer; }
+  tbody tr { border-bottom: 1px solid #e2e8f0; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: #f8fafc; }
+  tbody td { padding: 14px; font-size: 13.5px; color: #1e293b; }
+  tbody td input[type="checkbox"] { width: 16px; height: 16px; cursor: pointer; }
+
+  .t-name { display: flex; align-items: center; gap: 10px; }
+  .t-av {
+    width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; border: 2px solid #e2e8f0;
+    background: #eff6ff; color: #2563eb;
+  }
+  .t-nm { font-weight: 600; font-size: 13.5px; color: #1e293b; }
+  .t-muted { color: #64748b; }
+
+  .b-active { display: inline-block; padding: 3px 11px; background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; border-radius: 20px; font-size: 11.5px; font-weight: 600; }
+  .b-inactive { display: inline-block; padding: 3px 11px; background: #fff1f2; color: #be123c; border: 1px solid #fecdd3; border-radius: 20px; font-size: 11.5px; font-weight: 600; }
+
+  .t-actions { display: flex; align-items: center; gap: 8px; }
+  .action-btn {
+    width: 32px; height: 32px; border-radius: 6px; border: none;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; text-decoration: none;
+  }
+  .action-btn svg { width: 16px; height: 16px; }
+  .action-edit { background: #eff6ff; color: #2563eb; }
+  .action-edit:hover { background: #2563eb; color: white; }
+  .action-delete { background: #fef2f2; color: #ef4444; }
+  .action-delete:hover { background: #ef4444; color: white; }
+
+  /* Pagination footer */
+  .tcard-foot {
+    display: flex; align-items: center; justify-content: flex-end; gap: 20px;
+    padding: 12px 20px; border-top: 1px solid #e2e8f0;
+  }
+  .foot-per-page { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #64748b; }
+  .per-page-select { position: relative; }
+  .per-page-btn {
+    display: flex; align-items: center; gap: 8px; padding: 6px 10px;
+    background: white; border: 1px solid #e2e8f0; border-radius: 4px;
+    font-size: 13px; color: #1e293b; cursor: pointer;
+  }
+  .per-page-btn:hover { border-color: #2563eb; }
+  .per-page-btn svg { width: 16px; height: 16px; color: #2563eb; }
+  .per-page-menu {
+    position: absolute; bottom: calc(100% + 4px); left: 0; background: white;
+    border: 1px solid #e2e8f0; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    min-width: 60px; z-index: 100; display: none;
+  }
+  .per-page-menu.open { display: block; }
+  .per-page-menu a { display: block; padding: 8px 14px; font-size: 13px; color: #1e293b; text-decoration: none; text-align: center; }
+  .per-page-menu a:hover { background: #f0f4f8; }
+  .per-page-menu a.active { background: #eff6ff; color: #2563eb; }
+  .foot-info { font-size: 13px; color: #64748b; }
+  .pg-nav { display: flex; align-items: center; gap: 8px; }
+  .pg-arrow {
+    background: none; border: none; padding: 4px 8px;
+    cursor: pointer; color: #94a3b8; font-size: 18px;
+  }
+  .pg-arrow:hover:not(:disabled) { color: #1e293b; }
+  .pg-arrow:disabled { color: #e2e8f0; cursor: not-allowed; }
+
+  /* Modal */
+  .modal-overlay {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0, 0, 0, 0.5); display: none; align-items: center; justify-content: center; z-index: 1000;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal { background: white; border-radius: 12px; width: 100%; max-width: 700px; max-height: 90vh; overflow-y: auto; }
+  .modal-header { padding: 24px; border-bottom: 1px solid #e2e8f0; }
+  .modal-header h2 { font-size: 18px; font-weight: 600; color: #1e293b; margin: 0 0 4px 0; }
+  .modal-header p { font-size: 13px; color: #64748b; margin: 0; }
+  .modal-body { padding: 24px; }
+  .modal-footer { padding: 16px 24px; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end; gap: 12px; }
+
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 16px; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-label { font-size: 13px; font-weight: 500; color: #1e293b; }
+  .form-control {
+    padding: 10px 12px; background: #f8fafc; border: 1px solid #e2e8f0;
+    border-radius: 6px; font-size: 13px; color: #1e293b; font-family: inherit;
+  }
+  .form-control:focus { outline: none; border-color: #2563eb; }
+  .form-control::placeholder { color: #94a3b8; }
+  .form-hint { font-size: 11px; color: #64748b; }
+  textarea.form-control { min-height: 80px; resize: vertical; }
+
+  .btn { padding: 10px 20px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; border: none; }
+  .btn-cancel { background: #f1f5f9; color: #475569; }
+  .btn-cancel:hover { background: #e2e8f0; }
+  .btn-primary { background: #2563eb; color: white; }
+  .btn-primary:hover { background: #1d4ed8; }
+
+  @media (max-width: 900px) {
+    .stats-row { flex-direction: column; }
+    .form-row { grid-template-columns: 1fr; }
+  }
+{% endblock %}
+
+{% block content %}
+<!-- Page header -->
+<div class="pg-head">
+  <div class="pg-head-left">
+    <a href="{% url 'admin:index' %}" title="Inicio" style="color:#64748b;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    </a>
+    <div class="pg-title">Departamentos</div>
+  </div>
+  <div class="pg-actions">
+    <button class="pa-btn" type="button" onclick="location.reload()" title="Actualizar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+    </button>
+    <button class="pa-new" type="button" onclick="openModal()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+      Agregar Departamento
+    </button>
+  </div>
+</div>
+
+<!-- Estadísticas -->
+<div class="stats-row">
+  <div class="stat-card">
+    <div class="stat-info">
+      <h3>Total Departamentos</h3>
+      <div class="stat-value">{{ stats.total_departments }}</div>
+    </div>
+    <div class="stat-icon">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm4 18H6V4h7v5h5v11z"/></svg>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-info">
+      <h3>Total Personal</h3>
+      <div class="stat-value">{{ stats.total_staff }}</div>
+    </div>
+    <div class="stat-icon">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3z"/></svg>
+    </div>
+  </div>
+</div>
+
+<!-- Table card -->
+<div class="tcard">
+  <div class="tcard-top">
+    <div class="tcard-left">
+      <div class="status-tabs">
+        <button class="status-tab active" data-filter="all">Todos</button>
+        <button class="status-tab" data-filter="active">Activos</button>
+        <button class="status-tab" data-filter="inactive">Inactivos</button>
+      </div>
+      <div class="table-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input type="text" id="table-filter" placeholder="Buscar...">
+      </div>
+    </div>
+    <div class="tcard-right">
+      <div class="bulk-actions" id="bulk-actions">
+        <span><span id="selected-count">0</span> seleccionados</span>
+        <button class="bulk-delete-btn" type="button" onclick="openDeleteConfirm()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+          Eliminar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:45px;"><input type="checkbox" id="select-all" /></th>
+          <th>Nombre del Departamento</th>
+          <th>Jefe de Departamento</th>
+          <th>Personal</th>
+          <th>Servicios</th>
+          <th>Estado</th>
+          <th style="width:100px;">Acciones</th>
+        </tr>
+      </thead>
+      <tbody id="departments-table">
+        {% for dept in departments %}
+        <tr data-pk="{{ dept.pk }}" data-status="{% if dept.is_active %}active{% else %}inactive{% endif %}">
+          <td><input type="checkbox" class="row-select" value="{{ dept.pk }}" /></td>
+          <td>
+            <div class="t-name">
+              <div class="t-av">{{ dept.name|slice:":2"|upper }}</div>
+              <span class="t-nm">{{ dept.name }}</span>
+            </div>
+          </td>
+          <td class="t-muted">
+            {% if dept.head_doctor %}
+              Dr. {{ dept.head_doctor.user.first_name }} {{ dept.head_doctor.user.last_name }}
+            {% else %}
+              Sin asignar
+            {% endif %}
+          </td>
+          <td>{{ dept.staff_count }}</td>
+          <td>{{ dept.services_count|default:"0" }}</td>
+          <td>
+            {% if dept.is_active %}
+              <span class="b-active">Activo</span>
+            {% else %}
+              <span class="b-inactive">Inactivo</span>
+            {% endif %}
+          </td>
+          <td>
+            <div class="t-actions">
+              <button type="button" class="action-btn action-edit" title="Editar" onclick="openEditModal('{{ dept.pk }}', '{{ dept.name|escapejs }}', '{{ dept.head_doctor.id|default:"" }}', '{% if dept.is_active %}true{% else %}false{% endif %}', '{{ dept.description|default:""|escapejs }}')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+              </button>
+              <button type="button" class="action-btn action-delete" title="Eliminar" data-id="{{ dept.pk }}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+              </button>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="7" style="text-align: center; color: #64748b; padding: 40px;">No se encontraron departamentos</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="tcard-foot">
+    <div class="foot-per-page">
+      Items por página:
+      <div class="per-page-select">
+        <button class="per-page-btn" type="button" id="per-page-toggle">
+          10
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="per-page-menu" id="per-page-menu">
+          <a href="#" data-value="10" class="active">10</a>
+          <a href="#" data-value="20">20</a>
+          <a href="#" data-value="50">50</a>
+        </div>
+      </div>
+    </div>
+    <div class="foot-info" id="pagination-info">1 - {{ departments|length }} of {{ departments|length }}</div>
+    <div class="pg-nav">
+      <button class="pg-arrow" type="button" id="pg-prev" disabled>&lt;</button>
+      <button class="pg-arrow" type="button" id="pg-next" disabled>&gt;</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal de Confirmación de Eliminación -->
+<div class="modal-overlay" id="delete-modal">
+  <div class="modal" style="max-width: 400px;">
+    <div class="modal-header">
+      <h2>Confirmar Eliminación</h2>
+      <p>Esta acción no se puede deshacer</p>
+    </div>
+    <div class="modal-body">
+      <p style="margin: 0;">¿Está seguro de que desea eliminar <strong id="delete-count">0</strong> departamento(s)?</p>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-cancel" onclick="closeDeleteModal()">Cancelar</button>
+      <button type="button" class="btn" style="background:#ef4444;color:white;" onclick="confirmBulkDelete()">Eliminar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Agregar Departamento -->
+<div class="modal-overlay" id="add-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Información del Departamento</h2>
+      <p>Ingrese los datos del nuevo departamento</p>
+    </div>
+    <form id="department-form">
+      <div class="modal-body">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Nombre del Departamento</label>
+            <input type="text" class="form-control" id="dept_name" placeholder="Ej. Cardiología" required>
+            <div class="form-hint">El nombre oficial del departamento</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Jefe de Departamento</label>
+            <select class="form-control" id="dept_head">
+              <option value="">Seleccionar doctor</option>
+              {% for doctor in doctors %}
+              <option value="{{ doctor.id }}">Dr. {{ doctor.user.first_name }} {{ doctor.user.last_name }}</option>
+              {% endfor %}
+            </select>
+            <div class="form-hint">El doctor que liderará este departamento</div>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Ubicación</label>
+            <input type="text" class="form-control" id="dept_location" placeholder="Ej. Edificio A, Piso 3">
+            <div class="form-hint">Ubicación física del departamento</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Estado</label>
+            <select class="form-control" id="dept_status">
+              <option value="true">Activo</option>
+              <option value="false">Inactivo</option>
+            </select>
+            <div class="form-hint">Estado operacional actual</div>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Correo de Contacto</label>
+            <input type="email" class="form-control" id="dept_email" placeholder="departamento@clinica.com">
+            <div class="form-hint">Correo de contacto del departamento</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Teléfono de Contacto</label>
+            <input type="text" class="form-control" id="dept_phone" placeholder="3001234567">
+            <div class="form-hint">Teléfono de contacto del departamento</div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Descripción</label>
+          <textarea class="form-control" id="dept_description" placeholder="Proporcione una descripción del propósito, especialidades y funciones del departamento..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-cancel" onclick="closeModal()">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Agregar Departamento</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function() {
+  var allRows = Array.from(document.querySelectorAll('#departments-table tr[data-pk]'));
+  var currentPage = 1;
+  var perPage = 10;
+  var currentFilter = 'all';
+  var searchQuery = '';
+
+  // Modal functions
+  var editingDeptId = null;
+
+  window.openModal = function() {
+    editingDeptId = null;
+    document.querySelector('#add-modal .modal-header h2').textContent = 'Información del Departamento';
+    document.querySelector('#add-modal .modal-header p').textContent = 'Ingrese los datos del nuevo departamento';
+    document.querySelector('#add-modal .btn-primary').textContent = 'Agregar Departamento';
+    document.getElementById('add-modal').classList.add('show');
+  };
+
+  window.openEditModal = function(id, name, headId, isActive, description) {
+    editingDeptId = id;
+    document.getElementById('dept_name').value = name || '';
+    document.getElementById('dept_head').value = headId || '';
+    document.getElementById('dept_status').value = isActive;
+    document.getElementById('dept_description').value = description || '';
+    document.querySelector('#add-modal .modal-header h2').textContent = 'Editar Departamento';
+    document.querySelector('#add-modal .modal-header p').textContent = 'Modifique los datos del departamento';
+    document.querySelector('#add-modal .btn-primary').textContent = 'Guardar Cambios';
+    document.getElementById('add-modal').classList.add('show');
+  };
+
+  window.closeModal = function() {
+    document.getElementById('add-modal').classList.remove('show');
+    document.getElementById('department-form').reset();
+    editingDeptId = null;
+  };
+  document.getElementById('add-modal').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+  });
+
+  // Delete Modal
+  window.openDeleteConfirm = function() {
+    var selected = getSelectedIds();
+    if (selected.length === 0) return;
+    document.getElementById('delete-count').textContent = selected.length;
+    document.getElementById('delete-modal').classList.add('show');
+  };
+  window.closeDeleteModal = function() {
+    document.getElementById('delete-modal').classList.remove('show');
+  };
+  document.getElementById('delete-modal').addEventListener('click', function(e) {
+    if (e.target === this) closeDeleteModal();
+  });
+
+  var deleteIds = [];
+
+  window.confirmBulkDelete = function() {
+    if (deleteIds.length === 0) return;
+
+    Promise.all(deleteIds.map(function(id) {
+      return fetch('/api/departments/' + id + '/', {
+        method: 'DELETE',
+        headers: { 'X-CSRFToken': '{{ csrf_token }}' }
+      });
+    })).then(function() {
+      window.location.reload();
+    }).catch(function(err) {
+      alert('Error eliminando departamentos');
+    });
+  };
+
+  window.openDeleteConfirm = function(singleId) {
+    if (singleId) {
+      deleteIds = [singleId];
+    } else {
+      deleteIds = getSelectedIds();
+    }
+    if (deleteIds.length === 0) return;
+    document.getElementById('delete-count').textContent = deleteIds.length;
+    document.getElementById('delete-modal').classList.add('show');
+  };
+
+  function getSelectedIds() {
+    return Array.from(document.querySelectorAll('.row-select:checked')).map(function(cb) {
+      return cb.value;
+    });
+  }
+
+  // Single delete buttons
+  document.querySelectorAll('.action-delete').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      var id = this.dataset.id;
+      openDeleteConfirm(id);
+    });
+  });
+
+  // Status Tabs
+  document.querySelectorAll('.status-tab').forEach(function(tab) {
+    tab.addEventListener('click', function() {
+      document.querySelectorAll('.status-tab').forEach(function(t) { t.classList.remove('active'); });
+      this.classList.add('active');
+      currentFilter = this.dataset.filter;
+      currentPage = 1;
+      applyFiltersAndPagination();
+    });
+  });
+
+  // Search filter
+  var tableFilter = document.getElementById('table-filter');
+  if (tableFilter) {
+    tableFilter.addEventListener('input', function() {
+      searchQuery = this.value.toLowerCase();
+      currentPage = 1;
+      applyFiltersAndPagination();
+    });
+  }
+
+  // Per page dropdown
+  var perPageToggle = document.getElementById('per-page-toggle');
+  var perPageMenu = document.getElementById('per-page-menu');
+  if (perPageToggle && perPageMenu) {
+    perPageToggle.onclick = function(e) {
+      e.stopPropagation();
+      perPageMenu.classList.toggle('open');
+    };
+    perPageMenu.querySelectorAll('a').forEach(function(a) {
+      a.onclick = function(e) {
+        e.preventDefault();
+        perPageMenu.querySelectorAll('a').forEach(function(l) { l.classList.remove('active'); });
+        this.classList.add('active');
+        perPage = parseInt(this.dataset.value);
+        perPageToggle.firstChild.textContent = this.dataset.value + ' ';
+        perPageMenu.classList.remove('open');
+        currentPage = 1;
+        applyFiltersAndPagination();
+      };
+    });
+    document.addEventListener('click', function() { perPageMenu.classList.remove('open'); });
+  }
+
+  // Select all
+  var selectAll = document.getElementById('select-all');
+  if (selectAll) {
+    selectAll.addEventListener('change', function() {
+      var visibleRows = allRows.filter(function(r) { return r.style.display !== 'none'; });
+      visibleRows.forEach(function(row) {
+        row.querySelector('.row-select').checked = selectAll.checked;
+      });
+      updateBulkActions();
+    });
+  }
+
+  // Individual checkbox change
+  document.querySelectorAll('.row-select').forEach(function(cb) {
+    cb.addEventListener('change', updateBulkActions);
+  });
+
+  function updateBulkActions() {
+    var selected = getSelectedIds();
+    var bulkActions = document.getElementById('bulk-actions');
+    var selectedCount = document.getElementById('selected-count');
+    if (selected.length > 0) {
+      bulkActions.classList.add('show');
+      selectedCount.textContent = selected.length;
+    } else {
+      bulkActions.classList.remove('show');
+    }
+  }
+
+  function applyFiltersAndPagination() {
+    // Filter rows
+    var filteredRows = allRows.filter(function(row) {
+      var matchesStatus = currentFilter === 'all' || row.dataset.status === currentFilter;
+      var matchesSearch = !searchQuery || row.textContent.toLowerCase().includes(searchQuery);
+      return matchesStatus && matchesSearch;
+    });
+
+    // Hide all first
+    allRows.forEach(function(row) { row.style.display = 'none'; });
+
+    // Calculate pagination
+    var totalItems = filteredRows.length;
+    var totalPages = Math.ceil(totalItems / perPage);
+    if (currentPage > totalPages && totalPages > 0) currentPage = totalPages;
+
+    var startIdx = (currentPage - 1) * perPage;
+    var endIdx = Math.min(startIdx + perPage, totalItems);
+
+    // Show current page rows
+    for (var i = startIdx; i < endIdx; i++) {
+      filteredRows[i].style.display = '';
+    }
+
+    // Update pagination info
+    var info = document.getElementById('pagination-info');
+    if (info) {
+      if (totalItems === 0) {
+        info.textContent = '0 of 0';
+      } else {
+        info.textContent = (startIdx + 1) + ' - ' + endIdx + ' of ' + totalItems;
+      }
+    }
+
+    // Update pagination buttons
+    var prevBtn = document.getElementById('pg-prev');
+    var nextBtn = document.getElementById('pg-next');
+    if (prevBtn) prevBtn.disabled = currentPage <= 1;
+    if (nextBtn) nextBtn.disabled = currentPage >= totalPages;
+
+    // Reset select all
+    if (selectAll) selectAll.checked = false;
+    updateBulkActions();
+  }
+
+  // Pagination buttons
+  document.getElementById('pg-prev').addEventListener('click', function() {
+    if (currentPage > 1) {
+      currentPage--;
+      applyFiltersAndPagination();
+    }
+  });
+  document.getElementById('pg-next').addEventListener('click', function() {
+    currentPage++;
+    applyFiltersAndPagination();
+  });
+
+  // Initial apply
+  applyFiltersAndPagination();
+
+  // Form submit
+  document.getElementById('department-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    var data = {
+      name: document.getElementById('dept_name').value,
+      head_doctor: document.getElementById('dept_head').value || null,
+      is_active: document.getElementById('dept_status').value === 'true',
+      description: document.getElementById('dept_description').value
+    };
+
+    var url = '/api/departments/';
+    var method = 'POST';
+
+    if (editingDeptId) {
+      url = '/api/departments/' + editingDeptId + '/';
+      method = 'PUT';
+    }
+
+    fetch(url, {
+      method: method,
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' },
+      body: JSON.stringify(data)
+    })
+    .then(function(r) {
+      if (r.ok) { window.location.reload(); }
+      else { return r.json().then(function(err) { throw err; }); }
+    })
+    .catch(function(err) { alert('Error: ' + JSON.stringify(err)); });
+  });
+})();
+</script>
+{% endblock %}

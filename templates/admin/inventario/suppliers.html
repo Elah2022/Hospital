@@ -1,0 +1,604 @@
+{% extends "admin/base_ui.html" %}
+{% load i18n static %}
+
+{% block title %}Suppliers{% endblock %}
+{% block active_nav %}inventory{% endblock %}
+
+{% block extra_style %}
+  .content { padding-top: 18px; gap: 16px; }
+
+  /* Page header */
+  .pg-head { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 20px; }
+  .pg-info h1 { font-size: 22px; font-weight: 700; color: #1e293b; margin: 0; }
+  .pg-info p { font-size: 13px; color: #64748b; margin: 6px 0 0 0; }
+
+  .pg-actions { display: flex; align-items: center; gap: 8px; }
+  .btn-add {
+    display: inline-flex; align-items: center; gap: 6px; padding: 10px 16px;
+    background: #2563eb; color: white; border: none; border-radius: 8px;
+    font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit;
+  }
+  .btn-add:hover { background: #1d4ed8; }
+  .btn-add svg { width: 14px; height: 14px; }
+  .btn-export {
+    display: inline-flex; align-items: center; gap: 6px; padding: 10px 16px;
+    background: white; color: #1e293b; border: 1px solid #e2e8f0; border-radius: 8px;
+    font-size: 13px; font-weight: 500; cursor: pointer; font-family: inherit;
+  }
+  .btn-export:hover { background: #f8fafc; }
+  .btn-export svg { width: 14px; height: 14px; }
+
+  /* Stats row */
+  .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px; }
+  .stat-card { background: white; border-radius: 12px; border: 1px solid #e2e8f0; padding: 20px; }
+  .stat-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 16px; }
+  .stat-header h3 { font-size: 14px; color: #64748b; font-weight: 500; margin: 0; }
+  .stat-header .icon { width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+  .stat-header .icon svg { width: 18px; height: 18px; }
+  .stat-header .icon.blue { background: #dbeafe; color: #2563eb; }
+  .stat-header .icon.green { background: #d1fae5; color: #059669; }
+  .stat-header .icon.red { background: #fee2e2; color: #dc2626; }
+  .stat-card .value { font-size: 32px; font-weight: 700; color: #1e293b; }
+  .stat-card .value.success { color: #059669; }
+  .stat-card .value.warning { color: #d97706; }
+
+  /* Filter bar */
+  .filter-bar {
+    display: flex; align-items: center; gap: 12px; padding: 12px 16px;
+    background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; margin-bottom: 16px;
+  }
+  .filter-search {
+    flex: 1; max-width: 280px; display: flex; align-items: center; gap: 8px;
+    background: white; border: 1px solid #e2e8f0; border-radius: 6px; padding: 8px 12px;
+  }
+  .filter-search svg { width: 16px; height: 16px; color: #94a3b8; flex-shrink: 0; }
+  .filter-search input {
+    flex: 1; border: none; outline: none; background: transparent;
+    font-size: 13px; color: #1e293b; font-family: inherit;
+  }
+  .filter-search input::placeholder { color: #94a3b8; }
+  .filter-dropdown {
+    padding: 8px 12px; background: white; border: 1px solid #e2e8f0;
+    border-radius: 6px; font-size: 13px; color: #1e293b; cursor: pointer;
+    font-family: inherit; appearance: none; min-width: 140px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 10px center; padding-right: 30px;
+  }
+  .filter-dropdown:focus { outline: none; border-color: #2563eb; }
+  .btn-refresh {
+    width: 36px; height: 36px; background: white; border: 1px solid #e2e8f0;
+    border-radius: 6px; display: flex; align-items: center; justify-content: center;
+    cursor: pointer; color: #64748b; transition: all 0.15s;
+  }
+  .btn-refresh:hover { background: #f1f5f9; color: #1e293b; }
+  .btn-refresh svg { width: 16px; height: 16px; }
+
+  /* Table card */
+  .tcard { background: #fff; border-radius: 10px; border: 1px solid #e2e8f0; overflow: hidden; }
+  .tcard-header { padding: 16px 20px; border-bottom: 1px solid #e2e8f0; }
+  .tcard-header h2 { font-size: 16px; font-weight: 600; color: #1e293b; margin: 0 0 4px 0; }
+  .tcard-header p { font-size: 13px; color: #64748b; margin: 0; }
+
+  /* Table */
+  .table-wrapper { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; min-width: 800px; }
+  thead tr { background: #f8fafc; }
+  thead th {
+    padding: 12px 14px; text-align: left; font-size: 12px; font-weight: 600;
+    color: #64748b; border-bottom: 1px solid #e2e8f0; text-transform: uppercase;
+  }
+  thead th .sort-icon { display: inline-flex; margin-left: 4px; vertical-align: middle; color: #94a3b8; }
+  thead th .sort-icon svg { width: 12px; height: 12px; }
+  tbody tr { border-bottom: 1px solid #e2e8f0; transition: background .1s; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: #f8fafc; }
+  tbody td { padding: 14px; font-size: 13.5px; vertical-align: middle; color: #1e293b; }
+
+  .t-name { font-weight: 500; }
+  .t-muted { color: #64748b; }
+
+  .status-badge { padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; display: inline-block; }
+  .status-badge.active { background: #d1fae5; color: #059669; }
+  .status-badge.inactive { background: #fee2e2; color: #dc2626; }
+
+  .t-actions { display: flex; align-items: center; justify-content: center; gap: 4px; }
+  .action-btn {
+    width: 28px; height: 28px; border: none; background: transparent;
+    border-radius: 4px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+    color: #64748b; transition: all 0.15s;
+  }
+  .action-btn:hover { background: #f1f5f9; color: #1e293b; }
+  .action-btn svg { width: 16px; height: 16px; }
+
+  /* Pagination footer */
+  .tcard-foot {
+    display: flex; align-items: center; justify-content: flex-end; gap: 20px;
+    padding: 12px 20px; border-top: 1px solid #e2e8f0;
+  }
+  .foot-per-page { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #64748b; }
+  .foot-per-page select {
+    padding: 6px 10px; border: 1px solid #e2e8f0; border-radius: 4px;
+    font-size: 13px; background: white; cursor: pointer;
+  }
+  .foot-info { font-size: 13px; color: #64748b; }
+  .pg-nav { display: flex; align-items: center; gap: 8px; }
+  .pg-arrow {
+    background: none; border: none; padding: 4px 8px;
+    cursor: pointer; color: #94a3b8; font-size: 18px; transition: color 0.15s;
+  }
+  .pg-arrow:hover:not(:disabled) { color: #1e293b; }
+  .pg-arrow:disabled { color: #e2e8f0; cursor: not-allowed; }
+
+  .empty-row { text-align: center; color: #64748b; font-size: 13px; padding: 40px; }
+
+  /* Modal styles */
+  .modal-overlay {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.5); display: none; align-items: center;
+    justify-content: center; z-index: 1000;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: white; border-radius: 12px; width: 100%; max-width: 500px;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+  }
+  .modal-header { padding: 20px 24px; border-bottom: 1px solid #e2e8f0; }
+  .modal-header h2 { font-size: 18px; font-weight: 600; color: #1e293b; margin: 0 0 4px 0; }
+  .modal-header p { font-size: 13px; color: #64748b; margin: 0; }
+  .modal-body { padding: 20px 24px; }
+  .modal-footer {
+    padding: 16px 24px; border-top: 1px solid #e2e8f0;
+    display: flex; justify-content: flex-end; gap: 12px;
+  }
+  .form-group { margin-bottom: 16px; }
+  .form-group:last-child { margin-bottom: 0; }
+  .form-label { display: block; font-size: 13px; font-weight: 500; color: #1e293b; margin-bottom: 6px; }
+  .form-label .required { color: #dc2626; }
+  .form-control {
+    width: 100%; padding: 10px 14px; background: #f8fafc; border: 1px solid #e2e8f0;
+    border-radius: 8px; font-size: 14px; color: #1e293b; font-family: inherit;
+  }
+  .form-control:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1); }
+  select.form-control {
+    appearance: none; cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 14px center; padding-right: 36px;
+  }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .btn { padding: 10px 20px; border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer; font-family: inherit; border: none; }
+  .btn-cancel { background: #f8fafc; color: #1e293b; border: 1px solid #e2e8f0; }
+  .btn-cancel:hover { background: #e2e8f0; }
+  .btn-save { background: #2563eb; color: white; }
+  .btn-save:hover { background: #1d4ed8; }
+  .btn-danger { background: #dc2626; color: white; }
+  .btn-danger:hover { background: #b91c1c; }
+
+  @media (max-width: 1024px) {
+    .stats-row { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 768px) {
+    .stats-row { grid-template-columns: 1fr; }
+    .form-row { grid-template-columns: 1fr; }
+    .filter-bar { flex-wrap: wrap; }
+  }
+{% endblock %}
+
+{% block content %}
+<!-- Page header -->
+<div class="pg-head">
+  <div class="pg-info">
+    <h1>Suppliers</h1>
+    <p>Manage your inventory suppliers and vendors</p>
+  </div>
+  <div class="pg-actions">
+    <button class="btn-add" onclick="openNewSupplierModal()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Add Supplier
+    </button>
+    <button class="btn-export" onclick="downloadCSV()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Export
+    </button>
+  </div>
+</div>
+
+<!-- Statistics -->
+<div class="stats-row">
+  <div class="stat-card">
+    <div class="stat-header">
+      <h3>Total Suppliers</h3>
+      <div class="icon blue">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      </div>
+    </div>
+    <div class="value">{{ total_suppliers }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-header">
+      <h3>Active Suppliers</h3>
+      <div class="icon green">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+      </div>
+    </div>
+    <div class="value success">{{ active_suppliers }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-header">
+      <h3>Inactive Suppliers</h3>
+      <div class="icon red">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+      </div>
+    </div>
+    <div class="value">{{ inactive_suppliers }}</div>
+  </div>
+</div>
+
+<!-- Filter bar -->
+<div class="filter-bar">
+  <div class="filter-search">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+    <input type="text" id="search-input" placeholder="Search suppliers...">
+  </div>
+  <select class="filter-dropdown" id="status-filter">
+    <option value="">All Status</option>
+    <option value="active">Active</option>
+    <option value="inactive">Inactive</option>
+  </select>
+  <button class="btn-refresh" onclick="location.reload()" title="Refresh">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+  </button>
+</div>
+
+<!-- Table card -->
+<div class="tcard">
+  <div class="tcard-header">
+    <h2>Supplier List</h2>
+    <p id="suppliers-count">Showing {{ suppliers|length }} suppliers.</p>
+  </div>
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Name <span class="sort-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 15l5 5 5-5"/><path d="M7 9l5-5 5 5"/></svg></span></th>
+          <th>Contact Person</th>
+          <th>Email</th>
+          <th>Phone</th>
+          <th>Status</th>
+          <th>Last Updated <span class="sort-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 15l5 5 5-5"/><path d="M7 9l5-5 5 5"/></svg></span></th>
+          <th style="text-align:center;">Actions</th>
+        </tr>
+      </thead>
+      <tbody id="suppliers-tbody">
+        {% for supplier in suppliers %}
+        <tr data-id="{{ supplier.id }}" data-status="{{ supplier.status }}">
+          <td class="t-name">{{ supplier.name }}</td>
+          <td>{% if supplier.contact_person %}{{ supplier.contact_person }}{% else %}<span class="t-muted">-</span>{% endif %}</td>
+          <td>{% if supplier.email %}{{ supplier.email }}{% else %}<span class="t-muted">-</span>{% endif %}</td>
+          <td>{% if supplier.phone %}{{ supplier.phone }}{% else %}<span class="t-muted">-</span>{% endif %}</td>
+          <td>
+            {% if supplier.status == 'active' %}
+            <span class="status-badge active">Active</span>
+            {% else %}
+            <span class="status-badge inactive">Inactive</span>
+            {% endif %}
+          </td>
+          <td class="t-muted">{{ supplier.updated_at|date:"Y-m-d" }}</td>
+          <td>
+            <div class="t-actions">
+              <button class="action-btn" onclick="openEditModal({{ supplier.id }}, '{{ supplier.name|escapejs }}', '{{ supplier.contact_person|default:''|escapejs }}', '{{ supplier.email|default:'' }}', '{{ supplier.phone|default:'' }}', '{{ supplier.address|default:''|escapejs }}', '{{ supplier.status }}', '{{ supplier.notes|default:''|escapejs }}')" title="Edit">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+              </button>
+              <button class="action-btn" onclick="openDeleteModal({{ supplier.id }}, '{{ supplier.name|escapejs }}')" title="Delete">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+              </button>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="7" class="empty-row">No suppliers found</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="tcard-foot">
+    <div class="foot-per-page">
+      Items per page:
+      <select id="per-page-select">
+        <option value="10">10</option>
+        <option value="20">20</option>
+        <option value="50">50</option>
+      </select>
+    </div>
+    <div class="foot-info" id="pagination-info">1 - {{ suppliers|length }} of {{ suppliers|length }}</div>
+    <div class="pg-nav">
+      <button class="pg-arrow" type="button" id="pg-prev" disabled>&lt;</button>
+      <button class="pg-arrow" type="button" id="pg-next" disabled>&gt;</button>
+    </div>
+  </div>
+</div>
+
+<!-- New/Edit Supplier Modal -->
+<div class="modal-overlay" id="supplier-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="modal-title">Add New Supplier</h2>
+      <p id="modal-subtitle">Enter the supplier details</p>
+    </div>
+    <form id="supplier-form">
+      <input type="hidden" id="supplier-id" name="id" value="">
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Name <span class="required">*</span></label>
+          <input type="text" class="form-control" id="supplier-name" name="name" required placeholder="Supplier name">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Contact Person</label>
+            <input type="text" class="form-control" id="supplier-contact" name="contact_person" placeholder="Contact name">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Phone</label>
+            <input type="text" class="form-control" id="supplier-phone" name="phone" placeholder="Phone number">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email</label>
+          <input type="email" class="form-control" id="supplier-email" name="email" placeholder="email@example.com">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Address</label>
+          <textarea class="form-control" id="supplier-address" name="address" rows="2" placeholder="Full address"></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Status</label>
+          <select class="form-control" id="supplier-status" name="status">
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Notes</label>
+          <textarea class="form-control" id="supplier-notes" name="notes" rows="2" placeholder="Additional notes"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-cancel" onclick="closeModal()">Cancel</button>
+        <button type="submit" class="btn btn-save">Save</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal-overlay" id="delete-modal">
+  <div class="modal" style="max-width: 400px;">
+    <div class="modal-header">
+      <h2>Confirm Delete</h2>
+      <p>This action cannot be undone</p>
+    </div>
+    <div class="modal-body">
+      <p style="margin: 0;">Are you sure you want to delete <strong id="delete-supplier-name"></strong>?</p>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-cancel" onclick="closeDeleteModal()">Cancel</button>
+      <button type="button" class="btn btn-danger" id="confirm-delete-btn">Delete</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  var allRows = Array.from(document.querySelectorAll('#suppliers-tbody tr[data-id]'));
+  var currentPage = 1;
+  var perPage = 10;
+  var currentStatus = '';
+  var searchQuery = '';
+
+  // Search filter
+  var searchInput = document.getElementById('search-input');
+  if (searchInput) {
+    searchInput.addEventListener('input', function() {
+      searchQuery = this.value.toLowerCase();
+      currentPage = 1;
+      applyFilters();
+    });
+  }
+
+  // Status filter
+  var statusFilter = document.getElementById('status-filter');
+  if (statusFilter) {
+    statusFilter.addEventListener('change', function() {
+      currentStatus = this.value;
+      currentPage = 1;
+      applyFilters();
+    });
+  }
+
+  // Per page
+  var perPageSelect = document.getElementById('per-page-select');
+  if (perPageSelect) {
+    perPageSelect.addEventListener('change', function() {
+      perPage = parseInt(this.value);
+      currentPage = 1;
+      applyFilters();
+    });
+  }
+
+  // Pagination
+  document.getElementById('pg-prev').addEventListener('click', function() {
+    if (currentPage > 1) { currentPage--; applyFilters(); }
+  });
+  document.getElementById('pg-next').addEventListener('click', function() {
+    currentPage++;
+    applyFilters();
+  });
+
+  function applyFilters() {
+    var filteredRows = allRows.filter(function(row) {
+      var matchesStatus = !currentStatus || row.dataset.status === currentStatus;
+      var matchesSearch = !searchQuery || row.textContent.toLowerCase().includes(searchQuery);
+      return matchesStatus && matchesSearch;
+    });
+
+    allRows.forEach(function(row) { row.style.display = 'none'; });
+
+    var totalItems = filteredRows.length;
+    var totalPages = Math.ceil(totalItems / perPage);
+    if (currentPage > totalPages && totalPages > 0) currentPage = totalPages;
+
+    var startIdx = (currentPage - 1) * perPage;
+    var endIdx = Math.min(startIdx + perPage, totalItems);
+
+    for (var i = startIdx; i < endIdx; i++) {
+      filteredRows[i].style.display = '';
+    }
+
+    // Update count
+    document.getElementById('suppliers-count').textContent = 'Showing ' + totalItems + ' suppliers.';
+
+    var info = document.getElementById('pagination-info');
+    if (info) {
+      if (totalItems === 0) {
+        info.textContent = '0 of 0';
+      } else {
+        info.textContent = (startIdx + 1) + ' - ' + endIdx + ' of ' + totalItems;
+      }
+    }
+
+    var prevBtn = document.getElementById('pg-prev');
+    var nextBtn = document.getElementById('pg-next');
+    if (prevBtn) prevBtn.disabled = currentPage <= 1;
+    if (nextBtn) nextBtn.disabled = currentPage >= totalPages;
+  }
+
+  applyFilters();
+
+  // Modal functions
+  window.openNewSupplierModal = function() {
+    document.getElementById('modal-title').textContent = 'Add New Supplier';
+    document.getElementById('modal-subtitle').textContent = 'Enter the supplier details';
+    document.getElementById('supplier-form').reset();
+    document.getElementById('supplier-id').value = '';
+    document.getElementById('supplier-modal').classList.add('open');
+  };
+
+  window.openEditModal = function(id, name, contact, email, phone, address, status, notes) {
+    document.getElementById('modal-title').textContent = 'Edit Supplier';
+    document.getElementById('modal-subtitle').textContent = 'Update supplier details';
+    document.getElementById('supplier-id').value = id;
+    document.getElementById('supplier-name').value = name;
+    document.getElementById('supplier-contact').value = contact;
+    document.getElementById('supplier-email').value = email;
+    document.getElementById('supplier-phone').value = phone;
+    document.getElementById('supplier-address').value = address;
+    document.getElementById('supplier-status').value = status;
+    document.getElementById('supplier-notes').value = notes;
+    document.getElementById('supplier-modal').classList.add('open');
+  };
+
+  window.closeModal = function() {
+    document.getElementById('supplier-modal').classList.remove('open');
+  };
+
+  document.getElementById('supplier-modal').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+  });
+
+  // Delete modal
+  var deleteSupplierId = null;
+  window.openDeleteModal = function(id, name) {
+    deleteSupplierId = id;
+    document.getElementById('delete-supplier-name').textContent = name;
+    document.getElementById('delete-modal').classList.add('open');
+  };
+
+  window.closeDeleteModal = function() {
+    document.getElementById('delete-modal').classList.remove('open');
+    deleteSupplierId = null;
+  };
+
+  document.getElementById('delete-modal').addEventListener('click', function(e) {
+    if (e.target === this) closeDeleteModal();
+  });
+
+  document.getElementById('confirm-delete-btn').addEventListener('click', function() {
+    if (!deleteSupplierId) return;
+    fetch('/api/suppliers/' + deleteSupplierId + '/', {
+      method: 'DELETE',
+      headers: { 'X-CSRFToken': '{{ csrf_token }}' }
+    })
+    .then(function(r) {
+      if (r.ok) window.location.reload();
+      else alert('Error deleting supplier');
+    })
+    .catch(function() { alert('Error deleting supplier'); });
+  });
+
+  // Form submit
+  document.getElementById('supplier-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    var id = document.getElementById('supplier-id').value;
+    var data = {
+      name: document.getElementById('supplier-name').value,
+      contact_person: document.getElementById('supplier-contact').value || null,
+      email: document.getElementById('supplier-email').value || null,
+      phone: document.getElementById('supplier-phone').value || null,
+      address: document.getElementById('supplier-address').value || null,
+      status: document.getElementById('supplier-status').value,
+      notes: document.getElementById('supplier-notes').value || null
+    };
+
+    var url = id ? '/api/suppliers/' + id + '/' : '/api/suppliers/';
+    var method = id ? 'PUT' : 'POST';
+
+    fetch(url, {
+      method: method,
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' },
+      body: JSON.stringify(data)
+    })
+    .then(function(r) {
+      if (r.ok) window.location.reload();
+      else return r.json().then(function(err) { throw err; });
+    })
+    .catch(function(err) {
+      var msg = 'Error saving supplier';
+      if (typeof err === 'object') {
+        var messages = [];
+        for (var key in err) {
+          if (Array.isArray(err[key])) messages.push(key + ': ' + err[key].join(', '));
+          else messages.push(key + ': ' + err[key]);
+        }
+        if (messages.length) msg = messages.join('\n');
+      }
+      alert(msg);
+    });
+  });
+
+  // CSV Download
+  window.downloadCSV = function() {
+    var headers = ['Name', 'Contact Person', 'Email', 'Phone', 'Status', 'Last Updated'];
+    var rows = [headers.join(',')];
+    allRows.forEach(function(row) {
+      var cells = row.querySelectorAll('td');
+      var rowData = [
+        cells[0].textContent.trim(),
+        cells[1].textContent.trim(),
+        cells[2].textContent.trim(),
+        cells[3].textContent.trim(),
+        cells[4].textContent.trim(),
+        cells[5].textContent.trim()
+      ];
+      rows.push(rowData.map(function(d) { return '"' + d.replace(/"/g, '""') + '"'; }).join(','));
+    });
+    var blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    var link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = 'suppliers_' + new Date().toISOString().split('T')[0] + '.csv';
+    link.click();
+  };
+})();
+</script>
+{% endblock %}

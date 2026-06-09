@@ -1,0 +1,868 @@
+{% extends "technician/base.html" %}
+{% load i18n static %}
+
+{% block title %}Ordenes de Imagenes{% endblock %}
+
+{% block extra_style %}
+<style>
+  /* Table card */
+  .tcard { background: #fff; border-radius: 10px; border: 1px solid #e2e8f0; max-width: 100%; overflow: hidden; }
+  .tcard-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 14px 20px; border-bottom: 1px solid #e2e8f0;
+    background: #f8fafc;
+  }
+  .tcard-title { font-weight: 600; color: #1e293b; }
+
+  /* Search form */
+  .search-form { display: flex; gap: 8px; }
+  .table-search {
+    display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+    background: white; border: 1px solid #e2e8f0; border-radius: 6px;
+  }
+  .table-search svg { width: 16px; height: 16px; color: #64748b; flex-shrink: 0; }
+  .table-search input {
+    border: none; outline: none; font-size: 13px; color: #1e293b;
+    background: transparent; width: 180px; font-family: inherit;
+  }
+  .table-search input::placeholder { color: #94a3b8; }
+  .search-btn {
+    padding: 8px 14px; background: #2563eb; color: white; border: none; border-radius: 6px;
+    font-size: 13px; font-weight: 500; cursor: pointer; display: flex; align-items: center; gap: 6px;
+  }
+  .search-btn:hover { background: #1d4ed8; }
+  .search-btn svg { width: 14px; height: 14px; }
+
+  /* Table container */
+  .table-wrapper {
+    overflow-x: auto; overflow-y: auto; max-height: calc(100vh - 320px); position: relative;
+  }
+  .table-wrapper::-webkit-scrollbar { width: 8px; height: 8px; }
+  .table-wrapper::-webkit-scrollbar-track { background: #f1f5f9; }
+  .table-wrapper::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+  .table-wrapper::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+  /* Table */
+  table { width: 100%; border-collapse: collapse; min-width: 900px; table-layout: fixed; }
+  thead tr { background: #f8fafc; }
+  thead th {
+    padding: 12px 14px; text-align: left; font-size: 13px; font-weight: 700;
+    color: #1e293b; border-bottom: 1px solid #e2e8f0;
+    position: sticky; top: 0; background: #f8fafc; z-index: 10;
+  }
+  tbody tr { border-bottom: 1px solid #e2e8f0; transition: background .1s; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: #f8fafc; }
+  tbody td {
+    padding: 14px; font-size: 13.5px; vertical-align: middle;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    max-width: 0; color: #1e293b;
+  }
+
+  .t-name { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .t-av {
+    width: 32px; height: 32px; min-width: 32px; min-height: 32px;
+    border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; border: 2px solid #e2e8f0;
+    background: #cffafe; color: #0891b2; overflow: hidden;
+  }
+  .t-nm {
+    font-weight: 600; font-size: 13.5px; color: #1e293b;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    flex: 1; min-width: 0;
+  }
+  .t-id { font-size: 12px; color: #64748b; font-weight: 600; }
+  .t-muted { color: #64748b; }
+
+  /* Status badges - blue theme */
+  .status-badge { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+  .status-badge.pending { background: #dbeafe; color: #1e40af; border: 1px solid #93c5fd; }
+  .status-badge.in_progress { background: #bfdbfe; color: #1e40af; border: 1px solid #60a5fa; }
+  .status-badge.completed { background: #93c5fd; color: #1e3a8a; border: 1px solid #3b82f6; }
+  .status-badge.reported { background: #2563eb; color: #ffffff; border: 1px solid #1d4ed8; }
+  .status-badge.cancelled { background: #fee2e2; color: #dc2626; border: 1px solid #fca5a5; }
+
+  .priority-badge { font-size: 10px; padding: 2px 8px; border-radius: 4px; font-weight: 600; }
+  .priority-badge.urgent { background: #fee2e2; color: #dc2626; }
+  .priority-badge.stat { background: #dc2626; color: white; }
+
+  /* Actions buttons */
+  .t-actions { display: flex; align-items: center; gap: 6px; }
+  .action-btn {
+    width: 32px; height: 32px; border-radius: 6px; border: none;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: all 0.2s; text-decoration: none;
+  }
+  .action-btn svg { width: 16px; height: 16px; }
+  .action-btn.process { background: #eff6ff; color: #2563eb; }
+  .action-btn.process:hover { background: #2563eb; color: white; }
+  .action-btn.print { background: #dbeafe; color: #2563eb; }
+  .action-btn.print:hover { background: #2563eb; color: white; }
+
+  /* Clickable row */
+  tbody tr { cursor: pointer; }
+  tbody tr:hover { background: #eff6ff; }
+
+  /* Pagination footer */
+  .tcard-foot {
+    display: flex; align-items: center; justify-content: flex-end; gap: 20px;
+    padding: 12px 20px; border-top: 1px solid #e2e8f0;
+  }
+  .foot-per-page { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #64748b; }
+  .per-page-select { position: relative; display: inline-block; }
+  .per-page-btn {
+    display: flex; align-items: center; gap: 8px; padding: 6px 10px;
+    background: white; border: 1px solid #e2e8f0; border-radius: 4px;
+    font-size: 13px; color: #1e293b; cursor: pointer; font-family: inherit;
+  }
+  .per-page-btn:hover { border-color: #2563eb; }
+  .per-page-btn svg { width: 16px; height: 16px; color: #2563eb; }
+  .per-page-menu {
+    position: absolute; bottom: calc(100% + 4px); left: 0; background: white;
+    border: 1px solid #e2e8f0; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    min-width: 60px; z-index: 100; display: none;
+  }
+  .per-page-menu.open { display: block; }
+  .per-page-menu a {
+    display: block; padding: 8px 14px; font-size: 13px; color: #1e293b;
+    text-decoration: none; text-align: center;
+  }
+  .per-page-menu a:hover { background: #f0f4f8; }
+  .per-page-menu a.active { background: #eff6ff; color: #2563eb; }
+  .foot-info { font-size: 13px; color: #64748b; }
+  .pg-nav { display: flex; align-items: center; gap: 8px; }
+  .pg-arrow {
+    background: none; border: none; padding: 4px 8px;
+    cursor: pointer; color: #94a3b8; font-size: 18px; transition: color 0.15s;
+  }
+  .pg-arrow:hover:not(:disabled) { color: #1e293b; }
+  .pg-arrow:disabled { color: #e2e8f0; cursor: not-allowed; }
+
+  .empty-row { text-align: center; color: #64748b; font-size: 13px; padding: 40px !important; }
+
+  /* Modal */
+  .modal-overlay {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.5); display: none; align-items: center; justify-content: center; z-index: 1000;
+  }
+  .modal-overlay.active { display: flex; }
+  .modal-box {
+    background: white; border-radius: 12px; width: 100%; max-width: 500px;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.15); overflow: hidden;
+  }
+  .modal-header {
+    padding: 16px 20px; border-bottom: 1px solid #e2e8f0;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .modal-header h3 { font-size: 16px; font-weight: 600; color: #1e293b; margin: 0; }
+  .modal-close {
+    width: 32px; height: 32px; border: none; background: #f1f5f9; border-radius: 8px;
+    cursor: pointer; display: flex; align-items: center; justify-content: center; color: #64748b;
+  }
+  .modal-close:hover { background: #e2e8f0; }
+  .modal-body { padding: 20px; }
+  .modal-footer { padding: 16px 20px; border-top: 1px solid #e2e8f0; display: flex; gap: 10px; justify-content: flex-end; }
+  .btn-modal { padding: 10px 20px; border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer; border: none; }
+  .btn-modal.cancel { background: #f1f5f9; color: #64748b; }
+  .btn-modal.cancel:hover { background: #e2e8f0; }
+  .btn-modal.confirm { background: #2563eb; color: white; }
+  .btn-modal.confirm:hover { background: #1d4ed8; }
+
+  .form-group { margin-bottom: 16px; }
+  .form-group label { display: block; font-size: 13px; font-weight: 500; color: #1e293b; margin-bottom: 6px; }
+  .form-group select, .form-group textarea {
+    width: 100%; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 8px;
+    font-size: 14px; color: #1e293b;
+  }
+  .form-group select:focus, .form-group textarea:focus { outline: none; border-color: #2563eb; }
+
+  .order-info { background: #f8fafc; border-radius: 8px; padding: 14px; margin-bottom: 16px; }
+  .order-info p { margin: 4px 0; font-size: 13px; color: #64748b; }
+  .order-info strong { color: #1e293b; }
+
+  /* ===== RESPONSIVE ===== */
+  @media (max-width: 768px) {
+    .search-form { flex-wrap: wrap; }
+    .table-search { min-width: 0; flex: 1 1 160px; }
+    .table-search input { width: 100%; }
+    .filter-menu { right: auto; left: 0; min-width: 0; width: 100%; max-width: calc(100vw - 40px); }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Orders Table with Search -->
+<div class="tcard">
+  <div class="tcard-top">
+    <span class="tcard-title">Ordenes de Imagenes</span>
+    <form class="search-form" id="add-order-form" onsubmit="return addOrder(event);">
+      <div class="table-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input type="text" name="orden" id="orden-input" placeholder="Buscar por orden..." style="text-transform: uppercase;">
+      </div>
+      <button type="submit" class="search-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        Agregar
+      </button>
+    </form>
+  </div>
+
+  {% if search_error %}
+  <div style="padding: 12px 20px; background: #fef2f2; border-bottom: 1px solid #fecaca; color: #dc2626; font-size: 13px;">
+    {{ search_error }}
+  </div>
+  {% endif %}
+
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 180px;">Orden</th>
+          <th style="width: 200px;">Paciente</th>
+          <th>Estudio</th>
+          <th style="width: 100px;">Prioridad</th>
+          <th style="width: 160px;">Fecha</th>
+          <th style="width: 90px;">Hora</th>
+          <th style="width: 130px;">Estado</th>
+          <th style="width: 120px;">Acciones</th>
+        </tr>
+      </thead>
+      <tbody id="orders-tbody">
+        {% for order in orders %}
+        <tr data-order-id="{{ order.id }}" data-order-number="{{ order.order_number }}" style="cursor: pointer;" onclick="showOrderDetail({{ order.id }})">
+          <td><span class="t-id">#{{ order.order_number }}</span></td>
+          <td>
+            <div class="t-name">
+              <div class="t-av">
+                {% if order.patient and order.patient.photo %}
+                <img src="{{ order.patient.photo.url }}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">
+                {% elif order.patient %}
+                {{ order.patient.first_name|slice:":1"|upper }}{{ order.patient.last_name|slice:":1"|upper }}
+                {% else %}--{% endif %}
+              </div>
+              <span class="t-nm">{% if order.patient %}{{ order.patient.first_name }} {{ order.patient.last_name }}{% else %}{{ order.patient_name }}{% endif %}</span>
+            </div>
+          </td>
+          <td>{% if order.exam %}{{ order.exam.name }}{% else %}{{ order.exam_items|length }} estudios{% endif %}</td>
+          <td>
+            {% if order.priority == "URGENT" %}
+            <span class="priority-badge urgent">URGENTE</span>
+            {% elif order.priority == "STAT" %}
+            <span class="priority-badge stat">STAT</span>
+            {% else %}
+            <span class="t-muted">Normal</span>
+            {% endif %}
+          </td>
+          <td class="t-muted">{{ order.ordered_at|date:"d/m/Y" }}</td>
+          <td class="t-muted">{{ order.ordered_at|date:"H:i" }}</td>
+          <td>
+            <span class="status-badge {{ order.status|lower }}">{{ order.get_status_display }}</span>
+          </td>
+          <td>
+            <div class="t-actions" onclick="event.stopPropagation();">
+              {% if can_validate_imaging %}
+                {# Specialist view #}
+                {% if order.status == "COMPLETED" %}
+                <a href="{% url 'tech-imaging-report' order.id %}" class="action-btn process" title="Crear Informe">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6z"/><polyline points="14 2 14 8 20 8"/></svg>
+                </a>
+                {% elif order.status == "REPORTED" %}
+                <a href="{% url 'tech-imaging-report' order.id %}" class="action-btn process" title="Ver Informe">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                </a>
+                <a href="{% url 'tech-imaging-print' order.id %}" class="action-btn print" title="Imprimir" target="_blank">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                </a>
+                {% endif %}
+              {% else %}
+                {# Technologist view #}
+                {% if order.status == "IN_PROGRESS" %}
+                <a href="{% url 'tech-imaging-images' order.id %}" class="action-btn process" title="Ver/Agregar Imágenes" style="background: #dbeafe; color: #1e40af;">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                </a>
+                {% elif order.status == "REPORTED" %}
+                <a href="{% url 'tech-imaging-print' order.id %}" class="action-btn print" title="Imprimir" target="_blank">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                </a>
+                {% elif order.status == "COMPLETED" %}
+                <span class="action-btn" style="background: #dbeafe; color: #1e40af; cursor: default;" title="Esperando Especialista">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                </span>
+                {% endif %}
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr id="empty-row">
+          <td colspan="8" class="empty-row">
+            <div style="padding: 30px;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.5" style="width: 40px; height: 40px; margin-bottom: 12px;">
+                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+              </svg>
+              <div style="color: #64748b; margin-bottom: 8px;">Ingrese el numero de orden para agregar</div>
+              <div style="font-size: 12px; color: #94a3b8;">El paciente debe tener un turno activo (estar siendo atendido)</div>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Pagination Footer -->
+  <div class="tcard-foot">
+    <div class="foot-per-page">
+      <span>Elementos por pagina:</span>
+      <div class="per-page-select">
+        <button class="per-page-btn" id="perPageToggle">
+          <span id="perPageValue">10</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="per-page-menu" id="perPageMenu">
+          <a href="#" data-value="5">5</a>
+          <a href="#" data-value="10" class="active">10</a>
+          <a href="#" data-value="25">25</a>
+          <a href="#" data-value="50">50</a>
+        </div>
+      </div>
+    </div>
+    <div class="foot-info">
+      <span id="paginationInfo">0 elementos</span>
+    </div>
+    <div class="pg-nav">
+      <button class="pg-arrow" id="prevPage" disabled>&lt;</button>
+      <button class="pg-arrow" id="nextPage" disabled>&gt;</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Detalle de Orden -->
+<div class="modal-overlay" id="orderDetailModal">
+  <div class="modal-box" style="max-width:700px;">
+    <div id="orderDetailContent">
+      Cargando...
+    </div>
+  </div>
+</div>
+
+<!-- Modal Tomar Examen (Solo Tecnologos) -->
+<div class="modal-overlay" id="takeExamModal">
+  <div class="modal-box" style="max-width:500px; max-height: 90vh; display: flex; flex-direction: column;">
+    <div style="background: linear-gradient(135deg, #1e40af 0%, #2563eb 100%); color: #fff; padding: 18px 24px; border-radius: 12px 12px 0 0;">
+      <div style="font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 10px;">
+        <svg viewBox="0 0 24 24" fill="currentColor" style="width: 22px; height: 22px;"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+        Tomar Examen
+      </div>
+      <div style="font-size: 13px; opacity: 0.9; margin-top: 4px;">Orden: <span id="takeExamOrderNum"></span></div>
+    </div>
+    <div style="padding: 20px; flex: 1; overflow-y: auto;">
+      <input type="hidden" id="takeExamOrderId">
+      <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px; margin-bottom: 16px;">
+        <div style="font-size: 11px; color: #64748b; text-transform: uppercase; font-weight: 600;">Paciente</div>
+        <div id="takeExamPatient" style="font-size: 15px; font-weight: 600; color: #1e293b; margin-top: 2px;"></div>
+      </div>
+      <!-- File Upload Section -->
+      <div style="margin-bottom: 16px;">
+        <label style="display: block; font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 6px;">
+          <span style="display: flex; align-items: center; gap: 6px;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 16px; height: 16px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            Subir Imagenes del Examen
+          </span>
+        </label>
+        <div id="fileDropZone" style="border: 2px dashed #cbd5e1; border-radius: 10px; padding: 24px; text-align: center; cursor: pointer; transition: all 0.2s; background: #f8fafc;">
+          <input type="file" id="takeExamFiles" multiple accept="image/*,.dcm,.pdf" style="display: none;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2" style="width: 36px; height: 36px; margin-bottom: 8px;"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          <div style="font-size: 13px; color: #64748b;">Arrastra imagenes aqui o <span style="color: #2563eb; text-decoration: underline;">selecciona archivos</span></div>
+          <div style="font-size: 11px; color: #94a3b8; margin-top: 4px;">JPG, PNG, DICOM o PDF - Max 20MB por archivo</div>
+        </div>
+        <!-- Preview of selected files -->
+        <div id="filePreviewList" style="margin-top: 12px; display: none;">
+          <div style="font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 8px;">Archivos seleccionados:</div>
+          <div id="filePreviewContainer" style="display: flex; flex-direction: column; gap: 6px; max-height: 200px; overflow-y: auto;"></div>
+        </div>
+      </div>
+
+      <div style="margin-bottom: 16px;">
+        <label style="display: block; font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 6px;">Notas Tecnicas (opcional)</label>
+        <textarea id="takeExamNotes" rows="3" placeholder="Observaciones sobre la toma del examen..." style="width: 100%; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 14px; font-family: inherit; resize: vertical;"></textarea>
+        <div style="font-size: 11px; color: #64748b; margin-top: 4px;">Ej: Posicion del paciente, contraste utilizado, etc.</div>
+      </div>
+    </div>
+    <div style="padding: 16px 20px; border-top: 1px solid #e2e8f0; display: flex; gap: 10px; justify-content: flex-end; background: #f8fafc; border-radius: 0 0 12px 12px;">
+      <button type="button" onclick="closeTakeExamModal()" style="padding: 10px 20px; border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer; border: none; background: #f1f5f9; color: #64748b;">Cancelar</button>
+      <button type="button" onclick="confirmTakeExam()" style="padding: 10px 20px; border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer; border: none; background: #2563eb; color: white; display: flex; align-items: center; gap: 6px;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 16px; height: 16px;"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        Confirmar Toma
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Datos de ordenes para JavaScript -->
+<script id="orders-data" type="application/json">
+{
+  "orders": [
+    {% for order in orders %}
+    {
+      "id": {{ order.id }},
+      "order_number": "{{ order.order_number }}",
+      "patient_name": "{% if order.patient %}{{ order.patient.first_name }} {{ order.patient.last_name }}{% else %}{{ order.patient_name }}{% endif %}",
+      "patient_id": "{% if order.patient %}{{ order.patient.identity_document }}{% endif %}",
+      "exam_name": "{% if order.exam %}{{ order.exam.name }}{% else %}{{ order.exam_items|length }} estudios{% endif %}",
+      "exams": [{% for item in order.exam_items %}{"name": "{{ item.exam.name|escapejs }}", "code": "{{ item.exam.code|default:''|escapejs }}"}{% if not forloop.last %},{% endif %}{% endfor %}],
+      "status": "{{ order.status }}",
+      "status_display": "{{ order.get_status_display }}",
+      "priority": "{{ order.priority }}",
+      "date": "{{ order.ordered_at|date:'d/m/Y' }}",
+      "doctor_name": "{% if order.created_by and order.created_by.staff_profile %}{{ order.created_by.first_name }} {{ order.created_by.last_name }}{% else %}No especificado{% endif %}",
+      "notes": "{{ order.notes|default:''|escapejs }}"
+    }{% if not forloop.last %},{% endif %}
+    {% endfor %}
+  ],
+  "clinic": {
+    "name": "{{ clinic.name|default:'Hospital' }}",
+    "address": "{{ clinic.address|default:'' }}"
+  },
+  "can_validate_imaging": {% if can_validate_imaging %}true{% else %}false{% endif %}
+}
+</script>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function() {
+  function getCookie(name) {
+    let v = null;
+    if (document.cookie) {
+      document.cookie.split(';').forEach(c => {
+        c = c.trim();
+        if (c.startsWith(name + '=')) v = decodeURIComponent(c.substring(name.length + 1));
+      });
+    }
+    return v;
+  }
+
+  // Add order function - simple form submit
+  window.addOrder = function(e) {
+    e.preventDefault();
+    const input = document.getElementById('orden-input');
+    const orderNum = input.value.trim().toUpperCase();
+    if (!orderNum) return false;
+    window.location.href = '?orden=' + encodeURIComponent(orderNum);
+    return false;
+  };
+
+  // Order Detail Modal
+  window.showOrderDetail = function(orderId) {
+    const modal = document.getElementById('orderDetailModal');
+    const content = document.getElementById('orderDetailContent');
+    modal.classList.add('active');
+
+    try {
+      const dataEl = document.getElementById('orders-data');
+      const data = JSON.parse(dataEl.textContent);
+      const order = data.orders.find(o => o.id === orderId);
+
+      if (!order) {
+        content.innerHTML = '<p style="color:#94a3b8; text-align:center; padding:40px;">No se encontro la orden</p>';
+        return;
+      }
+
+      const clinic = data.clinic || { name: 'Hospital', address: '' };
+
+      let examsRows = '';
+      if (order.exams && order.exams.length > 0) {
+        order.exams.forEach((exam, idx) => {
+          examsRows += `
+            <tr style="${idx > 0 ? 'border-top:1px solid #e2e8f0;' : ''}">
+              <td style="padding:6px 0; font-size:13px; color:#1e293b;">
+                <span style="font-weight:500;">${exam.name}</span>
+                ${exam.code ? `<span style="color:#64748b; font-size:11px; margin-left:8px;">(${exam.code})</span>` : ''}
+              </td>
+            </tr>
+          `;
+        });
+      }
+
+      content.innerHTML = `
+        <!-- Header Imagenes - Gradiente Azul -->
+        <div style="background: linear-gradient(135deg, #1e40af 0%, #2563eb 100%); color: #fff; padding: 18px 24px; border-radius: 12px 12px 0 0;">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+            <div>
+              <div style="font-size: 11px; text-transform: uppercase; opacity: 0.9; letter-spacing: 1px; font-weight: 500;">${clinic.name}</div>
+              <div style="font-size: 22px; font-weight: 700; margin-top: 4px; display: flex; align-items: center; gap: 10px;">
+                <svg viewBox="0 0 24 24" fill="currentColor" style="width: 24px; height: 24px;"><path d="M21 3H3c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H3V5h18v14zM9 11H7v2h2v-2zm4-4h-2v2h2V7zm0 4h-2v2h2v-2zm4-4h-2v2h2V7zm0 4h-2v2h2v-2z"/></svg>
+                Orden de Imagenes
+              </div>
+            </div>
+            <div style="text-align: right;">
+              <div style="font-size: 11px; opacity: 0.85;">Fecha de Orden</div>
+              <div style="font-size: 18px; font-weight: 700;">${order.date}</div>
+              <div style="font-size: 11px; opacity: 0.8; margin-top: 4px;">Orden #${order.order_number}</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Datos del paciente -->
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid #e2e8f0;">
+          <div style="padding: 12px 16px; border-right: 1px solid #e2e8f0;">
+            <div style="font-size: 10px; color: #1e40af; text-transform: uppercase; font-weight: 600;">Paciente</div>
+            <div style="font-size: 14px; color: #1e293b; font-weight: 600; margin-top: 2px;">${order.patient_name}</div>
+          </div>
+          <div style="padding: 12px 16px; border-right: 1px solid #e2e8f0;">
+            <div style="font-size: 10px; color: #1e40af; text-transform: uppercase; font-weight: 600;">Identificacion</div>
+            <div style="font-size: 14px; color: #1e293b; font-weight: 500; margin-top: 2px;">CC ${order.patient_id || '-'}</div>
+          </div>
+          <div style="padding: 12px 16px;">
+            <div style="font-size: 10px; color: #1e40af; text-transform: uppercase; font-weight: 600;">Estado</div>
+            <div style="font-size: 14px; color: #1e293b; font-weight: 500; margin-top: 2px;">${order.status_display}</div>
+          </div>
+        </div>
+
+        <!-- Info adicional -->
+        <div style="display: grid; grid-template-columns: repeat(2, 1fr); border-bottom: 1px solid #e2e8f0; background: #eff6ff;">
+          <div style="padding: 10px 16px; border-right: 1px solid #bfdbfe;">
+            <div style="font-size: 10px; color: #1e40af; text-transform: uppercase; font-weight: 600;">Medico Solicitante</div>
+            <div style="font-size: 13px; color: #1e3a8a; font-weight: 500; margin-top: 2px;">Dr(a). ${order.doctor_name}</div>
+          </div>
+          <div style="padding: 10px 16px;">
+            <div style="font-size: 10px; color: #1e40af; text-transform: uppercase; font-weight: 600;">Prioridad</div>
+            <div style="font-size: 13px; color: #1e3a8a; font-weight: 500; margin-top: 2px;">${order.priority === 'URGENT' ? 'Urgente' : order.priority === 'STAT' ? 'STAT' : 'Normal'}</div>
+          </div>
+        </div>
+
+        <!-- Tabla de estudios -->
+        <div style="padding: 16px 20px 16px 20px;">
+          <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 12px 16px;">
+            <div style="font-size: 11px; color: #64748b; text-transform: uppercase; font-weight: 600; margin-bottom: 8px;">Estudios Solicitados</div>
+            ${(order.exams && order.exams.length > 0) ? `
+            <table style="width: 100%; border-collapse: collapse;">
+              <tbody>
+                ${examsRows}
+              </tbody>
+            </table>
+            ` : `
+            <div style="color: #64748b; font-size: 13px;">${order.exam_name}</div>
+            `}
+          </div>
+        </div>
+
+        ${order.notes ? `
+        <div style="padding: 0 20px 16px 20px;">
+          <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 12px 16px;">
+            <div style="font-size: 11px; color: #64748b; text-transform: uppercase; font-weight: 600; margin-bottom: 4px;">Observaciones</div>
+            <div style="font-size: 13px; color: #1e293b;">${order.notes}</div>
+          </div>
+        </div>
+        ` : ''}
+
+        <!-- Footer -->
+        <div style="background: linear-gradient(135deg, #dbeafe, #bfdbfe); padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; border-radius: 0 0 12px 12px;">
+          <div>
+            <div style="font-size: 11px; color: #1e40af;">Solicitado por:</div>
+            <div style="font-size: 15px; font-weight: 700; color: #1e3a8a;">Dr(a). ${order.doctor_name}</div>
+          </div>
+          <div style="display: flex; gap: 8px;">
+            ${data.can_validate_imaging ? `
+              ${order.status === 'REPORTED' ? `
+              <a href="/tecnologo/imagenes/informe/${order.id}/" style="background: #64748b; color: #fff; border: none; padding: 10px 18px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; text-decoration: none;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 16px; height: 16px;"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                Ver Informe
+              </a>
+              <a href="/tecnologo/imagenes/imprimir/${order.id}/" target="_blank" style="background: #1e40af; color: #fff; border: none; padding: 10px 18px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; text-decoration: none;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 16px; height: 16px;"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                Imprimir
+              </a>
+              ` : order.status === 'COMPLETED' ? `
+              <a href="/tecnologo/imagenes/informe/${order.id}/" style="background: #2563eb; color: #fff; border: none; padding: 10px 18px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; text-decoration: none;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 16px; height: 16px;"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6z"/><polyline points="14 2 14 8 20 8"/></svg>
+                Crear Informe
+              </a>
+              ` : order.status !== 'CANCELLED' ? `
+              <span style="background: #f1f5f9; color: #64748b; padding: 10px 18px; border-radius: 6px; font-size: 12px; font-weight: 500;">
+                Pendiente de toma
+              </span>
+              ` : ``}
+            ` : `
+              ${order.status === 'REPORTED' ? `
+              <a href="/tecnologo/imagenes/imprimir/${order.id}/" target="_blank" style="background: #1e40af; color: #fff; border: none; padding: 10px 18px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; text-decoration: none;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 16px; height: 16px;"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                Imprimir
+              </a>
+              ` : order.status === 'COMPLETED' ? `
+              <span style="background: #dbeafe; color: #1e40af; padding: 10px 18px; border-radius: 6px; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 16px; height: 16px;"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                Esperando Especialista
+              </span>
+              ` : order.status === 'IN_PROGRESS' ? `
+              <a href="/tecnologo/imagenes/gestion/${order.id}/" style="background: #dbeafe; color: #1e40af; padding: 10px 18px; border-radius: 6px; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; text-decoration: none;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 16px; height: 16px;"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                Ver/Agregar Imagenes
+              </a>
+              ` : order.status === 'PENDING' ? `
+              <button onclick="openTakeExamModal(${order.id}, '${order.order_number}', '${order.patient_name.replace(/'/g, "\\'")}')" style="background: #2563eb; color: #fff; border: none; padding: 10px 18px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 16px; height: 16px;"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                Tomar Examen
+              </button>
+              ` : ``}
+            `}
+          </div>
+        </div>
+      `;
+    } catch (e) {
+      console.error('Error:', e);
+      content.innerHTML = '<p style="color:#dc2626; text-align:center; padding:40px;">Error al cargar los detalles</p>';
+    }
+  };
+
+  window.closeOrderDetail = function() {
+    document.getElementById('orderDetailModal').classList.remove('active');
+  };
+
+  document.getElementById('orderDetailModal').addEventListener('click', function(e) {
+    if (e.target === this) closeOrderDetail();
+  });
+
+  // Pagination
+  let currentPage = 1;
+  let perPage = 10;
+  const tbody = document.getElementById('orders-tbody');
+  const rows = Array.from(tbody.querySelectorAll('tr:not(#empty-row)'));
+  const emptyRow = document.getElementById('empty-row');
+  const totalItems = rows.length;
+
+  function updatePagination() {
+    const start = (currentPage - 1) * perPage;
+    const end = Math.min(start + perPage, totalItems);
+
+    rows.forEach((row, i) => {
+      row.style.display = (i >= start && i < end) ? '' : 'none';
+    });
+
+    if (totalItems === 0) {
+      if (emptyRow) emptyRow.style.display = '';
+      document.getElementById('paginationInfo').textContent = '0 elementos';
+    } else {
+      if (emptyRow) emptyRow.style.display = 'none';
+      document.getElementById('paginationInfo').textContent = (start + 1) + ' - ' + end + ' de ' + totalItems;
+    }
+
+    document.getElementById('prevPage').disabled = currentPage <= 1;
+    document.getElementById('nextPage').disabled = end >= totalItems;
+  }
+
+  document.getElementById('prevPage').addEventListener('click', function() {
+    if (currentPage > 1) { currentPage--; updatePagination(); }
+  });
+
+  document.getElementById('nextPage').addEventListener('click', function() {
+    if ((currentPage * perPage) < totalItems) { currentPage++; updatePagination(); }
+  });
+
+  const perPageToggle = document.getElementById('perPageToggle');
+  const perPageMenu = document.getElementById('perPageMenu');
+
+  perPageToggle.addEventListener('click', function() {
+    perPageMenu.classList.toggle('open');
+  });
+
+  perPageMenu.querySelectorAll('a').forEach(function(a) {
+    a.addEventListener('click', function(e) {
+      e.preventDefault();
+      perPage = parseInt(this.dataset.value);
+      currentPage = 1;
+      document.getElementById('perPageValue').textContent = perPage;
+      perPageMenu.querySelectorAll('a').forEach(x => x.classList.remove('active'));
+      this.classList.add('active');
+      perPageMenu.classList.remove('open');
+      updatePagination();
+    });
+  });
+
+  document.addEventListener('click', function(e) {
+    if (!perPageToggle.contains(e.target) && !perPageMenu.contains(e.target)) {
+      perPageMenu.classList.remove('open');
+    }
+  });
+
+  updatePagination();
+})();
+
+// Take Exam Modal Functions
+let selectedFiles = [];
+
+window.openTakeExamModal = function(orderId, orderNum, patientName) {
+  document.getElementById('takeExamOrderId').value = orderId;
+  document.getElementById('takeExamOrderNum').textContent = orderNum;
+  document.getElementById('takeExamPatient').textContent = patientName;
+  document.getElementById('takeExamNotes').value = '';
+  // Reset files
+  selectedFiles = [];
+  document.getElementById('takeExamFiles').value = '';
+  document.getElementById('filePreviewList').style.display = 'none';
+  document.getElementById('filePreviewContainer').innerHTML = '';
+  document.getElementById('takeExamModal').classList.add('active');
+};
+
+window.closeTakeExamModal = function() {
+  document.getElementById('takeExamModal').classList.remove('active');
+  selectedFiles = [];
+};
+
+document.getElementById('takeExamModal').addEventListener('click', function(e) {
+  if (e.target === this) closeTakeExamModal();
+});
+
+// File upload handling
+const fileDropZone = document.getElementById('fileDropZone');
+const fileInput = document.getElementById('takeExamFiles');
+const filePreviewList = document.getElementById('filePreviewList');
+const filePreviewContainer = document.getElementById('filePreviewContainer');
+
+fileDropZone.addEventListener('click', function() {
+  fileInput.click();
+});
+
+fileDropZone.addEventListener('dragover', function(e) {
+  e.preventDefault();
+  this.style.borderColor = '#2563eb';
+  this.style.background = '#eff6ff';
+});
+
+fileDropZone.addEventListener('dragleave', function(e) {
+  e.preventDefault();
+  this.style.borderColor = '#cbd5e1';
+  this.style.background = '#f8fafc';
+});
+
+fileDropZone.addEventListener('drop', function(e) {
+  e.preventDefault();
+  this.style.borderColor = '#cbd5e1';
+  this.style.background = '#f8fafc';
+  const files = Array.from(e.dataTransfer.files);
+  addFilesToList(files);
+});
+
+fileInput.addEventListener('change', function() {
+  const files = Array.from(this.files);
+  addFilesToList(files);
+});
+
+function addFilesToList(files) {
+  files.forEach(file => {
+    // Check file size (20MB max)
+    if (file.size > 20 * 1024 * 1024) {
+      alert('El archivo "' + file.name + '" excede el limite de 20MB');
+      return;
+    }
+    // Check if already added
+    if (!selectedFiles.find(f => f.name === file.name && f.size === file.size)) {
+      selectedFiles.push(file);
+    }
+  });
+  renderFilePreview();
+}
+
+function renderFilePreview() {
+  if (selectedFiles.length === 0) {
+    filePreviewList.style.display = 'none';
+    return;
+  }
+  filePreviewList.style.display = 'block';
+  filePreviewContainer.innerHTML = '';
+
+  selectedFiles.forEach((file, index) => {
+    const isImage = file.type.startsWith('image/');
+    const isPDF = file.type === 'application/pdf';
+    const sizeMB = (file.size / (1024 * 1024)).toFixed(2);
+
+    const fileItem = document.createElement('div');
+    fileItem.style.cssText = 'display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: #f1f5f9; border-radius: 6px;';
+    fileItem.innerHTML = `
+      <div style="width: 32px; height: 32px; border-radius: 6px; background: ${isImage ? '#dbeafe' : isPDF ? '#fee2e2' : '#e2e8f0'}; display: flex; align-items: center; justify-content: center;">
+        ${isImage ? '<svg viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" style="width:16px;height:16px;"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>' :
+          isPDF ? '<svg viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2" style="width:16px;height:16px;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>' :
+          '<svg viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2" style="width:16px;height:16px;"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="13 2 13 9 20 9"/></svg>'}
+      </div>
+      <div style="flex: 1; min-width: 0;">
+        <div style="font-size: 12px; font-weight: 500; color: #1e293b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${file.name}</div>
+        <div style="font-size: 11px; color: #64748b;">${sizeMB} MB</div>
+      </div>
+      <button type="button" onclick="removeFile(${index})" style="width: 24px; height: 24px; border: none; background: #fee2e2; border-radius: 4px; cursor: pointer; display: flex; align-items: center; justify-content: center;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2" style="width:14px;height:14px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    `;
+    filePreviewContainer.appendChild(fileItem);
+  });
+}
+
+window.removeFile = function(index) {
+  selectedFiles.splice(index, 1);
+  renderFilePreview();
+};
+
+window.confirmTakeExam = async function() {
+  const orderId = document.getElementById('takeExamOrderId').value;
+  const notes = document.getElementById('takeExamNotes').value.trim();
+
+  // Require at least one image
+  if (selectedFiles.length === 0) {
+    alert('Debe subir al menos una imagen del examen');
+    return;
+  }
+
+  // Build FormData
+  const formData = new FormData();
+  formData.append('notes', notes);
+  selectedFiles.forEach((file, index) => {
+    formData.append('files', file);
+  });
+
+  // Show loading state
+  const confirmBtn = document.querySelector('#takeExamModal button[onclick="confirmTakeExam()"]');
+  const originalText = confirmBtn.innerHTML;
+  confirmBtn.innerHTML = '<svg class="animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;animation:spin 1s linear infinite;"><circle cx="12" cy="12" r="10" stroke-opacity="0.25"/><path d="M12 2a10 10 0 0 1 10 10" stroke-opacity="0.75"/></svg> Subiendo...';
+  confirmBtn.disabled = true;
+
+  try {
+    const response = await fetch('/api/imaging-take-exam/' + orderId + '/', {
+      method: 'POST',
+      headers: {
+        'X-CSRFToken': getCookie('csrftoken')
+      },
+      body: formData
+    });
+
+    const data = await response.json();
+    if (response.ok) {
+      const uploadedCount = data.attachments_count || selectedFiles.length;
+      closeTakeExamModal();
+      closeOrderDetail();
+      // Redirect to image management page
+      window.location.href = '/tecnologo/imagenes/gestion/' + orderId + '/';
+    } else {
+      alert(data.error || 'Error al guardar el examen');
+      confirmBtn.innerHTML = originalText;
+      confirmBtn.disabled = false;
+    }
+  } catch (error) {
+    alert('Error de conexion');
+    confirmBtn.innerHTML = originalText;
+    confirmBtn.disabled = false;
+  }
+};
+
+function getCookie(name) {
+  let v = null;
+  if (document.cookie) {
+    document.cookie.split(';').forEach(c => {
+      c = c.trim();
+      if (c.startsWith(name + '=')) v = decodeURIComponent(c.substring(name.length + 1));
+    });
+  }
+  return v;
+}
+</script>
+{% endblock %}

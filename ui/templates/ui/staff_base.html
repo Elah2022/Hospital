@@ -1,0 +1,209 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{% block title %}Panel del Personal{% endblock %}</title>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=Source+Sans+3:wght@400;600;700&display=swap"
+    />
+    <style>
+      :root {
+        --bg: #f6f4ef;
+        --panel: #ffffff;
+        --ink: #1f1f1f;
+        --muted: #6b6b6b;
+        --accent: #0f766e;
+        --accent-dark: #0b5a54;
+        --border: #e3ded5;
+        --shadow: 0 12px 30px rgba(31, 31, 31, 0.1);
+        color-scheme: light;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: "Source Sans 3", sans-serif;
+        background: radial-gradient(circle at top right, #eff7f4, transparent 45%), var(--bg);
+        color: var(--ink);
+      }
+      header {
+        padding: 22px 28px;
+        background: linear-gradient(120deg, #f2efe7, #e4efe9);
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px;
+        justify-content: space-between;
+        align-items: center;
+      }
+      h1 {
+        margin: 0;
+        font-family: "Playfair Display", serif;
+        font-size: 24px;
+      }
+      .muted { color: var(--muted); }
+      .nav {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .nav a {
+        text-decoration: none;
+        color: var(--accent-dark);
+        font-weight: 600;
+        font-size: 13px;
+        background: #e6f2f1;
+        padding: 6px 10px;
+        border-radius: 999px;
+      }
+      .container {
+        max-width: 1100px;
+        margin: 20px auto;
+        padding: 0 24px 40px;
+      }
+      .grid {
+        display: grid;
+        gap: 18px;
+        grid-template-columns: 1.2fr 1fr;
+      }
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 20px;
+        box-shadow: var(--shadow);
+      }
+      .section-title {
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 1.4px;
+        color: var(--muted);
+        margin-bottom: 12px;
+      }
+      .pill {
+        display: inline-block;
+        padding: 6px 10px;
+        border-radius: 999px;
+        background: #e6f2f1;
+        color: #0b5a54;
+        font-size: 12px;
+        margin-right: 6px;
+        margin-bottom: 6px;
+      }
+      .list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: grid;
+        gap: 10px;
+      }
+      .list > div {
+        border-radius: 12px;
+        background: #f7f6f2;
+        border: 1px solid var(--border);
+        padding: 10px 12px;
+      }
+      .list li {
+        padding: 10px 12px;
+        border-radius: 12px;
+        background: #f7f6f2;
+        border: 1px solid var(--border);
+      }
+      .row {
+        display: grid;
+        gap: 12px;
+        grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      }
+      label {
+        display: block;
+        margin: 10px 0 6px;
+        font-weight: 600;
+      }
+      input {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background: #faf9f7;
+        font-size: 14px;
+      }
+      select {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background: #faf9f7;
+        font-size: 14px;
+        color: var(--ink);
+        color-scheme: light;
+        appearance: none;
+      }
+      select:disabled {
+        background: #f2f1ed;
+        color: var(--muted);
+        cursor: not-allowed;
+      }
+      option {
+        color: var(--ink);
+        background: #faf9f7;
+      }
+      .message {
+        margin-top: 12px;
+        padding: 10px;
+        border-radius: 8px;
+        background: #f1f7f6;
+        font-size: 13px;
+      }
+      .module-card {
+        display: block;
+        text-decoration: none;
+        color: inherit;
+        border-radius: 14px;
+        padding: 14px;
+        border: 1px solid var(--border);
+        background: #fbfaf7;
+      }
+      .module-card strong { display: block; margin-bottom: 4px; }
+      .module-card:hover { border-color: var(--accent); }
+      .btn {
+        margin-top: 12px;
+        padding: 10px 14px;
+        border: 0;
+        border-radius: 10px;
+        background: var(--accent);
+        color: white;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .btn:hover { background: var(--accent-dark); }
+      @media (max-width: 900px) {
+        .grid { grid-template-columns: 1fr; }
+      }
+    </style>
+    {% block extra_styles %}{% endblock %}
+  </head>
+  <body>
+    <header>
+      <div>
+        <h1>{% block header_title %}Panel del Personal{% endblock %}</h1>
+        <div class="muted">
+          {{ staff.first_name }} {{ staff.last_name }} - Rol {{ role_code }}{% if department %} - {{ department.name }}{% endif %}
+        </div>
+      </div>
+      <nav class="nav">
+        <a href="/staff/home/">Inicio</a>
+        {% for module in modules %}
+          <a href="{{ module.url }}">{{ module.title }}</a>
+        {% endfor %}
+        <a href="/staff/logout/">Salir</a>
+      </nav>
+    </header>
+
+    <div class="container">
+      {% block content %}{% endblock %}
+    </div>
+    {% block extra_scripts %}{% endblock %}
+  </body>
+</html>
+

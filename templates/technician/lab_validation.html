@@ -1,0 +1,453 @@
+{% extends "technician/base.html" %}
+{% load i18n static %}
+
+{% block title %}Validacion de Resultados{% endblock %}
+{% block page_title %}{% endblock %}
+
+{% block extra_style %}
+<style>
+  .no-permission-alert {
+    background: #fef2f2; border: 2px solid #dc2626; border-radius: 12px;
+    padding: 40px; text-align: center; margin: 40px 0;
+  }
+  .no-permission-alert svg { width: 64px; height: 64px; color: #dc2626; margin-bottom: 16px; }
+  .no-permission-alert h3 { font-size: 20px; font-weight: 600; color: #991b1b; margin: 0 0 8px; }
+  .no-permission-alert p { color: #b91c1c; font-size: 14px; }
+
+  /* Tabs */
+  .tabs-container {
+    display: flex; gap: 4px; background: #fff; border: 1px solid #e2e8f0;
+    padding: 4px; border-radius: 10px; margin-bottom: 16px; width: fit-content;
+  }
+  .tab-btn {
+    padding: 8px 18px; background: transparent; border: none; border-radius: 8px;
+    color: #64748b; font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.2s;
+  }
+  .tab-btn:hover { color: #1e293b; }
+  .tab-btn.active { background: #2563eb; color: #fff; }
+
+  /* Tab Content */
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* Table card */
+  .tcard { background: white; border-radius: 10px; border: 1px solid #e2e8f0; overflow: hidden; }
+  .tcard table { width: 100%; border-collapse: collapse; }
+  .tcard th {
+    text-align: left; padding: 12px 16px; font-size: 12px; font-weight: 600;
+    color: #64748b; background: #f8fafc; border-bottom: 1px solid #e2e8f0;
+  }
+  .tcard td {
+    padding: 12px 16px; font-size: 14px; color: #1e293b; border-bottom: 1px solid #f1f5f9;
+  }
+  .tcard tr:last-child td { border-bottom: none; }
+  .tcard tr:hover td { background: #f8fafc; }
+
+  .order-num { font-size: 14px; font-weight: 700; color: #2563eb; }
+  .patient-name { font-weight: 600; color: #1e293b; }
+  .patient-id { font-size: 12px; color: #64748b; }
+
+  .results-preview { display: flex; gap: 6px; flex-wrap: wrap; }
+  .result-chip {
+    padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 500;
+    background: #f1f5f9; color: #64748b;
+  }
+  .result-chip.normal { background: #dcfce7; color: #166534; }
+  .result-chip.abnormal { background: #fef3c7; color: #92400e; }
+  .result-chip.critical { background: #fee2e2; color: #991b1b; }
+
+  .action-btn {
+    padding: 6px 12px; border-radius: 6px; border: none;
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    cursor: pointer; transition: all 0.2s; font-size: 12px; font-weight: 500;
+    text-decoration: none;
+  }
+  .action-btn svg { width: 14px; height: 14px; }
+  .action-btn.view { background: #dbeafe; color: #2563eb; }
+  .action-btn.view:hover { background: #2563eb; color: white; }
+  .action-btn.validate { background: #16a34a; color: white; }
+  .action-btn.validate:hover { background: #15803d; }
+  .action-btn.print { background: #bfdbfe; color: #1e40af; }
+  .action-btn.print:hover { background: #1e40af; color: white; }
+
+  .empty-row td { text-align: center; padding: 40px 16px; color: #94a3b8; }
+  .empty-row svg { width: 40px; height: 40px; margin-bottom: 10px; display: block; margin-left: auto; margin-right: auto; }
+
+  /* Pagination footer */
+  .tcard-footer {
+    display: flex; align-items: center; justify-content: flex-end; gap: 20px;
+    padding: 12px 16px; border-top: 1px solid #e2e8f0; background: #f8fafc;
+  }
+  .foot-per-page { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #64748b; }
+  .per-page-select { position: relative; }
+  .per-page-btn {
+    display: flex; align-items: center; gap: 6px; padding: 6px 10px;
+    background: white; border: 1px solid #e2e8f0; border-radius: 6px;
+    font-size: 13px; color: #1e293b; cursor: pointer;
+  }
+  .per-page-btn:hover { border-color: #2563eb; }
+  .per-page-btn svg { width: 14px; height: 14px; color: #64748b; }
+  .per-page-menu {
+    position: absolute; bottom: calc(100% + 4px); left: 0; background: white;
+    border: 1px solid #e2e8f0; border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    min-width: 60px; z-index: 100; display: none;
+  }
+  .per-page-menu.open { display: block; }
+  .per-page-menu a { display: block; padding: 8px 12px; font-size: 13px; color: #1e293b; text-decoration: none; text-align: center; }
+  .per-page-menu a:hover { background: #f1f5f9; }
+  .per-page-menu a.active { background: #eff6ff; color: #2563eb; }
+  .foot-info { font-size: 13px; color: #64748b; }
+  .pg-nav { display: flex; gap: 4px; }
+  .pg-arrow {
+    background: white; border: 1px solid #e2e8f0; border-radius: 4px;
+    padding: 4px 8px; cursor: pointer; color: #64748b; font-size: 14px;
+  }
+  .pg-arrow:hover:not(:disabled) { border-color: #2563eb; color: #2563eb; }
+  .pg-arrow:disabled { color: #e2e8f0; cursor: not-allowed; }
+
+  .toast-container { position: fixed; top: 20px; right: 20px; z-index: 9999; }
+  .toast {
+    padding: 14px 20px; border-radius: 8px; font-size: 14px; font-weight: 500;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15); margin-bottom: 8px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .toast.success { background: #dcfce7; color: #166534; border: 1px solid #22c55e; }
+  .toast.error { background: #fee2e2; color: #991b1b; border: 1px solid #dc2626; }
+  .toast svg { width: 18px; height: 18px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div id="toast-container" class="toast-container"></div>
+
+{% if no_permission %}
+<div class="no-permission-alert">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <circle cx="12" cy="12" r="10"/>
+    <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/>
+  </svg>
+  <h3>Acceso Denegado</h3>
+  <p>No tiene permisos para validar resultados de laboratorio.<br>Contacte al administrador del sistema.</p>
+</div>
+{% else %}
+
+<!-- Tabs -->
+<div class="tabs-container">
+  <button class="tab-btn active" onclick="showTab('pending')">Pendientes de Validacion</button>
+  <button class="tab-btn" onclick="showTab('validated')">Validados Hoy</button>
+</div>
+
+<!-- Tab: Pendientes de Validacion -->
+<div class="tab-content active" id="pending-tab">
+  <div class="tcard">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:100px;">Orden</th>
+          <th>Paciente</th>
+          <th>Examen</th>
+          <th style="width:180px;">Resultados</th>
+          <th style="width:130px;">Completado</th>
+          <th style="width:160px;">Acciones</th>
+        </tr>
+      </thead>
+      <tbody id="pending-tbody">
+        {% for order in pending_validation %}
+        <tr class="pending-row" data-order-id="{{ order.id }}">
+          <td><span class="order-num">{{ order.order_number }}</span></td>
+          <td>
+            <div class="patient-name">{% if order.patient %}{{ order.patient.first_name }} {{ order.patient.last_name }}{% else %}{{ order.patient_name }}{% endif %}</div>
+            <div class="patient-id">{% if order.patient %}{{ order.patient.identity_document }}{% endif %}</div>
+          </td>
+          <td>{% if order.exam %}{{ order.exam.name }}{% else %}Multiples{% endif %}</td>
+          <td>
+            <div class="results-preview">
+              {% for result in order.results.all|slice:":3" %}
+              <span class="result-chip {% if result.flag == 'NORMAL' %}normal{% elif result.flag == 'ABNORMAL' %}abnormal{% elif result.flag == 'CRITICAL' %}critical{% endif %}">
+                {{ result.parameter.name|truncatechars:10 }}: {{ result.value }}
+              </span>
+              {% endfor %}
+              {% if order.results.count > 3 %}
+              <span class="result-chip">+{{ order.results.count|add:"-3" }}</span>
+              {% endif %}
+            </div>
+          </td>
+          <td>{{ order.completed_at|date:"d/m/Y H:i" }}</td>
+          <td>
+            <a href="{% url 'tech-lab-enter-results' %}?order={{ order.id }}" class="action-btn view">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              Ver
+            </a>
+            <button type="button" class="action-btn validate" onclick="validateOrder({{ order.id }})">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+              Validar
+            </button>
+          </td>
+        </tr>
+        {% empty %}
+        <tr class="empty-row">
+          <td colspan="6">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            No hay resultados pendientes de validacion
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <div class="tcard-footer" id="pending-footer">
+      <div class="foot-per-page">
+        Elementos por pagina:
+        <div class="per-page-select">
+          <button class="per-page-btn" type="button" id="pending-pp-toggle">
+            <span id="pending-pp-val">10</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <div class="per-page-menu" id="pending-pp-menu">
+            <a href="#" data-value="10" class="active">10</a>
+            <a href="#" data-value="20">20</a>
+            <a href="#" data-value="50">50</a>
+          </div>
+        </div>
+      </div>
+      <div class="foot-info" id="pending-info">0 - 0 de 0</div>
+      <div class="pg-nav">
+        <button class="pg-arrow" type="button" id="pending-prev">&lt;</button>
+        <button class="pg-arrow" type="button" id="pending-next">&gt;</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Tab: Validados Hoy -->
+<div class="tab-content" id="validated-tab">
+  <div class="tcard">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:100px;">Orden</th>
+          <th>Paciente</th>
+          <th>Examen</th>
+          <th style="width:100px;">Hora</th>
+          <th>Validado por</th>
+          <th style="width:130px;">Acciones</th>
+        </tr>
+      </thead>
+      <tbody id="validated-tbody">
+        {% for order in validated_today %}
+        <tr class="validated-row">
+          <td><span class="order-num" style="color:#64748b;">{{ order.order_number }}</span></td>
+          <td>
+            <div class="patient-name" style="color:#64748b;">{% if order.patient %}{{ order.patient.first_name }} {{ order.patient.last_name }}{% else %}{{ order.patient_name }}{% endif %}</div>
+            <div class="patient-id">{% if order.patient %}{{ order.patient.identity_document }}{% endif %}</div>
+          </td>
+          <td style="color:#64748b;">{% if order.exam %}{{ order.exam.name }}{% else %}Multiples{% endif %}</td>
+          <td>{{ order.reported_at|time:"H:i" }}</td>
+          <td>{% if order.reported_by %}{{ order.reported_by.first_name }} {{ order.reported_by.last_name }}{% else %}--{% endif %}</td>
+          <td>
+            <a href="{% url 'tech-lab-enter-results' %}?order={{ order.id }}" class="action-btn view">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </a>
+            <a href="{% url 'tech-lab-print' order.id %}" class="action-btn print" target="_blank">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            </a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr class="empty-row">
+          <td colspan="6">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            Sin validaciones hoy
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <div class="tcard-footer" id="validated-footer">
+      <div class="foot-per-page">
+        Elementos por pagina:
+        <div class="per-page-select">
+          <button class="per-page-btn" type="button" id="validated-pp-toggle">
+            <span id="validated-pp-val">10</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <div class="per-page-menu" id="validated-pp-menu">
+            <a href="#" data-value="10" class="active">10</a>
+            <a href="#" data-value="20">20</a>
+            <a href="#" data-value="50">50</a>
+          </div>
+        </div>
+      </div>
+      <div class="foot-info" id="validated-info">0 - 0 de 0</div>
+      <div class="pg-nav">
+        <button class="pg-arrow" type="button" id="validated-prev">&lt;</button>
+        <button class="pg-arrow" type="button" id="validated-next">&gt;</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function showTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach(t => t.classList.remove('active'));
+  event.target.classList.add('active');
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  document.getElementById(tab + '-tab').classList.add('active');
+}
+
+function getCookie(name) {
+  let v = null;
+  if (document.cookie) {
+    document.cookie.split(';').forEach(c => {
+      c = c.trim();
+      if (c.startsWith(name + '=')) v = decodeURIComponent(c.substring(name.length + 1));
+    });
+  }
+  return v;
+}
+
+function showToast(message, type) {
+  const container = document.getElementById('toast-container');
+  const icons = {
+    success: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>',
+    error: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>'
+  };
+  const toast = document.createElement('div');
+  toast.className = 'toast ' + type;
+  toast.innerHTML = icons[type] + '<span>' + message + '</span>';
+  container.appendChild(toast);
+  setTimeout(() => toast.remove(), 4000);
+}
+
+async function validateOrder(orderId) {
+  if (!confirm('¿Confirma la validacion y firma de estos resultados?')) return;
+
+  try {
+    const response = await fetch('/api/lab-orders/' + orderId + '/validate/', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': getCookie('csrftoken')
+      }
+    });
+
+    const data = await response.json();
+    if (response.ok) {
+      showToast('Resultados validados y firmados', 'success');
+      const row = document.querySelector('[data-order-id="' + orderId + '"]');
+      if (row) {
+        row.style.transition = 'all 0.3s';
+        row.style.opacity = '0';
+        setTimeout(() => row.remove(), 300);
+      }
+      setTimeout(() => location.reload(), 1500);
+    } else {
+      showToast(data.error || 'Error al validar', 'error');
+    }
+  } catch (error) {
+    showToast('Error de conexion', 'error');
+  }
+}
+
+// Pagination for pending table
+(function() {
+  var pendingRows = Array.from(document.querySelectorAll('#pending-tbody .pending-row'));
+  var pendingPerPage = 10;
+  var pendingPage = 0;
+
+  function updatePending() {
+    var total = pendingRows.length;
+    var pages = Math.ceil(total / pendingPerPage) || 1;
+    var start = pendingPage * pendingPerPage;
+    var end = start + pendingPerPage;
+    pendingRows.forEach(function(r, i) {
+      r.style.display = (i >= start && i < end) ? '' : 'none';
+    });
+    var dispStart = total > 0 ? start + 1 : 0;
+    var dispEnd = Math.min(end, total);
+    document.getElementById('pending-info').textContent = dispStart + ' - ' + dispEnd + ' de ' + total;
+    document.getElementById('pending-prev').disabled = pendingPage <= 0;
+    document.getElementById('pending-next').disabled = pendingPage >= pages - 1;
+  }
+
+  document.getElementById('pending-pp-toggle').onclick = function(e) {
+    e.stopPropagation();
+    document.getElementById('pending-pp-menu').classList.toggle('open');
+  };
+  document.querySelectorAll('#pending-pp-menu a').forEach(function(a) {
+    a.onclick = function(e) {
+      e.preventDefault();
+      document.querySelectorAll('#pending-pp-menu a').forEach(function(l) { l.classList.remove('active'); });
+      a.classList.add('active');
+      pendingPerPage = parseInt(a.dataset.value);
+      pendingPage = 0;
+      document.getElementById('pending-pp-val').textContent = pendingPerPage;
+      document.getElementById('pending-pp-menu').classList.remove('open');
+      updatePending();
+    };
+  });
+  document.getElementById('pending-prev').onclick = function() { if (pendingPage > 0) { pendingPage--; updatePending(); } };
+  document.getElementById('pending-next').onclick = function() {
+    var pages = Math.ceil(pendingRows.length / pendingPerPage);
+    if (pendingPage < pages - 1) { pendingPage++; updatePending(); }
+  };
+  updatePending();
+
+  // Pagination for validated table
+  var validatedRows = Array.from(document.querySelectorAll('#validated-tbody .validated-row'));
+  var validatedPerPage = 10;
+  var validatedPage = 0;
+
+  function updateValidated() {
+    var total = validatedRows.length;
+    var pages = Math.ceil(total / validatedPerPage) || 1;
+    var start = validatedPage * validatedPerPage;
+    var end = start + validatedPerPage;
+    validatedRows.forEach(function(r, i) {
+      r.style.display = (i >= start && i < end) ? '' : 'none';
+    });
+    var dispStart = total > 0 ? start + 1 : 0;
+    var dispEnd = Math.min(end, total);
+    document.getElementById('validated-info').textContent = dispStart + ' - ' + dispEnd + ' de ' + total;
+    document.getElementById('validated-prev').disabled = validatedPage <= 0;
+    document.getElementById('validated-next').disabled = validatedPage >= pages - 1;
+  }
+
+  document.getElementById('validated-pp-toggle').onclick = function(e) {
+    e.stopPropagation();
+    document.getElementById('validated-pp-menu').classList.toggle('open');
+  };
+  document.querySelectorAll('#validated-pp-menu a').forEach(function(a) {
+    a.onclick = function(e) {
+      e.preventDefault();
+      document.querySelectorAll('#validated-pp-menu a').forEach(function(l) { l.classList.remove('active'); });
+      a.classList.add('active');
+      validatedPerPage = parseInt(a.dataset.value);
+      validatedPage = 0;
+      document.getElementById('validated-pp-val').textContent = validatedPerPage;
+      document.getElementById('validated-pp-menu').classList.remove('open');
+      updateValidated();
+    };
+  });
+  document.getElementById('validated-prev').onclick = function() { if (validatedPage > 0) { validatedPage--; updateValidated(); } };
+  document.getElementById('validated-next').onclick = function() {
+    var pages = Math.ceil(validatedRows.length / validatedPerPage);
+    if (validatedPage < pages - 1) { validatedPage++; updateValidated(); }
+  };
+  updateValidated();
+
+  // Close menus on outside click
+  document.addEventListener('click', function(e) {
+    if (!document.getElementById('pending-pp-toggle').contains(e.target)) {
+      document.getElementById('pending-pp-menu').classList.remove('open');
+    }
+    if (!document.getElementById('validated-pp-toggle').contains(e.target)) {
+      document.getElementById('validated-pp-menu').classList.remove('open');
+    }
+  });
+})();
+</script>
+{% endblock %}

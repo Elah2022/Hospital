@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{{ hospital_settings.hospital_name|default:"Clinica" }} - Login</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #eef2f9;
+      --card: #ffffff;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --error: #dc2626;
+      --error-bg: #fef2f2;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      position: relative;
+    }
+    /* Grid pattern background */
+    body::before {
+      content: '';
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-image:
+        linear-gradient(rgba(0,0,0,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,0,0,0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .login-wrapper {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 420px;
+    }
+
+    /* Logo */
+    .logo {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 32px;
+    }
+    .logo-icon {
+      width: 42px;
+      height: 42px;
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .logo-icon svg {
+      width: 24px;
+      height: 24px;
+      fill: white;
+    }
+    .logo-icon img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .logo-text {
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    /* Card */
+    .login-card {
+      background: var(--card);
+      border-radius: 18px;
+      padding: 40px;
+      border: 1px solid #e8edf6;
+      box-shadow: 0 18px 50px rgba(37, 99, 235, 0.10), 0 2px 8px rgba(0,0,0,0.04);
+      border-top: 4px solid var(--primary);
+    }
+
+    .login-title {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--text);
+      text-align: center;
+      margin-bottom: 8px;
+    }
+    .login-subtitle {
+      font-size: 14px;
+      color: var(--text-muted);
+      text-align: center;
+      margin-bottom: 28px;
+    }
+
+    /* Alert */
+    .alert {
+      background: var(--error-bg);
+      border: 1px solid #fecaca;
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin-bottom: 20px;
+      font-size: 13px;
+      color: var(--error);
+    }
+
+    /* Form */
+    .form-group {
+      margin-bottom: 20px;
+    }
+    .form-label {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+    .input-wrapper {
+      position: relative;
+    }
+    .input-wrapper svg {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 18px;
+      height: 18px;
+      color: var(--text-muted);
+    }
+    .form-input {
+      width: 100%;
+      padding: 12px 14px 12px 44px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+      font-family: inherit;
+      color: var(--text);
+      background: #fafafa;
+      transition: all 0.2s;
+    }
+    .form-input:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: white;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+    .form-input::placeholder {
+      color: #9ca3af;
+    }
+
+    .password-toggle {
+      position: absolute;
+      right: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--text-muted);
+      padding: 4px;
+    }
+    .password-toggle:hover {
+      color: var(--text);
+    }
+    .password-toggle svg {
+      position: static;
+      transform: none;
+    }
+
+    /* Options row */
+    .form-options {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+    }
+    .remember-me {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+    .remember-me input {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--primary);
+    }
+    .remember-me span {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+    .forgot-link {
+      font-size: 13px;
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: 600;
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .forgot-link:hover {
+      text-decoration: underline;
+    }
+
+    /* Submit button */
+    .login-btn {
+      width: 100%;
+      padding: 14px;
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.28);
+    }
+    .login-btn:hover {
+      background: linear-gradient(135deg, #1d4ed8, #1e40af);
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.36);
+      transform: translateY(-1px);
+    }
+
+    /* Forgot password modal */
+    .fp-overlay { display:none; position:fixed; inset:0; background:rgba(15,23,42,0.5); z-index:1000; align-items:center; justify-content:center; padding:20px; }
+    .fp-overlay.open { display:flex; }
+    .fp-box { background:#fff; border-radius:16px; width:100%; max-width:400px; padding:28px; box-shadow:0 20px 60px rgba(0,0,0,0.25); }
+    .fp-box h3 { font-size:18px; font-weight:700; color:var(--text); margin-bottom:6px; }
+    .fp-box p { font-size:13px; color:var(--text-muted); margin-bottom:18px; line-height:1.5; }
+    .fp-actions { display:flex; gap:10px; margin-top:18px; }
+    .fp-btn { flex:1; padding:12px; border-radius:10px; font-size:14px; font-weight:600; cursor:pointer; border:none; font-family:inherit; }
+    .fp-btn-cancel { background:#f1f5f9; color:#475569; }
+    .fp-btn-primary { background:var(--primary); color:#fff; }
+    .fp-btn-primary:hover { background:var(--primary-hover); }
+    .fp-msg { font-size:13px; margin-top:12px; padding:10px 12px; border-radius:8px; display:none; }
+    .fp-msg.ok { display:block; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; }
+    .fp-msg.err { display:block; background:#fef2f2; color:#dc2626; border:1px solid #fecaca; }
+
+    /* Footer */
+    .footer {
+      position: relative;
+      z-index: 1;
+      margin-top: 40px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+
+<div class="login-wrapper">
+  <div class="logo">
+    <div class="logo-icon">
+      {% if hospital_settings and hospital_settings.hospital_logo %}
+        <img src="{{ hospital_settings.hospital_logo.url }}" alt="Logo">
+      {% else %}
+        <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 10h-4v4h-2v-4H7v-2h4V7h2v4h4v2z"/></svg>
+      {% endif %}
+    </div>
+    <span class="logo-text">{{ hospital_settings.hospital_name|default:"Clinica" }}</span>
+  </div>
+
+  <div class="login-card">
+    <h1 class="login-title">Iniciar Sesion</h1>
+    <p class="login-subtitle">Ingresa tus credenciales para acceder al sistema</p>
+
+    {% if messages %}
+    <div class="alert">
+      {% for message in messages %}
+        <div>{{ message }}</div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <form method="post" action="/">
+      {% csrf_token %}
+
+      <div class="form-group">
+        <label class="form-label">Usuario o Correo</label>
+        <div class="input-wrapper">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+            <circle cx="12" cy="7" r="4"/>
+          </svg>
+          <input type="text" name="username" class="form-input" placeholder="Ingresa tu usuario o correo" autocomplete="username">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Contrasena</label>
+        <div class="input-wrapper">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="11" width="18" height="11" rx="2"/>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+          <input type="password" name="password" id="password" class="form-input" placeholder="Ingresa tu contrasena" autocomplete="current-password">
+          <button type="button" class="password-toggle" onclick="togglePassword()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" id="eye-icon">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="form-options">
+        <label class="remember-me">
+          <input type="checkbox" name="remember" value="1">
+          <span>Recordarme</span>
+        </label>
+        <button type="button" class="forgot-link" onclick="openForgot()">¿Olvidaste tu contrasena?</button>
+      </div>
+
+      <button type="submit" class="login-btn">Iniciar Sesion</button>
+    </form>
+  </div>
+</div>
+
+<!-- Modal: olvidaste tu contrasena -->
+<div class="fp-overlay" id="fpOverlay">
+  <div class="fp-box">
+    <h3>Restablecer contrasena</h3>
+    <p>Escribe tu <strong>usuario de acceso</strong>. Se enviara una solicitud al administrador para que restablezca tu contrasena. Te contactaran para entregarte una nueva.</p>
+    <div class="form-group" style="margin-bottom:0;">
+      <label class="form-label">Usuario de acceso</label>
+      <div class="input-wrapper">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <input type="text" id="fpUsername" class="form-input" placeholder="Tu nombre de usuario" autocomplete="username">
+      </div>
+    </div>
+    <div class="fp-msg" id="fpMsg"></div>
+    <div class="fp-actions">
+      <button type="button" class="fp-btn fp-btn-cancel" onclick="closeForgot()">Cancelar</button>
+      <button type="button" class="fp-btn fp-btn-primary" id="fpSubmit" onclick="submitForgot()">Enviar solicitud</button>
+    </div>
+  </div>
+</div>
+
+<div class="footer">
+  Copyright &copy; 2026 - {{ hospital_settings.hospital_name|default:"Clinica" }}
+</div>
+
+<script>
+function togglePassword() {
+  const input = document.getElementById('password');
+  const icon = document.getElementById('eye-icon');
+  if (input.type === 'password') {
+    input.type = 'text';
+    icon.innerHTML = '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>';
+  } else {
+    input.type = 'password';
+    icon.innerHTML = '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>';
+  }
+}
+
+// Olvidaste tu contrasena
+function openForgot() {
+  document.getElementById('fpOverlay').classList.add('open');
+  var u = document.querySelector('input[name="username"]');
+  if (u && u.value) document.getElementById('fpUsername').value = u.value;
+  document.getElementById('fpUsername').focus();
+}
+function closeForgot() {
+  document.getElementById('fpOverlay').classList.remove('open');
+  var m = document.getElementById('fpMsg'); m.className = 'fp-msg'; m.textContent = '';
+}
+function getCsrf() {
+  var el = document.querySelector('input[name="csrfmiddlewaretoken"]');
+  return el ? el.value : '';
+}
+function submitForgot() {
+  var username = document.getElementById('fpUsername').value.trim();
+  var msg = document.getElementById('fpMsg');
+  if (!username) { msg.className = 'fp-msg err'; msg.textContent = 'Escribe tu usuario de acceso.'; return; }
+  var btn = document.getElementById('fpSubmit');
+  btn.disabled = true; btn.textContent = 'Enviando...';
+  fetch('/api/olvide-contrasena/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrf() },
+    body: JSON.stringify({ username: username })
+  })
+  .then(function(r) { return r.json(); })
+  .then(function(data) {
+    btn.disabled = false; btn.textContent = 'Enviar solicitud';
+    if (data.success) {
+      msg.className = 'fp-msg ok';
+      msg.textContent = data.message || 'Solicitud enviada al administrador.';
+      document.getElementById('fpUsername').value = '';
+    } else {
+      msg.className = 'fp-msg err';
+      msg.textContent = data.error || 'No se pudo enviar la solicitud.';
+    }
+  })
+  .catch(function() { btn.disabled = false; btn.textContent = 'Enviar solicitud'; msg.className = 'fp-msg err'; msg.textContent = 'Error de conexion.'; });
+}
+document.getElementById('fpOverlay').addEventListener('click', function(e) { if (e.target === this) closeForgot(); });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,453 @@
+{% extends "admin/base_ui.html" %}
+{% load i18n %}
+
+{% block title %}MediCore EMR — Reporte Financiero{% endblock %}
+{% block active_nav %}reports_financial{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block extra_style %}
+@media print {
+  aside.sidebar, div.topbar, .header-actions, .filter-toolbar, .tabs-container { display: none !important; }
+  .tab-content { display: block !important; }
+}
+.report-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 24px; }
+.report-title h1 { font-size: 26px; font-weight: 700; color: var(--text); margin-bottom: 4px; display: flex; align-items: center; gap: 10px; }
+.report-title h1 a { color: var(--muted); display: flex; align-items: center; }
+.report-title h1 a:hover { color: var(--accent); }
+.report-title h1 a svg { width: 20px; height: 20px; }
+.report-title p { font-size: 14px; color: var(--muted); }
+.header-actions { display: flex; gap: 12px; }
+.action-btn { display: flex; align-items: center; gap: 8px; padding: 10px 20px; background: var(--card); border: 1px solid var(--border); border-radius: 10px; font-size: 14px; font-weight: 500; color: var(--text); cursor: pointer; transition: all .2s; }
+.action-btn:hover { background: var(--bg); border-color: var(--accent); }
+.action-btn svg { width: 18px; height: 18px; }
+.filter-toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; }
+.filter-date-wrap { display: flex; align-items: center; gap: 8px; padding: 9px 16px; background: var(--card); border: 1px solid var(--border); border-radius: 10px; font-size: 14px; color: var(--text); }
+.filter-date-wrap svg { width: 16px; height: 16px; color: var(--muted); }
+.filter-date-wrap input[type=date] { border: none; background: transparent; font-size: 14px; color: var(--text); cursor: pointer; }
+.filter-date-wrap input[type=date]:focus { outline: none; }
+.stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-bottom: 24px; }
+@media (max-width: 1200px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 640px) { .stats-grid { grid-template-columns: 1fr; } }
+.stat-card { background: var(--card); border-radius: 16px; padding: 20px 24px; border: 1px solid var(--border); position: relative; overflow: hidden; }
+.stat-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 12px; }
+.stat-label { font-size: 14px; font-weight: 500; color: var(--muted); }
+.stat-icon { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: var(--bg); }
+.stat-icon svg { width: 20px; height: 20px; color: var(--muted); }
+.stat-value { font-size: 28px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+.stat-sub { font-size: 13px; color: var(--muted); }
+.stat-progress { position: absolute; bottom: 0; left: 0; right: 0; height: 4px; background: var(--bg); }
+.stat-progress-fill { height: 100%; border-radius: 0 2px 2px 0; }
+.stat-progress-fill.green { background: linear-gradient(90deg, #10b981, #34d399); }
+.stat-progress-fill.blue { background: linear-gradient(90deg, #3b82f6, #60a5fa); }
+.stat-progress-fill.amber { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+.tabs-container { display: flex; gap: 4px; margin-bottom: 24px; background: var(--card); padding: 4px; border-radius: 10px; border: 1px solid var(--border); width: fit-content; }
+.tab-btn { padding: 10px 20px; background: transparent; border: none; border-radius: 8px; font-size: 14px; font-weight: 500; color: var(--muted); cursor: pointer; transition: all .2s; }
+.tab-btn:hover { color: var(--text); background: var(--bg); }
+.tab-btn.active { background: var(--accent); color: white; }
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+.charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 24px; }
+@media (max-width: 1024px) { .charts-grid { grid-template-columns: 1fr; } }
+.card { background: var(--card); border-radius: 16px; padding: 24px; border: 1px solid var(--border); }
+.card.full-width { grid-column: 1 / -1; }
+.card-header { margin-bottom: 20px; }
+.card-title { font-size: 17px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+.card-subtitle { font-size: 13px; color: var(--muted); }
+.chart-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 20px; padding-top: 14px; }
+.legend-item { display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--muted); }
+.legend-dot { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+.table-card { background: var(--card); border-radius: 16px; border: 1px solid var(--border); overflow: hidden; margin-bottom: 24px; }
+.table-header { display: flex; align-items: center; justify-content: space-between; padding: 20px 24px; border-bottom: 1px solid var(--border); }
+.table-title { font-size: 17px; font-weight: 700; color: var(--text); }
+.table-title small { display: block; font-size: 13px; font-weight: 400; color: var(--muted); margin-top: 4px; }
+.table-container { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 14px 20px; text-align: left; }
+th { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; background: var(--bg); border-bottom: 1px solid var(--border); }
+td { font-size: 14px; color: var(--text); border-bottom: 1px solid var(--border); }
+tr:hover td { background: rgba(0,0,0,.02); }
+.amount-positive { color: #10b981; font-weight: 600; }
+.empty-state { text-align: center; color: var(--muted); padding: 40px; }
+.table-actions { display: flex; gap: 12px; }
+.search-box { display: flex; align-items: center; gap: 8px; padding: 10px 16px; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; }
+.search-box input { border: none; background: transparent; font-size: 14px; color: var(--text); width: 180px; }
+.search-box input:focus { outline: none; }
+.search-box input::placeholder { color: var(--muted); }
+.search-box svg { width: 18px; height: 18px; color: var(--muted); }
+.filter-btn { display: flex; align-items: center; gap: 8px; padding: 10px 16px; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; font-size: 14px; color: var(--text); cursor: pointer; }
+.filter-btn:hover { border-color: var(--accent); }
+.filter-btn.active { border-color: var(--accent); background: #eff6ff; color: var(--accent); }
+.filter-btn svg { width: 16px; height: 16px; }
+.filter-menu { display: none; position: absolute; top: calc(100% + 6px); right: 0; background: #fff; border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.12); min-width: 180px; padding: 6px; z-index: 50; }
+.filter-menu.open { display: block; }
+.filter-menu a { display: block; padding: 9px 12px; font-size: 14px; color: var(--text); text-decoration: none; border-radius: 7px; }
+.filter-menu a:hover { background: #f1f5f9; }
+.filter-menu a.active { background: #eff6ff; color: var(--accent); font-weight: 600; }
+@media (max-width: 768px) {
+  .table-header { flex-direction: column; align-items: stretch; gap: 12px; }
+  .table-actions { flex-wrap: wrap; }
+  .search-box { flex: 1 1 auto; }
+  .search-box input { width: 100%; }
+  .filter-menu { right: auto; left: 0; }
+}
+.status-badge { padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; display: inline-block; }
+.status-paid { background: #d1fae5; color: #059669; }
+.status-issued { background: #dbeafe; color: #2563eb; }
+.status-cancelled { background: #fee2e2; color: #dc2626; }
+.status-draft { background: #f3f4f6; color: #6b7280; }
+{% endblock %}
+
+{% block content %}
+<!-- REPORT HEADER -->
+<div class="report-header">
+  <div class="report-title">
+    <h1>
+      <a href="/admin/" title="Inicio">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      </a>
+      Reporte Financiero
+    </h1>
+    <p>Seguimiento de ingresos, gastos y métricas de rendimiento financiero</p>
+  </div>
+  <div class="header-actions">
+    <button class="action-btn" onclick="window.print()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Exportar
+    </button>
+  </div>
+</div>
+
+<!-- FILTER TOOLBAR -->
+<form method="get" id="filter-form">
+  <div class="filter-toolbar">
+    <div class="filter-date-wrap">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      <input type="date" name="date_from" value="{{ filter_from|date:'Y-m-d' }}"
+             onchange="if(document.getElementsByName('date_to')[0].value) this.form.submit();">
+      <span style="color:var(--muted);">—</span>
+      <input type="date" name="date_to" value="{{ filter_to|date:'Y-m-d' }}"
+             onchange="if(document.getElementsByName('date_from')[0].value) this.form.submit();">
+    </div>
+  </div>
+</form>
+
+<!-- STATS CARDS -->
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-header">
+      <div class="stat-label">Ingresos Totales</div>
+      <div class="stat-icon">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1.41 16.09V20h-2.67v-1.93c-1.71-.36-3.16-1.46-3.27-3.4h1.96c.1 1.05.82 1.87 2.65 1.87 1.96 0 2.4-.98 2.4-1.59 0-.83-.44-1.61-2.67-2.14-2.48-.6-4.18-1.62-4.18-3.67 0-1.72 1.39-2.84 3.11-3.21V4h2.67v1.95c1.86.45 2.79 1.86 2.85 3.39H14.3c-.05-1.11-.64-1.87-2.22-1.87-1.5 0-2.4.68-2.4 1.64 0 .84.65 1.39 2.67 1.91s4.18 1.39 4.18 3.91c-.01 1.83-1.38 2.83-3.12 3.16z"/></svg>
+      </div>
+    </div>
+    <div class="stat-value">${{ stats.total_revenue|floatformat:2 }}</div>
+    <div class="stat-sub">Total acumulado</div>
+    <div class="stat-progress"><div class="stat-progress-fill green" style="width:75%"></div></div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-header">
+      <div class="stat-label">Ingresos del Mes</div>
+      <div class="stat-icon">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 18v1c0 1.1-.9 2-2 2H5c-1.11 0-2-.9-2-2V5c0-1.1.89-2 2-2h14c1.1 0 2 .9 2 2v1h-9c-1.11 0-2 .9-2 2v8c0 1.1.89 2 2 2h9zm-9-2h10V8H12v8zm4-2.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg>
+      </div>
+    </div>
+    <div class="stat-value">${{ stats.month_revenue|floatformat:2 }}</div>
+    <div class="stat-sub">Este mes</div>
+    <div class="stat-progress"><div class="stat-progress-fill blue" style="width:60%"></div></div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-header">
+      <div class="stat-label">Facturas Pagadas</div>
+      <div class="stat-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      </div>
+    </div>
+    <div class="stat-value">{{ stats.paid_invoices }}</div>
+    <div class="stat-sub">de {{ stats.total_invoices }} totales</div>
+    <div class="stat-progress"><div class="stat-progress-fill green" style="width:{% if stats.total_invoices %}{% widthratio stats.paid_invoices stats.total_invoices 100 %}{% else %}0{% endif %}%"></div></div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-header">
+      <div class="stat-label">Pagos Pendientes</div>
+      <div class="stat-icon">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4c-1.11 0-1.99.89-1.99 2L2 18c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2zm0 14H4v-6h16v6zm0-10H4V6h16v2z"/></svg>
+      </div>
+    </div>
+    <div class="stat-value">${{ stats.pending_amount|floatformat:2 }}</div>
+    <div class="stat-sub">{{ stats.pending_invoices }} facturas pendientes</div>
+    <div class="stat-progress"><div class="stat-progress-fill amber" style="width:45%"></div></div>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs-container">
+  <button class="tab-btn active" onclick="showTab('ganancia', this)">Ganancia</button>
+  <button class="tab-btn" onclick="showTab('actas', this)">Actas</button>
+</div>
+
+<!-- TAB: GANANCIA -->
+<div id="tab-ganancia" class="tab-content active">
+  <div class="card full-width" style="margin-bottom:24px;">
+    <div class="card-header">
+      <div class="card-title">Tendencias de ingresos</div>
+      <div class="card-subtitle">Desglose mensual de ingresos por método de pago</div>
+    </div>
+    <div style="position:relative;height:300px;">
+      <canvas id="revenueTrendsChart"></canvas>
+    </div>
+    <div class="chart-legend" style="justify-content:center;gap:20px;padding-top:16px;">
+      <div class="legend-item"><div class="legend-dot" style="background:#3b82f6"></div>Efectivo</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#10b981"></div>Tarjeta</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#f59e0b"></div>Transferencia</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#8b5cf6"></div>Seguro</div>
+    </div>
+  </div>
+  <!-- Summary table -->
+  <div class="table-card">
+    <div class="table-header">
+      <div class="table-title">Resumen mensual de ingresos<small>Últimos 12 meses</small></div>
+    </div>
+    <div class="table-container">
+      <table>
+        <thead>
+          <tr>
+            <th>Mes</th>
+            <th>Efectivo</th>
+            <th>Tarjeta</th>
+            <th>Transferencia</th>
+            <th>Seguro</th>
+            <th>Total</th>
+          </tr>
+        </thead>
+        <tbody id="trends-table-body">
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- TAB: ACTAS -->
+<div id="tab-actas" class="tab-content">
+  <div class="table-card">
+    <div class="table-header">
+      <div class="table-title">
+        Transacciones recientes
+        <small>Últimas facturas registradas</small>
+      </div>
+      <div class="table-actions">
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" id="invSearch" placeholder="Buscar transacciones..." oninput="invFilter()">
+        </div>
+        <div class="filter-wrap" style="position:relative;">
+          <button class="filter-btn" id="invFilterBtn" type="button" onclick="invToggleFilter(event)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+            Filtrar
+          </button>
+          <div class="filter-menu" id="invFilterMenu"></div>
+        </div>
+      </div>
+    </div>
+    <div class="table-container">
+      <table id="invTable">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Paciente</th>
+            <th>Fecha</th>
+            <th>Departamento</th>
+            <th>Método</th>
+            <th>Estado</th>
+            <th>Monto</th>
+          </tr>
+        </thead>
+        <tbody id="invTbody">
+          {% for invoice in invoices %}
+          <tr class="inv-row" data-status="{{ invoice.status|lower }}" data-status-label="{{ invoice.get_status_display }}">
+            <td style="font-weight:600;color:var(--accent);">#INV-{{ invoice.id }}</td>
+            <td><strong>{{ invoice.patient.first_name }} {{ invoice.patient.last_name }}</strong></td>
+            <td>{{ invoice.created_at|date:"d/m/Y" }} {{ invoice.created_at|time:"H:i" }}</td>
+            <td>{{ invoice.department.name|default:"General" }}</td>
+            <td>{{ invoice.get_payment_method_display|default:"—" }}</td>
+            <td><span class="status-badge status-{{ invoice.status|lower }}">{{ invoice.get_status_display }}</span></td>
+            <td class="{% if invoice.status == 'PAID' %}amount-positive{% endif %}">${{ invoice.amount|floatformat:2 }}</td>
+          </tr>
+          {% empty %}
+          <tr id="invEmpty"><td colspan="7" style="text-align:center;color:var(--muted);padding:40px;">No hay transacciones recientes</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <!-- Pagination -->
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 16px;border-top:1px solid var(--border);font-size:13px;color:var(--muted);">
+      <span id="invPagInfo"></span>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <span style="color:var(--muted);">Por página:</span>
+        <select id="invPerPage" onchange="invUpdatePage()" style="border:1px solid var(--border);border-radius:5px;padding:2px 6px;font-size:13px;cursor:pointer;background:var(--card);color:var(--text);">
+          <option value="10" selected>10</option>
+          <option value="25">25</option>
+          <option value="50">50</option>
+          <option value="100">100</option>
+        </select>
+        <span id="invPagInfo2" style="margin:0 4px;"></span>
+        <button type="button" onclick="invChangePage(-1)" style="width:28px;height:28px;border:1px solid var(--border);border-radius:5px;background:var(--card);color:var(--text);cursor:pointer;font-size:15px;line-height:1;">&#8249;</button>
+        <span id="invPagPage" style="font-size:13px;"></span>
+        <button type="button" onclick="invChangePage(1)" style="width:28px;height:28px;border:1px solid var(--border);border-radius:5px;background:var(--card);color:var(--text);cursor:pointer;font-size:15px;line-height:1;">&#8250;</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const _monthlyData = {{ monthly_data_json|safe }};
+const _byDept = {{ by_department_json|safe }};
+
+const COLORS6 = ['#3b82f6','#10b981','#f59e0b','#ef4444','#8b5cf6','#06b6d4'];
+const TOOLTIP = {
+  backgroundColor:'white', titleColor:'#1e293b', bodyColor:'#64748b',
+  borderColor:'#e2e8f0', borderWidth:1, padding:12, boxPadding:6, usePointStyle:true
+};
+
+let _charts = {};
+
+function _destroyAll() {
+  Object.values(_charts).forEach(c => { if (c) c.destroy(); });
+  _charts = {};
+}
+
+function showTab(name, btn) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  btn.classList.add('active');
+  _destroyAll();
+  setTimeout(() => _initTab(name), 60);
+}
+
+function _initTab(name) {
+  if (name === 'ganancia') { _initTrends(); _buildTrendsTable(); }
+}
+
+function _initTrends() {
+  const ctx = document.getElementById('revenueTrendsChart');
+  if (!ctx) return;
+  const labels = _monthlyData.map(m => m.month);
+  const maxVal = Math.max(..._monthlyData.map(m => m.total), 1000);
+  const step = Math.ceil(maxVal / 4 / 10000) * 10000 || 35000;
+  const maxY = step * 4;
+
+  _charts.trends = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        { label: 'Efectivo', data: _monthlyData.map(m => m.cash), backgroundColor: 'rgba(59,130,246,0.35)', borderColor: '#3b82f6', fill: true, tension: 0.4, pointRadius: 3, pointBackgroundColor: '#3b82f6', stack: 'rev' },
+        { label: 'Tarjeta', data: _monthlyData.map(m => m.card), backgroundColor: 'rgba(16,185,129,0.35)', borderColor: '#10b981', fill: true, tension: 0.4, pointRadius: 3, pointBackgroundColor: '#10b981', stack: 'rev' },
+        { label: 'Transferencia', data: _monthlyData.map(m => m.transfer), backgroundColor: 'rgba(245,158,11,0.35)', borderColor: '#f59e0b', fill: true, tension: 0.4, pointRadius: 3, pointBackgroundColor: '#f59e0b', stack: 'rev' },
+        { label: 'Seguro', data: _monthlyData.map(m => m.insurance), backgroundColor: 'rgba(139,92,246,0.35)', borderColor: '#8b5cf6', fill: true, tension: 0.4, pointRadius: 3, pointBackgroundColor: '#8b5cf6', stack: 'rev' },
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { intersect: false, mode: 'index' },
+      plugins: {
+        legend: { display: false },
+        tooltip: { ...TOOLTIP, callbacks: { label: c => c.dataset.label + ': $' + c.raw.toLocaleString() } }
+      },
+      scales: {
+        x: { grid: { display: false } },
+        y: { beginAtZero: true, max: maxY, stacked: true, ticks: { callback: v => '$' + (v/1000) + 'k', stepSize: step }, grid: { color: 'rgba(0,0,0,0.05)', borderDash: [4,4] } }
+      }
+    }
+  });
+}
+
+function _buildTrendsTable() {
+  const tbody = document.getElementById('trends-table-body');
+  if (!tbody) return;
+  tbody.innerHTML = '';
+  _monthlyData.forEach(m => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td><strong>${m.month}</strong></td><td>$${m.cash.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}</td><td>$${m.card.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}</td><td>$${m.transfer.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}</td><td>$${m.insurance.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}</td><td style="font-weight:600;">$${m.total.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+// ── Invoice table pagination & search ──
+let _invRows = [], _invPage = 1;
+
+var _invStatusFilter = '';
+function invFilter() {
+  const q = (document.getElementById('invSearch').value || '').toLowerCase();
+  _invRows = Array.from(document.querySelectorAll('#invTbody tr.inv-row')).filter(tr => {
+    var okText = !q || tr.textContent.toLowerCase().includes(q);
+    var okStatus = !_invStatusFilter || tr.dataset.status === _invStatusFilter;
+    return okText && okStatus;
+  });
+  _invPage = 1;
+  invRender();
+}
+function invToggleFilter(e) {
+  if (e) e.stopPropagation();
+  var menu = document.getElementById('invFilterMenu');
+  if (!menu) return;
+  if (!menu.dataset.built) {
+    var seen = {}; var opts = '<a href="#" data-st="">Todas</a>';
+    Array.from(document.querySelectorAll('#invTbody tr.inv-row')).forEach(function(r) {
+      var st = r.dataset.status, lbl = r.dataset.statusLabel || st;
+      if (st && !seen[st]) { seen[st] = 1; opts += '<a href="#" data-st="' + st + '">' + lbl + '</a>'; }
+    });
+    menu.innerHTML = opts;
+    menu.querySelectorAll('a').forEach(function(a) {
+      a.addEventListener('click', function(ev) {
+        ev.preventDefault();
+        _invStatusFilter = a.dataset.st;
+        menu.querySelectorAll('a').forEach(function(x){ x.classList.remove('active'); });
+        a.classList.add('active');
+        document.getElementById('invFilterBtn').classList.toggle('active', !!_invStatusFilter);
+        menu.classList.remove('open');
+        invFilter();
+      });
+    });
+    menu.dataset.built = '1';
+  }
+  menu.classList.toggle('open');
+}
+document.addEventListener('click', function() {
+  var m = document.getElementById('invFilterMenu');
+  if (m) m.classList.remove('open');
+});
+
+function invRender() {
+  const perPage = parseInt(document.getElementById('invPerPage').value) || 10;
+  const total = _invRows.length;
+  const pages = Math.max(1, Math.ceil(total / perPage));
+  if (_invPage > pages) _invPage = pages;
+  const start = (_invPage - 1) * perPage;
+  const end = Math.min(start + perPage, total);
+  Array.from(document.querySelectorAll('#invTbody tr.inv-row')).forEach(tr => tr.style.display = 'none');
+  _invRows.forEach((tr, i) => { tr.style.display = (i >= start && i < end) ? '' : 'none'; });
+  document.getElementById('invPagInfo').textContent = total ? `${start + 1}–${end} de ${total}` : '0 resultados';
+  document.getElementById('invPagInfo2').textContent = `Pág. ${_invPage}/${pages}`;
+  document.getElementById('invPagPage').textContent = '';
+}
+
+function invUpdatePage() { _invPage = 1; invRender(); }
+function invChangePage(d) {
+  const perPage = parseInt(document.getElementById('invPerPage').value) || 10;
+  const pages = Math.max(1, Math.ceil(_invRows.length / perPage));
+  _invPage = Math.max(1, Math.min(pages, _invPage + d));
+  invRender();
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  _initTab('ganancia');
+  // Init invoice table
+  _invRows = Array.from(document.querySelectorAll('#invTbody tr.inv-row'));
+  invRender();
+});
+</script>
+{% endblock %}

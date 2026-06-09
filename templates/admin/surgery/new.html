@@ -1,0 +1,516 @@
+{% extends "admin/base_ui.html" %}
+{% load i18n static %}
+
+{% block title %}Nueva Cirugia{% endblock %}
+{% block active_nav %}surgeries{% endblock %}
+
+{% block extra_style %}
+  .content { padding-top: 18px; }
+
+  .pg-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .pg-head-left { display: flex; align-items: center; gap: 12px; }
+  .pg-title { font-size: 22px; font-weight: 700; color: #1e293b; }
+
+  .form-container { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 1100px) { .form-container { grid-template-columns: 1fr; } }
+
+  .form-card { background: white; border-radius: 12px; border: 1px solid #e2e8f0; overflow: hidden; }
+  .form-card.full-width { grid-column: 1 / -1; }
+  .form-card-header {
+    padding: 14px 20px; border-bottom: 1px solid #e2e8f0;
+    background: #f8fafc; display: flex; align-items: center; gap: 10px;
+  }
+  .form-card-header h3 { font-size: 14px; font-weight: 600; color: #1e293b; margin: 0; }
+  .section-icon {
+    width: 28px; height: 28px; background: #eff6ff; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .section-icon svg { width: 16px; height: 16px; color: #2563eb; }
+  .form-card-body { padding: 16px; }
+
+
+  .form-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+
+  .form-label { font-size: 13px; font-weight: 500; color: #475569; }
+  .form-label .required { color: #ef4444; }
+
+  .form-input, .form-select, .form-textarea {
+    padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 6px;
+    font-size: 14px; color: #1e293b; font-family: inherit; background: white;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .form-input:focus, .form-select:focus, .form-textarea:focus {
+    outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+  }
+  .form-textarea { min-height: 80px; resize: vertical; }
+
+  .form-checkbox-group { display: flex; align-items: center; gap: 8px; }
+  .form-checkbox { width: 18px; height: 18px; accent-color: #2563eb; }
+
+  .patient-search-container { position: relative; }
+  .patient-results {
+    position: absolute; top: 100%; left: 0; right: 0; background: white;
+    border: 1px solid #e2e8f0; border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    max-height: 200px; overflow-y: auto; z-index: 100; display: none;
+  }
+  .patient-results.show { display: block; }
+  .patient-result-item {
+    padding: 10px 12px; cursor: pointer; display: flex; align-items: center; gap: 10px;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .patient-result-item:hover { background: #f8fafc; }
+  .patient-result-item:last-child { border-bottom: none; }
+  .patient-avatar {
+    width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, #667eea, #764ba2);
+    display: flex; align-items: center; justify-content: center;
+    color: white; font-size: 12px; font-weight: 600;
+  }
+  .patient-info .name { font-weight: 500; color: #1e293b; }
+  .patient-info .id { font-size: 12px; color: #64748b; }
+
+  .selected-patient {
+    display: flex; align-items: center; gap: 12px; padding: 12px;
+    background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 6px;
+  }
+  .selected-patient .remove-btn {
+    margin-left: auto; color: #ef4444; cursor: pointer; padding: 4px;
+  }
+
+  .priority-options { display: flex; gap: 12px; }
+  .priority-option {
+    flex: 1; padding: 10px 12px; border: 2px solid #e2e8f0; border-radius: 8px;
+    cursor: pointer; text-align: center; transition: all 0.15s;
+  }
+  .priority-option:hover { border-color: #cbd5e1; }
+  .priority-option.selected { border-color: #2563eb; background: white; }
+  .priority-option input { display: none; }
+  .priority-option .label { font-size: 14px; font-weight: 500; color: #1e293b; }
+
+  .type-options { display: flex; gap: 10px; flex-wrap: wrap; }
+  .type-option {
+    padding: 8px 16px; border: 2px solid #e2e8f0; border-radius: 20px;
+    cursor: pointer; font-size: 13px; font-weight: 500; transition: all 0.15s;
+  }
+  .type-option:hover { border-color: #cbd5e1; }
+  .type-option.selected { border-color: #2563eb; background: white; color: #2563eb; }
+  .type-option input { display: none; }
+
+  .btn {
+    padding: 10px 20px; border-radius: 6px; font-size: 14px; font-weight: 500;
+    cursor: pointer; font-family: inherit; transition: all 0.15s;
+    text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn-secondary { background: white; border: 1px solid #e2e8f0; color: #475569; }
+  .btn-secondary:hover { background: #f8fafc; }
+  .btn-primary { background: #2563eb; border: 1px solid #2563eb; color: white; }
+  .btn-primary:hover { background: #1d4ed8; }
+
+  @media (max-width: 900px) {
+    .form-grid-2 { grid-template-columns: 1fr; }
+  }
+{% endblock %}
+
+{% block content %}
+<div class="pg-head">
+  <div class="pg-head-left">
+    <a href="{% url 'admin-surgeries' %}" title="Volver" style="display:flex;align-items:center;justify-content:center;width:36px;height:36px;background:white;border:1px solid #e2e8f0;border-radius:8px;color:#64748b;text-decoration:none;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><polyline points="15 18 9 12 15 6"/></svg>
+    </a>
+    <h1 class="pg-title">Nueva Cirugia</h1>
+  </div>
+</div>
+
+<form id="surgery-form" method="post">
+  {% csrf_token %}
+  <div class="form-container">
+    <!-- Equipo Quirurgico -->
+    <div class="form-card">
+      <div class="form-card-header">
+        <div class="section-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+        </div>
+        <h3>Paciente y Equipo</h3>
+      </div>
+      <div class="form-card-body">
+        <div class="form-group" style="margin-bottom:14px;">
+          <label class="form-label">ID del Paciente <span class="required">*</span></label>
+          <div class="patient-search-container">
+            <input type="text" id="patient-search" class="form-input" placeholder="Buscar por ID..." autocomplete="off">
+            <div class="patient-results" id="patient-results"></div>
+          </div>
+          <input type="hidden" name="patient" id="patient-id" required>
+          <div id="selected-patient" style="display:none;"></div>
+        </div>
+        <div class="form-group" style="margin-bottom:14px;">
+          <label class="form-label">Cirujano Principal <span class="required">*</span></label>
+          <select name="surgeon" class="form-select" required>
+            <option value="">Seleccionar...</option>
+            {% for doctor in surgeons %}
+            <option value="{{ doctor.id }}">Dr. {{ doctor.user.first_name }} {{ doctor.user.last_name }}{% if doctor.specialty %} - {{ doctor.specialty }}{% endif %}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Anestesiologo</label>
+          <select name="anesthesiologist" class="form-select">
+            <option value="">Seleccionar...</option>
+            {% for doctor in anesthesiologists %}
+            <option value="{{ doctor.id }}">Dr. {{ doctor.user.first_name }} {{ doctor.user.last_name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Programacion -->
+    <div class="form-card">
+      <div class="form-card-header">
+        <div class="section-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+        </div>
+        <h3>Programacion</h3>
+      </div>
+      <div class="form-card-body" style="padding-bottom:12px;">
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label class="form-label">Quirofano <span class="required">*</span></label>
+            <select name="operating_room" class="form-select" required>
+              <option value="">Seleccionar...</option>
+              {% for room in operating_rooms %}
+              <option value="{{ room.id }}">{{ room.code }} - {{ room.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Fecha <span class="required">*</span></label>
+            <input type="date" name="scheduled_date" class="form-input" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Hora de Inicio <span class="required">*</span></label>
+            <input type="time" name="scheduled_start" class="form-input" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Duracion (min) <span class="required">*</span></label>
+            <input type="number" name="estimated_duration" class="form-input" value="60" min="15" max="720" required>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Procedimiento -->
+    <div class="form-card">
+      <div class="form-card-header">
+        <div class="section-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+        </div>
+        <h3>Procedimiento</h3>
+      </div>
+      <div class="form-card-body">
+        <div class="form-group" style="margin-bottom:14px;">
+          <label class="form-label">Nombre del Procedimiento <span class="required">*</span></label>
+          <input type="text" name="procedure_name" class="form-input" placeholder="Ej: Colecistectomia Laparoscopica" required>
+        </div>
+        <div class="form-grid-2" style="margin-bottom:14px;">
+          <div class="form-group">
+            <label class="form-label">Codigo CIE-10</label>
+            <input type="text" name="procedure_code" class="form-input" placeholder="Ej: 51.23">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Lateralidad</label>
+            <select name="laterality" class="form-select">
+              <option value="">No aplica</option>
+              <option value="Izquierda">Izquierda</option>
+              <option value="Derecha">Derecha</option>
+              <option value="Bilateral">Bilateral</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Diagnostico <span class="required">*</span></label>
+          <textarea name="diagnosis" class="form-textarea" rows="2" placeholder="Diagnostico preoperatorio..." required></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tipo y Prioridad -->
+    <div class="form-card">
+      <div class="form-card-header">
+        <div class="section-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        </div>
+        <h3>Tipo y Prioridad</h3>
+      </div>
+      <div class="form-card-body">
+        <div class="form-group" style="margin-bottom:14px;">
+          <label class="form-label" style="margin-bottom:8px;">Tipo de Cirugia <span class="required">*</span></label>
+          <div class="type-options">
+            <label class="type-option selected">
+              <input type="radio" name="surgery_type" value="ELECTIVE" checked>
+              Electiva
+            </label>
+            <label class="type-option">
+              <input type="radio" name="surgery_type" value="URGENT">
+              Urgente
+            </label>
+            <label class="type-option">
+              <input type="radio" name="surgery_type" value="EMERGENCY">
+              Emergencia
+            </label>
+            <label class="type-option">
+              <input type="radio" name="surgery_type" value="AMBULATORY">
+              Ambulatoria
+            </label>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" style="margin-bottom:8px;">Prioridad</label>
+          <div class="priority-options">
+            <label class="priority-option normal selected">
+              <input type="radio" name="priority" value="NORMAL" checked>
+              <div class="label">Normal</div>
+            </label>
+            <label class="priority-option high">
+              <input type="radio" name="priority" value="HIGH">
+              <div class="label">Alta</div>
+            </label>
+            <label class="priority-option critical">
+              <input type="radio" name="priority" value="CRITICAL">
+              <div class="label">Critica</div>
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Requisitos Especiales -->
+    <div class="form-card">
+      <div class="form-card-header">
+        <div class="section-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+        </div>
+        <h3>Requisitos Especiales</h3>
+      </div>
+      <div class="form-card-body">
+        <div class="form-grid-2" style="margin-bottom:14px;">
+          <div class="form-group">
+            <div class="form-checkbox-group">
+              <input type="checkbox" name="requires_blood" id="requires-blood" class="form-checkbox">
+              <label for="requires-blood" class="form-label">Requiere sangre</label>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Unidades de Sangre</label>
+            <input type="number" name="blood_units" class="form-input" value="0" min="0" max="20">
+          </div>
+        </div>
+        <div class="form-group" style="margin-bottom:14px;">
+          <div class="form-checkbox-group">
+            <input type="checkbox" name="requires_icu" id="requires-icu" class="form-checkbox">
+            <label for="requires-icu" class="form-label">Requiere UCI Postoperatoria</label>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Equipo Especial</label>
+          <textarea name="special_equipment" class="form-textarea" rows="2" placeholder="Especificar equipo especial necesario..."></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- Notas -->
+    <div class="form-card" style="display:flex;flex-direction:column;">
+      <div class="form-card-header">
+        <div class="section-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/></svg>
+        </div>
+        <h3>Notas Preoperatorias</h3>
+      </div>
+      <div class="form-card-body" style="flex:1;display:flex;padding:12px;">
+        <textarea name="preop_notes" class="form-textarea" style="flex:1;min-height:100px;margin:0;resize:none;" placeholder="Notas adicionales para el equipo quirurgico..."></textarea>
+      </div>
+    </div>
+  </div>
+
+  <div id="form-error" style="display:none;margin-top:16px;padding:14px 16px;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;color:#dc2626;font-size:13px;"></div>
+
+  <div style="display:flex;justify-content:flex-end;gap:12px;margin-top:16px;">
+    <a href="{% url 'admin-surgeries' %}" class="btn btn-secondary">Cancelar</a>
+    <button type="submit" class="btn btn-primary">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>
+      Programar Cirugia
+    </button>
+  </div>
+</form>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// Type options selection
+document.querySelectorAll('.type-option').forEach(function(opt) {
+  opt.addEventListener('click', function() {
+    document.querySelectorAll('.type-option').forEach(function(o) { o.classList.remove('selected'); });
+    this.classList.add('selected');
+  });
+});
+
+// Priority options selection
+document.querySelectorAll('.priority-option').forEach(function(opt) {
+  opt.addEventListener('click', function() {
+    document.querySelectorAll('.priority-option').forEach(function(o) { o.classList.remove('selected'); });
+    this.classList.add('selected');
+  });
+});
+
+// Patient search
+var searchTimeout;
+var patientSearch = document.getElementById('patient-search');
+var patientResults = document.getElementById('patient-results');
+var selectedPatientDiv = document.getElementById('selected-patient');
+var patientIdInput = document.getElementById('patient-id');
+
+patientSearch.addEventListener('input', function() {
+  var query = this.value.trim();
+  clearTimeout(searchTimeout);
+
+  if (query.length < 1) {
+    patientResults.classList.remove('show');
+    return;
+  }
+
+  searchTimeout = setTimeout(function() {
+    // Search by patient ID (medical_record_number)
+    fetch('/api/patients/?search=' + encodeURIComponent(query), {
+      credentials: 'same-origin'
+    })
+      .then(function(r) {
+        if (!r.ok) throw new Error('Error en la busqueda');
+        return r.json();
+      })
+      .then(function(data) {
+        var results = data.results || data || [];
+        // Filter results to prioritize exact ID matches
+        var idMatches = results.filter(function(p) {
+          return p.medical_record_number && p.medical_record_number.toLowerCase().includes(query.toLowerCase());
+        });
+        var displayResults = idMatches.length > 0 ? idMatches : results;
+
+        if (displayResults.length === 0) {
+          patientResults.innerHTML = '<div style="padding:12px;color:#64748b;text-align:center;">No se encontro paciente con ese ID</div>';
+        } else {
+          patientResults.innerHTML = displayResults.slice(0, 5).map(function(p) {
+            var initials = (p.first_name[0] || '') + (p.last_name[0] || '');
+            return '<div class="patient-result-item" data-id="' + p.id + '" data-name="' + p.first_name + ' ' + p.last_name + '" data-mrn="' + p.medical_record_number + '">' +
+              '<div class="patient-avatar">' + initials + '</div>' +
+              '<div class="patient-info"><div class="name">' + p.first_name + ' ' + p.last_name + '</div><div class="id">ID: ' + p.medical_record_number + '</div></div>' +
+            '</div>';
+          }).join('');
+        }
+        patientResults.classList.add('show');
+      })
+      .catch(function(err) {
+        console.error('Error buscando paciente:', err);
+        patientResults.innerHTML = '<div style="padding:12px;color:#ef4444;text-align:center;">Error en la busqueda</div>';
+        patientResults.classList.add('show');
+      });
+  }, 200);
+});
+
+patientResults.addEventListener('click', function(e) {
+  var item = e.target.closest('.patient-result-item');
+  if (item) {
+    var id = item.dataset.id;
+    var name = item.dataset.name;
+    var mrn = item.dataset.mrn;
+    var initials = name.split(' ').map(function(n) { return n[0]; }).join('');
+
+    patientIdInput.value = id;
+    patientSearch.style.display = 'none';
+    selectedPatientDiv.innerHTML = '<div class="selected-patient">' +
+      '<div class="patient-avatar">' + initials + '</div>' +
+      '<div class="patient-info"><div class="name">' + name + '</div><div class="id">' + mrn + '</div></div>' +
+      '<span class="remove-btn" onclick="clearPatient()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><circle cx="12" cy="12" r="10"/><path d="M15 9l-6 6M9 9l6 6"/></svg></span>' +
+    '</div>';
+    selectedPatientDiv.style.display = 'block';
+    patientResults.classList.remove('show');
+  }
+});
+
+function clearPatient() {
+  patientIdInput.value = '';
+  patientSearch.value = '';
+  patientSearch.style.display = 'block';
+  selectedPatientDiv.style.display = 'none';
+}
+
+document.addEventListener('click', function(e) {
+  if (!patientSearch.contains(e.target) && !patientResults.contains(e.target)) {
+    patientResults.classList.remove('show');
+  }
+});
+
+// Form submission
+document.getElementById('surgery-form').addEventListener('submit', function(e) {
+  e.preventDefault();
+
+  var formData = new FormData(this);
+  var data = {};
+  formData.forEach(function(value, key) {
+    if (value) data[key] = value;
+  });
+
+  // Convert checkboxes
+  data.requires_blood = document.getElementById('requires-blood').checked;
+  data.requires_icu = document.getElementById('requires-icu').checked;
+  data.blood_units = parseInt(data.blood_units) || 0;
+  data.estimated_duration = parseInt(data.estimated_duration) || 60;
+
+  fetch('/api/surgery/surgeries/', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+    },
+    body: JSON.stringify(data)
+  })
+  .then(function(r) {
+    if (!r.ok) return r.text().then(function(text) {
+      try { throw JSON.parse(text); } catch(e) { if (typeof e === 'object' && e !== null && !e.message) throw e; throw {detail: 'Error del servidor. Revisa los datos e intenta de nuevo.'}; }
+    });
+    return r.json();
+  })
+  .then(function(surgery) {
+    console.log('Surgery created:', surgery);
+    if (surgery && surgery.id) {
+      window.location.href = '/admin/cirugias/' + surgery.id + '/';
+    } else {
+      // Si no hay ID, ir a la lista de cirugías
+      alert('Cirugia programada correctamente');
+      window.location.href = '/admin/cirugias/';
+    }
+  })
+  .catch(function(err) {
+    console.error('Error:', err);
+    var lines = [];
+    if (err && typeof err === 'object') {
+      var fieldLabels = {
+        surgeon: 'Cirujano', anesthesiologist: 'Anestesiologo', patient: 'Paciente',
+        operating_room: 'Quirofano', scheduled_date: 'Fecha', scheduled_start: 'Hora',
+        procedure_name: 'Procedimiento', diagnosis: 'Diagnostico', detail: ''
+      };
+      for (var key in err) {
+        var label = fieldLabels[key] || key;
+        var msgs = Array.isArray(err[key]) ? err[key] : [err[key]];
+        msgs.forEach(function(m) { lines.push((label ? '<strong>' + label + ':</strong> ' : '') + m); });
+      }
+    }
+    var errorDiv = document.getElementById('form-error');
+    errorDiv.innerHTML = '<strong>No se pudo programar la cirugia</strong>' + (lines.length ? '<ul style="margin:8px 0 0 16px;padding:0;">' + lines.map(function(l){return '<li style="margin-bottom:4px;">' + l + '</li>';}).join('') + '</ul>' : '');
+    errorDiv.style.display = 'block';
+    errorDiv.scrollIntoView({behavior: 'smooth', block: 'center'});
+  });
+});
+
+// Set minimum date to today
+document.querySelector('[name=scheduled_date]').min = new Date().toISOString().split('T')[0];
+</script>
+{% endblock %}

@@ -1,0 +1,2275 @@
+{% extends "admin/base_ui.html" %}
+{% load i18n static %}
+
+{% block title %}Cirugia CX-{{ surgery.id|stringformat:"04d" }}{% endblock %}
+{% block active_nav %}surgeries{% endblock %}
+
+{% block extra_style %}
+  .content { padding-top: 18px; }
+
+  .pg-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .pg-head-left { display: flex; flex-direction: column; gap: 4px; }
+  .breadcrumb { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #64748b; }
+  .breadcrumb a { color: #2563eb; text-decoration: none; }
+  .breadcrumb a:hover { text-decoration: underline; }
+  .pg-title { font-size: 21px; font-weight: 700; color: #1e293b; display: flex; align-items: center; gap: 12px; }
+
+  .pg-actions { display: flex; align-items: center; gap: 8px; }
+  .pa-btn {
+    display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px;
+    background: white; border: 1px solid #e2e8f0; border-radius: 6px;
+    font-size: 13px; font-weight: 500; color: #1e293b; cursor: pointer; text-decoration: none;
+  }
+  .pa-btn:hover { background: #f8fafc; }
+  .pa-btn.primary { background: #2563eb; color: white; border-color: #2563eb; }
+  .pa-btn.primary:hover { background: #1d4ed8; }
+  .pa-btn.success { background: #16a34a; color: white; border-color: #16a34a; }
+  .pa-btn.success:hover { background: #15803d; }
+  .pa-btn.danger { background: #dc2626; color: white; border-color: #dc2626; }
+  .pa-btn.danger:hover { background: #b91c1c; }
+  .pa-btn svg { width: 16px; height: 16px; }
+
+  .badge {
+    display: inline-flex; align-items: center; padding: 4px 12px; border-radius: 20px;
+    font-size: 12px; font-weight: 600;
+  }
+  .badge-scheduled { background: #dbeafe; color: #1d4ed8; }
+  .badge-preop, .badge-in_preop { background: #fef3c7; color: #d97706; }
+  .badge-in_transfer { background: #fed7aa; color: #c2410c; }
+  .badge-in_or { background: #dcfce7; color: #16a34a; }
+  .badge-recovery, .badge-in_urpa { background: #e0e7ff; color: #4f46e5; }
+  .badge-in_room { background: #fce7f3; color: #be185d; }
+  .badge-completed { background: #d1fae5; color: #059669; }
+  .badge-cancelled { background: #fef2f2; color: #dc2626; }
+  .badge-postponed { background: #f1f5f9; color: #64748b; }
+
+  .main-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
+
+  .card { background: white; border-radius: 10px; border: 1px solid #e2e8f0; overflow: hidden; }
+  .card-header {
+    padding: 16px 20px; border-bottom: 1px solid #e2e8f0;
+    display: flex; align-items: center; justify-content: space-between;
+    background: #f8fafc;
+  }
+  .card-title { font-size: 15px; font-weight: 600; color: #1e293b; display: flex; align-items: center; gap: 8px; }
+  .card-title svg { width: 18px; height: 18px; color: #2563eb; }
+  .card-body { padding: 20px; }
+
+  .info-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .info-item { display: flex; flex-direction: column; gap: 4px; }
+  .info-item.full { grid-column: 1 / -1; }
+  .info-label { font-size: 12px; font-weight: 500; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; }
+  .info-value { font-size: 14px; color: #1e293b; }
+  .info-value.highlight { font-weight: 600; color: #2563eb; }
+
+  .patient-card { display: flex; align-items: center; gap: 16px; padding: 16px; border-radius: 8px; }
+  .patient-avatar {
+    width: 56px; height: 56px; border-radius: 50%;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    display: flex; align-items: center; justify-content: center;
+    color: white; font-size: 20px; font-weight: 600;
+  }
+  .patient-info .name { font-size: 16px; font-weight: 600; color: #1e293b; }
+  .patient-info .details { font-size: 13px; color: #64748b; margin-top: 4px; }
+  .patient-link { margin-left: auto; color: #2563eb; text-decoration: none; font-size: 13px; font-weight: 500; }
+  .patient-link:hover { text-decoration: underline; }
+
+  .team-list { display: flex; flex-direction: column; gap: 12px; }
+  .team-member { display: flex; align-items: center; gap: 12px; padding: 12px; background: #f8fafc; border-radius: 8px; }
+  .team-avatar {
+    width: 40px; height: 40px; border-radius: 50%;
+    background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+    display: flex; align-items: center; justify-content: center;
+    color: white; font-size: 14px; font-weight: 600;
+  }
+  .team-info .name { font-weight: 500; color: #1e293b; }
+  .team-info .role { font-size: 12px; color: #64748b; }
+
+  .checklist-grid { display: flex; flex-direction: column; gap: 8px; }
+  .checklist-item {
+    display: flex; align-items: center; gap: 12px; padding: 12px;
+    background: #f8fafc; border-radius: 6px; cursor: pointer; transition: all 0.15s;
+  }
+  .checklist-item:hover { background: #f1f5f9; }
+  .checklist-item.completed { background: #f0fdf4; }
+  .checklist-checkbox {
+    width: 22px; height: 22px; border-radius: 50%; border: 2px solid #cbd5e1;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s; flex-shrink: 0;
+  }
+  .checklist-item.completed .checklist-checkbox { background: #2563eb; border-color: #2563eb; }
+  .checklist-checkbox svg { width: 14px; height: 14px; color: white; display: none; }
+  .checklist-item.completed .checklist-checkbox svg { display: block; }
+  .checklist-text { flex: 1; font-size: 13px; color: #334155; }
+  .checklist-item.completed .checklist-text { color: #1e293b; }
+  .checklist-meta { font-size: 11px; color: #94a3b8; }
+
+  .timeline { display: flex; flex-direction: column; gap: 0; }
+  .timeline-item { display: flex; gap: 16px; position: relative; padding-bottom: 20px; }
+  .timeline-item:last-child { padding-bottom: 0; }
+  .timeline-item::before {
+    content: ''; position: absolute; left: 11px; top: 24px; bottom: 0;
+    width: 2px; background: #e2e8f0;
+  }
+  .timeline-item:last-child::before { display: none; }
+  .timeline-dot {
+    width: 24px; height: 24px; border-radius: 50%; background: #e2e8f0;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0; z-index: 1;
+  }
+  .timeline-dot.active { background: #2563eb; }
+  .timeline-dot.completed { background: #2563eb; }
+  .timeline-dot svg { width: 14px; height: 14px; color: white; }
+  .timeline-content { flex: 1; padding-top: 2px; }
+  .timeline-title { font-weight: 500; color: #1e293b; font-size: 14px; }
+  .timeline-time { font-size: 12px; color: #64748b; margin-top: 2px; }
+
+  .notes-section { margin-top: 16px; }
+  .notes-tabs { display: flex; gap: 4px; margin-bottom: 12px; }
+  .notes-tab {
+    padding: 8px 16px; border-radius: 6px; border: none; background: #f1f5f9;
+    font-size: 13px; font-weight: 500; color: #64748b; cursor: pointer;
+  }
+  .notes-tab.active { background: #2563eb; color: white; }
+  .notes-content { display: none; padding: 12px; background: #f8fafc; border-radius: 8px; min-height: 80px; font-size: 14px; color: #334155; }
+  .notes-content.active { display: block; }
+
+  .status-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  .status-btn {
+    padding: 8px 14px; border-radius: 6px; border: 1px solid #e2e8f0;
+    background: white; font-size: 13px; font-weight: 500; cursor: pointer;
+    transition: all 0.15s;
+  }
+  .status-btn:hover { background: #f8fafc; }
+  .status-btn.next { background: #2563eb; color: white; border-color: #2563eb; }
+  .status-btn.next:hover { background: #1d4ed8; }
+
+  /* Audit log styles */
+  .audit-list { display: flex; flex-direction: column; gap: 0; max-height: 400px; overflow-y: auto; }
+  .audit-item {
+    display: flex; gap: 12px; padding: 12px 0;
+    border-bottom: 1px solid #f1f5f9; position: relative;
+  }
+  .audit-item:last-child { border-bottom: none; }
+  .audit-icon {
+    width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+  }
+  .audit-icon svg { width: 16px; height: 16px; }
+  .audit-icon.status { background: #dbeafe; color: #2563eb; }
+  .audit-icon.checklist { background: #dcfce7; color: #16a34a; }
+  .audit-icon.consent { background: #fef3c7; color: #d97706; }
+  .audit-icon.team { background: #e0e7ff; color: #4f46e5; }
+  .audit-icon.notes { background: #f1f5f9; color: #64748b; }
+  .audit-icon.room { background: #fce7f3; color: #db2777; }
+  .audit-icon.cancel { background: #fef2f2; color: #dc2626; }
+  .audit-icon.create { background: #ecfdf5; color: #059669; }
+  .audit-content { flex: 1; min-width: 0; }
+  .audit-action { font-size: 13px; color: #1e293b; line-height: 1.4; }
+  .audit-action strong { font-weight: 600; }
+  .audit-meta { font-size: 11px; color: #94a3b8; margin-top: 4px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .audit-user { color: #64748b; font-weight: 500; }
+  .audit-details { font-size: 12px; color: #64748b; margin-top: 4px; font-style: italic; }
+
+  /* Tabs Container - Full Width */
+  .tabs-container {
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    overflow: hidden;
+    margin-top: 16px;
+  }
+  .tabs-header {
+    display: flex;
+    border-bottom: 1px solid #e2e8f0;
+    background: #f8fafc;
+  }
+  .tab-btn {
+    padding: 14px 24px;
+    background: transparent;
+    border: none;
+    font-size: 14px;
+    font-weight: 500;
+    color: #64748b;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    transition: all 0.15s;
+  }
+  .tab-btn:hover { color: #1e293b; }
+  .tab-btn.active {
+    color: #1e293b;
+    border-bottom-color: #2563eb;
+    background: white;
+  }
+  .tab-content { padding: 24px; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* History Table */
+  .history-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .history-table th {
+    text-align: left;
+    padding: 12px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #64748b;
+    border-bottom: 1px solid #e2e8f0;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .history-table td {
+    padding: 14px 12px;
+    font-size: 14px;
+    color: #1e293b;
+    border-bottom: 1px solid #f1f5f9;
+    vertical-align: top;
+  }
+  .history-table tr:last-child td { border-bottom: none; }
+  .history-table tr:hover { background: #f8fafc; }
+
+  /* Pagination */
+  .table-controls {
+    display: flex; justify-content: flex-end; align-items: center; gap: 20px;
+    padding: 16px 0; border-top: 1px solid #e2e8f0; margin-top: 16px;
+  }
+  .pagination-info { font-size: 13px; color: #64748b; }
+  .pagination-controls { display: flex; align-items: center; gap: 8px; }
+  .page-size-select {
+    padding: 6px 10px; border: 1px solid #e2e8f0; border-radius: 6px;
+    font-size: 13px; background: white;
+  }
+  .pagination-btn {
+    width: 32px; height: 32px; border: 1px solid #e2e8f0; border-radius: 6px;
+    background: white; cursor: pointer; display: flex; align-items: center;
+    justify-content: center; transition: all 0.15s;
+  }
+  .pagination-btn:hover:not(:disabled) { background: #f1f5f9; border-color: #cbd5e1; }
+  .pagination-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .pagination-btn svg { width: 16px; height: 16px; color: #64748b; }
+  .export-btn {
+    display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px;
+    background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 6px;
+    font-size: 13px; font-weight: 500; color: #374151; cursor: pointer;
+    transition: all 0.15s;
+  }
+  .export-btn:hover { background: #e2e8f0; }
+  .export-btn svg { width: 16px; height: 16px; }
+  .empty-state {
+    text-align: center;
+    padding: 40px;
+    color: #64748b;
+  }
+  .empty-state svg { width: 48px; height: 48px; margin-bottom: 12px; opacity: 0.5; }
+
+  .consent-banner {
+    display: flex; align-items: center; gap: 12px; padding: 16px;
+    background: #dbeafe; border-radius: 8px; margin-bottom: 16px;
+  }
+  .consent-banner.signed { background: #dbeafe; }
+  .consent-banner svg { width: 24px; height: 24px; flex-shrink: 0; }
+  .consent-banner svg { color: #2563eb; }
+  .consent-text { flex: 1; }
+  .consent-text .title { font-weight: 600; color: #1e293b; }
+  .consent-text .subtitle { font-size: 13px; color: #1e293b; margin-top: 2px; }
+
+  @media (max-width: 1024px) {
+    .main-grid { grid-template-columns: 1fr; }
+  }
+  .table-wrapper { overflow-x: auto; }
+  @media (max-width: 1024px) {
+    .info-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 768px) {
+    .history-table { min-width: 560px; }
+    .pg-head { flex-direction: column; align-items: flex-start; gap: 12px; }
+    .pg-head .pg-actions { flex-wrap: wrap; }
+    .consent-banner { flex-wrap: wrap; }
+    .consent-banner .consent-text { flex: 1 1 100%; }
+    .tabs-header { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .tab-btn { white-space: nowrap; flex-shrink: 0; padding: 12px 16px; }
+    .card-body { padding: 14px; }
+    .patient-card { flex-wrap: wrap; }
+    .patient-link { margin-left: 0; }
+    .info-value, .patient-info .details { overflow-wrap: anywhere; }
+    /* Texto mas pequeno en movil */
+    .pg-title { font-size: 18px; }
+    .card-title { font-size: 14px; }
+    .info-value { font-size: 13px; }
+    .patient-info .name { font-size: 15px; }
+    /* Blindaje: nada mas ancho que la pantalla */
+    .main-grid, .main-grid > div, .card, .consent-banner, .tabs-container { max-width: 100%; min-width: 0; }
+    img { max-width: 100%; height: auto; }
+    /* Notas clinicas: pestañas deslizables */
+    .notes-tabs { overflow-x: auto; -webkit-overflow-scrolling: touch; flex-wrap: nowrap; }
+    .notes-tab { white-space: nowrap; flex-shrink: 0; }
+  }
+
+  /* Print styles - only print content area */
+  @media print {
+    body { background: white !important; }
+    .sidebar, .topbar, .pg-actions, .status-actions, .consent-banner label,
+    .consent-banner button, .pa-btn, .modal-overlay { display: none !important; }
+    .main-wrapper { margin-left: 0 !important; }
+    .content { padding: 0 !important; }
+    .card { break-inside: avoid; margin-bottom: 16px; box-shadow: none !important; border: 1px solid #e2e8f0 !important; }
+    .pg-head { margin-bottom: 20px; }
+    .pg-title a { display: none !important; }
+    .consent-banner { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  }
+
+  /* Modal styles */
+  .modal-overlay {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.5); z-index: 1000;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .modal-box {
+    background: white; border-radius: 12px; width: 100%; max-width: 480px;
+    box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1);
+    max-height: 90vh; display: flex; flex-direction: column; margin: 20px;
+  }
+  .modal-header {
+    padding: 16px 20px; border-bottom: 1px solid #e2e8f0;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .modal-header h3 { margin: 0; font-size: 16px; font-weight: 600; color: #1e293b; }
+  .modal-close {
+    background: none; border: none; font-size: 24px; color: #94a3b8;
+    cursor: pointer; line-height: 1;
+  }
+  .modal-close:hover { color: #64748b; }
+  .modal-body { padding: 20px; overflow-y: auto; flex: 1; }
+  .modal-body .form-group { margin-bottom: 0; }
+  .modal-body .form-group label {
+    display: block; font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 6px;
+  }
+  .modal-body .form-group select,
+  .modal-body .form-group textarea {
+    width: 100%; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 6px;
+    font-size: 14px; font-family: inherit;
+  }
+  .modal-body .form-group select:focus,
+  .modal-body .form-group textarea:focus {
+    outline: none; border-color: #2563eb;
+  }
+  .modal-footer {
+    padding: 16px 20px; border-top: 1px solid #e2e8f0;
+    display: flex; justify-content: flex-end; gap: 10px;
+  }
+  .modal-btn {
+    padding: 10px 20px; border-radius: 6px; font-size: 14px; font-weight: 600;
+    cursor: pointer; border: none; font-family: inherit;
+  }
+  .modal-btn.secondary { background: #f1f5f9; color: #1e293b; }
+  .modal-btn.secondary:hover { background: #e2e8f0; }
+  .modal-btn.primary { background: #2563eb; color: white; }
+  .modal-btn.primary:hover { background: #1d4ed8; }
+  .modal-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+{% endblock %}
+
+{% block content %}
+<div class="pg-head">
+  <div class="pg-head-left">
+    <h1 class="pg-title">
+      <a href="{% url 'admin-surgeries' %}" style="color:#64748b;text-decoration:none;margin-right:8px;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;vertical-align:middle;"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      </a>
+      CX-{{ surgery.id|stringformat:"04d" }}
+    </h1>
+    <div style="font-size:14px;color:#64748b;margin-top:4px;">{{ surgery.procedure_name }}</div>
+  </div>
+  <div class="pg-actions">
+    <span class="badge badge-{{ surgery.status|lower }}">{{ surgery.get_status_display }}</span>
+    {% if surgery.status != 'CANCELLED' %}
+    <a href="{% url 'admin-surgery-edit' surgery.id %}" class="pa-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+      Editar
+    </a>
+    {% endif %}
+    <button class="pa-btn" onclick="window.print()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+      Imprimir
+    </button>
+  </div>
+</div>
+
+<!-- Consent Banner -->
+<div class="consent-banner {% if surgery.consent_signed %}signed{% endif %}" id="consent-banner">
+  {% if surgery.consent_signed %}
+  <!-- FIRMADO -->
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+  <div class="consent-text">
+    <div class="title">Consentimiento Firmado</div>
+    <div class="subtitle">Firmado el {{ surgery.consent_signed_at|date:"d/m/Y H:i" }}</div>
+  </div>
+  <div style="display:flex;gap:8px;">
+    {% if surgery.consent_file %}
+    <a href="{{ surgery.consent_file.url }}" target="_blank" class="pa-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg>
+      Ver
+    </a>
+    {% endif %}
+    {% if surgery.status != 'CANCELLED' %}
+    <label class="pa-btn" style="cursor:pointer;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      Resubir
+      <input type="file" accept=".pdf,.jpg,.jpeg,.png" style="display:none;" onchange="uploadConsent(this)">
+    </label>
+    {% endif %}
+  </div>
+  {% elif surgery.consent_file %}
+  <!-- ARCHIVO SUBIDO, PENDIENTE DE FIRMA -->
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg>
+  <div class="consent-text">
+    <div class="title">Documento Subido</div>
+    <div class="subtitle">El archivo ha sido subido, pendiente de firma</div>
+  </div>
+  <div style="display:flex;gap:8px;">
+    {% if surgery.status != 'CANCELLED' %}
+    <button class="pa-btn primary" onclick="signConsent()">Marcar como Firmado</button>
+    {% endif %}
+    <a href="{{ surgery.consent_file.url }}" target="_blank" class="pa-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+      Ver
+    </a>
+    {% if surgery.status != 'CANCELLED' %}
+    <label class="pa-btn" style="cursor:pointer;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      Resubir
+      <input type="file" accept=".pdf,.jpg,.jpeg,.png" style="display:none;" onchange="uploadConsent(this)">
+    </label>
+    {% endif %}
+  </div>
+  {% else %}
+  <!-- SIN ARCHIVO, PENDIENTE -->
+  {% if surgery.status == 'CANCELLED' %}
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:#dc2626;"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+  <div class="consent-text">
+    <div class="title">Sin Consentimiento</div>
+    <div class="subtitle">La cirugia fue cancelada sin documento de consentimiento</div>
+  </div>
+  {% else %}
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+  <div class="consent-text">
+    <div class="title">Consentimiento Pendiente</div>
+    <div class="subtitle">Suba el documento de consentimiento firmado</div>
+  </div>
+  <label class="pa-btn primary" style="cursor:pointer;">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+    Subir Consentimiento
+    <input type="file" accept=".pdf,.jpg,.jpeg,.png" style="display:none;" onchange="uploadConsent(this)">
+  </label>
+  {% endif %}
+  {% endif %}
+</div>
+
+<div class="main-grid">
+  <div style="display:flex;flex-direction:column;gap:16px;">
+    <!-- Patient Card -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          Paciente
+        </span>
+      </div>
+      <div class="card-body">
+        <div class="patient-card">
+          {% if surgery.patient.photo %}
+          <img src="{{ surgery.patient.photo.url }}" alt="Foto" style="width:56px;height:56px;border-radius:50%;object-fit:cover;">
+          {% else %}
+          <div class="patient-avatar">{{ surgery.patient.first_name|slice:":1" }}{{ surgery.patient.last_name|slice:":1" }}</div>
+          {% endif %}
+          <div class="patient-info">
+            <div class="name">{{ surgery.patient.first_name }} {{ surgery.patient.last_name }}</div>
+            <div class="details">{{ surgery.patient.medical_record_number }} | {{ surgery.patient.date_of_birth|date:"d/m/Y" }} | {{ surgery.patient.blood_type }}</div>
+          </div>
+          <a href="{% url 'admin-pacientes-detalle' surgery.patient.id %}" class="patient-link">Ver ficha completa</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Procedure Info -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+          Informacion del Procedimiento
+        </span>
+      </div>
+      <div class="card-body">
+        <div class="info-grid">
+          <div class="info-item full">
+            <span class="info-label">Procedimiento</span>
+            <span class="info-value">{{ surgery.procedure_name }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">Codigo CIE-10</span>
+            <span class="info-value">{{ surgery.procedure_code|default:"No especificado" }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">Lateralidad</span>
+            <span class="info-value">{{ surgery.laterality|default:"No aplica" }}</span>
+          </div>
+          <div class="info-item full">
+            <span class="info-label">Diagnostico</span>
+            <span class="info-value">{{ surgery.diagnosis }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">Tipo de Cirugia</span>
+            <span class="info-value">{{ surgery.get_surgery_type_display }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">Prioridad</span>
+            <span class="info-value">{{ surgery.get_priority_display }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Schedule -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+          Programacion
+        </span>
+      </div>
+      <div class="card-body">
+        {% if surgery.status == 'POSTPONED' %}
+        <div style="text-align:center;padding:20px;color:#64748b;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:48px;height:48px;margin-bottom:12px;color:#2563eb;"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <div style="font-size:16px;font-weight:600;color:#1e293b;">Pendiente de reprogramar</div>
+          <div style="font-size:13px;margin-top:4px;">Esta cirugia ha sido pospuesta y requiere nueva fecha</div>
+        </div>
+        {% elif surgery.status == 'CANCELLED' %}
+        <div style="text-align:center;padding:20px;color:#64748b;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:48px;height:48px;margin-bottom:12px;color:#dc2626;"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+          <div style="font-size:16px;font-weight:600;color:#1e293b;">Cirugia Cancelada</div>
+          <div style="font-size:13px;margin-top:4px;">Esta cirugia ha sido cancelada</div>
+        </div>
+        {% else %}
+        <div class="info-grid">
+          <div class="info-item">
+            <span class="info-label">Fecha Programada</span>
+            <span class="info-value">{{ surgery.scheduled_date|date:"l, d F Y" }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">Quirofano</span>
+            <span class="info-value">{{ surgery.operating_room.code }} - {{ surgery.operating_room.name }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">Hora Inicio</span>
+            <span class="info-value">{{ surgery.scheduled_start|time:"H:i" }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">Hora Fin Estimada</span>
+            <span class="info-value">{{ surgery.scheduled_end|time:"H:i" }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">Duracion Estimada</span>
+            <span class="info-value">{{ surgery.estimated_duration }} minutos</span>
+          </div>
+          {% if surgery.actual_start %}
+          <div class="info-item">
+            <span class="info-label">Inicio Real</span>
+            <span class="info-value">{{ surgery.actual_start|date:"H:i" }}</span>
+          </div>
+          {% endif %}
+          {% if surgery.actual_end %}
+          <div class="info-item">
+            <span class="info-label">Fin Real</span>
+            <span class="info-value">{{ surgery.actual_end|date:"H:i" }}</span>
+          </div>
+          {% endif %}
+          {% if surgery.actual_duration %}
+          <div class="info-item">
+            <span class="info-label">Duracion Real</span>
+            <span class="info-value">{{ surgery.actual_duration }} minutos</span>
+          </div>
+          {% endif %}
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Requirements -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+          Requisitos Especiales
+        </span>
+      </div>
+      <div class="card-body">
+        <div class="info-grid">
+          <div class="info-item">
+            <span class="info-label">Requiere Sangre</span>
+            <span class="info-value">{% if surgery.requires_blood %}Si - {{ surgery.blood_units }} unidades{% else %}No{% endif %}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">Requiere UCI</span>
+            <span class="info-value">{% if surgery.requires_icu %}Si{% else %}No{% endif %}</span>
+          </div>
+          {% if surgery.special_equipment %}
+          <div class="info-item full">
+            <span class="info-label">Equipo Especial</span>
+            <span class="info-value">{{ surgery.special_equipment }}</span>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Surgical Summary (for completed surgeries) -->
+    {% if surgery.status == 'COMPLETED' %}
+    <div class="card">
+      <div class="card-header" style="background:#dcfce7;">
+        <span class="card-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:#16a34a;"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          Cirugia Completada
+        </span>
+      </div>
+      <div class="card-body">
+        <div class="info-grid">
+          {% if surgery.actual_start %}
+          <div class="info-item">
+            <span class="info-label">Hora de Inicio</span>
+            <span class="info-value">{{ surgery.actual_start|date:"d/m/Y H:i" }}</span>
+          </div>
+          {% endif %}
+          {% if surgery.actual_end %}
+          <div class="info-item">
+            <span class="info-label">Hora de Finalizacion</span>
+            <span class="info-value">{{ surgery.actual_end|date:"d/m/Y H:i" }}</span>
+          </div>
+          {% endif %}
+          {% if surgery.actual_duration %}
+          <div class="info-item">
+            <span class="info-label">Duracion Total</span>
+            <span class="info-value">{{ surgery.actual_duration }} minutos</span>
+          </div>
+          {% endif %}
+          {% if surgery.complications %}
+          <div class="info-item full">
+            <span class="info-label">Complicaciones</span>
+            <span class="info-value">{{ surgery.complications }}</span>
+          </div>
+          {% else %}
+          <div class="info-item full">
+            <span class="info-label">Complicaciones</span>
+            <span class="info-value" style="color:#16a34a;">Sin complicaciones</span>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Recovery Room Info -->
+    {% if surgery.room_allotment %}
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          Habitacion de Recuperacion
+        </span>
+        {% if surgery.room_allotment.status == 'ACTIVE' %}
+        <span style="display:inline-flex;align-items:center;padding:4px 10px;background:#dcfce7;color:#16a34a;border-radius:12px;font-size:11px;font-weight:600;">Activo</span>
+        {% endif %}
+      </div>
+      <div class="card-body">
+        <div class="info-grid">
+          <div class="info-item">
+            <span class="info-label">Habitacion</span>
+            <span class="info-value highlight">{{ surgery.room_allotment.room.room_number }}{% if surgery.room_allotment.bed_number %} · Cama {{ surgery.room_allotment.bed_number }}{% endif %}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">Piso</span>
+            <span class="info-value">{{ surgery.room_allotment.room.floor }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">Departamento</span>
+            <span class="info-value">{{ surgery.room_allotment.department.name }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">Ingreso</span>
+            <span class="info-value">{{ surgery.room_allotment.allotment_date|date:"d/m/Y H:i" }}</span>
+          </div>
+        </div>
+        {% if surgery.room_allotment.notes %}
+        <div style="margin-top:12px;padding-top:12px;border-top:1px solid #e2e8f0;">
+          <span class="info-label">Notas</span>
+          <p style="margin:4px 0 0;font-size:14px;color:#374151;">{{ surgery.room_allotment.notes }}</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Notes -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg>
+          Notas Clinicas
+        </span>
+      </div>
+      <div class="card-body">
+        <div class="notes-tabs">
+          <button class="notes-tab active" data-tab="preop">Preoperatorias</button>
+          <button class="notes-tab" data-tab="intraop">Intraoperatorias</button>
+          <button class="notes-tab" data-tab="postop">Postoperatorias</button>
+          <button class="notes-tab" data-tab="complications">Complicaciones</button>
+        </div>
+        <div class="notes-content active" data-content="preop">{{ surgery.preop_notes|default:"Sin notas preoperatorias" }}</div>
+        <div class="notes-content" data-content="intraop">{{ surgery.intraop_notes|default:"Sin notas intraoperatorias" }}</div>
+        <div class="notes-content" data-content="postop">{{ surgery.postop_notes|default:"Sin notas postoperatorias" }}</div>
+        <div class="notes-content" data-content="complications">{{ surgery.complications|default:"Sin complicaciones registradas" }}</div>
+      </div>
+    </div>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:16px;">
+    <!-- Status Timeline -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          Estado
+        </span>
+      </div>
+      <div class="card-body">
+        <div class="timeline">
+          {% with current=surgery.status %}
+          <!-- 1. Programada -->
+          <div class="timeline-item">
+            <div class="timeline-dot {% if current == 'SCHEDULED' %}active{% elif current != 'SCHEDULED' %}completed{% endif %}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <div class="timeline-content">
+              <div class="timeline-title">Programada</div>
+              <div class="timeline-time">{{ surgery.created_at|date:"d/m/Y H:i" }}</div>
+            </div>
+          </div>
+          <!-- 2. Sala Preoperatoria -->
+          <div class="timeline-item">
+            <div class="timeline-dot {% if current == 'IN_PREOP' or current == 'PREOP' %}active{% elif current in 'IN_TRANSFER,IN_OR,IN_URPA,RECOVERY,IN_ROOM,COMPLETED' %}completed{% endif %}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <div class="timeline-content">
+              <div class="timeline-title">Sala Preoperatoria</div>
+              {% if surgery.preop_unit %}<div class="timeline-time">{{ surgery.preop_unit.name }}</div>{% endif %}
+            </div>
+          </div>
+          <!-- 3. En Traslado -->
+          <div class="timeline-item">
+            <div class="timeline-dot {% if current == 'IN_TRANSFER' %}active{% elif current in 'IN_OR,IN_URPA,RECOVERY,IN_ROOM,COMPLETED' %}completed{% endif %}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <div class="timeline-content">
+              <div class="timeline-title">En Traslado</div>
+            </div>
+          </div>
+          <!-- 4. En Quirofano -->
+          <div class="timeline-item">
+            <div class="timeline-dot {% if current == 'IN_OR' %}active{% elif current in 'IN_URPA,RECOVERY,IN_ROOM,COMPLETED' %}completed{% endif %}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <div class="timeline-content">
+              <div class="timeline-title">En Quirofano</div>
+              {% if surgery.actual_start %}<div class="timeline-time">{{ surgery.actual_start|date:"d/m/Y H:i" }}</div>{% endif %}
+            </div>
+          </div>
+          <!-- 5. URPA -->
+          <div class="timeline-item">
+            <div class="timeline-dot {% if current == 'IN_URPA' or current == 'RECOVERY' %}active{% elif current in 'IN_ROOM,COMPLETED' %}completed{% endif %}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <div class="timeline-content">
+              <div class="timeline-title">URPA</div>
+              {% if surgery.recovery_unit %}<div class="timeline-time">{{ surgery.recovery_unit.name }}</div>{% endif %}
+            </div>
+          </div>
+          <!-- 6. En Habitacion -->
+          <div class="timeline-item">
+            <div class="timeline-dot {% if current == 'IN_ROOM' %}active{% elif current == 'COMPLETED' %}completed{% endif %}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <div class="timeline-content">
+              <div class="timeline-title">En Habitacion</div>
+              {% if surgery.room_allotment %}<div class="timeline-time">Hab. {{ surgery.room_allotment.room.room_number }}{% if surgery.room_allotment.bed_number %} · Cama {{ surgery.room_allotment.bed_number }}{% endif %}</div>{% endif %}
+            </div>
+          </div>
+          <!-- 7. Completada -->
+          <div class="timeline-item">
+            <div class="timeline-dot {% if current == 'COMPLETED' %}completed{% endif %}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <div class="timeline-content">
+              <div class="timeline-title">Alta / Completada</div>
+              {% if surgery.actual_end and current == 'COMPLETED' %}<div class="timeline-time">{{ surgery.actual_end|date:"d/m/Y H:i" }}</div>{% endif %}
+            </div>
+          </div>
+          {% endwith %}
+        </div>
+
+        {% if surgery.status not in 'COMPLETED,CANCELLED' %}
+        <div class="status-actions">
+          {% if surgery.status == 'SCHEDULED' %}
+          <button class="status-btn next" onclick="showPreopModal()">Enviar a Sala Preoperatoria</button>
+          {% elif surgery.status == 'IN_PREOP' or surgery.status == 'PREOP' %}
+          <button class="status-btn next" onclick="changeStatus('IN_TRANSFER')">Iniciar Traslado</button>
+          {% elif surgery.status == 'IN_TRANSFER' %}
+          <button class="status-btn next" onclick="changeStatus('IN_OR')">Entrar a Quirofano</button>
+          {% elif surgery.status == 'IN_OR' %}
+          <button class="status-btn next" onclick="showRecoveryModal()">Pasar a URPA</button>
+          {% elif surgery.status == 'IN_URPA' or surgery.status == 'RECOVERY' %}
+          <button class="status-btn next" onclick="showRoomModal()">Trasladar a Habitacion</button>
+          <button class="status-btn" onclick="changeStatus('COMPLETED')" style="color:#059669;">Alta Directa</button>
+          {% elif surgery.status == 'IN_ROOM' %}
+          <button class="status-btn next" onclick="changeStatus('COMPLETED')">Dar de Alta</button>
+          {% elif surgery.status == 'POSTPONED' %}
+          <a href="{% url 'admin-surgery-edit' surgery.id %}" class="status-btn next" style="text-decoration:none;">Reprogramar Cirugia</a>
+          {% endif %}
+          {% if surgery.status == 'SCHEDULED' %}
+          <div style="display:flex;gap:8px;">
+            <button class="status-btn" onclick="changeStatus('POSTPONED')">Posponer</button>
+            <button class="status-btn" onclick="changeStatus('CANCELLED')" style="color:#dc2626;">Cancelar</button>
+          </div>
+          {% elif surgery.status == 'POSTPONED' %}
+          <button class="status-btn" onclick="changeStatus('CANCELLED')" style="color:#dc2626;">Cancelar</button>
+          {% endif %}
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Surgical Team -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+          Equipo Quirurgico
+        </span>
+      </div>
+      <div class="card-body">
+        <div class="team-list">
+          <div class="team-member">
+            {% if surgery.surgeon.photo %}
+            <img src="{{ surgery.surgeon.photo.url }}" alt="Foto" style="width:40px;height:40px;border-radius:50%;object-fit:cover;">
+            {% else %}
+            <div class="team-avatar">{% if surgery.surgeon.user %}{{ surgery.surgeon.user.first_name|slice:":1" }}{{ surgery.surgeon.user.last_name|slice:":1" }}{% else %}DR{% endif %}</div>
+            {% endif %}
+            <div class="team-info">
+              <div class="name">Dr. {% if surgery.surgeon.user %}{{ surgery.surgeon.user.first_name }} {{ surgery.surgeon.user.last_name }}{% else %}{{ surgery.surgeon.first_name }} {{ surgery.surgeon.last_name }}{% endif %}</div>
+              <div class="role">Cirujano Principal</div>
+            </div>
+          </div>
+          {% if surgery.anesthesiologist %}
+          <div class="team-member">
+            {% if surgery.anesthesiologist.photo %}
+            <img src="{{ surgery.anesthesiologist.photo.url }}" alt="Foto" style="width:40px;height:40px;border-radius:50%;object-fit:cover;">
+            {% else %}
+            <div class="team-avatar" style="background:linear-gradient(135deg,#3b82f6,#2563eb);">{% if surgery.anesthesiologist.user %}{{ surgery.anesthesiologist.user.first_name|slice:":1" }}{{ surgery.anesthesiologist.user.last_name|slice:":1" }}{% else %}AN{% endif %}</div>
+            {% endif %}
+            <div class="team-info">
+              <div class="name">Dr. {% if surgery.anesthesiologist.user %}{{ surgery.anesthesiologist.user.first_name }} {{ surgery.anesthesiologist.user.last_name }}{% else %}{{ surgery.anesthesiologist.first_name }} {{ surgery.anesthesiologist.last_name }}{% endif %}</div>
+              <div class="role">Anestesiologo</div>
+            </div>
+          </div>
+          {% endif %}
+          {% for member in surgery.team_members.all %}
+          <div class="team-member">
+            {% if member.staff.photo %}
+            <img src="{{ member.staff.photo.url }}" alt="Foto" style="width:40px;height:40px;border-radius:50%;object-fit:cover;">
+            {% else %}
+            <div class="team-avatar" style="background:linear-gradient(135deg,#8b5cf6,#7c3aed);">{{ member.staff.user.first_name|slice:":1" }}{{ member.staff.user.last_name|slice:":1" }}</div>
+            {% endif %}
+            <div class="team-info">
+              <div class="name">{{ member.staff.user.first_name }} {{ member.staff.user.last_name }}</div>
+              <div class="role">{{ member.get_role_display }}</div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Checklist - Show for active surgeries -->
+    {% if surgery.status not in 'POSTPONED,CANCELLED,COMPLETED' %}
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+          Checklist Preoperatorio
+        </span>
+        <span style="font-size:13px;color:#64748b;" id="checklist-progress">{{ checklist_completed }}/{{ checklist_total }}</span>
+      </div>
+      <div class="card-body">
+        {% if surgery.checklist_items.exists %}
+        <div class="checklist-grid" id="checklist-items">
+          {% for item in surgery.checklist_items.all %}
+          <div class="checklist-item {% if item.completed %}completed{% endif %}" data-id="{{ item.id }}" onclick="toggleChecklist(this)">
+            <div class="checklist-checkbox">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <span class="checklist-text">{{ item.get_item_display }}</span>
+            {% if item.completed %}
+            <span class="checklist-meta">{{ item.completed_by.first_name|default:"" }} {{ item.completed_at|date:"H:i" }}</span>
+            {% endif %}
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div style="text-align:center;padding:24px;color:#64748b;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:40px;height:40px;margin-bottom:8px;opacity:0.5;"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+          <div style="font-size:14px;font-weight:500;">Sin checklist asignado</div>
+          <div style="font-size:13px;margin-top:4px;">Agregue items de checklist desde la pagina de edicion</div>
+          <a href="{% url 'admin-surgery-edit' surgery.id %}" class="pa-btn primary" style="margin-top:12px;text-decoration:none;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+            Ir a Editar Cirugia
+          </a>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Historial de la Cirugia - Full Width Tabs -->
+<div class="tabs-container">
+  <div class="tabs-header">
+    <button class="tab-btn active" data-tab="audit-history">Historial de Cambios</button>
+    <button class="tab-btn" data-tab="checklist-history">Historial del Checklist</button>
+    <button class="tab-btn" data-tab="team-history">Historial del Equipo</button>
+  </div>
+  <div class="tab-content">
+    <!-- Audit History Tab -->
+    <div class="tab-panel active" id="audit-history">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px;">
+        <div>
+          <h4 style="font-size:16px;font-weight:700;color:#1e293b;margin:0 0 8px 0;">Historial de cambios de la cirugia</h4>
+          <p style="color:#64748b;font-size:14px;margin:0;">Registro completo de todas las acciones realizadas en esta cirugia.</p>
+        </div>
+        {% if audit_logs %}
+        <button type="button" class="export-btn" onclick="exportAuditLog()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Descargar CSV
+        </button>
+        {% endif %}
+      </div>
+      {% if audit_logs %}
+      <div class="table-wrapper"><table class="history-table" id="audit-table">
+        <thead>
+          <tr>
+            <th style="width:160px;">Fecha y hora</th>
+            <th style="width:180px;">Accion</th>
+            <th>Detalles</th>
+            <th style="width:150px;">Realizado por</th>
+            <th style="width:120px;">IP</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for log in audit_logs %}
+          <tr>
+            <td>{{ log.timestamp|date:"d/m/Y H:i:s" }}</td>
+            <td>
+              <span style="display:inline-flex;align-items:center;gap:6px;">
+                {% if log.action == 'STATUS_CHANGED' %}
+                <span style="width:8px;height:8px;border-radius:50%;background:#2563eb;"></span>
+                {% elif log.action in 'CHECKLIST_COMPLETED,CHECKLIST_UNCOMPLETED' %}
+                <span style="width:8px;height:8px;border-radius:50%;background:#16a34a;"></span>
+                {% elif log.action in 'CONSENT_UPLOADED,CONSENT_SIGNED' %}
+                <span style="width:8px;height:8px;border-radius:50%;background:#d97706;"></span>
+                {% elif log.action in 'TEAM_ADDED,TEAM_REMOVED' %}
+                <span style="width:8px;height:8px;border-radius:50%;background:#4f46e5;"></span>
+                {% elif log.action == 'NOTES_UPDATED' %}
+                <span style="width:8px;height:8px;border-radius:50%;background:#64748b;"></span>
+                {% elif log.action == 'ROOM_ASSIGNED' %}
+                <span style="width:8px;height:8px;border-radius:50%;background:#db2777;"></span>
+                {% elif log.action in 'CANCELLED,POSTPONED' %}
+                <span style="width:8px;height:8px;border-radius:50%;background:#dc2626;"></span>
+                {% elif log.action == 'CREATED' %}
+                <span style="width:8px;height:8px;border-radius:50%;background:#059669;"></span>
+                {% else %}
+                <span style="width:8px;height:8px;border-radius:50%;background:#94a3b8;"></span>
+                {% endif %}
+                {{ log.get_action_display }}
+              </span>
+            </td>
+            <td>
+              {% if log.old_value and log.new_value %}
+              <strong>{{ log.old_value }}</strong> → <strong>{{ log.new_value }}</strong>
+              {% elif log.new_value %}
+              {{ log.new_value }}
+              {% elif log.old_value %}
+              {{ log.old_value }}
+              {% endif %}
+              {% if log.details %}
+              <div style="font-size:12px;color:#64748b;margin-top:4px;">{{ log.details }}</div>
+              {% endif %}
+            </td>
+            <td>
+              {% if log.performed_by %}
+              {{ log.performed_by.first_name }} {{ log.performed_by.last_name }}
+              {% else %}
+              <span style="color:#94a3b8;">Sistema</span>
+              {% endif %}
+            </td>
+            <td style="font-family:monospace;font-size:12px;color:#64748b;">{{ log.ip_address|default:"-" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table></div>
+      <!-- Pagination Controls -->
+      <div class="table-controls">
+        <div class="pagination-info">
+          <span>Elementos por pagina:</span>
+          <select class="page-size-select" id="audit-page-size" onchange="changeAuditPageSize()">
+            <option value="10">10</option>
+            <option value="25">25</option>
+            <option value="50">50</option>
+          </select>
+        </div>
+        <div style="display:flex;align-items:center;gap:16px;">
+          <span class="pagination-info" id="audit-page-info">1 - 10 of {{ audit_logs|length }}</span>
+          <div class="pagination-controls">
+            <button type="button" class="pagination-btn" id="audit-prev" onclick="changeAuditPage(-1)" disabled>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <button type="button" class="pagination-btn" id="audit-next" onclick="changeAuditPage(1)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+      {% else %}
+      <div class="empty-state">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <p>Sin registros de auditoria</p>
+        <span style="font-size:13px;">Los cambios futuros se registraran aqui</span>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Checklist History Tab -->
+    <div class="tab-panel" id="checklist-history">
+      <h4 style="font-size:16px;font-weight:700;color:#1e293b;margin:0 0 8px 0;">Historial del checklist preoperatorio</h4>
+      <p style="color:#64748b;font-size:14px;margin:0 0 20px 0;">Registro de quien completo cada item del checklist.</p>
+      {% with checklist_logs=audit_logs|dictsort:"timestamp" %}
+      {% if surgery.checklist_items.exists %}
+      <div class="table-wrapper"><table class="history-table" id="checklist-table">
+        <thead>
+          <tr>
+            <th style="width:160px;">Fecha y hora</th>
+            <th>Item</th>
+            <th style="width:150px;">Estado</th>
+            <th style="width:150px;">Realizado por</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for log in audit_logs %}
+          {% if log.action in 'CHECKLIST_COMPLETED,CHECKLIST_UNCOMPLETED' %}
+          <tr>
+            <td>{{ log.timestamp|date:"d/m/Y H:i:s" }}</td>
+            <td>{{ log.new_value|default:log.old_value }}</td>
+            <td>
+              {% if log.action == 'CHECKLIST_COMPLETED' %}
+              <span style="display:inline-flex;align-items:center;gap:6px;padding:4px 10px;background:#dcfce7;color:#16a34a;border-radius:12px;font-size:12px;font-weight:600;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" style="width:12px;height:12px;"><polyline points="20 6 9 17 4 12"/></svg>
+                Completado
+              </span>
+              {% else %}
+              <span style="display:inline-flex;align-items:center;gap:6px;padding:4px 10px;background:#fef2f2;color:#dc2626;border-radius:12px;font-size:12px;font-weight:600;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:12px;height:12px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                Desmarcado
+              </span>
+              {% endif %}
+            </td>
+            <td>{{ log.performed_by.first_name }} {{ log.performed_by.last_name }}</td>
+          </tr>
+          {% endif %}
+          {% empty %}
+          <tr><td colspan="4" style="text-align:center;color:#64748b;">Sin cambios en el checklist</td></tr>
+          {% endfor %}
+        </tbody>
+      </table></div>
+      <!-- Pagination Controls for Checklist -->
+      <div class="table-controls">
+        <div class="pagination-info">
+          <span>Elementos por pagina:</span>
+          <select class="page-size-select" id="checklist-page-size" onchange="changeChecklistPageSize()">
+            <option value="10">10</option>
+            <option value="25">25</option>
+            <option value="50">50</option>
+          </select>
+        </div>
+        <div style="display:flex;align-items:center;gap:16px;">
+          <span class="pagination-info" id="checklist-page-info">1 - 10</span>
+          <div class="pagination-controls">
+            <button type="button" class="pagination-btn" id="checklist-prev" onclick="changeChecklistPage(-1)" disabled>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <button type="button" class="pagination-btn" id="checklist-next" onclick="changeChecklistPage(1)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+      {% else %}
+      <div class="empty-state">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+        <p>Esta cirugia no tiene checklist asignado</p>
+        <span style="font-size:13px;">El checklist se asigna segun el tipo de cirugia</span>
+      </div>
+      {% endif %}
+      {% endwith %}
+    </div>
+
+    <!-- Team History Tab -->
+    <div class="tab-panel" id="team-history">
+      <h4 style="font-size:16px;font-weight:700;color:#1e293b;margin:0 0 8px 0;">Historial del equipo quirurgico</h4>
+      <p style="color:#64748b;font-size:14px;margin:0 0 20px 0;">Registro de cambios en el equipo asignado a esta cirugia.</p>
+      <div class="table-wrapper"><table class="history-table" id="team-table">
+        <thead>
+          <tr>
+            <th style="width:160px;">Fecha y hora</th>
+            <th>Miembro</th>
+            <th style="width:150px;">Accion</th>
+            <th style="width:150px;">Realizado por</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for log in audit_logs %}
+          {% if log.action in 'TEAM_ADDED,TEAM_REMOVED' %}
+          <tr>
+            <td>{{ log.timestamp|date:"d/m/Y H:i:s" }}</td>
+            <td>{{ log.new_value|default:log.old_value }}</td>
+            <td>
+              {% if log.action == 'TEAM_ADDED' %}
+              <span style="display:inline-flex;align-items:center;gap:6px;padding:4px 10px;background:#dbeafe;color:#2563eb;border-radius:12px;font-size:12px;font-weight:600;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:12px;height:12px;"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                Agregado
+              </span>
+              {% else %}
+              <span style="display:inline-flex;align-items:center;gap:6px;padding:4px 10px;background:#fef2f2;color:#dc2626;border-radius:12px;font-size:12px;font-weight:600;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:12px;height:12px;"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                Removido
+              </span>
+              {% endif %}
+            </td>
+            <td>{{ log.performed_by.first_name }} {{ log.performed_by.last_name }}</td>
+          </tr>
+          {% endif %}
+          {% empty %}
+          <tr><td colspan="4" style="text-align:center;color:#64748b;">Sin cambios en el equipo</td></tr>
+          {% endfor %}
+        </tbody>
+      </table></div>
+      <!-- Pagination Controls for Team -->
+      <div class="table-controls">
+        <div class="pagination-info">
+          <span>Elementos por pagina:</span>
+          <select class="page-size-select" id="team-page-size" onchange="changeTeamPageSize()">
+            <option value="10">10</option>
+            <option value="25">25</option>
+            <option value="50">50</option>
+          </select>
+        </div>
+        <div style="display:flex;align-items:center;gap:16px;">
+          <span class="pagination-info" id="team-page-info">1 - 10</span>
+          <div class="pagination-controls">
+            <button type="button" class="pagination-btn" id="team-prev" onclick="changeTeamPage(-1)" disabled>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <button type="button" class="pagination-btn" id="team-next" onclick="changeTeamPage(1)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal de URPA - Seleccion de Unidad y Puesto -->
+<div id="recovery-modal" class="modal-overlay" style="display:none;">
+  <div class="modal-box" style="max-width:560px;">
+    <div class="modal-header">
+      <h3>Trasladar a URPA</h3>
+      <button type="button" class="modal-close" onclick="closeRecoveryModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p style="margin-bottom:16px;color:#64748b;">Seleccione la unidad URPA y el puesto para el paciente:</p>
+
+      <!-- Seleccion de URPA -->
+      <div class="form-group">
+        <label>Unidad URPA</label>
+        <select id="urpa-unit-select" onchange="loadUrpaPosts()">
+          <option value="">Cargando unidades...</option>
+        </select>
+      </div>
+
+      <!-- Seleccion de Puesto -->
+      <div class="form-group" style="margin-top:16px;">
+        <label>Puesto Disponible</label>
+        <select id="urpa-post-select" onchange="showPostInfo()">
+          <option value="">Primero seleccione una URPA...</option>
+        </select>
+      </div>
+
+      <!-- Info del Puesto -->
+      <div id="post-info" style="display:none;margin-top:12px;padding:16px;background:#f8fafc;border-radius:8px;border:1px solid #e2e8f0;">
+        <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:12px;">
+          <div>
+            <div style="font-weight:600;color:#1e293b;font-size:15px;" id="post-name"></div>
+            <div style="font-size:13px;color:#64748b;" id="post-location"></div>
+          </div>
+          <span id="post-status-badge" style="padding:4px 10px;border-radius:12px;font-size:11px;font-weight:600;"></span>
+        </div>
+
+        <!-- Equipamiento -->
+        <div style="font-size:12px;font-weight:600;color:#64748b;text-transform:uppercase;margin-bottom:8px;">Equipamiento</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;" id="post-equipment"></div>
+
+        <!-- Enfermera Asignada -->
+        <div style="font-size:12px;font-weight:600;color:#64748b;text-transform:uppercase;margin-bottom:8px;">Enfermera Asignada</div>
+        <div id="post-nurse" style="display:flex;align-items:center;gap:10px;padding:10px;background:white;border-radius:6px;border:1px solid #e2e8f0;">
+          <div style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#3b82f6,#2563eb);display:flex;align-items:center;justify-content:center;color:white;font-size:12px;font-weight:600;" id="nurse-avatar"></div>
+          <div>
+            <div style="font-weight:500;color:#1e293b;font-size:14px;" id="nurse-name"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-group" style="margin-top:16px;">
+        <label>Notas postoperatorias (opcional)</label>
+        <textarea id="recovery-notes" rows="2" placeholder="Observaciones postoperatorias..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="modal-btn secondary" onclick="closeRecoveryModal()">Cancelar</button>
+      <button type="button" class="modal-btn primary" onclick="confirmRecovery()" id="confirm-urpa-btn">Confirmar Traslado</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal de Checklist Pendiente -->
+<div id="checklist-warning-modal" class="modal-overlay" style="display:none;">
+  <div class="modal-box">
+    <div class="modal-header" style="background:#dbeafe;">
+      <h3 style="color:#1d4ed8;display:flex;align-items:center;gap:8px;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        Checklist Incompleto
+      </h3>
+      <button type="button" class="modal-close" onclick="closeChecklistWarning()">&times;</button>
+    </div>
+    <div class="modal-body" style="text-align:center;padding:24px;">
+      <p style="font-size:15px;color:#1e293b;margin:0 0 8px 0;font-weight:600;">Debe completar todos los items del checklist preoperatorio antes de iniciar la preparacion.</p>
+      <p style="font-size:14px;color:#64748b;margin:0;">Items pendientes: <strong id="pending-items-count" style="color:#2563eb;">0</strong></p>
+    </div>
+    <div class="modal-footer" style="justify-content:center;">
+      <button type="button" class="modal-btn primary" onclick="closeChecklistWarning()">Entendido</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal de Confirmacion de Estado -->
+<div id="status-confirm-modal" class="modal-overlay" style="display:none;">
+  <div class="modal-box">
+    <div class="modal-header" style="background:#dbeafe;">
+      <h3 style="color:#1d4ed8;display:flex;align-items:center;gap:8px;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+        Confirmar Cambio de Estado
+      </h3>
+      <button type="button" class="modal-close" onclick="closeStatusConfirm()">&times;</button>
+    </div>
+    <div class="modal-body" style="text-align:center;padding:24px;">
+      <p style="font-size:15px;color:#1e293b;margin:0 0 8px 0;font-weight:600;">¿Desea cambiar el estado de la cirugia?</p>
+      <p style="font-size:14px;color:#64748b;margin:0;">Nuevo estado: <strong id="new-status-text" style="color:#2563eb;"></strong></p>
+    </div>
+    <div class="modal-footer" style="justify-content:center;gap:12px;">
+      <button type="button" class="modal-btn secondary" onclick="closeStatusConfirm()">Cancelar</button>
+      <button type="button" class="modal-btn primary" onclick="confirmStatusChange()">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal de Cancelacion -->
+<div id="cancel-modal" class="modal-overlay" style="display:none;">
+  <div class="modal-box">
+    <div class="modal-header" style="background:#fef2f2;">
+      <h3 style="color:#dc2626;">Cancelar Cirugia</h3>
+      <button type="button" class="modal-close" onclick="closeCancelModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p style="margin-bottom:16px;color:#64748b;">Esta accion no se puede deshacer. Por favor, indique el motivo de la cancelacion:</p>
+      <div class="form-group">
+        <label>Motivo de Cancelacion *</label>
+        <select id="cancel-reason-select">
+          <option value="">Seleccione un motivo...</option>
+          <option value="patient_request">Solicitud del paciente</option>
+          <option value="medical_condition">Condicion medica del paciente</option>
+          <option value="no_show">Paciente no se presento</option>
+          <option value="equipment_unavailable">Equipo no disponible</option>
+          <option value="staff_unavailable">Personal no disponible</option>
+          <option value="emergency">Emergencia prioritaria</option>
+          <option value="other">Otro motivo</option>
+        </select>
+      </div>
+      <div class="form-group" style="margin-top:12px;">
+        <label>Observaciones adicionales</label>
+        <textarea id="cancel-notes" rows="3" placeholder="Detalles adicionales sobre la cancelacion..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="modal-btn secondary" onclick="closeCancelModal()">Volver</button>
+      <button type="button" class="modal-btn primary" style="background:#dc2626;" onclick="confirmCancel()">Confirmar Cancelacion</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal de Sala Preoperatoria -->
+<div id="preop-modal" class="modal-overlay" style="display:none;">
+  <div class="modal-box" style="max-width:560px;">
+    <div class="modal-header">
+      <h3>Enviar a Sala Preoperatoria</h3>
+      <button type="button" class="modal-close" onclick="closePreopModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p style="margin-bottom:16px;color:#64748b;">Seleccione la sala preoperatoria y el puesto para el paciente:</p>
+
+      <!-- Seleccion de Sala Preop -->
+      <div class="form-group">
+        <label>Sala Preoperatoria</label>
+        <select id="preop-unit-select" onchange="loadPreopPosts()">
+          <option value="">Cargando unidades...</option>
+        </select>
+      </div>
+
+      <!-- Seleccion de Puesto -->
+      <div class="form-group" style="margin-top:16px;">
+        <label>Puesto Disponible</label>
+        <select id="preop-post-select">
+          <option value="">Primero seleccione una sala...</option>
+        </select>
+      </div>
+
+      <!-- Info warning -->
+      <div id="preop-post-info" style="display:none;margin-top:12px;padding:12px;background:#fef3c7;border:1px solid #f59e0b;border-radius:8px;font-size:13px;color:#92400e;"></div>
+
+      <div class="form-group" style="margin-top:16px;">
+        <label>Notas preoperatorias (opcional)</label>
+        <textarea id="preop-notes" rows="2" placeholder="Observaciones preoperatorias..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="modal-btn secondary" onclick="closePreopModal()">Cancelar</button>
+      <button type="button" class="modal-btn primary" onclick="confirmPreop()" id="confirm-preop-btn">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal de Habitacion de Hospitalizacion -->
+<div id="room-modal" class="modal-overlay" style="display:none;">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>Trasladar a Habitacion</h3>
+      <button type="button" class="modal-close" onclick="closeRoomModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p style="margin-bottom:16px;color:#64748b;">Seleccione la habitacion de hospitalizacion para el paciente:</p>
+      <div class="form-group">
+        <label>Habitacion</label>
+        <select id="room-select" onchange="showRoomInfo()">
+          <option value="">Cargando habitaciones...</option>
+        </select>
+      </div>
+      <div id="room-info" style="display:none;margin-top:12px;padding:12px;background:#f8fafc;border-radius:8px;">
+        <div style="font-size:13px;color:#64748b;">
+          <span id="room-info-text"></span>
+        </div>
+      </div>
+      <div class="form-group" style="margin-top:16px;">
+        <label>Notas de hospitalizacion (opcional)</label>
+        <textarea id="room-notes" rows="2" placeholder="Indicaciones de hospitalizacion..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="modal-btn secondary" onclick="closeRoomModal()">Cancelar</button>
+      <button type="button" class="modal-btn primary" onclick="confirmRoom()">Confirmar</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// Notes tabs
+document.querySelectorAll('.notes-tab').forEach(function(tab) {
+  tab.addEventListener('click', function() {
+    document.querySelectorAll('.notes-tab').forEach(function(t) { t.classList.remove('active'); });
+    document.querySelectorAll('.notes-content').forEach(function(c) { c.classList.remove('active'); });
+    this.classList.add('active');
+    document.querySelector('.notes-content[data-content="' + this.dataset.tab + '"]').classList.add('active');
+  });
+});
+
+// History tabs (full-width tabs container)
+document.querySelectorAll('.tabs-container .tab-btn').forEach(function(btn) {
+  btn.addEventListener('click', function() {
+    var tabId = this.dataset.tab;
+    document.querySelectorAll('.tabs-container .tab-btn').forEach(function(b) { b.classList.remove('active'); });
+    document.querySelectorAll('.tabs-container .tab-panel').forEach(function(p) { p.classList.remove('active'); });
+    this.classList.add('active');
+    document.getElementById(tabId).classList.add('active');
+  });
+});
+
+// Update checklist progress
+function updateChecklistProgress() {
+  var progressEl = document.getElementById('checklist-progress');
+  if (!progressEl) return;
+  var items = document.querySelectorAll('.checklist-item');
+  var completed = document.querySelectorAll('.checklist-item.completed');
+  progressEl.textContent = completed.length + '/' + items.length;
+}
+updateChecklistProgress();
+
+// Toggle checklist item
+function toggleChecklist(el) {
+  var id = el.dataset.id;
+  var isCompleted = el.classList.contains('completed');
+  var action = isCompleted ? 'uncomplete' : 'complete';
+
+  fetch('/api/surgery/checklist/' + id + '/' + action + '/', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRFToken': '{{ csrf_token }}'
+    }
+  })
+  .then(function(r) { return r.json(); })
+  .then(function(data) {
+    if (data.completed) {
+      el.classList.add('completed');
+    } else {
+      el.classList.remove('completed');
+    }
+    updateChecklistProgress();
+  });
+}
+
+// Change status
+function changeStatus(newStatus) {
+  // For CANCELLED, show the cancel modal
+  if (newStatus === 'CANCELLED') {
+    showCancelModal();
+    return;
+  }
+
+  // Check if checklist is complete before moving to PREOP
+  if (newStatus === 'PREOP') {
+    var checklistItems = document.querySelectorAll('.checklist-item');
+    var completedItems = document.querySelectorAll('.checklist-item.completed');
+    if (checklistItems.length > 0 && completedItems.length < checklistItems.length) {
+      showChecklistWarning(checklistItems.length - completedItems.length);
+      return;
+    }
+  }
+
+  showStatusConfirm(newStatus);
+}
+
+var pendingStatus = null;
+var statusLabels = {
+  'IN_PREOP': 'En Sala Preoperatoria',
+  'IN_TRANSFER': 'En Traslado',
+  'IN_OR': 'En Quirofano',
+  'IN_URPA': 'En URPA',
+  'IN_ROOM': 'En Habitacion',
+  'COMPLETED': 'Alta / Completada',
+  'POSTPONED': 'Pospuesta'
+};
+
+// ===== PREOP MODAL =====
+var preopPosts = [];
+
+function showPreopModal() {
+  var modal = document.getElementById('preop-modal');
+  var unitSelect = document.getElementById('preop-unit-select');
+  var postSelect = document.getElementById('preop-post-select');
+
+  // Check checklist first
+  var checklistItems = document.querySelectorAll('.checklist-item');
+  var completedItems = document.querySelectorAll('.checklist-item.completed');
+  if (checklistItems.length > 0 && completedItems.length < checklistItems.length) {
+    showChecklistWarning(checklistItems.length - completedItems.length);
+    return;
+  }
+
+  unitSelect.innerHTML = '<option value="">Cargando...</option>';
+  postSelect.innerHTML = '<option value="">Primero seleccione una sala...</option>';
+  document.getElementById('preop-post-info').style.display = 'none';
+  document.getElementById('preop-notes').value = '';
+  preopPosts = [];
+  modal.style.display = 'flex';
+
+  var deptId = '{{ surgery.operating_room.department_id }}';
+  var deptName = '{{ surgery.operating_room.department.name }}';
+  fetch('/api/departments/units/?unit_type=PREOP&is_active=true&department=' + deptId)
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      var units = data.results || data;
+      unitSelect.innerHTML = '<option value="">Seleccione una sala...</option>';
+      if (units.length === 0) {
+        unitSelect.innerHTML = '<option value="" disabled>No hay salas preop en el departamento "' + deptName + '"</option>';
+        var info = document.getElementById('preop-post-info');
+        info.style.display = 'block';
+        info.innerHTML = '<strong>Configuracion requerida:</strong> No hay salas preoperatorias configuradas para el departamento "' + deptName + '".';
+      } else {
+        units.forEach(function(unit) {
+          var opt = document.createElement('option');
+          opt.value = unit.id;
+          opt.textContent = unit.name + (unit.floor ? ' - Piso ' + unit.floor : '');
+          unitSelect.appendChild(opt);
+        });
+      }
+    })
+    .catch(function(err) {
+      console.error('Error:', err);
+      unitSelect.innerHTML = '<option value="">Error al cargar unidades</option>';
+    });
+}
+
+function loadPreopPosts() {
+  var unitId = document.getElementById('preop-unit-select').value;
+  var postSelect = document.getElementById('preop-post-select');
+  var info = document.getElementById('preop-post-info');
+
+  if (!unitId) {
+    postSelect.innerHTML = '<option value="">Primero seleccione una sala...</option>';
+    info.style.display = 'none';
+    return;
+  }
+
+  postSelect.innerHTML = '<option value="">Cargando puestos...</option>';
+  info.style.display = 'none';
+
+  fetch('/api/departments/posts/?unit=' + unitId + '&status=AVAILABLE&is_active=true')
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      var allPosts = data.results || data;
+      preopPosts = allPosts.filter(function(p) { return p.assigned_nurse_name && p.nurse_on_shift; });
+      postSelect.innerHTML = '<option value="">Seleccione un puesto...</option>';
+
+      if (preopPosts.length === 0) {
+        if (allPosts.length > 0) {
+          postSelect.innerHTML += '<option value="" disabled>No hay puestos con enfermera en turno</option>';
+          info.style.display = 'block';
+          info.innerHTML = '<strong>Sin enfermeras en turno:</strong> Hay ' + allPosts.length + ' puesto(s) pero ninguno tiene enfermera en turno activo.';
+        } else {
+          postSelect.innerHTML += '<option value="" disabled>No hay puestos disponibles</option>';
+        }
+      } else {
+        preopPosts.forEach(function(post) {
+          var opt = document.createElement('option');
+          opt.value = post.id;
+          var equip = [];
+          if (post.has_monitor) equip.push('Monitor');
+          if (post.has_oxygen) equip.push('Oxigeno');
+          if (post.has_iv_pump) equip.push('Bomba IV');
+          var equipText = equip.length > 0 ? ' (' + equip.join(', ') + ')' : '';
+          opt.textContent = post.code + ' - ' + post.name + ' - Enf: ' + post.assigned_nurse_name + equipText;
+          postSelect.appendChild(opt);
+        });
+      }
+    })
+    .catch(function(err) {
+      console.error('Error:', err);
+      postSelect.innerHTML = '<option value="">Error al cargar puestos</option>';
+    });
+}
+
+function closePreopModal() {
+  document.getElementById('preop-modal').style.display = 'none';
+  preopPosts = [];
+}
+
+function confirmPreop() {
+  var unitId = document.getElementById('preop-unit-select').value;
+  var postId = document.getElementById('preop-post-select').value;
+  var notes = document.getElementById('preop-notes').value;
+
+  if (!unitId) { alert('Por favor seleccione una sala preoperatoria'); return; }
+  if (!postId) { alert('Por favor seleccione un puesto'); return; }
+
+  var body = { status: 'IN_PREOP' };
+  body.preop_unit_id = parseInt(unitId);
+  body.preop_post_id = parseInt(postId);
+  if (notes) body.preop_notes = notes;
+
+  fetch('/api/surgery/surgeries/{{ surgery.id }}/change_status/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' },
+    body: JSON.stringify(body)
+  })
+  .then(function(r) { return r.json(); })
+  .then(function(data) {
+    if (data.error) { alert(data.error); }
+    else { closePreopModal(); location.reload(); }
+  })
+  .catch(function(err) { console.error('Error:', err); alert('Error al procesar'); });
+}
+
+// ===== ROOM MODAL =====
+function showRoomModal() {
+  var modal = document.getElementById('room-modal');
+  var select = document.getElementById('room-select');
+
+  select.innerHTML = '<option value="">Cargando...</option>';
+  modal.style.display = 'flex';
+
+  fetch('/api/rooms/rooms/?status=AVAILABLE')
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      var rooms = data.results || data;
+      select.innerHTML = '<option value="">Seleccione una habitacion...</option>';
+      if (rooms.length === 0) {
+        select.innerHTML += '<option value="" disabled>No hay habitaciones disponibles</option>';
+      } else {
+        rooms.forEach(function(room) {
+          var beds = room.capacity - (room.occupied_beds || 0);
+          var opt = document.createElement('option');
+          opt.value = room.id;
+          opt.textContent = room.room_number + ' - Piso ' + room.floor + ' (' + beds + ' cama(s))';
+          opt.dataset.floor = room.floor;
+          opt.dataset.beds = beds;
+          opt.dataset.dept = room.department_name || '';
+          select.appendChild(opt);
+        });
+      }
+    })
+    .catch(function(err) {
+      console.error('Error:', err);
+      select.innerHTML = '<option value="">Error al cargar habitaciones</option>';
+    });
+}
+
+function closeRoomModal() {
+  document.getElementById('room-modal').style.display = 'none';
+}
+
+function showRoomInfo() {
+  var select = document.getElementById('room-select');
+  var infoDiv = document.getElementById('room-info');
+  var infoText = document.getElementById('room-info-text');
+  var selected = select.options[select.selectedIndex];
+
+  if (select.value) {
+    var text = 'Piso ' + selected.dataset.floor;
+    if (selected.dataset.dept) text += ' - ' + selected.dataset.dept;
+    text += ' - ' + selected.dataset.beds + ' cama(s) disponible(s)';
+    infoText.textContent = text;
+    infoDiv.style.display = 'block';
+  } else {
+    infoDiv.style.display = 'none';
+  }
+}
+
+function confirmRoom() {
+  var roomId = document.getElementById('room-select').value;
+  var notes = document.getElementById('room-notes').value;
+
+  if (!roomId) {
+    alert('Por favor seleccione una habitacion');
+    return;
+  }
+
+  fetch('/api/surgery/surgeries/{{ surgery.id }}/change_status/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' },
+    body: JSON.stringify({ status: 'IN_ROOM', recovery_room_id: parseInt(roomId), recovery_notes: notes })
+  })
+  .then(function(r) { return r.json(); })
+  .then(function(data) {
+    if (data.error) { alert(data.error); }
+    else { closeRoomModal(); location.reload(); }
+  })
+  .catch(function(err) { console.error('Error:', err); alert('Error al procesar'); });
+}
+
+function showStatusConfirm(status) {
+  pendingStatus = status;
+  document.getElementById('new-status-text').textContent = statusLabels[status] || status;
+  document.getElementById('status-confirm-modal').style.display = 'flex';
+}
+
+function closeStatusConfirm() {
+  document.getElementById('status-confirm-modal').style.display = 'none';
+  pendingStatus = null;
+}
+
+function confirmStatusChange() {
+  if (!pendingStatus) return;
+  var statusToSend = pendingStatus;
+  closeStatusConfirm();
+
+  fetch('/api/surgery/surgeries/{{ surgery.id }}/change_status/', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRFToken': '{{ csrf_token }}'
+    },
+    body: JSON.stringify({ status: statusToSend })
+  })
+  .then(function(r) { return r.json(); })
+  .then(function(data) {
+    if (data.error) {
+      alert(data.error);
+    } else {
+      location.reload();
+    }
+  });
+}
+
+// Checklist warning modal
+function showChecklistWarning(pendingCount) {
+  document.getElementById('pending-items-count').textContent = pendingCount;
+  document.getElementById('checklist-warning-modal').style.display = 'flex';
+}
+
+function closeChecklistWarning() {
+  document.getElementById('checklist-warning-modal').style.display = 'none';
+}
+
+// Cancel modal functions
+function showCancelModal() {
+  document.getElementById('cancel-modal').style.display = 'flex';
+}
+
+function closeCancelModal() {
+  document.getElementById('cancel-modal').style.display = 'none';
+  document.getElementById('cancel-reason-select').value = '';
+  document.getElementById('cancel-notes').value = '';
+}
+
+function confirmCancel() {
+  var reason = document.getElementById('cancel-reason-select').value;
+  var notes = document.getElementById('cancel-notes').value;
+
+  if (!reason) {
+    alert('Por favor seleccione un motivo de cancelacion');
+    return;
+  }
+
+  fetch('/api/surgery/surgeries/{{ surgery.id }}/change_status/', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRFToken': '{{ csrf_token }}'
+    },
+    body: JSON.stringify({
+      status: 'CANCELLED',
+      cancel_reason: reason,
+      cancel_notes: notes
+    })
+  })
+  .then(function(r) { return r.json(); })
+  .then(function(data) {
+    if (data.error) {
+      alert(data.error);
+    } else {
+      closeCancelModal();
+      location.reload();
+    }
+  })
+  .catch(function(err) {
+    console.error('Error:', err);
+    alert('Error al cancelar la cirugia');
+  });
+}
+
+// URPA modal - Seleccion de unidad y puesto
+var urpaPosts = []; // Cache de puestos cargados
+
+function showRecoveryModal() {
+  var modal = document.getElementById('recovery-modal');
+  var unitSelect = document.getElementById('urpa-unit-select');
+  var postSelect = document.getElementById('urpa-post-select');
+  var confirmBtn = document.getElementById('confirm-urpa-btn');
+
+  unitSelect.innerHTML = '<option value="">Cargando...</option>';
+  postSelect.innerHTML = '<option value="">Primero seleccione una URPA...</option>';
+  document.getElementById('post-info').style.display = 'none';
+  document.getElementById('recovery-notes').value = '';
+  confirmBtn.disabled = true;
+  confirmBtn.title = 'Seleccione un puesto con enfermera asignada';
+  modal.style.display = 'flex';
+
+  // Load URPA units from same department as operating room
+  var deptId = '{{ surgery.operating_room.department_id }}';
+  var deptName = '{{ surgery.operating_room.department.name }}';
+  fetch('/api/departments/units/?unit_type=RECOVERY&is_active=true&department=' + deptId)
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      var units = data.results || data;
+      unitSelect.innerHTML = '<option value="">Seleccione una URPA...</option>';
+
+      if (units.length === 0) {
+        unitSelect.innerHTML = '<option value="" disabled>No hay URPA en el departamento "' + deptName + '"</option>';
+        // Show warning message
+        var postInfo = document.getElementById('post-info');
+        postInfo.style.display = 'block';
+        postInfo.style.background = '#fef3c7';
+        postInfo.style.borderColor = '#f59e0b';
+        postInfo.innerHTML = '<div style="color:#92400e;font-size:13px;"><strong>Configuracion requerida:</strong><br>El quirofano esta en el departamento "' + deptName + '" pero no hay ninguna unidad URPA configurada para ese departamento.<br><br>Para resolver esto, vaya a <strong>Gestion > Unidades</strong> y asegurese de que la URPA este asignada al departamento "' + deptName + '".</div>';
+      } else {
+        units.forEach(function(unit) {
+          var opt = document.createElement('option');
+          opt.value = unit.id;
+          opt.textContent = unit.name + (unit.floor ? ' - Piso ' + unit.floor : '');
+          unitSelect.appendChild(opt);
+        });
+      }
+    })
+    .catch(function(err) {
+      console.error('Error:', err);
+      unitSelect.innerHTML = '<option value="">Error al cargar unidades</option>';
+    });
+}
+
+function loadUrpaPosts() {
+  var unitId = document.getElementById('urpa-unit-select').value;
+  var postSelect = document.getElementById('urpa-post-select');
+
+  if (!unitId) {
+    postSelect.innerHTML = '<option value="">Primero seleccione una URPA...</option>';
+    document.getElementById('post-info').style.display = 'none';
+    return;
+  }
+
+  postSelect.innerHTML = '<option value="">Cargando puestos...</option>';
+
+  // Load available posts for selected URPA (only with nurse on shift)
+  fetch('/api/departments/posts/?unit=' + unitId + '&status=AVAILABLE&is_active=true')
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      var allPosts = data.results || data;
+      // Filter only posts with nurse on shift
+      urpaPosts = allPosts.filter(function(post) {
+        return post.assigned_nurse_name && post.nurse_on_shift;
+      });
+      postSelect.innerHTML = '<option value="">Seleccione un puesto...</option>';
+
+      if (urpaPosts.length === 0) {
+        if (allPosts.length > 0) {
+          postSelect.innerHTML += '<option value="" disabled>No hay puestos con enfermera en turno</option>';
+          var postInfo = document.getElementById('post-info');
+          postInfo.style.display = 'block';
+          postInfo.style.background = '#fef3c7';
+          postInfo.style.borderColor = '#f59e0b';
+          postInfo.innerHTML = '<div style="color:#92400e;font-size:13px;"><strong>Sin enfermeras en turno:</strong><br>Hay ' + allPosts.length + ' puesto(s) disponible(s) pero ninguno tiene enfermera en turno activo.<br><br>Para asignar enfermeras, vaya a <strong>Gestion > Unidades > Puestos</strong>.</div>';
+        } else {
+          postSelect.innerHTML += '<option value="" disabled>No hay puestos disponibles</option>';
+        }
+      } else {
+        urpaPosts.forEach(function(post) {
+          var opt = document.createElement('option');
+          opt.value = post.id;
+          var equip = [];
+          if (post.has_monitor) equip.push('Monitor');
+          if (post.has_ventilator) equip.push('Ventilador');
+          if (post.has_iv_pump) equip.push('Bomba IV');
+          var equipText = equip.length > 0 ? ' (' + equip.join(', ') + ')' : '';
+          opt.textContent = post.code + ' - ' + post.name + ' - Enf: ' + post.assigned_nurse_name + equipText;
+          postSelect.appendChild(opt);
+        });
+      }
+      document.getElementById('post-info').style.display = 'none';
+    })
+    .catch(function(err) {
+      console.error('Error:', err);
+      postSelect.innerHTML = '<option value="">Error al cargar puestos</option>';
+    });
+}
+
+function showPostInfo() {
+  var postId = document.getElementById('urpa-post-select').value;
+  var infoDiv = document.getElementById('post-info');
+  var confirmBtn = document.getElementById('confirm-urpa-btn');
+
+  if (!postId) {
+    infoDiv.style.display = 'none';
+    confirmBtn.disabled = true;
+    confirmBtn.title = 'Seleccione un puesto disponible';
+    return;
+  }
+
+  // Find post in cache
+  var post = urpaPosts.find(function(p) { return p.id == postId; });
+  if (!post) {
+    infoDiv.style.display = 'none';
+    return;
+  }
+
+  // Update post info
+  document.getElementById('post-name').textContent = post.code + ' - ' + post.name;
+  document.getElementById('post-location').textContent = post.location || 'Sin ubicacion especifica';
+
+  // Status badge - blue for available
+  var statusBadge = document.getElementById('post-status-badge');
+  statusBadge.textContent = 'Disponible';
+  statusBadge.style.background = '#dbeafe';
+  statusBadge.style.color = '#2563eb';
+
+  // Equipment
+  var equipDiv = document.getElementById('post-equipment');
+  equipDiv.innerHTML = '';
+  var equipItems = [
+    { key: 'has_monitor', label: 'Monitor' },
+    { key: 'has_oxygen', label: 'Oxígeno' },
+    { key: 'has_suction', label: 'Aspiración' },
+    { key: 'has_iv_pump', label: 'Bomba IV' },
+    { key: 'has_ventilator', label: 'Ventilador' }
+  ];
+  equipItems.forEach(function(item) {
+    if (post[item.key]) {
+      var badge = document.createElement('span');
+      badge.style.cssText = 'display:inline-flex;align-items:center;gap:4px;padding:4px 8px;background:#dbeafe;color:#1d4ed8;border-radius:4px;font-size:12px;';
+      badge.textContent = item.label;
+      equipDiv.appendChild(badge);
+    }
+  });
+
+  // Nurse info - all posts shown already have nurse on shift
+  var nurseDiv = document.getElementById('post-nurse');
+  var nurseAvatar = document.getElementById('nurse-avatar');
+  var nurseName = document.getElementById('nurse-name');
+  var confirmBtn = document.getElementById('confirm-urpa-btn');
+
+  var initials = post.assigned_nurse_name.split(' ').map(function(n) { return n[0]; }).join('').substring(0, 2);
+  nurseAvatar.textContent = initials;
+  nurseAvatar.style.background = 'linear-gradient(135deg,#3b82f6,#2563eb)';
+  nurseName.innerHTML = post.assigned_nurse_name + '<br><span style="font-size:12px;color:#2563eb;">✓ En turno activo</span>';
+  nurseDiv.style.borderColor = '#bfdbfe';
+  nurseDiv.style.display = 'flex';
+  confirmBtn.disabled = false;
+  confirmBtn.title = '';
+
+  infoDiv.style.display = 'block';
+}
+
+function closeRecoveryModal() {
+  document.getElementById('recovery-modal').style.display = 'none';
+  urpaPosts = [];
+}
+
+function confirmRecovery() {
+  var unitId = document.getElementById('urpa-unit-select').value;
+  var postId = document.getElementById('urpa-post-select').value;
+  var notes = document.getElementById('recovery-notes').value;
+
+  if (!unitId) {
+    alert('Por favor seleccione una unidad URPA');
+    return;
+  }
+
+  if (!postId) {
+    alert('Por favor seleccione un puesto con enfermera en turno');
+    return;
+  }
+
+  // Change status to IN_URPA and assign unit/post
+  var body = {
+    status: 'IN_URPA',
+    recovery_unit_id: parseInt(unitId),
+    recovery_notes: notes
+  };
+  if (postId) {
+    body.recovery_post_id = parseInt(postId);
+  }
+
+  fetch('/api/surgery/surgeries/{{ surgery.id }}/change_status/', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRFToken': '{{ csrf_token }}'
+    },
+    body: JSON.stringify(body)
+  })
+  .then(function(r) {
+    if (!r.ok) {
+      return r.text().then(function(text) {
+        throw new Error('HTTP ' + r.status + ': ' + text);
+      });
+    }
+    return r.json();
+  })
+  .then(function(data) {
+    if (data.error) {
+      alert(data.error);
+    } else {
+      closeRecoveryModal();
+      location.reload();
+    }
+  })
+  .catch(function(err) {
+    console.error('Error:', err);
+    alert('Error: ' + err.message);
+  });
+}
+
+// Sign consent
+function signConsent() {
+  fetch('/api/surgery/surgeries/{{ surgery.id }}/sign_consent/', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRFToken': '{{ csrf_token }}'
+    }
+  })
+  .then(function(r) { return r.json(); })
+  .then(function() {
+    location.reload();
+  });
+}
+
+// Upload consent file
+function uploadConsent(input) {
+  if (!input.files || !input.files[0]) return;
+
+  var formData = new FormData();
+  formData.append('consent_file', input.files[0]);
+
+  fetch('/api/surgery/surgeries/{{ surgery.id }}/upload_consent/', {
+    method: 'POST',
+    headers: {
+      'X-CSRFToken': '{{ csrf_token }}'
+    },
+    body: formData
+  })
+  .then(function(r) { return r.json(); })
+  .then(function(data) {
+    if (data.error) {
+      alert(data.error);
+    } else {
+      location.reload();
+    }
+  })
+  .catch(function(err) {
+    console.error('Error:', err);
+    alert('Error al subir el archivo');
+  });
+}
+
+// Audit table pagination
+var auditCurrentPage = 1;
+var auditPageSize = 10;
+
+function initAuditPagination() {
+  var table = document.getElementById('audit-table');
+  if (!table) return;
+
+  var rows = table.querySelectorAll('tbody tr');
+  var totalRows = rows.length;
+
+  // Hide all rows initially
+  rows.forEach(function(row) { row.style.display = 'none'; });
+
+  // Show first page
+  updateAuditPagination();
+}
+
+function updateAuditPagination() {
+  var table = document.getElementById('audit-table');
+  if (!table) return;
+
+  var rows = Array.from(table.querySelectorAll('tbody tr'));
+  var totalRows = rows.length;
+  var totalPages = Math.ceil(totalRows / auditPageSize);
+  var start = (auditCurrentPage - 1) * auditPageSize;
+  var end = Math.min(start + auditPageSize, totalRows);
+
+  // Hide all rows
+  rows.forEach(function(row) { row.style.display = 'none'; });
+
+  // Show current page rows
+  for (var i = start; i < end; i++) {
+    rows[i].style.display = '';
+  }
+
+  // Update info
+  var info = document.getElementById('audit-page-info');
+  if (info) {
+    info.textContent = (start + 1) + ' - ' + end + ' of ' + totalRows;
+  }
+
+  // Update buttons
+  var prevBtn = document.getElementById('audit-prev');
+  var nextBtn = document.getElementById('audit-next');
+  if (prevBtn) prevBtn.disabled = auditCurrentPage <= 1;
+  if (nextBtn) nextBtn.disabled = auditCurrentPage >= totalPages;
+}
+
+function changeAuditPage(delta) {
+  auditCurrentPage += delta;
+  updateAuditPagination();
+}
+
+function changeAuditPageSize() {
+  var select = document.getElementById('audit-page-size');
+  auditPageSize = parseInt(select.value);
+  auditCurrentPage = 1;
+  updateAuditPagination();
+}
+
+// Export audit log to CSV
+function exportAuditLog() {
+  var table = document.getElementById('audit-table');
+  if (!table) return;
+
+  var rows = table.querySelectorAll('tr');
+  var csv = [];
+
+  // Header
+  csv.push('Fecha,Accion,Detalles,Realizado por,IP');
+
+  // Data rows
+  for (var i = 1; i < rows.length; i++) {
+    var cells = rows[i].querySelectorAll('td');
+    if (cells.length >= 5) {
+      var fecha = cells[0].textContent.trim();
+      var accion = cells[1].textContent.trim().replace(/\s+/g, ' ');
+      var detalles = cells[2].textContent.trim().replace(/\s+/g, ' ').replace(/,/g, ';');
+      var usuario = cells[3].textContent.trim();
+      var ip = cells[4].textContent.trim();
+      csv.push('"' + fecha + '","' + accion + '","' + detalles + '","' + usuario + '","' + ip + '"');
+    }
+  }
+
+  var csvContent = csv.join('\n');
+  var blob = new Blob(['\ufeff' + csvContent], { type: 'text/csv;charset=utf-8;' });
+  var link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = 'historial_cirugia_{{ surgery.id }}.csv';
+  link.click();
+}
+
+// Checklist table pagination
+var checklistCurrentPage = 1;
+var checklistPageSize = 10;
+
+function initChecklistPagination() {
+  var table = document.getElementById('checklist-table');
+  if (!table) return;
+
+  var rows = table.querySelectorAll('tbody tr');
+  rows.forEach(function(row) { row.style.display = 'none'; });
+  updateChecklistPagination();
+}
+
+function updateChecklistPagination() {
+  var table = document.getElementById('checklist-table');
+  if (!table) return;
+
+  var rows = Array.from(table.querySelectorAll('tbody tr'));
+  var totalRows = rows.length;
+  var totalPages = Math.ceil(totalRows / checklistPageSize);
+  var start = (checklistCurrentPage - 1) * checklistPageSize;
+  var end = Math.min(start + checklistPageSize, totalRows);
+
+  rows.forEach(function(row) { row.style.display = 'none'; });
+  for (var i = start; i < end; i++) {
+    rows[i].style.display = '';
+  }
+
+  var info = document.getElementById('checklist-page-info');
+  if (info) {
+    info.textContent = (totalRows > 0 ? (start + 1) : 0) + ' - ' + end + ' of ' + totalRows;
+  }
+
+  var prevBtn = document.getElementById('checklist-prev');
+  var nextBtn = document.getElementById('checklist-next');
+  if (prevBtn) prevBtn.disabled = checklistCurrentPage <= 1;
+  if (nextBtn) nextBtn.disabled = checklistCurrentPage >= totalPages;
+}
+
+function changeChecklistPage(delta) {
+  checklistCurrentPage += delta;
+  updateChecklistPagination();
+}
+
+function changeChecklistPageSize() {
+  var select = document.getElementById('checklist-page-size');
+  checklistPageSize = parseInt(select.value);
+  checklistCurrentPage = 1;
+  updateChecklistPagination();
+}
+
+// Team table pagination
+var teamCurrentPage = 1;
+var teamPageSize = 10;
+
+function initTeamPagination() {
+  var table = document.getElementById('team-table');
+  if (!table) return;
+
+  var rows = table.querySelectorAll('tbody tr');
+  rows.forEach(function(row) { row.style.display = 'none'; });
+  updateTeamPagination();
+}
+
+function updateTeamPagination() {
+  var table = document.getElementById('team-table');
+  if (!table) return;
+
+  var rows = Array.from(table.querySelectorAll('tbody tr'));
+  var totalRows = rows.length;
+  var totalPages = Math.ceil(totalRows / teamPageSize);
+  var start = (teamCurrentPage - 1) * teamPageSize;
+  var end = Math.min(start + teamPageSize, totalRows);
+
+  rows.forEach(function(row) { row.style.display = 'none'; });
+  for (var i = start; i < end; i++) {
+    rows[i].style.display = '';
+  }
+
+  var info = document.getElementById('team-page-info');
+  if (info) {
+    info.textContent = (totalRows > 0 ? (start + 1) : 0) + ' - ' + end + ' of ' + totalRows;
+  }
+
+  var prevBtn = document.getElementById('team-prev');
+  var nextBtn = document.getElementById('team-next');
+  if (prevBtn) prevBtn.disabled = teamCurrentPage <= 1;
+  if (nextBtn) nextBtn.disabled = teamCurrentPage >= totalPages;
+}
+
+function changeTeamPage(delta) {
+  teamCurrentPage += delta;
+  updateTeamPagination();
+}
+
+function changeTeamPageSize() {
+  var select = document.getElementById('team-page-size');
+  teamPageSize = parseInt(select.value);
+  teamCurrentPage = 1;
+  updateTeamPagination();
+}
+
+// Initialize pagination on page load
+document.addEventListener('DOMContentLoaded', function() {
+  initAuditPagination();
+  initChecklistPagination();
+  initTeamPagination();
+});
+
+</script>
+{% endblock %}

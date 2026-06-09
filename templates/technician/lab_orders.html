@@ -1,0 +1,744 @@
+{% extends "technician/base.html" %}
+{% load i18n static %}
+
+{% block title %}Ordenes de Laboratorio{% endblock %}
+
+{% block extra_style %}
+<style>
+  /* Stats badges inline */
+  .stat-badge {
+    display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px;
+    background: white; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 13px;
+  }
+  .stat-badge .num { font-weight: 700; color: #1e293b; }
+  .stat-badge .lbl { color: #64748b; }
+
+  /* Table card */
+  .tcard { background: #fff; border-radius: 10px; border: 1px solid #e2e8f0; max-width: 100%; overflow: hidden; }
+  .tcard-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 14px 20px; border-bottom: 1px solid #e2e8f0;
+    background: #f8fafc;
+  }
+  .tcard-title { font-weight: 600; color: #1e293b; }
+
+  /* Search form */
+  .search-form { display: flex; gap: 8px; }
+  .table-search {
+    display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+    background: white; border: 1px solid #e2e8f0; border-radius: 6px;
+  }
+  .table-search svg { width: 16px; height: 16px; color: #64748b; flex-shrink: 0; }
+  .table-search input {
+    border: none; outline: none; font-size: 13px; color: #1e293b;
+    background: transparent; width: 180px; font-family: inherit;
+  }
+  .table-search input::placeholder { color: #94a3b8; }
+  .search-btn {
+    padding: 8px 14px; background: #2563eb; color: white; border: none; border-radius: 6px;
+    font-size: 13px; font-weight: 500; cursor: pointer; display: flex; align-items: center; gap: 6px;
+  }
+  .search-btn:hover { background: #1d4ed8; }
+  .search-btn svg { width: 14px; height: 14px; }
+
+  /* Filter dropdown */
+  .filter-dropdown { position: relative; display: inline-block; }
+  .filter-btn {
+    display: flex; align-items: center; gap: 6px; padding: 8px 12px;
+    background: white; border: 1px solid #e2e8f0; border-radius: 6px;
+    font-size: 13px; font-weight: 500; color: #1e293b; cursor: pointer; font-family: inherit;
+  }
+  .filter-btn:hover { background: #f8fafc; }
+  .filter-btn.active { background: #eff6ff; border-color: #2563eb; color: #2563eb; }
+  .filter-btn svg { width: 16px; height: 16px; color: #64748b; }
+  .filter-btn.active svg { color: #2563eb; }
+  .filter-menu {
+    position: absolute; top: calc(100% + 4px); right: 0; background: white;
+    border: 1px solid #e2e8f0; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    min-width: 160px; z-index: 100; display: none;
+  }
+  .filter-menu.open { display: block; }
+  .filter-menu a {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 14px; font-size: 13px; color: #1e293b; text-decoration: none;
+  }
+  .filter-menu a:hover { background: #f0f4f8; }
+  .filter-menu a.active { background: #eff6ff; color: #2563eb; }
+  .filter-menu .count { font-size: 11px; color: #64748b; background: #f1f5f9; padding: 2px 8px; border-radius: 10px; }
+  .filter-menu a.active .count { background: #dbeafe; color: #2563eb; }
+
+  /* Table container */
+  .table-wrapper {
+    overflow-x: auto; overflow-y: auto; max-height: calc(100vh - 320px); position: relative;
+  }
+  .table-wrapper::-webkit-scrollbar { width: 8px; height: 8px; }
+  .table-wrapper::-webkit-scrollbar-track { background: #f1f5f9; }
+  .table-wrapper::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+  .table-wrapper::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+  /* Table */
+  table { width: 100%; border-collapse: collapse; min-width: 900px; table-layout: fixed; }
+  thead tr { background: #f8fafc; }
+  thead th {
+    padding: 12px 14px; text-align: left; font-size: 13px; font-weight: 700;
+    color: #1e293b; border-bottom: 1px solid #e2e8f0;
+    position: sticky; top: 0; background: #f8fafc; z-index: 10;
+  }
+  tbody tr { border-bottom: 1px solid #e2e8f0; transition: background .1s; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: #f8fafc; }
+  tbody td {
+    padding: 14px; font-size: 13.5px; vertical-align: middle;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    max-width: 0; color: #1e293b;
+  }
+
+  /* Column widths */
+  thead th:nth-child(1), tbody td:nth-child(1) { width: 100px; min-width: 90px; }
+  thead th:nth-child(2), tbody td:nth-child(2) { width: 200px; min-width: 180px; }
+  thead th:nth-child(3), tbody td:nth-child(3) { width: 180px; min-width: 150px; }
+  thead th:nth-child(4), tbody td:nth-child(4) { width: 90px; min-width: 80px; }
+  thead th:nth-child(5), tbody td:nth-child(5) { width: 130px; min-width: 110px; }
+  thead th:nth-child(6), tbody td:nth-child(6) { width: 110px; min-width: 100px; }
+  thead th:nth-child(7), tbody td:nth-child(7) { width: 120px; min-width: 110px; }
+
+  .t-name { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .t-av {
+    width: 32px; height: 32px; min-width: 32px; min-height: 32px;
+    border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; border: 2px solid #e2e8f0;
+    background: #cffafe; color: #0891b2; overflow: hidden;
+  }
+  .t-nm {
+    font-weight: 600; font-size: 13.5px; color: #1e293b;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    flex: 1; min-width: 0;
+  }
+  .t-id { font-size: 12px; color: #64748b; font-weight: 600; }
+  .t-muted { color: #64748b; }
+
+  /* Status badges - all blue theme */
+  .status-badge { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+  .status-badge.pending { background: #dbeafe; color: #1e40af; border: 1px solid #93c5fd; }
+  .status-badge.in_progress { background: #bfdbfe; color: #1e40af; border: 1px solid #60a5fa; }
+  .status-badge.completed { background: #93c5fd; color: #1e3a8a; border: 1px solid #3b82f6; }
+  .status-badge.reported { background: #2563eb; color: #ffffff; border: 1px solid #1d4ed8; }
+  .status-badge.cancelled { background: #fee2e2; color: #dc2626; border: 1px solid #fca5a5; }
+
+  .priority-badge { font-size: 10px; padding: 2px 8px; border-radius: 4px; font-weight: 600; }
+  .priority-badge.urgent { background: #fee2e2; color: #dc2626; }
+  .priority-badge.stat { background: #dc2626; color: white; }
+
+  /* Actions buttons */
+  .t-actions { display: flex; align-items: center; gap: 6px; }
+  .action-btn {
+    width: 32px; height: 32px; border-radius: 6px; border: none;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: all 0.2s; text-decoration: none;
+  }
+  .action-btn svg { width: 16px; height: 16px; }
+  .action-btn.sample { background: #eff6ff; color: #2563eb; }
+  .action-btn.sample:hover { background: #2563eb; color: white; }
+  .action-btn.process { background: #eff6ff; color: #2563eb; }
+  .action-btn.process:hover { background: #2563eb; color: white; }
+  .action-btn.print { background: #dbeafe; color: #2563eb; }
+  .action-btn.print:hover { background: #2563eb; color: white; }
+
+  /* Clickable row */
+  tbody tr { cursor: pointer; }
+  tbody tr:hover { background: #eff6ff; }
+
+  /* Pagination footer */
+  .tcard-foot {
+    display: flex; align-items: center; justify-content: flex-end; gap: 20px;
+    padding: 12px 20px; border-top: 1px solid #e2e8f0;
+  }
+  .foot-per-page { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #64748b; }
+  .per-page-select { position: relative; display: inline-block; }
+  .per-page-btn {
+    display: flex; align-items: center; gap: 8px; padding: 6px 10px;
+    background: white; border: 1px solid #e2e8f0; border-radius: 4px;
+    font-size: 13px; color: #1e293b; cursor: pointer; font-family: inherit;
+  }
+  .per-page-btn:hover { border-color: #2563eb; }
+  .per-page-btn svg { width: 16px; height: 16px; color: #2563eb; }
+  .per-page-menu {
+    position: absolute; bottom: calc(100% + 4px); left: 0; background: white;
+    border: 1px solid #e2e8f0; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    min-width: 60px; z-index: 100; display: none;
+  }
+  .per-page-menu.open { display: block; }
+  .per-page-menu a {
+    display: block; padding: 8px 14px; font-size: 13px; color: #1e293b;
+    text-decoration: none; text-align: center;
+  }
+  .per-page-menu a:hover { background: #f0f4f8; }
+  .per-page-menu a.active { background: #eff6ff; color: #2563eb; }
+  .foot-info { font-size: 13px; color: #64748b; }
+  .pg-nav { display: flex; align-items: center; gap: 8px; }
+  .pg-arrow {
+    background: none; border: none; padding: 4px 8px;
+    cursor: pointer; color: #94a3b8; font-size: 18px; transition: color 0.15s;
+  }
+  .pg-arrow:hover:not(:disabled) { color: #1e293b; }
+  .pg-arrow:disabled { color: #e2e8f0; cursor: not-allowed; }
+
+  .empty-row { text-align: center; color: #64748b; font-size: 13px; padding: 40px !important; }
+
+  /* Modal */
+  .modal-overlay {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.5); display: none; align-items: center; justify-content: center; z-index: 1000;
+  }
+  .modal-overlay.active { display: flex; }
+  .modal-box {
+    background: white; border-radius: 12px; width: 100%; max-width: 500px;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.15); overflow: hidden;
+  }
+  .modal-header {
+    padding: 16px 20px; border-bottom: 1px solid #e2e8f0;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .modal-header h3 { font-size: 16px; font-weight: 600; color: #1e293b; margin: 0; }
+  .modal-close {
+    width: 32px; height: 32px; border: none; background: #f1f5f9; border-radius: 8px;
+    cursor: pointer; display: flex; align-items: center; justify-content: center; color: #64748b;
+  }
+  .modal-close:hover { background: #e2e8f0; }
+  .modal-body { padding: 20px; }
+  .modal-footer { padding: 16px 20px; border-top: 1px solid #e2e8f0; display: flex; gap: 10px; justify-content: flex-end; }
+  .btn-modal { padding: 10px 20px; border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer; border: none; }
+  .btn-modal.cancel { background: #f1f5f9; color: #64748b; }
+  .btn-modal.cancel:hover { background: #e2e8f0; }
+  .btn-modal.confirm { background: #0891b2; color: white; }
+  .btn-modal.confirm:hover { background: #0e7490; }
+
+  .form-group { margin-bottom: 16px; }
+  .form-group label { display: block; font-size: 13px; font-weight: 500; color: #1e293b; margin-bottom: 6px; }
+  .form-group select, .form-group textarea {
+    width: 100%; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 8px;
+    font-size: 14px; color: #1e293b;
+  }
+  .form-group select:focus, .form-group textarea:focus { outline: none; border-color: #0891b2; }
+
+  .order-info { background: #f8fafc; border-radius: 8px; padding: 14px; margin-bottom: 16px; }
+  .order-info p { margin: 4px 0; font-size: 13px; color: #64748b; }
+  .order-info strong { color: #1e293b; }
+
+  /* ===== RESPONSIVE ===== */
+  @media (max-width: 768px) {
+    .search-form { flex-wrap: wrap; }
+    .table-search { min-width: 0; flex: 1 1 160px; }
+    .table-search input { width: 100%; }
+    .filter-menu { right: auto; left: 0; min-width: 0; width: 100%; max-width: calc(100vw - 40px); }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Orders Table with Search -->
+<div class="tcard">
+  <div class="tcard-top">
+    <span class="tcard-title">Ordenes de Laboratorio</span>
+    <form class="search-form" id="add-order-form" onsubmit="return addOrder(event);">
+      <div class="table-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input type="text" name="orden" id="orden-input" placeholder="Buscar por orden..." style="text-transform: uppercase;">
+      </div>
+      <button type="submit" class="search-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        Agregar
+      </button>
+    </form>
+  </div>
+
+  {% if search_error %}
+  <div style="padding: 12px 20px; background: #fef2f2; border-bottom: 1px solid #fecaca; color: #dc2626; font-size: 13px;">
+    {{ search_error }}
+  </div>
+  {% endif %}
+
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 90px;">Orden</th>
+          <th style="width: 180px;">Paciente</th>
+          <th style="width: 80px;">Examenes</th>
+          <th style="width: 100px;">Prioridad</th>
+          <th style="width: 100px;">Fecha</th>
+          <th style="width: 70px;">Hora</th>
+          <th style="width: 100px;">Estado</th>
+          <th style="width: 140px;">Acciones</th>
+        </tr>
+      </thead>
+      <tbody id="orders-tbody">
+        {% for order in orders %}
+        <tr data-order-id="{{ order.id }}" data-order-number="{{ order.order_number }}" style="cursor: pointer;" onclick="showOrderDetail({{ order.id }})">
+          <td><span class="t-id">#{{ order.order_number }}</span></td>
+          <td>
+            <div class="t-name">
+              <div class="t-av">
+                {% if order.patient and order.patient.photo %}
+                <img src="{{ order.patient.photo.url }}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">
+                {% elif order.patient %}
+                {{ order.patient.first_name|slice:":1"|upper }}{{ order.patient.last_name|slice:":1"|upper }}
+                {% else %}--{% endif %}
+              </div>
+              <span class="t-nm">{% if order.patient %}{{ order.patient.first_name }} {{ order.patient.last_name }}{% else %}{{ order.patient_name }}{% endif %}</span>
+            </div>
+          </td>
+          <td style="text-align: left; font-weight: 600; color: #2563eb;">{{ order.exam_items|length }}</td>
+          <td>
+            {% if order.priority == "URGENT" %}
+            <span class="priority-badge urgent">URGENTE</span>
+            {% elif order.priority == "STAT" %}
+            <span class="priority-badge stat">STAT</span>
+            {% else %}
+            <span class="t-muted">Normal</span>
+            {% endif %}
+          </td>
+          <td class="t-muted">{{ order.ordered_at|date:"d/m/Y" }}</td>
+          <td class="t-muted">{{ order.ordered_at|date:"H:i" }}</td>
+          <td>
+            <span class="status-badge {{ order.status|lower }}">{{ order.get_status_display }}</span>
+          </td>
+          <td>
+            <div class="t-actions" onclick="event.stopPropagation();">
+              {% if order.status == "REPORTED" or order.status == "COMPLETED" %}
+              <a href="{% url 'tech-lab-enter-results' %}?order={{ order.id }}" class="action-btn process" title="Ver Resultados">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </a>
+              <a href="{% url 'tech-lab-print' order.id %}" class="action-btn print" title="Imprimir" target="_blank">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+              </a>
+              {% elif order.status != "CANCELLED" %}
+              <a href="{% url 'tech-lab-samples' order.id %}" class="action-btn sample" title="Tomar Muestra">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 2v2h1v14c0 2.21 1.79 4 4 4s4-1.79 4-4V4h1V2H7zm6 16c0 1.1-.9 2-2 2s-2-.9-2-2V4h4v14z"/></svg>
+              </a>
+              <a href="{% url 'tech-lab-enter-results' %}?order={{ order.id }}" class="action-btn process" title="Resultados">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2"/></svg>
+              </a>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr id="empty-row">
+          <td colspan="8" class="empty-row">
+            <div style="padding: 30px;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.5" style="width: 40px; height: 40px; margin-bottom: 12px;">
+                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+              </svg>
+              <div style="color: #64748b; margin-bottom: 8px;">Ingrese el numero de orden para agregar</div>
+              <div style="font-size: 12px; color: #94a3b8;">El paciente debe tener un turno activo (estar siendo atendido)</div>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Pagination Footer -->
+  <div class="tcard-foot">
+    <div class="foot-per-page">
+      <span>Elementos por pagina:</span>
+      <div class="per-page-select">
+        <button class="per-page-btn" id="perPageToggle">
+          <span id="perPageValue">10</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="per-page-menu" id="perPageMenu">
+          <a href="#" data-value="5">5</a>
+          <a href="#" data-value="10" class="active">10</a>
+          <a href="#" data-value="25">25</a>
+          <a href="#" data-value="50">50</a>
+        </div>
+      </div>
+    </div>
+    <div class="foot-info">
+      <span id="paginationInfo">0 elementos</span>
+    </div>
+    <div class="pg-nav">
+      <button class="pg-arrow" id="prevPage" disabled>&lt;</button>
+      <button class="pg-arrow" id="nextPage" disabled>&gt;</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Procesar Orden -->
+<div class="modal-overlay" id="processModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>Procesar Orden de Laboratorio</h3>
+      <button class="modal-close" onclick="closeProcessModal()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="order-info">
+        <p><strong>Orden:</strong> #<span id="modalOrderId"></span></p>
+        <p><strong>Paciente:</strong> <span id="modalPatient"></span></p>
+        <p><strong>Examen:</strong> <span id="modalExam"></span></p>
+      </div>
+      <div class="form-group">
+        <label>Estado</label>
+        <select id="orderStatus">
+          <option value="IN_PROGRESS">En Proceso</option>
+          <option value="COMPLETED">Completado (resultados listos)</option>
+          {% if can_validate_lab %}
+          <option value="REPORTED">Validado y Firmado</option>
+          {% endif %}
+          <option value="CANCELLED">Cancelado</option>
+        </select>
+      </div>
+      {% if not can_validate_lab %}
+      <p style="font-size: 12px; color: #64748b; margin-top: -8px;">
+        <em>Solo personal autorizado puede validar y firmar resultados.</em>
+      </p>
+      {% endif %}
+      <div class="form-group">
+        <label>Notas</label>
+        <textarea id="orderNotes" rows="3" placeholder="Notas adicionales..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-modal cancel" onclick="closeProcessModal()">Cancelar</button>
+      <button class="btn-modal confirm" onclick="saveOrderStatus()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Detalle de Orden -->
+<div class="modal-overlay" id="orderDetailModal">
+  <div class="modal-box" style="max-width:700px;">
+    <div id="orderDetailContent">
+      Cargando...
+    </div>
+    <button class="modal-close" onclick="closeOrderDetail()" style="position:absolute;top:12px;right:12px;z-index:10;">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+  </div>
+</div>
+
+<!-- Datos de ordenes para JavaScript -->
+<script id="orders-data" type="application/json">
+{
+  "orders": [
+    {% for order in orders %}
+    {
+      "id": {{ order.id }},
+      "order_number": "{{ order.order_number }}",
+      "patient_name": "{% if order.patient %}{{ order.patient.first_name }} {{ order.patient.last_name }}{% else %}{{ order.patient_name }}{% endif %}",
+      "patient_id": "{% if order.patient %}{{ order.patient.identity_document }}{% endif %}",
+      "patient_age": "{% if order.patient and order.patient.date_of_birth %}{{ order.patient.date_of_birth|timesince }}{% endif %}",
+      "patient_gender": "{% if order.patient %}{{ order.patient.gender }}{% endif %}",
+      "exam_name": "{% if order.exam_items|length == 1 %}{{ order.exam_items.0.exam.name }}{% else %}{{ order.exam_items|length }} examenes{% endif %}",
+      "exams": [{% for item in order.exam_items %}{"name": "{{ item.exam.name|escapejs }}", "code": "{{ item.exam.code|default:''|escapejs }}"}{% if not forloop.last %},{% endif %}{% endfor %}],
+      "status": "{{ order.status }}",
+      "status_display": "{{ order.get_status_display }}",
+      "priority": "{{ order.priority }}",
+      "date": "{{ order.ordered_at|date:'d/m/Y' }}",
+      "doctor_name": "{% if order.created_by and order.created_by.staff_profile %}{{ order.created_by.first_name }} {{ order.created_by.last_name }}{% else %}No especificado{% endif %}",
+      "notes": "{{ order.notes|default:''|escapejs }}"
+    }{% if not forloop.last %},{% endif %}
+    {% endfor %}
+  ],
+  "clinic": {
+    "name": "{{ clinic.name|default:'Hospital' }}",
+    "address": "{{ clinic.address|default:'' }}"
+  }
+}
+</script>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function() {
+  let currentOrderId = null;
+
+  function getCookie(name) {
+    let v = null;
+    if (document.cookie) {
+      document.cookie.split(';').forEach(c => {
+        c = c.trim();
+        if (c.startsWith(name + '=')) v = decodeURIComponent(c.substring(name.length + 1));
+      });
+    }
+    return v;
+  }
+
+  // Add order function - simple form submit
+  window.addOrder = function(e) {
+    e.preventDefault();
+    const input = document.getElementById('orden-input');
+    const orderNum = input.value.trim().toUpperCase();
+    if (!orderNum) return false;
+    window.location.href = '?orden=' + encodeURIComponent(orderNum);
+    return false;
+  };
+
+  // Process Order Modal
+  window.openProcessModal = function(orderId, patient, exam) {
+    currentOrderId = orderId;
+    document.getElementById('modalOrderId').textContent = orderId;
+    document.getElementById('modalPatient').textContent = patient;
+    document.getElementById('modalExam').textContent = exam;
+    document.getElementById('orderStatus').value = 'IN_PROGRESS';
+    document.getElementById('orderNotes').value = '';
+    document.getElementById('processModal').classList.add('active');
+  };
+
+  window.closeProcessModal = function() {
+    document.getElementById('processModal').classList.remove('active');
+    currentOrderId = null;
+  };
+
+  window.saveOrderStatus = async function() {
+    if (!currentOrderId) return;
+
+    const status = document.getElementById('orderStatus').value;
+    const notes = document.getElementById('orderNotes').value;
+
+    try {
+      const response = await fetch('/api/lab-orders/' + currentOrderId + '/', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': getCookie('csrftoken')
+        },
+        body: JSON.stringify({ status: status, notes: notes })
+      });
+
+      if (response.ok) {
+        closeProcessModal();
+        window.location.reload();
+      } else {
+        alert('Error al actualizar el estado');
+      }
+    } catch (error) {
+      console.error('Error:', error);
+      alert('Error de conexion');
+    }
+  };
+
+  // Close modal on overlay click
+  document.getElementById('processModal').addEventListener('click', function(e) {
+    if (e.target === this) closeProcessModal();
+  });
+
+  // Order Detail Modal
+  window.showOrderDetail = function(orderId) {
+    const modal = document.getElementById('orderDetailModal');
+    const content = document.getElementById('orderDetailContent');
+    modal.classList.add('active');
+
+    try {
+      const dataEl = document.getElementById('orders-data');
+      const data = JSON.parse(dataEl.textContent);
+      const order = data.orders.find(o => o.id === orderId);
+
+      if (!order) {
+        content.innerHTML = '<p style="color:#94a3b8; text-align:center; padding:40px;">No se encontro la orden</p>';
+        return;
+      }
+
+      const clinic = data.clinic || { name: 'Hospital', address: '' };
+
+      let examsRows = '';
+      if (order.exams && order.exams.length > 0) {
+        order.exams.forEach((exam, idx) => {
+          examsRows += `
+            <tr style="${idx > 0 ? 'border-top:1px solid #e2e8f0;' : ''}">
+              <td style="padding:6px 0; font-size:13px; color:#1e293b;">
+                <span style="font-weight:500;">${exam.name}</span>
+                ${exam.code ? `<span style="color:#64748b; font-size:11px; margin-left:8px;">(${exam.code})</span>` : ''}
+              </td>
+            </tr>
+          `;
+        });
+      }
+
+      content.innerHTML = `
+        <!-- Header Laboratorio - Gradiente Azul -->
+        <div style="background: linear-gradient(135deg, #1e40af 0%, #2563eb 100%); color: #fff; padding: 18px 24px; border-radius: 12px 12px 0 0;">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+            <div>
+              <div style="font-size: 11px; text-transform: uppercase; opacity: 0.9; letter-spacing: 1px; font-weight: 500;">${clinic.name}</div>
+              <div style="font-size: 22px; font-weight: 700; margin-top: 4px; display: flex; align-items: center; gap: 10px;">
+                <svg viewBox="0 0 24 24" fill="currentColor" style="width: 24px; height: 24px;"><path d="M7 2v2h1v14c0 2.21 1.79 4 4 4s4-1.79 4-4V4h1V2H7zm6 16c0 1.1-.9 2-2 2s-2-.9-2-2V4h4v14z"/></svg>
+                Orden de Laboratorio
+              </div>
+            </div>
+            <div style="text-align: right;">
+              <div style="font-size: 11px; opacity: 0.85;">Fecha de Orden</div>
+              <div style="font-size: 18px; font-weight: 700;">${order.date}</div>
+              <div style="font-size: 11px; opacity: 0.8; margin-top: 4px;">Orden #${order.order_number}</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Datos del paciente -->
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid #e2e8f0;">
+          <div style="padding: 12px 16px; border-right: 1px solid #e2e8f0;">
+            <div style="font-size: 10px; color: #1e40af; text-transform: uppercase; font-weight: 600;">Paciente</div>
+            <div style="font-size: 14px; color: #1e293b; font-weight: 600; margin-top: 2px;">${order.patient_name}</div>
+          </div>
+          <div style="padding: 12px 16px; border-right: 1px solid #e2e8f0;">
+            <div style="font-size: 10px; color: #1e40af; text-transform: uppercase; font-weight: 600;">Identificacion</div>
+            <div style="font-size: 14px; color: #1e293b; font-weight: 500; margin-top: 2px;">CC ${order.patient_id || '-'}</div>
+          </div>
+          <div style="padding: 12px 16px;">
+            <div style="font-size: 10px; color: #1e40af; text-transform: uppercase; font-weight: 600;">Estado</div>
+            <div style="font-size: 14px; color: #1e293b; font-weight: 500; margin-top: 2px;">${order.status_display}</div>
+          </div>
+        </div>
+
+        <!-- Info adicional -->
+        <div style="display: grid; grid-template-columns: repeat(2, 1fr); border-bottom: 1px solid #e2e8f0; background: #eff6ff;">
+          <div style="padding: 10px 16px; border-right: 1px solid #bfdbfe;">
+            <div style="font-size: 10px; color: #1e40af; text-transform: uppercase; font-weight: 600;">Medico Solicitante</div>
+            <div style="font-size: 13px; color: #1e3a8a; font-weight: 500; margin-top: 2px;">Dr(a). ${order.doctor_name}</div>
+          </div>
+          <div style="padding: 10px 16px;">
+            <div style="font-size: 10px; color: #1e40af; text-transform: uppercase; font-weight: 600;">Prioridad</div>
+            <div style="font-size: 13px; color: #1e3a8a; font-weight: 500; margin-top: 2px;">${order.priority === 'URGENT' ? 'Urgente' : order.priority === 'STAT' ? 'STAT' : 'Normal'}</div>
+          </div>
+        </div>
+
+        <!-- Tabla de examenes -->
+        <div style="padding: 16px 20px 16px 20px;">
+          <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 12px 16px;">
+            <div style="font-size: 11px; color: #64748b; text-transform: uppercase; font-weight: 600; margin-bottom: 8px;">Examenes Solicitados</div>
+            ${(order.exams && order.exams.length > 0) ? `
+            <table style="width: 100%; border-collapse: collapse;">
+              <tbody>
+                ${examsRows}
+              </tbody>
+            </table>
+            ` : `
+            <div style="color: #64748b; font-size: 13px;">${order.exam_name}</div>
+            `}
+          </div>
+        </div>
+
+        ${order.notes ? `
+        <div style="padding: 0 20px 16px 20px;">
+          <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 12px 16px;">
+            <div style="font-size: 11px; color: #64748b; text-transform: uppercase; font-weight: 600; margin-bottom: 4px;">Observaciones</div>
+            <div style="font-size: 13px; color: #1e293b;">${order.notes}</div>
+          </div>
+        </div>
+        ` : ''}
+
+        <!-- Footer -->
+        <div style="background: linear-gradient(135deg, #dbeafe, #bfdbfe); padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; border-radius: 0 0 12px 12px;">
+          <div>
+            <div style="font-size: 11px; color: #1e40af;">Solicitado por:</div>
+            <div style="font-size: 15px; font-weight: 700; color: #1e3a8a;">Dr(a). ${order.doctor_name}</div>
+          </div>
+          <div style="display: flex; gap: 8px;">
+            ${order.status === 'REPORTED' || order.status === 'COMPLETED' ? `
+            <a href="/tecnologo/laboratorio/ingresar-resultados?order=${order.id}" style="background: #64748b; color: #fff; border: none; padding: 10px 18px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; text-decoration: none;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 16px; height: 16px;"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              Ver Resultados
+            </a>
+            <a href="/tecnologo/laboratorio/imprimir/${order.id}/" target="_blank" style="background: #1e40af; color: #fff; border: none; padding: 10px 18px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; text-decoration: none;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 16px; height: 16px;"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+              Imprimir
+            </a>
+            ` : order.status !== 'CANCELLED' ? `
+            <a href="/tecnologo/laboratorio/muestras/${order.id}/" style="background: #2563eb; color: #fff; border: none; padding: 10px 18px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; text-decoration: none;">
+              <svg viewBox="0 0 24 24" fill="currentColor" style="width: 16px; height: 16px;"><path d="M7 2v2h1v14c0 2.21 1.79 4 4 4s4-1.79 4-4V4h1V2H7zm6 16c0 1.1-.9 2-2 2s-2-.9-2-2V4h4v14z"/></svg>
+              Tomar Muestra
+            </a>
+            <a href="/tecnologo/laboratorio/ingresar-resultados?order=${order.id}" style="background: #1e40af; color: #fff; border: none; padding: 10px 18px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; text-decoration: none;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 16px; height: 16px;"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2"/></svg>
+              Resultados
+            </a>
+            ` : ``}
+          </div>
+        </div>
+      `;
+    } catch (e) {
+      console.error('Error:', e);
+      content.innerHTML = '<p style="color:#dc2626; text-align:center; padding:40px;">Error al cargar los detalles</p>';
+    }
+  };
+
+  window.closeOrderDetail = function() {
+    document.getElementById('orderDetailModal').classList.remove('active');
+  };
+
+  document.getElementById('orderDetailModal').addEventListener('click', function(e) {
+    if (e.target === this) closeOrderDetail();
+  });
+
+  // Pagination
+  let currentPage = 1;
+  let perPage = 10;
+  const tbody = document.getElementById('orders-tbody');
+  const rows = Array.from(tbody.querySelectorAll('tr:not(#empty-row)'));
+  const emptyRow = document.getElementById('empty-row');
+  const totalItems = rows.length;
+
+  function updatePagination() {
+    const start = (currentPage - 1) * perPage;
+    const end = Math.min(start + perPage, totalItems);
+
+    rows.forEach((row, i) => {
+      row.style.display = (i >= start && i < end) ? '' : 'none';
+    });
+
+    if (totalItems === 0) {
+      if (emptyRow) emptyRow.style.display = '';
+      document.getElementById('paginationInfo').textContent = '0 elementos';
+    } else {
+      if (emptyRow) emptyRow.style.display = 'none';
+      document.getElementById('paginationInfo').textContent = (start + 1) + ' - ' + end + ' de ' + totalItems;
+    }
+
+    document.getElementById('prevPage').disabled = currentPage <= 1;
+    document.getElementById('nextPage').disabled = end >= totalItems;
+  }
+
+  document.getElementById('prevPage').addEventListener('click', function() {
+    if (currentPage > 1) { currentPage--; updatePagination(); }
+  });
+
+  document.getElementById('nextPage').addEventListener('click', function() {
+    if ((currentPage * perPage) < totalItems) { currentPage++; updatePagination(); }
+  });
+
+  const perPageToggle = document.getElementById('perPageToggle');
+  const perPageMenu = document.getElementById('perPageMenu');
+
+  perPageToggle.addEventListener('click', function() {
+    perPageMenu.classList.toggle('open');
+  });
+
+  perPageMenu.querySelectorAll('a').forEach(function(a) {
+    a.addEventListener('click', function(e) {
+      e.preventDefault();
+      perPage = parseInt(this.dataset.value);
+      currentPage = 1;
+      document.getElementById('perPageValue').textContent = perPage;
+      perPageMenu.querySelectorAll('a').forEach(x => x.classList.remove('active'));
+      this.classList.add('active');
+      perPageMenu.classList.remove('open');
+      updatePagination();
+    });
+  });
+
+  document.addEventListener('click', function(e) {
+    if (!perPageToggle.contains(e.target) && !perPageMenu.contains(e.target)) {
+      perPageMenu.classList.remove('open');
+    }
+  });
+
+  updatePagination();
+})();
+</script>
+{% endblock %}

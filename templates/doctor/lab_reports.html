@@ -1,0 +1,378 @@
+{% extends "doctor/base.html" %}
+
+{% block title %}Laboratorio{% endblock %}
+{% block page_title %}Laboratorio{% endblock %}
+
+{% block extra_style %}
+  .content { padding-top: 18px; gap: 16px; }
+
+  /* Page header */
+  .pg-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .pg-head-left { display: flex; align-items: center; gap: 8px; }
+  .pg-title { font-size: 21px; font-weight: 700; color: var(--text); }
+
+  .pg-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .pa-btn {
+    width: 34px; height: 34px; background: var(--card); border: 1px solid var(--border); border-radius: 6px;
+    display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all .12s;
+  }
+  .pa-btn:hover { background: var(--bg); }
+  .pa-btn svg { width: 16px; height: 16px; color: var(--muted); }
+
+  /* Table card */
+  .tcard { background: var(--card); border-radius: 10px; border: 1px solid var(--border); max-width: 100%; overflow: hidden; }
+  .tcard-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 14px 20px; border-bottom: 1px solid var(--border);
+    background: #DAE1F3;
+  }
+  .tcard-left { display: flex; align-items: center; gap: 12px; }
+  .tcard-left > span { color: var(--text); }
+  .tcard-right { display: flex; align-items: center; gap: 12px; }
+
+  /* Table search */
+  .table-search {
+    display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+    background: white; border: 1px solid var(--border); border-radius: 6px;
+    min-width: 200px;
+  }
+  .table-search svg { width: 16px; height: 16px; color: var(--muted); flex-shrink: 0; }
+  .table-search input {
+    border: none; outline: none; font-size: 13px; color: var(--text);
+    background: transparent; width: 100%; font-family: inherit;
+  }
+  .table-search input::placeholder { color: #94a3b8; }
+
+  /* Filter dropdown */
+  .filter-dropdown { position: relative; display: inline-block; }
+  .filter-btn {
+    display: flex; align-items: center; gap: 6px; padding: 8px 12px;
+    background: white; border: 1px solid var(--border); border-radius: 6px;
+    font-size: 13px; font-weight: 500; color: var(--text); cursor: pointer; font-family: inherit;
+  }
+  .filter-btn:hover { background: #f8fafc; }
+  .filter-btn.active { background: #eff6ff; border-color: var(--accent); color: var(--accent); }
+  .filter-btn svg { width: 16px; height: 16px; color: var(--muted); }
+  .filter-btn.active svg { color: var(--accent); }
+  .filter-menu {
+    position: absolute; top: calc(100% + 4px); right: 0; background: white;
+    border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    min-width: 140px; z-index: 100; display: none;
+  }
+  .filter-menu.open { display: block; }
+  .filter-menu a {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 14px; font-size: 13px; color: var(--text); text-decoration: none;
+  }
+  .filter-menu a:hover { background: var(--bg); }
+  .filter-menu a.active { background: #eff6ff; color: var(--accent); }
+
+  /* Table container */
+  .table-wrapper {
+    overflow-x: auto; overflow-y: auto; max-height: calc(100vh - 280px); position: relative;
+  }
+  .table-wrapper::-webkit-scrollbar { width: 8px; height: 8px; }
+  .table-wrapper::-webkit-scrollbar-track { background: #f1f5f9; }
+  .table-wrapper::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+  .table-wrapper::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+  /* Table */
+  table { width: 100%; border-collapse: collapse; min-width: 800px; table-layout: fixed; }
+  thead tr { background: #f8fafc; }
+  thead th {
+    padding: 12px 14px; text-align: left; font-size: 13px; font-weight: 700;
+    color: var(--text); border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; background: #f8fafc; z-index: 10;
+  }
+  tbody tr { border-bottom: 1px solid var(--border); transition: background .1s; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: #f8fafc; }
+  tbody td {
+    padding: 14px; font-size: 13.5px; vertical-align: middle;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    max-width: 0; color: var(--text);
+  }
+
+  /* Column widths */
+  thead th:nth-child(1), tbody td:nth-child(1) { width: 250px; min-width: 200px; }
+  thead th:nth-child(2), tbody td:nth-child(2) { width: 200px; min-width: 160px; }
+  thead th:nth-child(3), tbody td:nth-child(3) { width: 140px; min-width: 120px; }
+  thead th:nth-child(4), tbody td:nth-child(4) { width: 130px; min-width: 110px; }
+
+  /* Patient name cell */
+  .t-name { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .t-av {
+    width: 32px; height: 32px; min-width: 32px; min-height: 32px;
+    border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; border: 2px solid var(--border);
+    background: #eff6ff; color: var(--accent); overflow: hidden;
+  }
+  .t-nm {
+    font-weight: 600; font-size: 13.5px; color: var(--text);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    flex: 1; min-width: 0;
+  }
+  .t-nm a { color: inherit; text-decoration: none; }
+  .t-nm a:hover { color: var(--accent); }
+  .t-muted { color: var(--muted); }
+
+  /* Status badges */
+  .b-ready { display: inline-block; padding: 3px 11px; background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; border-radius: 20px; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+  .b-pending { display: inline-block; padding: 3px 11px; background: #fefce8; color: #a16207; border: 1px solid #fef08a; border-radius: 20px; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+
+  /* Pagination footer */
+  .tcard-foot {
+    display: flex; align-items: center; justify-content: flex-end; gap: 20px;
+    padding: 12px 20px; border-top: 1px solid var(--border);
+  }
+  .foot-left { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+  .foot-left select {
+    padding: 4px 8px; border: 1px solid var(--border); border-radius: 4px;
+    font-size: 13px; background: white; color: var(--text); cursor: pointer;
+  }
+  .foot-info { font-size: 13px; color: var(--muted); }
+  .pg-nav { display: flex; align-items: center; gap: 8px; }
+  .pg-arrow {
+    background: none; border: none; padding: 4px 8px;
+    cursor: pointer; color: #94a3b8; font-size: 18px; transition: color 0.15s;
+  }
+  .pg-arrow:hover:not(:disabled) { color: var(--text); }
+  .pg-arrow:disabled { color: var(--border); cursor: not-allowed; }
+
+  .empty-row { text-align: center; color: var(--muted); font-size: 13px; padding: 40px; }
+{% endblock %}
+
+{% block content %}
+<div class="pg-head">
+  <div class="pg-head-left">
+    <a href="{% url 'doctor-dashboard' %}" title="Inicio" style="color:var(--muted);">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    </a>
+    <div class="pg-title">Laboratorio</div>
+  </div>
+  <div class="pg-actions">
+    <button class="pa-btn" type="button" onclick="location.reload()" title="Actualizar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+    </button>
+    <button class="pa-btn" type="button" onclick="window.print()" title="Imprimir">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+    </button>
+  </div>
+</div>
+
+<div class="tcard">
+  <div class="tcard-top">
+    <div class="tcard-left">
+      <span style="font-weight: 600; font-size: 14px;">Resultados de Laboratorio</span>
+      <div class="table-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input type="text" id="table-filter" placeholder="Buscar paciente...">
+      </div>
+    </div>
+    <div class="tcard-right">
+      <div class="filter-dropdown">
+        <button class="filter-btn" type="button" id="filter-toggle">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+          Estado
+        </button>
+        <div class="filter-menu" id="filter-menu">
+          <a href="#" data-status="" class="active">Todos</a>
+          <a href="#" data-status="ready">Listos</a>
+          <a href="#" data-status="pending">Pendientes</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Paciente</th>
+          <th>Tipo de Examen</th>
+          <th>Fecha</th>
+          <th>Estado</th>
+        </tr>
+      </thead>
+      <tbody id="lab-tbody">
+        {% for report in lab_reports %}
+        <tr data-pk="{{ report.id }}" data-status="{% if report.status == 'COMPLETED' %}ready{% else %}pending{% endif %}">
+          <td>
+            <div class="t-name">
+              <div class="t-av">
+                {% if report.patient.photo %}
+                  <img src="{{ report.patient.photo.url }}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">
+                {% else %}
+                  {{ report.patient.first_name|slice:":1"|upper }}{{ report.patient.last_name|slice:":1"|upper }}
+                {% endif %}
+              </div>
+              <span class="t-nm">{{ report.patient.first_name }} {{ report.patient.last_name }}</span>
+            </div>
+          </td>
+          <td class="t-muted">{{ report.test_type|default:"Examen general" }}</td>
+          <td class="t-muted">{{ report.date|date:"d/m/Y" }}</td>
+          <td>
+            {% if report.status == 'COMPLETED' %}
+            <span class="b-ready">Listo</span>
+            {% else %}
+            <span class="b-pending">Pendiente</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td class="empty-row" colspan="4">No hay resultados de laboratorio para mostrar.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="tcard-foot">
+    <div class="foot-left">
+      <span>Elementos por pagina:</span>
+      <select id="per-page">
+        <option value="10">10</option>
+        <option value="25">25</option>
+        <option value="50">50</option>
+      </select>
+    </div>
+    <div class="foot-info" id="pagination-info">0 - 0 de 0</div>
+    <div class="pg-nav">
+      <button class="pg-arrow" type="button" id="pg-prev" title="Anterior" disabled>&lt;</button>
+      <button class="pg-arrow" type="button" id="pg-next" title="Siguiente" disabled>&gt;</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function() {
+  var allRows = Array.from(document.querySelectorAll('tbody tr[data-pk]'));
+  var perPageSelect = document.getElementById('per-page');
+  var paginationInfo = document.getElementById('pagination-info');
+  var prevBtn = document.getElementById('pg-prev');
+  var nextBtn = document.getElementById('pg-next');
+  var currentPage = 1;
+  var perPage = 10;
+
+  function getFilteredRows() {
+    return allRows.filter(function(row) { return !row.dataset.filtered; });
+  }
+
+  function updatePagination() {
+    var filtered = getFilteredRows();
+    var total = filtered.length;
+    var totalPages = Math.ceil(total / perPage) || 1;
+    if (currentPage > totalPages) currentPage = totalPages;
+
+    var start = (currentPage - 1) * perPage;
+    var end = Math.min(start + perPage, total);
+
+    // Hide all rows first
+    allRows.forEach(function(row) { row.style.display = 'none'; });
+
+    // Show only rows for current page
+    filtered.slice(start, end).forEach(function(row) { row.style.display = ''; });
+
+    // Update info text
+    if (paginationInfo) {
+      if (total === 0) {
+        paginationInfo.textContent = '0 - 0 de 0';
+      } else {
+        paginationInfo.textContent = (start + 1) + ' - ' + end + ' de ' + total;
+      }
+    }
+
+    // Update buttons
+    if (prevBtn) prevBtn.disabled = currentPage <= 1;
+    if (nextBtn) nextBtn.disabled = currentPage >= totalPages;
+  }
+
+  // Per page change
+  if (perPageSelect) {
+    perPageSelect.addEventListener('change', function() {
+      perPage = parseInt(this.value) || 10;
+      currentPage = 1;
+      updatePagination();
+    });
+  }
+
+  // Pagination buttons
+  if (prevBtn) {
+    prevBtn.addEventListener('click', function() {
+      if (currentPage > 1) { currentPage--; updatePagination(); }
+    });
+  }
+  if (nextBtn) {
+    nextBtn.addEventListener('click', function() {
+      var total = getFilteredRows().length;
+      var totalPages = Math.ceil(total / perPage) || 1;
+      if (currentPage < totalPages) { currentPage++; updatePagination(); }
+    });
+  }
+
+  // Search filter
+  var tableFilter = document.getElementById('table-filter');
+  if (tableFilter) {
+    tableFilter.addEventListener('input', function() {
+      var query = this.value.toLowerCase();
+      allRows.forEach(function(row) {
+        var text = row.textContent.toLowerCase();
+        if (text.includes(query)) {
+          delete row.dataset.filtered;
+        } else {
+          row.dataset.filtered = 'true';
+        }
+      });
+      currentPage = 1;
+      updatePagination();
+    });
+  }
+
+  // Filter dropdown
+  var filterToggle = document.getElementById('filter-toggle');
+  var filterMenu = document.getElementById('filter-menu');
+  if (filterToggle && filterMenu) {
+    filterToggle.onclick = function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      filterMenu.classList.toggle('open');
+    };
+
+    filterMenu.querySelectorAll('a').forEach(function(link) {
+      link.onclick = function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        filterMenu.querySelectorAll('a').forEach(function(l) { l.classList.remove('active'); });
+        link.classList.add('active');
+        filterMenu.classList.remove('open');
+
+        var statusFilter = link.dataset.status;
+        allRows.forEach(function(row) {
+          if (!statusFilter || row.dataset.status === statusFilter) {
+            delete row.dataset.filtered;
+          } else {
+            row.dataset.filtered = 'true';
+          }
+        });
+        currentPage = 1;
+        updatePagination();
+      };
+    });
+  }
+
+  // Close dropdown on outside click
+  document.addEventListener('click', function(e) {
+    if (filterMenu && filterToggle && !filterToggle.contains(e.target) && !filterMenu.contains(e.target)) {
+      filterMenu.classList.remove('open');
+    }
+  });
+
+  // Initialize pagination
+  updatePagination();
+})();
+</script>
+{% endblock %}

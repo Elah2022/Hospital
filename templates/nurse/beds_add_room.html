@@ -1,0 +1,337 @@
+{% extends "nurse/base.html" %}
+{% load i18n static %}
+
+{% block title %}Agregar Habitacion{% endblock %}
+{% block active_nav %}beds_add_room{% endblock %}
+
+{% block extra_style %}
+  .page-container { padding: 24px; min-height: calc(100vh - 64px); }
+
+  .page-header { display: flex; align-items: center; gap: 16px; margin-bottom: 24px; }
+  .back-btn {
+    width: 36px; height: 36px; border-radius: 8px; background: var(--bg);
+    border: 1px solid var(--border); display: flex; align-items: center; justify-content: center;
+    color: var(--muted); cursor: pointer; text-decoration: none;
+  }
+  .back-btn:hover { background: var(--border); color: var(--text); }
+  .page-title { font-size: 24px; font-weight: 600; color: var(--text); }
+
+  .form-card {
+    background: white; border: 1px solid var(--border); border-radius: 12px;
+    width: 100%;
+  }
+  .form-card-header { padding: 24px 32px; border-bottom: 1px solid var(--border); }
+  .form-card-title { font-size: 20px; font-weight: 600; color: #1e293b; margin: 0 0 8px 0; }
+  .form-card-subtitle { font-size: 14px; color: var(--muted); margin: 0; }
+
+  .form-body { padding: 32px; }
+
+  .form-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; }
+
+  .section-title {
+    font-size: 16px; font-weight: 600; color: var(--text);
+    margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid var(--border);
+  }
+
+  .form-group { margin-bottom: 20px; }
+  .form-group:last-child { margin-bottom: 0; }
+  .form-label { display: block; font-size: 13px; font-weight: 500; color: var(--text); margin-bottom: 8px; }
+  .form-label .required { color: var(--accent4); }
+
+  .form-control {
+    width: 100%; padding: 12px 16px; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 8px; font-size: 14px; color: var(--text); font-family: inherit;
+  }
+  .form-control:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1); }
+  .form-control::placeholder { color: var(--muted); }
+
+  select.form-control {
+    appearance: none; cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 16px center;
+    padding-right: 40px;
+  }
+
+  textarea.form-control { min-height: 80px; resize: vertical; }
+
+  .form-hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+  .input-group { position: relative; }
+  .input-prefix {
+    position: absolute; left: 16px; top: 50%; transform: translateY(-50%);
+    font-size: 14px; color: var(--muted); font-weight: 500;
+  }
+  .input-group .form-control { padding-left: 32px; }
+
+  /* Facilities Section */
+  .facilities-section { margin-top: 32px; padding-top: 32px; border-top: 1px solid var(--border); }
+  .facilities-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px 24px;
+  }
+  .checkbox-item {
+    display: flex; align-items: center; gap: 10px;
+  }
+  .checkbox-item input[type="checkbox"] {
+    width: 18px; height: 18px; accent-color: var(--accent);
+    border: 1px solid var(--border); border-radius: 4px; cursor: pointer;
+  }
+  .checkbox-item label {
+    font-size: 14px; color: var(--text); cursor: pointer;
+  }
+
+  /* Additional Notes Section */
+  .notes-section { margin-top: 32px; }
+
+  .form-footer {
+    padding: 24px 32px; border-top: 1px solid var(--border);
+    display: flex; justify-content: flex-end; gap: 12px;
+  }
+
+  .btn {
+    padding: 12px 24px; border-radius: 8px; font-size: 14px; font-weight: 500;
+    cursor: pointer; font-family: inherit; border: none;
+  }
+  .btn-secondary { background: var(--bg); color: var(--text); border: 1px solid var(--border); }
+  .btn-secondary:hover { background: var(--border); }
+  .btn-primary { background: var(--accent); color: white; }
+  .btn-primary:hover { background: #1d4ed8; }
+
+  .alert {
+    padding: 12px 16px; border-radius: 8px; margin-bottom: 20px; font-size: 14px;
+  }
+  .alert-error { background: rgba(239, 68, 68, 0.1); color: var(--accent4); border: 1px solid rgba(239, 68, 68, 0.2); }
+  .alert-success { background: rgba(16, 185, 129, 0.1); color: var(--accent2); border: 1px solid rgba(16, 185, 129, 0.2); }
+
+  @media (max-width: 900px) {
+    .form-columns { grid-template-columns: 1fr; gap: 0; }
+    .facilities-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 500px) {
+    .facilities-grid { grid-template-columns: 1fr; }
+  }
+{% endblock %}
+
+{% block content %}
+<div class="page-container">
+  <div class="page-header">
+    <a href="{% url 'nurse-beds' %}" class="back-btn">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M15 18l-6-6 6-6"/>
+      </svg>
+    </a>
+    <h1 class="page-title">Agregar Habitacion</h1>
+  </div>
+
+  <div class="form-card">
+    <div class="form-card-header">
+      <h2 class="form-card-title">Detalles de la Habitacion</h2>
+      <p class="form-card-subtitle">Agregue una nueva habitacion al inventario del hospital. Complete toda la informacion requerida.</p>
+    </div>
+
+    <form id="room-form">
+      <div class="form-body">
+        <div id="alert-container"></div>
+
+        <div class="form-columns">
+          <!-- Columna Izquierda - Informacion Basica -->
+          <div class="form-column">
+            <h3 class="section-title">Informacion Basica</h3>
+
+            <div class="form-group">
+              <label class="form-label">Numero de Habitacion <span class="required">*</span></label>
+              <input type="number" class="form-control" id="room_number" name="room_number" placeholder="Ej: 101, 205, 310" min="1" required>
+              <div class="form-hint">Ingrese un numero unico de habitacion</div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Departamento <span class="required">*</span></label>
+              <select class="form-control" id="department" name="department" required>
+                <option value="">Seleccionar departamento</option>
+                {% for dept in departments %}
+                <option value="{{ dept.id }}">{{ dept.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Piso <span class="required">*</span></label>
+              <select class="form-control" id="floor" name="floor" required>
+                <option value="">Seleccionar piso</option>
+                <option value="0">Planta Baja</option>
+                {% for i in floors %}
+                <option value="{{ i }}">Piso {{ i }}</option>
+                {% empty %}
+                <option value="1">Piso 1</option>
+                <option value="2">Piso 2</option>
+                <option value="3">Piso 3</option>
+                <option value="4">Piso 4</option>
+                <option value="5">Piso 5</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+
+          <!-- Columna Derecha - Detalles Adicionales -->
+          <div class="form-column">
+            <h3 class="section-title">Detalles Adicionales</h3>
+
+            <div class="form-group">
+              <label class="form-label">Capacidad (Camas) <span class="required">*</span></label>
+              <select class="form-control" id="capacity" name="capacity" required>
+                <option value="">Seleccionar capacidad</option>
+                <option value="1">1 Cama</option>
+                <option value="2">2 Camas</option>
+                <option value="3">3 Camas</option>
+                <option value="4">4 Camas</option>
+                <option value="5">5 Camas</option>
+                <option value="6">6 Camas</option>
+                <option value="8">8 Camas</option>
+                <option value="10">10 Camas</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Precio por Dia <span class="required">*</span></label>
+              <div class="input-group">
+                <span class="input-prefix">$</span>
+                <input type="number" class="form-control" id="price_per_day" name="price_per_day" placeholder="0.00" min="0" step="0.01" required>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Estado</label>
+              <select class="form-control" id="status" name="status">
+                <option value="AVAILABLE">Disponible</option>
+                <option value="MAINTENANCE">En Mantenimiento</option>
+                <option value="CLEANING">En Limpieza</option>
+                <option value="RESERVED">Reservada</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Descripcion</label>
+              <textarea class="form-control" id="description" name="description" placeholder="Descripcion de la habitacion"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- Seccion de Facilidades -->
+        <div class="facilities-section">
+          <h3 class="section-title">Facilidades</h3>
+          <div class="facilities-grid">
+            <div class="checkbox-item">
+              <input type="checkbox" id="has_tv" name="has_tv">
+              <label for="has_tv">Television</label>
+            </div>
+            <div class="checkbox-item">
+              <input type="checkbox" id="has_ac" name="has_ac">
+              <label for="has_ac">Aire Acondicionado</label>
+            </div>
+            <div class="checkbox-item">
+              <input type="checkbox" id="has_wifi" name="has_wifi">
+              <label for="has_wifi">WiFi</label>
+            </div>
+            <div class="checkbox-item">
+              <input type="checkbox" id="has_phone" name="has_phone">
+              <label for="has_phone">Telefono</label>
+            </div>
+            <div class="checkbox-item">
+              <input type="checkbox" id="has_bathroom" name="has_bathroom" checked>
+              <label for="has_bathroom">Bano Privado</label>
+            </div>
+            <div class="checkbox-item">
+              <input type="checkbox" id="wheelchair_accessible" name="wheelchair_accessible">
+              <label for="wheelchair_accessible">Acceso Silla de Ruedas</label>
+            </div>
+            <div class="checkbox-item">
+              <input type="checkbox" id="has_oxygen" name="has_oxygen">
+              <label for="has_oxygen">Suministro de Oxigeno</label>
+            </div>
+            <div class="checkbox-item">
+              <input type="checkbox" id="has_nurse_call" name="has_nurse_call">
+              <label for="has_nurse_call">Boton de Llamada</label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Seccion de Notas Adicionales -->
+        <div class="notes-section">
+          <div class="form-group">
+            <label class="form-label">Notas Adicionales</label>
+            <textarea class="form-control" id="notes" name="notes" placeholder="Ingrese notas adicionales"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-footer">
+        <a href="{% url 'nurse-beds' %}" class="btn btn-secondary">Cancelar</a>
+        <button type="submit" class="btn btn-primary">Agregar Habitacion</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.getElementById('room-form').addEventListener('submit', function(e) {
+  e.preventDefault();
+
+  var alertContainer = document.getElementById('alert-container');
+  alertContainer.innerHTML = '';
+
+  var data = {
+    room_number: document.getElementById('room_number').value,
+    room_type: 'GENERAL',
+    floor: parseInt(document.getElementById('floor').value),
+    capacity: parseInt(document.getElementById('capacity').value),
+    price_per_day: parseFloat(document.getElementById('price_per_day').value),
+    department: document.getElementById('department').value,
+    status: document.getElementById('status').value,
+    has_tv: document.getElementById('has_tv').checked,
+    has_ac: document.getElementById('has_ac').checked,
+    has_wifi: document.getElementById('has_wifi').checked,
+    has_bathroom: document.getElementById('has_bathroom').checked,
+    has_phone: document.getElementById('has_phone').checked,
+    has_fridge: false,
+    description: document.getElementById('description').value,
+    notes: document.getElementById('notes').value
+  };
+
+  fetch('/api/rooms/rooms/', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRFToken': '{{ csrf_token }}'
+    },
+    body: JSON.stringify(data)
+  })
+  .then(function(r) {
+    if (r.ok) {
+      alertContainer.innerHTML = '<div class="alert alert-success">Habitacion creada exitosamente. Redirigiendo...</div>';
+      setTimeout(function() {
+        window.location.href = '{% url "nurse-beds" %}';
+      }, 1500);
+    } else {
+      return r.json().then(function(err) { throw err; });
+    }
+  })
+  .catch(function(err) {
+    var msg = 'Error al crear la habitacion';
+    if (typeof err === 'object') {
+      var messages = [];
+      for (var key in err) {
+        if (Array.isArray(err[key])) {
+          messages.push(key + ': ' + err[key].join(', '));
+        } else {
+          messages.push(key + ': ' + err[key]);
+        }
+      }
+      if (messages.length) msg = messages.join('<br>');
+    }
+    alertContainer.innerHTML = '<div class="alert alert-error">' + msg + '</div>';
+  });
+});
+</script>
+{% endblock %}

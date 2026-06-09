@@ -1,0 +1,706 @@
+{% extends "admin/base_ui.html" %}
+{% load i18n static %}
+
+{% block title %}{{ product.name }}{% endblock %}
+{% block active_nav %}pharmacy{% endblock %}
+
+{% block extra_style %}
+  .content { padding-top: 18px; gap: 16px; }
+
+  /* Toast notifications */
+  .toast-container {
+    position: fixed; top: 20px; right: 20px; z-index: 9999;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .toast {
+    padding: 14px 20px; border-radius: 8px; font-size: 14px; font-weight: 500;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15); animation: slideIn 0.3s ease;
+    display: flex; align-items: center; gap: 10px; max-width: 400px;
+  }
+  .toast.error { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+  .toast.success { background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; }
+  .toast.warning { background: #fffbeb; color: #d97706; border: 1px solid #fde68a; }
+  .toast svg { width: 20px; height: 20px; flex-shrink: 0; }
+  .toast-close { margin-left: auto; cursor: pointer; opacity: 0.7; }
+  .toast-close:hover { opacity: 1; }
+  @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+  /* Page header */
+  .pg-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .pg-head-left { display: flex; align-items: center; gap: 12px; }
+  .back-btn {
+    width: 36px; height: 36px; background: #f1f5f9; border: none; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center; cursor: pointer; color: #64748b;
+  }
+  .back-btn:hover { background: #e2e8f0; color: #1e293b; }
+  .back-btn svg { width: 18px; height: 18px; }
+  .pg-title { font-size: 22px; font-weight: 700; color: #1e293b; }
+  .status-badge { padding: 4px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; }
+  .status-badge.in-stock { background: #d1fae5; color: #059669; }
+  .status-badge.low-stock { background: #fef3c7; color: #d97706; }
+  .status-badge.out-stock { background: #f1f5f9; color: #1e293b; font-weight: 700; }
+  .status-badge.expired { background: #fef2f2; color: #ef4444; }
+
+  .pg-actions { display: flex; align-items: center; gap: 8px; }
+  .pa-btn {
+    display: inline-flex; align-items: center; gap: 6px; padding: 10px 16px;
+    background: white; color: #1e293b; border: 1px solid #e2e8f0; border-radius: 8px;
+    font-size: 13px; font-weight: 500; cursor: pointer; font-family: inherit; text-decoration: none;
+  }
+  .pa-btn:hover { background: #f8fafc; }
+  .pa-btn svg { width: 14px; height: 14px; }
+  .pa-btn.primary { background: #2563eb; color: white; border: none; }
+  .pa-btn.primary:hover { background: #1d4ed8; }
+
+  /* Main layout */
+  .detail-layout { display: block; }
+
+  /* Info cards */
+  .info-card { background: white; border-radius: 12px; border: 1px solid #e2e8f0; padding: 24px; margin-bottom: 20px; }
+  .info-card h3 { font-size: 16px; font-weight: 600; color: #1e293b; margin: 0 0 6px 0; }
+  .info-card .subtitle { font-size: 13px; color: #64748b; margin-bottom: 20px; }
+
+  .info-grid { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 20px; }
+  .info-item { }
+  .info-label { font-size: 12px; color: #64748b; margin-bottom: 4px; text-transform: uppercase; font-weight: 500; }
+  .info-value { font-size: 14px; color: #1e293b; font-weight: 500; }
+  .info-value.highlight { color: #2563eb; }
+  .info-value.success { color: #059669; }
+  .info-value.warning { color: #d97706; }
+  .info-value.danger { color: #dc2626; }
+
+  .description-text { font-size: 14px; color: #475569; line-height: 1.6; }
+
+  /* Transaction table */
+  .tcard { background: #fff; border-radius: 12px; border: 1px solid #e2e8f0; overflow: hidden; }
+  .tcard-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 16px 20px; border-bottom: 1px solid #e2e8f0; background: #f8fafc;
+  }
+  .tcard-title { font-weight: 600; font-size: 15px; color: #1e293b; }
+  .tcard-subtitle { font-size: 13px; color: #64748b; margin-top: 2px; }
+
+  .table-wrapper { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; min-width: 900px; }
+  thead tr { background: #f8fafc; }
+  thead th {
+    padding: 12px 14px; text-align: left; font-size: 11px; font-weight: 600;
+    color: #64748b; border-bottom: 1px solid #e2e8f0; text-transform: uppercase;
+  }
+  tbody tr { border-bottom: 1px solid #e2e8f0; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: #f8fafc; }
+  tbody td { padding: 12px 14px; font-size: 13px; color: #1e293b; }
+  .t-muted { color: #64748b; }
+
+  .type-text { font-size: 13px; font-weight: 700; color: #1e293b; }
+
+  .qty-positive { color: #2563eb !important; font-weight: 600; }
+  .qty-negative { color: #ef4444 !important; font-weight: 600; }
+
+  .empty-row { text-align: center; color: #64748b; padding: 40px; }
+
+  /* Modal */
+  .modal-overlay {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.5); display: none; align-items: center;
+    justify-content: center; z-index: 1000; padding: 20px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: white; border-radius: 16px; width: 100%; max-width: 600px;
+    box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); max-height: 90vh; display: flex; flex-direction: column;
+  }
+  .modal-header { padding: 20px 24px; border-bottom: 1px solid #e2e8f0; flex-shrink: 0; }
+  .modal-header h2 { font-size: 18px; font-weight: 700; color: #1e293b; margin: 0; }
+  .modal-header p { font-size: 13px; color: #64748b; margin: 4px 0 0; }
+  .modal-body { padding: 20px 24px; overflow-y: auto; flex: 1; }
+  .modal-footer {
+    padding: 16px 24px; border-top: 1px solid #e2e8f0;
+    display: flex; justify-content: flex-end; gap: 10px; flex-shrink: 0;
+  }
+
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+  .form-group { margin-bottom: 14px; }
+  .form-group:last-child { margin-bottom: 0; }
+  .form-label { display: block; font-size: 13px; font-weight: 500; color: #374151; margin-bottom: 4px; }
+  .form-label .required { color: #ef4444; }
+  .form-control {
+    width: 100%; padding: 10px 14px; border: 1px solid #d1d5db; border-radius: 10px;
+    font-size: 13px; font-family: inherit; box-sizing: border-box; background: #f8fafc;
+  }
+  .form-control:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,0.1); }
+  textarea.form-control { min-height: 70px; resize: vertical; }
+  select.form-control {
+    appearance: none; cursor: pointer; border-radius: 10px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px;
+  }
+
+  .btn { padding: 10px 20px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; border: none; font-family: inherit; }
+  .btn-cancel { background: #f1f5f9; color: #64748b; }
+  .btn-cancel:hover { background: #e2e8f0; }
+  .btn-save { background: #2563eb; color: white; }
+  .btn-save:hover { background: #1d4ed8; }
+
+  @media (max-width: 1024px) {
+    .info-grid { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 768px) {
+    .info-grid { grid-template-columns: 1fr; }
+    .form-row { grid-template-columns: 1fr; }
+  }
+{% endblock %}
+
+{% block content %}
+<!-- Toast container -->
+<div class="toast-container" id="toast-container"></div>
+
+<!-- Page header -->
+<div class="pg-head">
+  <div class="pg-head-left">
+    <a href="{% url 'admin-farmacia' %}" class="back-btn" title="Volver">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5"/><polyline points="12 19 5 12 12 5"/></svg>
+    </a>
+    <span class="pg-title">{{ product.name }}</span>
+    {% if product.stock == 0 %}
+    <span class="status-badge out-stock">Agotado</span>
+    {% elif product.is_expiring_soon %}
+    <span class="status-badge expired">Por Expirar</span>
+    {% elif product.is_low_stock %}
+    <span class="status-badge low-stock">Stock Bajo</span>
+    {% else %}
+    <span class="status-badge in-stock">En Stock</span>
+    {% endif %}
+  </div>
+  <div class="pg-actions">
+    <button type="button" class="pa-btn" onclick="downloadProductPDF()" title="Descargar PDF">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+    </button>
+    <button type="button" class="pa-btn primary" onclick="openEditModal()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+      Editar
+    </button>
+  </div>
+</div>
+
+<div class="detail-layout">
+  <div class="detail-main">
+    <!-- Medicine Information -->
+    <div class="info-card">
+      <h3>Informacion del Medicamento</h3>
+      <p class="subtitle">Detalles del producto farmaceutico</p>
+
+      <div class="info-grid">
+        <div class="info-item">
+          <div class="info-label">Codigo</div>
+          <div class="info-value">{{ product.code }}</div>
+        </div>
+        <div class="info-item">
+          <div class="info-label">Nombre Generico</div>
+          <div class="info-value">{{ product.generic_name|default:"-" }}</div>
+        </div>
+        <div class="info-item">
+          <div class="info-label">Categoria</div>
+          <div class="info-value">{{ product.get_category_display }}</div>
+        </div>
+        <div class="info-item">
+          <div class="info-label">Fecha de Expiracion</div>
+          <div class="info-value">{% if product.expiry_date %}{{ product.expiry_date|date:"d/m/Y" }}{% else %}-{% endif %}</div>
+        </div>
+        <div class="info-item">
+          <div class="info-label">Unidad</div>
+          <div class="info-value">{{ product.unit }}</div>
+        </div>
+      </div>
+
+      <!-- Stock Bar with Value Info -->
+      <div style="margin-top: 24px; max-width: 500px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+          <span style="font-size: 13px; color: #64748b;">Current Stock:</span>
+          <span style="font-size: 24px; font-weight: 700; color: #1e293b;">{{ product.stock }}</span>
+        </div>
+        <div style="width: 100%; height: 8px; background: #1e293b; border-radius: 4px;">
+          {% widthratio product.stock product.max_stock 100 as stock_percent %}
+          <div style="width: {% if stock_percent > 100 %}100{% else %}{{ stock_percent }}{% endif %}%; height: 100%; background: #ffffff; border-radius: 4px;"></div>
+        </div>
+        <div style="display: flex; justify-content: space-between; font-size: 12px; color: #64748b; margin-top: 6px;">
+          <span>Min: {{ product.min_stock }}</span>
+          <span>Max: {{ product.max_stock }}</span>
+        </div>
+        <!-- Value Info -->
+        <div style="display: flex; gap: 40px; margin-top: 20px;">
+          <div>
+            <div style="font-size: 12px; color: #64748b; text-transform: uppercase; margin-bottom: 4px;">Precio Unitario</div>
+            <div style="font-size: 20px; font-weight: 700; color: #1e293b;">${{ product.price }}</div>
+          </div>
+          <div>
+            <div style="font-size: 12px; color: #64748b; text-transform: uppercase; margin-bottom: 4px;">Valor Total</div>
+            <div style="font-size: 20px; font-weight: 700; color: #1e293b;">${{ product.total_value|floatformat:2 }}</div>
+          </div>
+        </div>
+      </div>
+
+      {% if product.description %}
+      <div class="info-item" style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #e2e8f0;">
+        <div class="info-label">Descripcion</div>
+        <p class="description-text" style="white-space: pre-wrap;">{{ product.description }}</p>
+      </div>
+      {% endif %}
+
+      {% if product.storage_instructions %}
+      <div class="info-item" style="margin-top: 16px;">
+        <div class="info-label">Instrucciones de Almacenamiento</div>
+        <p class="description-text" style="white-space: pre-wrap;">{{ product.storage_instructions }}</p>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Complete Transaction History -->
+    <div class="tcard">
+      <div class="tcard-top">
+        <div>
+          <div class="tcard-title">Historial de Movimientos</div>
+          <div class="tcard-subtitle">Registro completo de todos los cambios en el stock</div>
+        </div>
+      </div>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Fecha/Hora</th>
+              <th>Accion</th>
+              <th>Cantidad</th>
+              <th>Stock Anterior</th>
+              <th>Stock Nuevo</th>
+              <th>Referencia</th>
+              <th>Paciente/Proveedor</th>
+              <th>Usuario</th>
+              <th>Notas</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for tx in transactions %}
+            <tr>
+              <td class="t-muted">{{ tx.created_at|date:"d/m/Y H:i" }}</td>
+              <td>
+                {% if tx.transaction_type == 'RECEIVED' %}
+                <span class="type-text">Recibido</span>
+                {% elif tx.transaction_type == 'DISPENSED' %}
+                <span class="type-text">Dispensado</span>
+                {% elif tx.transaction_type == 'ADJUSTMENT' %}
+                <span class="type-text">Ajuste</span>
+                {% elif tx.transaction_type == 'EXPIRED' %}
+                <span class="type-text">Expirado</span>
+                {% elif tx.transaction_type == 'RETURNED' %}
+                <span class="type-text">Devuelto</span>
+                {% else %}
+                <span class="type-text">{{ tx.get_transaction_type_display }}</span>
+                {% endif %}
+              </td>
+              <td class="{% if tx.quantity > 0 %}qty-positive{% else %}qty-negative{% endif %}">
+                {% if tx.quantity > 0 %}+{% endif %}{{ tx.quantity }}
+              </td>
+              <td class="t-muted">{{ tx.previous_stock }}</td>
+              <td class="t-muted">{{ tx.new_stock }}</td>
+              <td class="t-muted">{{ tx.reference|default:"-" }}</td>
+              <td>{{ tx.patient_supplier|default:"-" }}</td>
+              <td class="t-muted">{% if tx.created_by %}{{ tx.created_by.get_full_name|default:tx.created_by.username }}{% else %}-{% endif %}</td>
+              <td class="t-muted" style="max-width:150px;overflow:hidden;text-overflow:ellipsis;">{{ tx.notes|default:"-" }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="9" class="empty-row">No hay movimientos registrados para este producto</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Modal -->
+<div class="modal-overlay" id="edit-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Editar Medicamento</h2>
+      <p>Modifica los datos del medicamento</p>
+    </div>
+    <form id="edit-form" style="display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden;">
+      <div class="modal-body" style="overflow-y: auto; flex: 1; min-height: 0;">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Codigo <span style="color:#64748b;font-weight:400;">(no editable)</span></label>
+            <input type="text" class="form-control" id="edit-code" name="code" value="{{ product.code }}" readonly style="background:#e2e8f0;color:#64748b;cursor:not-allowed;">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Categoria <span class="required">*</span></label>
+            <select class="form-control" id="edit-category" name="category" required>
+              {% for cat in medication_categories %}
+              <option value="{{ cat.0 }}" {% if product.category == cat.0 %}selected{% endif %}>{{ cat.1 }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Nombre <span class="required">*</span></label>
+            <input type="text" class="form-control" id="edit-name" name="name" required value="{{ product.name }}">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Nombre Generico <span class="required">*</span></label>
+            <input type="text" class="form-control" id="edit-generic" name="generic_name" required value="{{ product.generic_name|default:'' }}">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Descripcion</label>
+          <textarea class="form-control" id="edit-description" name="description" style="min-height:60px;">{{ product.description|default:'' }}</textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Instrucciones de Almacenamiento</label>
+          <textarea class="form-control" id="edit-storage" name="storage_instructions">{{ product.storage_instructions|default:'' }}</textarea>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Precio <span class="required">*</span></label>
+            <input type="number" class="form-control" id="edit-price" name="price" required step="0.01" min="0" value="{{ product.price|stringformat:'g' }}">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Unidad <span class="required">*</span></label>
+            <div style="display: flex; gap: 8px;">
+              <select class="form-control" id="edit-unit" name="unit" required style="flex: 1;">
+                <option value="">Seleccionar unidad</option>
+                {% for unit in units %}
+                <option value="{{ unit.name }}" {% if unit.name == product.unit %}selected{% endif %}>{{ unit.name }}</option>
+                {% endfor %}
+              </select>
+              <button type="button" class="btn btn-save" onclick="openNewUnitModal()" title="Nueva Unidad" style="padding: 0 12px;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:16px;height:16px;"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              </button>
+              <button type="button" class="btn btn-danger" onclick="deleteSelectedUnit()" title="Eliminar Unidad" style="padding: 0 12px;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Stock Actual <span class="required">*</span></label>
+            <input type="number" class="form-control" id="edit-stock" name="stock" required min="0" value="{{ product.stock }}">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Stock Minimo <span class="required">*</span></label>
+            <input type="number" class="form-control" id="edit-min-stock" name="min_stock" required min="0" value="{{ product.min_stock }}">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Stock Maximo <span class="required">*</span></label>
+            <input type="number" class="form-control" id="edit-max-stock" name="max_stock" required min="1" value="{{ product.max_stock|default:100 }}">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Ubicación</label>
+            <input type="text" class="form-control" id="edit-location" name="location" value="{{ product.location|default:'' }}" placeholder="Ej: Estante A, Nivel B" oninput="this.value = this.value.replace(/[0-9]/g, '')">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Fecha de Expiracion <span class="required">*</span></label>
+          <input type="date" class="form-control" id="edit-expiry" name="expiry_date" required value="{% if product.expiry_date %}{{ product.expiry_date|date:'Y-m-d' }}{% endif %}">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-cancel" onclick="closeEditModal()">Cancelar</button>
+        <button type="submit" class="btn btn-save">Guardar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- New Unit Modal -->
+<div class="modal-overlay" id="unit-modal">
+  <div class="modal" style="max-width: 400px;">
+    <div class="modal-header">
+      <h2>Nueva Unidad</h2>
+      <p>Crear una nueva unidad de medida</p>
+    </div>
+    <form id="unit-form">
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Nombre <span class="required">*</span></label>
+          <input type="text" class="form-control" id="unit-name" name="name" required placeholder="Ej: caja, tableta, ml" oninput="this.value = this.value.replace(/[0-9]/g, '')">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-cancel" onclick="closeUnitModal()">Cancelar</button>
+        <button type="submit" class="btn btn-save">Crear</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Delete Unit Confirmation Modal -->
+<div class="modal-overlay" id="delete-unit-modal">
+  <div class="modal" style="max-width: 400px;">
+    <div class="modal-header">
+      <h2>Confirmar Eliminación</h2>
+      <p>Esta acción no se puede deshacer</p>
+    </div>
+    <div class="modal-body">
+      <p style="margin: 0;">¿Estás seguro que deseas eliminar la unidad <strong id="delete-unit-name"></strong>?</p>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-cancel" onclick="closeDeleteUnitModal()">Cancelar</button>
+      <button type="button" class="btn btn-danger" id="confirm-delete-unit-btn">Eliminar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  var productId = {{ product.id }};
+
+  // Toast notification function
+  function showToast(message, type) {
+    var container = document.getElementById('toast-container');
+    var toast = document.createElement('div');
+    toast.className = 'toast ' + type;
+
+    var icon = '';
+    if (type === 'error') {
+      icon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>';
+    } else if (type === 'success') {
+      icon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>';
+    } else if (type === 'warning') {
+      icon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+    }
+
+    toast.innerHTML = icon + '<span>' + message + '</span><span class="toast-close" onclick="this.parentElement.remove()">&#10005;</span>';
+    container.appendChild(toast);
+
+    // Auto remove after 5 seconds
+    setTimeout(function() {
+      if (toast.parentElement) toast.remove();
+    }, 5000);
+  }
+
+  // Download product PDF
+  window.downloadProductPDF = function() {
+    var today = new Date().toLocaleDateString('es-ES');
+
+    var html = '<!DOCTYPE html><html><head><title>{{ product.name }}</title>';
+    html += '<style>';
+    html += 'body { font-family: Arial, sans-serif; padding: 30px; max-width: 800px; margin: 0 auto; }';
+    html += 'h1 { color: #1e293b; font-size: 24px; margin-bottom: 5px; }';
+    html += '.code { color: #64748b; font-size: 14px; margin-bottom: 20px; }';
+    html += '.section { margin-bottom: 25px; }';
+    html += '.section-title { font-size: 14px; color: #64748b; text-transform: uppercase; margin-bottom: 10px; border-bottom: 1px solid #e2e8f0; padding-bottom: 5px; }';
+    html += '.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }';
+    html += '.item { margin-bottom: 10px; }';
+    html += '.label { font-size: 12px; color: #64748b; }';
+    html += '.value { font-size: 14px; color: #1e293b; font-weight: 500; }';
+    html += '.description { font-size: 14px; color: #475569; line-height: 1.6; white-space: pre-wrap; }';
+    html += '@media print { body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }';
+    html += '</style></head><body>';
+    html += '<h1>{{ product.name }}</h1>';
+    html += '<div class="code">Codigo: {{ product.code }} | Fecha: ' + today + '</div>';
+    html += '<div class="section"><div class="section-title">Informacion General</div><div class="grid">';
+    html += '<div class="item"><div class="label">Nombre Generico</div><div class="value">{{ product.generic_name|default:"-" }}</div></div>';
+    html += '<div class="item"><div class="label">Categoria</div><div class="value">{{ product.get_category_display }}</div></div>';
+    html += '<div class="item"><div class="label">Unidad</div><div class="value">{{ product.unit }}</div></div>';
+    html += '<div class="item"><div class="label">Precio</div><div class="value">${{ product.price }}</div></div>';
+    html += '<div class="item"><div class="label">Stock Actual</div><div class="value">{{ product.stock }}</div></div>';
+    html += '<div class="item"><div class="label">Stock Minimo</div><div class="value">{{ product.min_stock }}</div></div>';
+    html += '<div class="item"><div class="label">Fecha Expiracion</div><div class="value">{% if product.expiry_date %}{{ product.expiry_date|date:"d/m/Y" }}{% else %}-{% endif %}</div></div>';
+    html += '</div></div>';
+    {% if product.description %}
+    html += '<div class="section"><div class="section-title">Descripcion</div><div class="description">{{ product.description|escapejs }}</div></div>';
+    {% endif %}
+    {% if product.storage_instructions %}
+    html += '<div class="section"><div class="section-title">Instrucciones de Almacenamiento</div><div class="description">{{ product.storage_instructions|escapejs }}</div></div>';
+    {% endif %}
+    html += '</body></html>';
+
+    // Imprimir vía iframe oculto: funciona en movil y escritorio.
+    var iframe = document.createElement('iframe');
+    iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
+    document.body.appendChild(iframe);
+    var idoc = iframe.contentWindow.document;
+    idoc.open();
+    idoc.write(html);
+    idoc.close();
+    function doPrint() {
+      try { iframe.contentWindow.focus(); iframe.contentWindow.print(); } catch (e) {}
+      setTimeout(function() { if (iframe.parentNode) iframe.parentNode.removeChild(iframe); }, 1500);
+    }
+    if (idoc.readyState === 'complete') {
+      setTimeout(doPrint, 300);
+    } else {
+      iframe.onload = function() { setTimeout(doPrint, 300); };
+    }
+  };
+
+  // Modal functions
+  window.openEditModal = function() {
+    document.getElementById('edit-modal').classList.add('open');
+  };
+
+  window.closeEditModal = function() {
+    document.getElementById('edit-modal').classList.remove('open');
+  };
+
+  document.getElementById('edit-modal').addEventListener('click', function(e) {
+    if (e.target === this) closeEditModal();
+  });
+
+  // Unit modal functions
+  window.openNewUnitModal = function() {
+    document.getElementById('unit-form').reset();
+    document.getElementById('unit-modal').classList.add('open');
+  };
+
+  window.closeUnitModal = function() {
+    document.getElementById('unit-modal').classList.remove('open');
+  };
+
+  var deleteUnitName = null;
+
+  window.deleteSelectedUnit = function() {
+    var select = document.getElementById('edit-unit');
+    var unitName = select.value;
+    if (!unitName) {
+      showToast('Por favor selecciona una unidad para eliminar', 'warning');
+      return;
+    }
+    deleteUnitName = unitName;
+    document.getElementById('delete-unit-name').textContent = '"' + unitName + '"';
+    document.getElementById('delete-unit-modal').classList.add('open');
+  };
+
+  window.closeDeleteUnitModal = function() {
+    document.getElementById('delete-unit-modal').classList.remove('open');
+    deleteUnitName = null;
+  };
+
+  document.getElementById('delete-unit-modal').addEventListener('click', function(e) {
+    if (e.target === this) closeDeleteUnitModal();
+  });
+
+  document.getElementById('confirm-delete-unit-btn').addEventListener('click', function() {
+    if (!deleteUnitName) return;
+    var select = document.getElementById('edit-unit');
+
+    fetch('/api/units/?name=' + encodeURIComponent(deleteUnitName), {
+      method: 'DELETE',
+      headers: { 'X-CSRFToken': '{{ csrf_token }}' }
+    })
+    .then(function(r) {
+      if (r.ok) {
+        for (var i = 0; i < select.options.length; i++) {
+          if (select.options[i].value === deleteUnitName) {
+            select.remove(i);
+            break;
+          }
+        }
+        select.value = '';
+        closeDeleteUnitModal();
+        showToast('Unidad eliminada correctamente', 'success');
+      } else {
+        r.json().then(function(data) {
+          showToast(data.error || 'Error al eliminar unidad', 'error');
+        });
+      }
+    })
+    .catch(function() { showToast('Error al eliminar unidad', 'error'); });
+  });
+
+  document.getElementById('unit-modal').addEventListener('click', function(e) {
+    if (e.target === this) closeUnitModal();
+  });
+
+  document.getElementById('unit-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    var name = document.getElementById('unit-name').value.trim();
+    if (!name) { showToast('Nombre es requerido', 'warning'); return; }
+
+    fetch('/api/units/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' },
+      body: JSON.stringify({ name: name })
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      if (data.error) { showToast(data.error, 'error'); return; }
+      var unitSelect = document.getElementById('edit-unit');
+      var opt = document.createElement('option');
+      opt.value = data.name;
+      opt.textContent = data.name;
+      unitSelect.appendChild(opt);
+      unitSelect.value = data.name;
+      closeUnitModal();
+      showToast('Unidad creada correctamente', 'success');
+    })
+    .catch(function() { showToast('Error creando unidad', 'error'); });
+  });
+
+  // Form submit with double-click protection
+  var isSubmitting = false;
+  document.getElementById('edit-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+
+    // Prevent double submission
+    if (isSubmitting) return;
+    isSubmitting = true;
+
+    var submitBtn = this.querySelector('button[type="submit"]');
+    var originalText = submitBtn.textContent;
+    submitBtn.textContent = 'Guardando...';
+    submitBtn.disabled = true;
+
+    var data = {
+      code: document.getElementById('edit-code').value,
+      name: document.getElementById('edit-name').value,
+      generic_name: document.getElementById('edit-generic').value,
+      category: document.getElementById('edit-category').value,
+      price: parseFloat(document.getElementById('edit-price').value) || 0,
+      stock: parseInt(document.getElementById('edit-stock').value) || 0,
+      min_stock: parseInt(document.getElementById('edit-min-stock').value) || 10,
+      max_stock: parseInt(document.getElementById('edit-max-stock').value) || 100,
+      unit: document.getElementById('edit-unit').value,
+      description: document.getElementById('edit-description').value,
+      storage_instructions: document.getElementById('edit-storage').value,
+      location: document.getElementById('edit-location').value || '',
+      expiry_date: document.getElementById('edit-expiry').value || null
+    };
+
+    fetch('/api/pharmacy/' + productId + '/', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' },
+      body: JSON.stringify(data)
+    })
+    .then(function(r) {
+      if (r.ok) {
+        showToast('Medicamento actualizado correctamente', 'success');
+        setTimeout(function() { window.location.reload(); }, 1000);
+      } else {
+        return r.json().then(function(err) { throw err; });
+      }
+    })
+    .catch(function(err) {
+      var msg = 'Error al guardar';
+      if (typeof err === 'object' && err.error) {
+        msg = err.error;
+        if (msg.includes('duplicate key') || msg.includes('already exists')) {
+          msg = 'El codigo ya existe. Por favor usa un codigo diferente.';
+        }
+      }
+      showToast(msg, 'error');
+      // Re-enable button on error
+      isSubmitting = false;
+      submitBtn.textContent = originalText;
+      submitBtn.disabled = false;
+    });
+  });
+})();
+</script>
+{% endblock %}

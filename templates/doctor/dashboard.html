@@ -1,0 +1,1279 @@
+{% extends "doctor/base.html" %}
+
+{% block title %}Dashboard - Portal Médico{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block extra_style %}
+<style>
+  /* Welcome Header */
+  .welcome-header {
+    margin-bottom: 24px;
+  }
+  .welcome-title {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+  .welcome-subtitle {
+    font-size: 15px;
+    color: var(--muted);
+  }
+
+  /* Stats Cards - New Design */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .stat-card-new {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 20px;
+    border: 1px solid var(--border);
+    transition: all 0.25s;
+    position: relative;
+  }
+  .stat-card-new:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+  }
+  .stat-card-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .stat-card-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .stat-card-icon svg {
+    width: 22px;
+    height: 22px;
+  }
+  .stat-card-icon.blue { background: #dbeafe; color: #2563eb; }
+  .stat-card-icon.green { background: #d1fae5; color: #10b981; }
+  .stat-card-icon.amber { background: #fef3c7; color: #f59e0b; }
+  .stat-card-icon.red { background: #fee2e2; color: #ef4444; }
+  .stat-card-icon.purple { background: #f3e8ff; color: #9333ea; }
+  .stat-card-title-row {
+    flex: 1;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .stat-card-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1.3;
+  }
+  .stat-card-value {
+    font-size: 36px;
+    font-weight: 800;
+    color: var(--text);
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+  .stat-card-meta {
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+  .stat-card-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .stat-card-link:hover {
+    text-decoration: underline;
+  }
+  .stat-card-link svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  /* Tabs */
+  .dashboard-tabs {
+    display: flex;
+    gap: 4px;
+    background: var(--card);
+    padding: 6px;
+    border-radius: 12px;
+    width: fit-content;
+    border: 1px solid var(--border);
+    margin-bottom: 24px;
+  }
+  .dashboard-tab {
+    padding: 10px 24px;
+    border-radius: 8px;
+    border: none;
+    background: transparent;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .dashboard-tab:hover { color: var(--text); }
+  .dashboard-tab.active { background: var(--text); color: white; }
+
+  /* Main Grid - Equal columns */
+  .dashboard-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+
+  /* Tab Content */
+  .tab-content {
+    display: none;
+  }
+  .tab-content.active {
+    display: block;
+  }
+
+  /* Section Card */
+  .section-card {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 20px;
+    border: 1px solid var(--border);
+    max-height: 400px;
+    overflow-y: auto;
+  }
+  .section-header {
+    margin-bottom: 20px;
+  }
+  .section-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+  .section-subtitle {
+    font-size: 14px;
+    color: var(--muted);
+  }
+
+  /* Schedule List */
+  .schedule-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .schedule-avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    object-fit: cover;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-weight: 600;
+    font-size: 15px;
+    flex-shrink: 0;
+    background: linear-gradient(135deg, #2563eb, #3b82f6);
+  }
+  .schedule-info {
+    flex: 1;
+  }
+  .schedule-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 3px;
+  }
+  .schedule-time {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .schedule-time svg {
+    width: 14px;
+    height: 14px;
+  }
+  .schedule-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .schedule-type {
+    padding: 5px 12px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    background: #dbeafe;
+    color: #2563eb;
+  }
+  .schedule-item {
+    cursor: pointer;
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px;
+    background: #f8fafc;
+    border-radius: 12px;
+    transition: all 0.2s;
+  }
+  .schedule-item:hover {
+    background: #f1f5f9;
+  }
+
+  /* Upcoming Appointments */
+  .upcoming-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .upcoming-item {
+    padding: 14px;
+    background: #f8fafc;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .upcoming-avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #2563eb, #3b82f6);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    font-size: 14px;
+    flex-shrink: 0;
+    object-fit: cover;
+  }
+  .upcoming-avatar img, .schedule-avatar img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+  .upcoming-content {
+    flex: 1;
+    min-width: 0;
+  }
+  .upcoming-patient {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+  .upcoming-date {
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .upcoming-badges {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .upcoming-badge {
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .upcoming-badge.confirmed { background: #d1fae5; color: #059669; }
+  .upcoming-badge.pending { background: #fef3c7; color: #d97706; }
+  .upcoming-badge.followup { background: #f1f5f9; color: var(--muted); }
+  .upcoming-badge.newpatient { background: #dbeafe; color: #2563eb; }
+  .upcoming-badge.consultation { background: #f3e8ff; color: #9333ea; }
+
+  /* Patients Tab - New Design */
+  .patients-grid-new {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+  .patient-list-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px;
+    background: #f8fafc;
+    border-radius: 12px;
+    margin-bottom: 12px;
+    transition: all 0.2s;
+  }
+  .patient-list-item:last-child {
+    margin-bottom: 0;
+  }
+  .patient-list-item:hover {
+    background: #f1f5f9;
+  }
+  .patient-list-avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-weight: 600;
+    font-size: 15px;
+    flex-shrink: 0;
+    background: linear-gradient(135deg, #2563eb, #3b82f6);
+  }
+  .patient-list-info {
+    flex: 1;
+  }
+  .patient-list-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 3px;
+  }
+  .patient-list-meta {
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .patient-list-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .patient-type-badge {
+    padding: 5px 12px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    background: #dbeafe;
+    color: #2563eb;
+  }
+  .patient-list-item {
+    cursor: pointer;
+    text-decoration: none;
+    color: inherit;
+  }
+  a.patient-list-item:hover {
+    background: #f1f5f9;
+  }
+
+  /* Patient Notes */
+  .new-note-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+    cursor: pointer;
+    margin-bottom: 16px;
+    transition: all 0.2s;
+  }
+  .new-note-btn:hover {
+    background: var(--bg);
+  }
+  .new-note-btn svg {
+    width: 16px;
+    height: 16px;
+  }
+  .note-item {
+    padding: 16px;
+    background: #f8fafc;
+    border-radius: 12px;
+    margin-bottom: 12px;
+  }
+  .note-item:last-child {
+    margin-bottom: 0;
+  }
+  .note-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .note-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-weight: 600;
+    font-size: 14px;
+    background: linear-gradient(135deg, #2563eb, #3b82f6);
+  }
+  .note-patient-info {
+    flex: 1;
+  }
+  .note-patient-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .note-date {
+    font-size: 12px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .note-date svg {
+    width: 12px;
+    height: 12px;
+  }
+  .note-content {
+    font-size: 13px;
+    color: var(--text);
+    line-height: 1.5;
+    margin-bottom: 12px;
+  }
+  .note-actions {
+    display: flex;
+    gap: 16px;
+  }
+  .note-action {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--accent);
+    cursor: pointer;
+    background: none;
+    border: none;
+    padding: 0;
+  }
+  .note-action.delete {
+    color: #dc2626;
+  }
+  .note-action svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  /* Tasks Tab - New Design */
+  .tasks-grid-new {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+  .task-list-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px;
+    background: #f8fafc;
+    border-radius: 12px;
+    margin-bottom: 12px;
+  }
+  .task-list-item:last-child {
+    margin-bottom: 0;
+  }
+  .task-checkbox {
+    width: 20px;
+    height: 20px;
+    border: 2px solid var(--border);
+    border-radius: 6px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.2s;
+  }
+  .task-checkbox:hover {
+    border-color: var(--accent);
+  }
+  .task-checkbox.done {
+    background: var(--accent2);
+    border-color: var(--accent2);
+  }
+  .task-checkbox.done svg {
+    color: white;
+    width: 12px;
+    height: 12px;
+  }
+  .task-content {
+    flex: 1;
+  }
+  .task-title {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+  .task-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .task-meta svg {
+    width: 14px;
+    height: 14px;
+  }
+  .task-priority {
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .task-priority.high { background: #fee2e2; color: #dc2626; }
+  .task-priority.medium { background: #fef3c7; color: #d97706; }
+  .task-priority.low { background: #d1fae5; color: #059669; }
+  .task-actions {
+    display: flex;
+    gap: 8px;
+  }
+  .task-action-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: var(--muted);
+    transition: all 0.2s;
+  }
+  .task-action-btn:hover {
+    background: var(--bg);
+    color: var(--text);
+  }
+  .task-action-btn svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  /* Prescriptions */
+  .prescription-item {
+    padding: 16px;
+    background: #f8fafc;
+    border-radius: 12px;
+    margin-bottom: 12px;
+  }
+  .prescription-item:last-child {
+    margin-bottom: 0;
+  }
+  .prescription-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .prescription-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-weight: 600;
+    font-size: 14px;
+    background: linear-gradient(135deg, #2563eb, #3b82f6);
+  }
+  .prescription-patient-info {
+    flex: 1;
+  }
+  .prescription-patient-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .prescription-date {
+    font-size: 12px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .prescription-diagnosis {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 8px;
+    padding-left: 52px;
+    line-height: 1.4;
+  }
+  .prescription-meds {
+    margin-bottom: 0;
+    padding-left: 52px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .prescription-med {
+    font-size: 13px;
+    color: var(--text);
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    line-height: 1.4;
+  }
+  .prescription-med::before {
+    content: "";
+    width: 5px;
+    height: 5px;
+    flex-shrink: 0;
+    margin-top: 6px;
+    background: #2563eb;
+    border-radius: 50%;
+  }
+  .prescription-actions {
+    display: flex;
+    gap: 16px;
+  }
+  .prescription-action {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--accent);
+    cursor: pointer;
+    background: none;
+    border: none;
+    padding: 0;
+  }
+  .prescription-action svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  /* Waiting Patients - Sala de Espera */
+  .waiting-patients-section {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 24px;
+    border: 1px solid var(--border);
+    margin-bottom: 24px;
+  }
+  .waiting-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+  .waiting-title-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .waiting-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #10b981, #059669);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+  }
+  .waiting-icon svg { width: 24px; height: 24px; }
+  .waiting-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .waiting-subtitle {
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .waiting-count-badge {
+    background: linear-gradient(135deg, #10b981, #059669);
+    color: white;
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-size: 14px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .waiting-count-badge svg { width: 18px; height: 18px; }
+  .waiting-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .waiting-item {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px;
+    background: #f8fafc;
+    border-radius: 12px;
+    transition: all 0.2s;
+    border: 2px solid transparent;
+  }
+  .waiting-item:hover {
+    background: #f1f5f9;
+  }
+  .waiting-item.next {
+    border-color: #10b981;
+    background: rgba(16,185,129,0.05);
+  }
+  .waiting-ticket {
+    width: 70px;
+    height: 70px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #2563eb, #3b82f6);
+    color: white;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .waiting-ticket-label {
+    font-size: 10px;
+    opacity: 0.8;
+    margin-bottom: 2px;
+  }
+  .waiting-ticket-num {
+    font-size: 20px;
+    font-weight: 800;
+  }
+  .waiting-item.next .waiting-ticket {
+    background: linear-gradient(135deg, #10b981, #059669);
+  }
+  .waiting-patient-info {
+    flex: 1;
+  }
+  .waiting-patient-name {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .waiting-patient-name .new-badge {
+    background: #fef3c7;
+    color: #d97706;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .waiting-patient-cedula {
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .waiting-patient-time {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .waiting-patient-time svg { width: 14px; height: 14px; }
+  .waiting-patient-time.long { color: #dc2626; }
+  .waiting-actions {
+    display: flex;
+    gap: 8px;
+  }
+  .call-btn {
+    padding: 10px 20px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.2s;
+  }
+  .call-btn svg { width: 18px; height: 18px; }
+  .call-btn.primary {
+    background: linear-gradient(135deg, #10b981, #059669);
+    color: white;
+  }
+  .call-btn.primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(16,185,129,0.3);
+  }
+  .call-btn.secondary {
+    background: var(--card);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .call-btn.secondary:hover {
+    background: var(--bg);
+  }
+  .empty-waiting {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--muted);
+  }
+  .empty-waiting svg {
+    width: 48px;
+    height: 48px;
+    margin-bottom: 12px;
+    opacity: 0.5;
+  }
+  .empty-waiting p {
+    font-size: 15px;
+  }
+
+  /* Stats Tab */
+  .stats-grid-tab {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+  }
+  .stat-box {
+    background: var(--card);
+    border-radius: 14px;
+    padding: 24px;
+    border: 1px solid var(--border);
+  }
+  .stat-box-title {
+    font-size: 14px;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .stat-box-value {
+    font-size: 32px;
+    font-weight: 800;
+    color: var(--text);
+  }
+  .stat-box-change {
+    font-size: 13px;
+    margin-top: 8px;
+  }
+  .stat-box-change.up { color: #059669; }
+  .stat-box-change.down { color: #dc2626; }
+
+  @media (max-width: 1200px) {
+    .dashboard-grid,
+    .patients-grid-new,
+    .tasks-grid-new {
+      grid-template-columns: 1fr;
+    }
+    .stats-row {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+  @media (max-width: 768px) {
+    .stats-row {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Welcome Header -->
+<div class="welcome-header">
+  <h1 class="welcome-title">Bienvenido de vuelta, Dr. {{ user.first_name }}</h1>
+  <p class="welcome-subtitle">Aquí está lo que está pasando con tus pacientes hoy.</p>
+</div>
+
+<!-- Stats Cards -->
+<div class="stats-row">
+  <div class="stat-card-new">
+    <div class="stat-card-header">
+      <div class="stat-card-icon blue">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11z"/></svg>
+      </div>
+      <div class="stat-card-title-row">
+        <span class="stat-card-title">Citas de Hoy</span>
+      </div>
+    </div>
+    <div class="stat-card-value">{{ today_appointments|default:0 }}</div>
+    <div class="stat-card-meta">Consultas programadas</div>
+  </div>
+
+  <div class="stat-card-new">
+    <div class="stat-card-header">
+      <div class="stat-card-icon green">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>
+      </div>
+      <div class="stat-card-title-row">
+        <span class="stat-card-title">Reportes Pendientes</span>
+      </div>
+    </div>
+    <div class="stat-card-value">{{ pending_reports|default:0 }}</div>
+    <div class="stat-card-meta">Resultados por revisar</div>
+  </div>
+
+  <div class="stat-card-new">
+    <div class="stat-card-header">
+      <div class="stat-card-icon amber">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+      </div>
+      <div class="stat-card-title-row">
+        <span class="stat-card-title">Mis Pacientes</span>
+      </div>
+    </div>
+    <div class="stat-card-value">{{ total_patients|default:0 }}</div>
+    <div class="stat-card-meta">Pacientes asignados</div>
+  </div>
+
+  <div class="stat-card-new">
+    <div class="stat-card-header">
+      <div class="stat-card-icon red">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 14l-5-5 1.41-1.41L12 14.17l4.59-4.58L18 11l-6 6z"/></svg>
+      </div>
+      <div class="stat-card-title-row">
+        <span class="stat-card-title">Tareas Pendientes</span>
+      </div>
+    </div>
+    <div class="stat-card-value">{{ pending_tasks|default:0 }}</div>
+    <div class="stat-card-meta">Tareas por completar</div>
+  </div>
+</div>
+
+<!-- Tabs -->
+<div class="dashboard-tabs">
+  <button class="dashboard-tab active" onclick="switchTab('schedule')">Agenda</button>
+  <button class="dashboard-tab" onclick="switchTab('patients')">Pacientes</button>
+  <button class="dashboard-tab" onclick="switchTab('tasks')">Tareas</button>
+</div>
+
+<!-- Tab Content: Schedule -->
+<div id="tab-schedule" class="tab-content active">
+  <div class="dashboard-grid">
+    <!-- Today's Schedule -->
+    <div class="section-card">
+      <div class="section-header">
+        <h2 class="section-title">Agenda de Hoy</h2>
+        <p class="section-subtitle">Tienes {{ today_appointments_list|length|default:0 }} citas programadas para hoy</p>
+      </div>
+      <div class="schedule-list">
+        {% for appointment in today_appointments_list %}
+        <a href="{% url 'doctor-calendar' %}?date={{ appointment.start_at|date:'Y-m-d' }}&appointment={{ appointment.id }}" class="schedule-item">
+          {% if appointment.patient.photo %}
+          <img src="{{ appointment.patient.photo.url }}" alt="" class="schedule-avatar">
+          {% else %}
+          <div class="schedule-avatar">{{ appointment.patient.first_name|slice:":1" }}{{ appointment.patient.last_name|slice:":1" }}</div>
+          {% endif %}
+          <div class="schedule-info">
+            <div class="schedule-name">{{ appointment.patient.first_name }} {{ appointment.patient.last_name }}</div>
+            <div class="schedule-time">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+              {{ appointment.start_at|date:"h:i A" }} • {{ appointment.duration|default:30 }} min
+            </div>
+          </div>
+          <div class="schedule-actions">
+            <span class="schedule-type">{{ appointment.appointment_type|default:"Consulta" }}</span>
+          </div>
+        </a>
+        {% empty %}
+        <div class="empty-state" style="text-align:center;padding:40px;color:var(--muted);">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin-bottom:12px;opacity:0.5;"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+          <p>No hay citas programadas para hoy</p>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Upcoming Appointments -->
+    <div class="section-card">
+      <div class="section-header">
+        <h2 class="section-title">Citas Próximas</h2>
+        <p class="section-subtitle">Tus próximas citas de la semana</p>
+      </div>
+      <div class="upcoming-list">
+        {% for appointment in upcoming_appointments %}
+        <a href="{% url 'doctor-calendar' %}?date={{ appointment.start_at|date:'Y-m-d' }}&appointment={{ appointment.id }}" class="upcoming-item" style="text-decoration:none;color:inherit;cursor:pointer;">
+          {% if appointment.patient.photo %}
+          <img src="{{ appointment.patient.photo.url }}" alt="" class="upcoming-avatar">
+          {% else %}
+          <div class="upcoming-avatar">{{ appointment.patient.first_name|slice:":1" }}{{ appointment.patient.last_name|slice:":1" }}</div>
+          {% endif %}
+          <div class="upcoming-content">
+            <div class="upcoming-patient">{{ appointment.patient.first_name }} {{ appointment.patient.last_name }}</div>
+            <div class="upcoming-date">{{ appointment.start_at|date:"l, d \d\e F" }} a las {{ appointment.start_at|date:"h:i A" }}</div>
+            <div class="upcoming-badges">
+              <span class="upcoming-badge" style="background:#dbeafe;color:#2563eb;">{{ appointment.get_status_display|default:"Pendiente" }}</span>
+              <span class="upcoming-badge" style="background:#dbeafe;color:#2563eb;">{{ appointment.get_appointment_type_display|default:"Consulta" }}</span>
+            </div>
+          </div>
+        </a>
+        {% empty %}
+        <div class="empty-state" style="text-align:center;padding:40px;color:var(--muted);">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin-bottom:12px;opacity:0.5;"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+          <p>No hay citas próximas</p>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Tab Content: Patients -->
+<div id="tab-patients" class="tab-content">
+  <div class="patients-grid-new">
+    <!-- Recent Patients -->
+    <div class="section-card">
+      <div class="section-header">
+        <h2 class="section-title">Últimos Pacientes</h2>
+        <p class="section-subtitle">Pacientes que has atendido recientemente</p>
+      </div>
+      {% for patient in recent_patients %}
+      <a href="{% url 'doctor-patient-detail' patient.id %}" class="patient-list-item">
+        {% if patient.photo %}
+        <img src="{{ patient.photo.url }}" alt="" class="patient-list-avatar" style="object-fit:cover;">
+        {% else %}
+        <div class="patient-list-avatar">{{ patient.first_name|slice:":1" }}{{ patient.last_name|slice:":1" }}</div>
+        {% endif %}
+        <div class="patient-list-info">
+          <div class="patient-list-name">{{ patient.first_name }} {{ patient.last_name }}</div>
+          <div class="patient-list-meta">{{ patient.age|default:"--" }} años • {{ patient.gender|default:"--" }}</div>
+        </div>
+        <div class="patient-list-actions">
+          <span class="patient-type-badge">{{ patient.patient_type|default:"Paciente" }}</span>
+        </div>
+      </a>
+      {% empty %}
+      <div class="empty-state" style="text-align:center;padding:40px;color:var(--muted);">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin-bottom:12px;opacity:0.5;"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <p>No hay pacientes recientes</p>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- Recent Patient Notes -->
+    <div class="section-card">
+      <div class="section-header">
+        <h2 class="section-title">Notas Clínicas Recientes</h2>
+        <p class="section-subtitle">Tus últimas notas clínicas</p>
+      </div>
+      <a href="{% url 'doctor-notes' %}" class="new-note-btn" style="text-decoration:none;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+        Nueva Nota
+      </a>
+      {% for note in recent_notes %}
+      <div class="note-item">
+        <div class="note-header">
+          <div class="note-avatar">{{ note.patient.first_name|slice:":1" }}{{ note.patient.last_name|slice:":1" }}</div>
+          <div class="note-patient-info">
+            <div class="note-patient-name">{{ note.patient.first_name }} {{ note.patient.last_name }}</div>
+          </div>
+          <div class="note-date">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+            {{ note.created_at|date:"d/m/Y, h:i A" }}
+          </div>
+        </div>
+        <div class="note-content">{{ note.content|truncatewords:30 }}</div>
+      </div>
+      {% empty %}
+      <div class="empty-state" style="text-align:center;padding:40px;color:var(--muted);">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin-bottom:12px;opacity:0.5;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg>
+        <p>No hay notas recientes</p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- Tab Content: Tasks -->
+<div id="tab-tasks" class="tab-content">
+  <div class="tasks-grid-new">
+    <!-- Pending Tasks -->
+    <div class="section-card">
+      <div class="section-header">
+        <h2 class="section-title">Tareas Pendientes</h2>
+        <p class="section-subtitle">Tareas que requieren tu atención</p>
+      </div>
+      {% for task in pending_tasks_list %}
+      <div class="task-list-item" data-task-id="{{ task.id }}">
+        <div class="task-checkbox {% if task.completed %}done{% endif %}">
+          {% if task.completed %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg>{% endif %}
+        </div>
+        <div class="task-content">
+          <div class="task-title">{{ task.title }}</div>
+          <div class="task-meta">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+            {{ task.due_date|date:"d/m/Y, h:i A"|default:"Sin fecha" }}
+          </div>
+        </div>
+        <span class="task-priority {% if task.priority == 'high' %}high{% elif task.priority == 'medium' %}medium{% else %}low{% endif %}">{{ task.priority|default:"Normal" }}</span>
+      </div>
+      {% empty %}
+      <div class="empty-state" style="text-align:center;padding:40px;color:var(--muted);">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin-bottom:12px;opacity:0.5;"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        <p>No hay tareas pendientes</p>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- Recent Prescriptions -->
+    <div class="section-card">
+      <div class="section-header">
+        <h2 class="section-title">Recetas Recientes</h2>
+        <p class="section-subtitle">Recetas que has emitido recientemente</p>
+      </div>
+      {% for prescription in recent_prescriptions %}
+      <div class="prescription-item">
+        <div class="prescription-header">
+          {% if prescription.patient.photo %}
+          <img src="{{ prescription.patient.photo.url }}" alt="" class="prescription-avatar" style="width:32px;height:32px;object-fit:cover;">
+          {% else %}
+          <div class="prescription-avatar" style="width:32px;height:32px;font-size:12px;">{{ prescription.patient.first_name|slice:":1" }}{{ prescription.patient.last_name|slice:":1" }}</div>
+          {% endif %}
+          <div class="prescription-patient-info">
+            <div class="prescription-patient-name">{{ prescription.patient.first_name }} {{ prescription.patient.last_name }}</div>
+          </div>
+          <div class="prescription-date">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+            {{ prescription.created_at|date:"d/m/Y, h:i A" }}
+          </div>
+        </div>
+        {% if prescription.diagnosis %}
+        <div class="prescription-diagnosis">{{ prescription.diagnosis|truncatewords:20 }}</div>
+        {% endif %}
+        <div class="prescription-meds">
+          {% for med in prescription.medications.all %}
+          <div class="prescription-med"><strong>{{ med.name }}</strong>{% if med.dosage %} - {{ med.dosage }}{% endif %}{% if med.get_frequency_display %} &bull; {{ med.get_frequency_display }}{% endif %}</div>
+          {% empty %}
+          <div class="prescription-med" style="color:var(--muted);">Sin medicamentos registrados</div>
+          {% endfor %}
+        </div>
+      </div>
+      {% empty %}
+      <div class="empty-state" style="text-align:center;padding:40px;color:var(--muted);">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin-bottom:12px;opacity:0.5;"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z"/></svg>
+        <p>No hay recetas recientes</p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function switchTab(tabName) {
+  // Remove active class from all tabs and content
+  document.querySelectorAll('.dashboard-tab').forEach(tab => tab.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+
+  // Add active class to selected tab and content
+  document.querySelector(`#tab-${tabName}`).classList.add('active');
+
+  // Fix for Spanish tab names
+  const tabMap = {
+    'schedule': 'Agenda',
+    'patients': 'Pacientes',
+    'tasks': 'Tareas'
+  };
+  document.querySelectorAll('.dashboard-tab').forEach(tab => {
+    if (tab.textContent.trim() === tabMap[tabName]) {
+      tab.classList.add('active');
+    }
+  });
+}
+
+// Task checkbox toggle
+document.querySelectorAll('.task-checkbox').forEach(checkbox => {
+  checkbox.addEventListener('click', function() {
+    this.classList.toggle('done');
+    if (!this.querySelector('svg')) {
+      this.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg>';
+    }
+    const title = this.closest('.task-list-item').querySelector('.task-title');
+    if (this.classList.contains('done')) {
+      title.style.textDecoration = 'line-through';
+      title.style.color = 'var(--muted)';
+    } else {
+      title.style.textDecoration = 'none';
+      title.style.color = 'var(--text)';
+      this.innerHTML = '';
+    }
+  });
+});
+
+// Waiting patients functions
+function callPatient(ticket, name) {
+  // Show calling notification
+  const notification = document.createElement('div');
+  notification.style.cssText = `
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    background: linear-gradient(135deg, #10b981, #059669);
+    color: white;
+    padding: 20px 28px;
+    border-radius: 14px;
+    box-shadow: 0 8px 32px rgba(16,185,129,0.3);
+    z-index: 1000;
+    animation: slideIn 0.3s ease;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  `;
+  notification.innerHTML = `
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+    <div>
+      <strong>Llamando Turno ${ticket}</strong><br>
+      <span style="font-size: 14px; opacity: 0.9;">${name}</span>
+    </div>
+  `;
+  document.body.appendChild(notification);
+
+  // Play notification sound (if available)
+  try {
+    const audio = new Audio('/static/sounds/notification.mp3');
+    audio.play().catch(() => {});
+  } catch (e) {}
+
+  // Remove notification after 5 seconds
+  setTimeout(() => {
+    notification.style.animation = 'slideOut 0.3s ease';
+    setTimeout(() => notification.remove(), 300);
+  }, 5000);
+
+  // In real app, would send API request to update queue status
+  // and trigger display on TV screens
+}
+
+function viewPatientHistory(cedula) {
+  // In real app, would redirect to patient detail page
+  alert('Ver historial del paciente con cédula: ' + cedula);
+}
+
+// Add animation styles
+const style = document.createElement('style');
+style.textContent = `
+  @keyframes slideIn {
+    from { transform: translateX(100%); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+  }
+  @keyframes slideOut {
+    from { transform: translateX(0); opacity: 1; }
+    to { transform: translateX(100%); opacity: 0; }
+  }
+`;
+document.head.appendChild(style);
+</script>
+{% endblock %}

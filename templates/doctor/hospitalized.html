@@ -1,0 +1,212 @@
+{% extends "doctor/base.html" %}
+{% load i18n static %}
+
+{% block title %}Pacientes Hospitalizados{% endblock %}
+{% block active_nav %}hospitalized{% endblock %}
+
+{% block extra_style %}
+.content { padding-top: 18px; gap: 16px; }
+
+.pg-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.pg-head-left { display: flex; align-items: center; gap: 8px; }
+.pg-title { font-size: 21px; font-weight: 700; color: var(--text); }
+
+.pg-actions { display: flex; align-items: center; gap: 8px; }
+.filter-btn {
+  display: flex; align-items: center; gap: 6px; padding: 8px 14px;
+  background: white; border: 1px solid var(--border); border-radius: 6px;
+  font-size: 13px; font-weight: 500; color: var(--text); cursor: pointer;
+  text-decoration: none; transition: all .15s;
+}
+.filter-btn:hover { background: #f8fafc; }
+.filter-btn.active { background: var(--accent); color: white; border-color: var(--accent); }
+
+.tcard { background: var(--card); border-radius: 10px; border: 1px solid var(--border); overflow: hidden; }
+.tcard-top {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 14px 20px; border-bottom: 1px solid var(--border);
+  background: #DAE1F3;
+}
+.tcard-left { display: flex; align-items: center; gap: 12px; }
+.tcard-left > span { color: var(--text); font-weight: 600; font-size: 14px; }
+.tcard-right { display: flex; align-items: center; gap: 12px; }
+
+.table-search {
+  display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+  background: white; border: 1px solid var(--border); border-radius: 6px; min-width: 200px;
+}
+.table-search svg { width: 16px; height: 16px; color: var(--muted); flex-shrink: 0; }
+.table-search input { border: none; outline: none; font-size: 13px; color: var(--text); background: transparent; width: 100%; }
+.table-search input::placeholder { color: #94a3b8; }
+
+.table-wrapper { overflow-x: auto; overflow-y: auto; max-height: calc(100vh - 280px); }
+table { width: 100%; border-collapse: collapse; min-width: 900px; }
+thead tr { background: #f8fafc; }
+thead th {
+  padding: 12px 14px; text-align: left; font-size: 13px; font-weight: 700;
+  color: var(--text); border-bottom: 1px solid var(--border);
+  position: sticky; top: 0; background: #f8fafc; z-index: 10;
+}
+tbody tr { border-bottom: 1px solid var(--border); transition: background .1s; cursor: pointer; }
+tbody tr:last-child { border-bottom: none; }
+tbody tr:hover { background: #f8fafc; }
+tbody td { padding: 14px; font-size: 13.5px; vertical-align: middle; }
+
+.t-name { display: flex; align-items: center; gap: 10px; }
+.t-av {
+  width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 700; background: #eff6ff; color: var(--accent); border: 2px solid var(--border);
+  overflow: hidden; flex-shrink: 0;
+}
+.t-av img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+.t-nm { font-weight: 600; font-size: 13.5px; color: var(--text); }
+.t-sub { font-size: 12px; color: var(--muted); }
+
+.room-badge {
+  display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px;
+  background: #dbeafe; color: #1d4ed8; border-radius: 20px; font-size: 12px; font-weight: 600;
+}
+.room-badge svg { width: 14px; height: 14px; }
+
+.status-badge {
+  display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 11.5px; font-weight: 600;
+}
+.status-badge.stable { background: #dbeafe; color: #1d4ed8; }
+.status-badge.observation { background: #fef3c7; color: #b45309; }
+.status-badge.icu { background: #fee2e2; color: #b91c1c; }
+
+.location-badge {
+  display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px;
+  background: #fef3c7; color: #b45309; border-radius: 20px; font-size: 11px; font-weight: 600;
+}
+
+.orders-count {
+  display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px;
+  background: #f1f5f9; color: var(--muted); border-radius: 20px; font-size: 12px; font-weight: 600;
+}
+.orders-count.has-pending { background: #fef3c7; color: #b45309; }
+
+.action-btn {
+  width: 32px; height: 32px; border-radius: 6px; border: none; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; transition: all .15s;
+  background: #eff6ff; color: var(--accent);
+}
+.action-btn:hover { background: #dbeafe; }
+.action-btn svg { width: 16px; height: 16px; }
+
+.empty-state {
+  text-align: center; padding: 60px 20px; color: var(--muted);
+}
+.empty-state svg { width: 48px; height: 48px; margin-bottom: 12px; opacity: 0.5; }
+.empty-state p { font-size: 14px; }
+
+.tcard-foot {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 20px; border-top: 1px solid var(--border);
+}
+.foot-info { font-size: 13px; color: var(--muted); }
+{% endblock %}
+
+{% block content %}
+<div class="pg-head">
+  <div class="pg-head-left">
+    <a href="{% url 'doctor-dashboard' %}" title="Inicio" style="color:var(--muted);">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    </a>
+    <div>
+      <div class="pg-title">Mis Pacientes Hospitalizados</div>
+      <div style="font-size:12px;color:var(--muted);margin-top:2px;">Pacientes donde soy el medico tratante</div>
+    </div>
+  </div>
+</div>
+
+<div class="tcard">
+  <div class="tcard-top">
+    <div class="tcard-left">
+      <div class="table-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input type="text" id="searchInput" placeholder="Buscar paciente...">
+      </div>
+    </div>
+  </div>
+
+  <div class="table-wrapper">
+    {% if allotments %}
+    <table>
+      <thead>
+        <tr>
+          <th>Paciente</th>
+          <th>Habitacion</th>
+          <th>Departamento</th>
+          <th>Estado</th>
+          <th>Ubicacion</th>
+          <th>Medico Tratante</th>
+        </tr>
+      </thead>
+      <tbody id="patientsBody">
+        {% for allotment in allotments %}
+        <tr onclick="window.location='{% url 'doctor-hospitalized-detail' allotment.id %}'" data-search="{{ allotment.patient.first_name|lower }} {{ allotment.patient.last_name|lower }} {{ allotment.room.room_number|lower }}">
+          <td>
+            <div class="t-name">
+              <div class="t-av">
+                {% if allotment.patient.photo %}
+                <img src="{{ allotment.patient.photo.url }}" alt="">
+                {% else %}
+                {{ allotment.patient.first_name|slice:":1"|upper }}{{ allotment.patient.last_name|slice:":1"|upper }}
+                {% endif %}
+              </div>
+              <div>
+                <div class="t-nm">{{ allotment.patient.first_name }} {{ allotment.patient.last_name }}</div>
+                <div class="t-sub">{{ allotment.patient.medical_record_number }}</div>
+              </div>
+            </div>
+          </td>
+          <td>
+            <span class="room-badge">{{ allotment.room.room_number }}</span>
+          </td>
+          <td style="color:var(--muted);font-size:13px;">{{ allotment.department.name }}</td>
+          <td>
+            <span class="status-badge {% if allotment.patient.medical_status == 'STABLE' %}stable{% elif allotment.patient.medical_status == 'OBSERVATION' %}observation{% elif allotment.patient.medical_status == 'ICU' %}icu{% endif %}">
+              {{ allotment.patient.get_medical_status_display }}
+            </span>
+          </td>
+          <td style="font-size:13px;">
+            {% if allotment.patient.current_location and allotment.patient.current_location != 'ROOM' %}
+            {{ allotment.patient.get_current_location_display }}
+            {% else %}
+            <span style="color:var(--muted);">En habitacion</span>
+            {% endif %}
+          </td>
+          <td style="font-size:13px;">
+            {% if allotment.attending_doctor %}
+            Dr. {{ allotment.attending_doctor.user.first_name }} {{ allotment.attending_doctor.user.last_name }}
+            {% else %}
+            <span style="color:var(--muted);">Sin asignar</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <p>No hay pacientes hospitalizados actualmente</p>
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.getElementById('searchInput').addEventListener('input', function() {
+  var query = this.value.toLowerCase();
+  document.querySelectorAll('#patientsBody tr').forEach(function(row) {
+    var searchText = row.dataset.search || '';
+    row.style.display = searchText.includes(query) ? '' : 'none';
+  });
+});
+</script>
+{% endblock %}
