@@ -1,7 +1,7 @@
 {% extends "admin/base_ui.html" %}
 {% load i18n %}
 
-{% block title %}MediCore EMR — {% if hospital_settings.language == 'es' %}Reporte de Citas{% else %}Appointment Reports{% endif %}{% endblock %}
+{% block title %}{{ hospital_settings.hospital_name|default:"Hospital" }} — {% if hospital_settings.language == 'es' %}Reporte de Citas{% else %}Appointment Reports{% endif %}{% endblock %}
 {% block active_nav %}reports_appointments{% endblock %}
 
 {% block extra_head %}

@@ -1,7 +1,7 @@
 {% extends "admin/base_ui.html" %}
 {% load i18n %}
 
-{% block title %}MediCore EMR — Reporte Financiero{% endblock %}
+{% block title %}{{ hospital_settings.hospital_name|default:"Hospital" }} — Reporte Financiero{% endblock %}
 {% block active_nav %}reports_financial{% endblock %}
 
 {% block extra_head %}

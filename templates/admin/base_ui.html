@@ -4,8 +4,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>{% block title %}MediCore EMR{% endblock %}</title>
-{% if hospital_settings.hospital_logo %}<link rel="icon" type="image/png" href="{{ hospital_settings.hospital_logo.url }}">{% endif %}
+<title>{% block title %}{{ hospital_settings.hospital_name|default:"Hospital" }}{% endblock %}</title>
+{% if hospital_settings.hospital_logo %}<link rel="icon" href="{{ hospital_settings.hospital_logo.url }}">{% endif %}
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=Playfair+Display:wght@600&display=swap" rel="stylesheet">
 <style>
   :root {
@@ -364,7 +364,7 @@
       <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
     </div>
     {% endif %}
-    <div class="logo-text">{% if hospital_settings %}{{ hospital_settings.hospital_name }}{% else %}MediCore EMR{% endif %}</div>
+    <div class="logo-text">{% if hospital_settings %}{{ hospital_settings.hospital_name }}{% else %}{{ hospital_settings.hospital_name|default:"Hospital" }}{% endif %}</div>
   </div>
 
   <div class="sidebar-section">{% if hospital_settings.language == 'es' %}Principal{% else %}Main{% endif %}</div>

@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Iniciar Sesion - Tecnologo | {% if hospital_settings %}{{ hospital_settings.hospital_name }}{% else %}MediCore EMR{% endif %}</title>
+<title>Iniciar Sesion - Tecnologo | {% if hospital_settings %}{{ hospital_settings.hospital_name }}{% else %}{{ hospital_settings.hospital_name|default:"Hospital" }}{% endif %}</title>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -159,7 +159,7 @@
         {% endif %}
       </div>
       <h1 class="login-title">Portal Tecnologo</h1>
-      <p class="login-subtitle">{% if hospital_settings %}{{ hospital_settings.hospital_name }}{% else %}MediCore EMR{% endif %}</p>
+      <p class="login-subtitle">{% if hospital_settings %}{{ hospital_settings.hospital_name }}{% else %}{{ hospital_settings.hospital_name|default:"Hospital" }}{% endif %}</p>
       <span class="role-badge">
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 2v2h1v14c0 2.21 1.79 4 4 4s4-1.79 4-4V4h1V2H7zm6 16c0 1.1-.9 2-2 2s-2-.9-2-2V4h4v14z"/></svg>
         Farmacia & Laboratorio

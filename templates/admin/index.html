@@ -1,7 +1,7 @@
 {% extends "admin/base_ui.html" %}
 {% load i18n %}
 
-{% block title %}MediCore EMR — Dashboard{% endblock %}
+{% block title %}{{ hospital_settings.hospital_name|default:"Hospital" }} — Dashboard{% endblock %}
 {% block active_nav %}dashboard{% endblock %}
 
 {% block extra_style %}

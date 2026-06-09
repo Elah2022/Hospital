@@ -1,7 +1,7 @@
 {% extends "admin/base_ui.html" %}
 {% load i18n %}
 
-{% block title %}{% if hospital_settings %}{{ hospital_settings.hospital_name }}{% else %}MediCore EMR{% endif %} &mdash; {% if hospital_settings.language == 'es' %}Doctores{% else %}Doctors{% endif %}{% endblock %}
+{% block title %}{% if hospital_settings %}{{ hospital_settings.hospital_name }}{% else %}{{ hospital_settings.hospital_name|default:"Hospital" }}{% endif %} &mdash; {% if hospital_settings.language == 'es' %}Doctores{% else %}Doctors{% endif %}{% endblock %}
 {% block active_nav %}doctors{% endblock %}
 
 {% block extra_style %}

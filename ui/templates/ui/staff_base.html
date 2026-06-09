@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{% block title %}Panel del Personal{% endblock %}</title>
-{% if hospital_settings.hospital_logo %}<link rel="icon" type="image/png" href="{{ hospital_settings.hospital_logo.url }}">{% endif %}
+{% if hospital_settings.hospital_logo %}<link rel="icon" href="{{ hospital_settings.hospital_logo.url }}">{% endif %}
     <link
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=Source+Sans+3:wght@400;600;700&display=swap"

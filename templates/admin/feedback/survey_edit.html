@@ -1,7 +1,7 @@
 {% extends "admin/base_ui.html" %}
 {% load i18n %}
 
-{% block title %}MediCore EMR — {% if hospital_settings.language == 'es' %}Editar Encuesta{% else %}Edit Survey{% endif %}{% endblock %}
+{% block title %}{{ hospital_settings.hospital_name|default:"Hospital" }} — {% if hospital_settings.language == 'es' %}Editar Encuesta{% else %}Edit Survey{% endif %}{% endblock %}
 {% block active_nav %}feedback_surveys{% endblock %}
 
 {% block extra_style %}

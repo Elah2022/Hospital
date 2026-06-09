@@ -1,6 +1,6 @@
 {% extends "admin/base_ui.html" %}
 
-{% block title %}MediCore EMR &mdash; Gestion{% endblock %}
+{% block title %}{{ hospital_settings.hospital_name|default:"Hospital" }} &mdash; Gestion{% endblock %}
 {% block active_nav %}management{% endblock %}
 
 {% block extra_style %}

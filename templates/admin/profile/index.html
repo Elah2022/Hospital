@@ -1,7 +1,7 @@
 {% extends "admin/base_ui.html" %}
 {% load i18n static %}
 
-{% block title %}Profile - MediCore EMR{% endblock %}
+{% block title %}Profile - {{ hospital_settings.hospital_name|default:"Hospital" }}{% endblock %}
 {% block active_nav %}profile{% endblock %}
 
 {% block extra_style %}

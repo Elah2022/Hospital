@@ -1,7 +1,7 @@
 {% extends "admin/base_ui.html" %}
 {% load i18n static %}
 
-{% block title %}Centro de Soporte - MediCore EMR{% endblock %}
+{% block title %}Centro de Soporte - {{ hospital_settings.hospital_name|default:"Hospital" }}{% endblock %}
 {% block active_nav %}support{% endblock %}
 
 {% block extra_style %}

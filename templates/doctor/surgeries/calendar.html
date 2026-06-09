@@ -1,7 +1,7 @@
 {% extends "doctor/base.html" %}
 {% load i18n static %}
 
-{% block title %}Calendario de Cirugias - MediCore EMR{% endblock %}
+{% block title %}Calendario de Cirugias - {{ hospital_settings.hospital_name|default:"Hospital" }}{% endblock %}
 
 {% block active_nav %}surgeries{% endblock %}
 

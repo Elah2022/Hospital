@@ -2,7 +2,7 @@
 {% load i18n %}
 
 {% block title %}
-  MediCore EMR &mdash; {% if add %}Nueva Especializacion{% else %}Editar Especializacion{% endif %}
+  {{ hospital_settings.hospital_name|default:"Hospital" }} &mdash; {% if add %}Nueva Especializacion{% else %}Editar Especializacion{% endif %}
 {% endblock %}
 {% block active_nav %}specialty{% endblock %}
 

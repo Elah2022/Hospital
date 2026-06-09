@@ -1,7 +1,7 @@
 {% extends "admin/base_ui.html" %}
 {% load i18n static %}
 
-{% block title %}Calendario - MediCore EMR{% endblock %}
+{% block title %}Calendario - {{ hospital_settings.hospital_name|default:"Hospital" }}{% endblock %}
 
 {% block active_nav %}calendar{% endblock %}
 

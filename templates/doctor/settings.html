@@ -32,7 +32,7 @@
         {% endif %}
       </div>
       <div>
-        <div style="font-size: 18px; font-weight: 600; color: var(--text);">{% if hospital_settings %}{{ hospital_settings.hospital_name }}{% else %}MediCore EMR{% endif %}</div>
+        <div style="font-size: 18px; font-weight: 600; color: var(--text);">{% if hospital_settings %}{{ hospital_settings.hospital_name }}{% else %}{{ hospital_settings.hospital_name|default:"Hospital" }}{% endif %}</div>
         <div style="font-size: 13px; color: var(--muted); margin-top: 4px;">{% if hospital_settings %}{{ hospital_settings.hospital_address }}{% else %}Direccion no configurada{% endif %}</div>
       </div>
     </div>

@@ -1,7 +1,7 @@
 {% extends "admin/base_ui.html" %}
 {% load i18n admin_list admin_urls %}
 
-{% block title %}MediCore EMR &mdash; {{ cl.opts.verbose_name_plural|capfirst }}{% endblock %}
+{% block title %}{{ hospital_settings.hospital_name|default:"Hospital" }} &mdash; {{ cl.opts.verbose_name_plural|capfirst }}{% endblock %}
 {% block active_nav %}management{% endblock %}
 
 {% block extra_style %}

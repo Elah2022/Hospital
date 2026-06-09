@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>Turnos - {{ hospital_name|default:"MediCore Hospital" }}</title>
+<title>Turnos - {{ hospital_name|default:"Hospital" }}</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body { height: 100%; }
@@ -243,7 +243,7 @@
     </div>
     {% endif %}
     <div>
-      <h1>{{ hospital_name|default:"MediCore Hospital" }}</h1>
+      <h1>{{ hospital_name|default:"Hospital" }}</h1>
       <p>Sistema de Turnos</p>
     </div>
   </div>
@@ -418,7 +418,7 @@
 <div class="step" id="step3">
   <div class="ticket-container">
     <div class="ticket">
-      <div class="ticket-header">{{ hospital_name|default:"MediCore Hospital" }}</div>
+      <div class="ticket-header">{{ hospital_name|default:"Hospital" }}</div>
       <div class="ticket-number" id="ticketNumberFull">R-001</div>
       <div class="ticket-patient" id="ticketPatient">Nombre del Paciente</div>
       <div class="ticket-caja">

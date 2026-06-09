@@ -2,7 +2,7 @@
 {% load i18n %}
 
 {% block title %}
-  {% if hospital_settings %}{{ hospital_settings.hospital_name }}{% else %}MediCore EMR{% endif %} &mdash; {% if add %}{% if hospital_settings.language == 'es' %}Nuevo Cargo{% else %}New Job Position{% endif %}{% else %}{% if hospital_settings.language == 'es' %}Editar Cargo{% else %}Edit Job Position{% endif %}{% endif %}
+  {% if hospital_settings %}{{ hospital_settings.hospital_name }}{% else %}{{ hospital_settings.hospital_name|default:"Hospital" }}{% endif %} &mdash; {% if add %}{% if hospital_settings.language == 'es' %}Nuevo Cargo{% else %}New Job Position{% endif %}{% else %}{% if hospital_settings.language == 'es' %}Editar Cargo{% else %}Edit Job Position{% endif %}{% endif %}
 {% endblock %}
 {% block active_nav %}job_positions{% endblock %}
 

@@ -1,7 +1,7 @@
 {% extends "admin/base_ui.html" %}
 {% load i18n static %}
 
-{% block title %}{% if hospital_settings %}{{ hospital_settings.hospital_name }}{% else %}MediCore EMR{% endif %} &mdash; Cajas de Recepcion{% endblock %}
+{% block title %}{% if hospital_settings %}{{ hospital_settings.hospital_name }}{% else %}{{ hospital_settings.hospital_name|default:"Hospital" }}{% endif %} &mdash; Cajas de Recepcion{% endblock %}
 {% block active_nav %}config_cajas{% endblock %}
 
 {% block extra_style %}

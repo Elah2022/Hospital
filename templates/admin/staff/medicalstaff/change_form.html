@@ -2,7 +2,7 @@
 {% load i18n %}
 
 {% block title %}
-  {% if hospital_settings %}{{ hospital_settings.hospital_name }}{% else %}MediCore EMR{% endif %} &mdash; {% if add %}Nuevo {{ entity_label|default:"Doctor" }}{% else %}Editar {{ entity_label|default:"Doctor" }}{% endif %}
+  {% if hospital_settings %}{{ hospital_settings.hospital_name }}{% else %}{{ hospital_settings.hospital_name|default:"Hospital" }}{% endif %} &mdash; {% if add %}Nuevo {{ entity_label|default:"Doctor" }}{% else %}Editar {{ entity_label|default:"Doctor" }}{% endif %}
 {% endblock %}
 {% block active_nav %}{{ active_nav|default:"employees" }}{% endblock %}
 

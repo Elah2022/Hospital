@@ -1,7 +1,7 @@
 {% extends "admin/base_ui.html" %}
 {% load i18n %}
 
-{% block title %}MediCore EMR — Detalles de Encuesta{% endblock %}
+{% block title %}{{ hospital_settings.hospital_name|default:"Hospital" }} — Detalles de Encuesta{% endblock %}
 {% block active_nav %}feedback_surveys{% endblock %}
 
 {% block extra_style %}
