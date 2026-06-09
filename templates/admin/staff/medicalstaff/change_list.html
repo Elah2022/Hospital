@@ -458,7 +458,7 @@
                 </div>
               </td>
               <td class="t-muted">{{ obj.job_position.department.name|default:"" }}</td>
-              <td class="t-muted">{{ obj.specialty|default:obj.job_position.specialty|default:"" }}</td>
+              <td class="t-muted">{% if obj.specialty %}{{ obj.specialty }}{% elif obj.job_position.specialty %}{{ obj.job_position.specialty }}{% endif %}</td>
               <td>
                 {% if obj.is_active and obj.employment_status == "ACTIVE" %}
                   <span class="b-active">{% if hospital_settings.language == 'es' %}Activo{% else %}Active{% endif %}</span>
