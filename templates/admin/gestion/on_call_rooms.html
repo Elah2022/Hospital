@@ -84,7 +84,7 @@
   .t-icon {
     width: 40px; height: 40px; border-radius: 10px; flex-shrink: 0;
     display: flex; align-items: center; justify-content: center;
-    background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+    background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
     border: 2px solid #e2e8f0;
   }
   .t-icon svg { width: 20px; height: 20px; color: white; }
@@ -371,11 +371,8 @@
           <td>
             <div class="t-name">
               <div class="t-icon" {% if item.is_over_capacity %}style="background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);"{% endif %}>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
-                  <circle cx="9" cy="7" r="4"/>
-                  <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
-                  <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"/><path d="M12 6v6h4.5"/>
                 </svg>
               </div>
               <div>

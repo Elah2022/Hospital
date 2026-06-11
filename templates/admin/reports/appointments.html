@@ -478,7 +478,7 @@ tr:hover td {
 <form method="get" id="filterForm" style="display:contents;">
 <div class="filter-toolbar" style="flex-wrap:wrap;gap:8px;align-items:center;">
   <div class="filter-item" style="gap:6px;padding:8px 12px;">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:15px;height:15px;flex-shrink:0;color:#64748b;"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:15px;height:15px;flex-shrink:0;color:#64748b;"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>
     <input type="date" name="date_from" value="{{ f_date_from }}"
       style="border:none;background:transparent;font-size:13px;color:#374151;outline:none;cursor:pointer;min-width:110px;"
       onchange="if(this.form.date_to.value) this.form.submit();">
@@ -497,7 +497,7 @@ tr:hover td {
     <div class="stat-header">
       <div class="stat-label">{% if hospital_settings.language == 'es' %}Total de Citas{% else %}Total Appointments{% endif %}</div>
       <div class="stat-icon">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>
       </div>
     </div>
     <div class="stat-value">{{ stats.total|default:0 }}</div>
