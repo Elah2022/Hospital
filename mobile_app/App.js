@@ -208,7 +208,7 @@ function AppNavigator() {
         <Stack.Screen
           name="Login"
           component={LoginScreen}
-          options={{ headerShown: false }}
+          options={{ headerShown: false, contentStyle: { backgroundColor: COLORS.primary } }}
         />
       )}
     </Stack.Navigator>
