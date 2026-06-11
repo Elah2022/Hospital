@@ -243,6 +243,13 @@ class User(AbstractUser):
     class Meta:
         indexes = [models.Index(fields=["role"])]
 
+    def save(self, *args, **kwargs):
+        # Un superusuario de Django no debe quedarse con el rol por defecto
+        # (Recepcionista); se le asigna el rol de Superusuario.
+        if self.is_superuser and self.role == UserRole.RECEPTION:
+            self.role = UserRole.SUPERUSER
+        super().save(*args, **kwargs)
+
     def has_role(self, role_code: str) -> bool:
         return self.get_effective_role() == role_code
 

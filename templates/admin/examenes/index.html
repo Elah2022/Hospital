@@ -701,7 +701,7 @@
     </div>
     <div class="stat-info">
       <h3>Total Órdenes</h3>
-      <div class="value">{{ total_orders|default:247 }}</div>
+      <div class="value">{{ total_orders|default:0 }}</div>
     </div>
   </div>
   <div class="stat-card">
@@ -710,7 +710,7 @@
     </div>
     <div class="stat-info">
       <h3>Pendientes</h3>
-      <div class="value">{{ pending_orders|default:23 }}</div>
+      <div class="value">{{ pending_orders|default:0 }}</div>
     </div>
   </div>
   <div class="stat-card">
@@ -719,7 +719,7 @@
     </div>
     <div class="stat-info">
       <h3>Completados Hoy</h3>
-      <div class="value">{{ completed_today|default:18 }}</div>
+      <div class="value">{{ completed_today|default:0 }}</div>
     </div>
   </div>
 </div>
@@ -729,7 +729,7 @@
   <button class="main-tab active" data-section="orders">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
     Órdenes Médicas
-    <span class="badge">{{ pending_orders|default:23 }}</span>
+    <span class="badge">{{ pending_orders|default:0 }}</span>
   </button>
   <button class="main-tab" data-section="catalog">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
