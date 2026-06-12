@@ -63,6 +63,13 @@
   .btn-primary { background: #2563eb; border-color: #2563eb; color: #fff; }
   .btn-primary:hover { background: #1d4ed8; }
   .add-row { margin-top: 10px; }
+  .cert-file { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .cert-file-link { font-size: 12px; color: #2563eb; text-decoration: none; padding: 6px 11px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 6px; }
+  .cert-file-link:hover { background: #dbeafe; }
+  .cert-file-btn { font-size: 12px; color: #475569; cursor: pointer; padding: 6px 11px; background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 6px; white-space: nowrap; }
+  .cert-file-btn:hover { background: #e2e8f0; }
+  .cert-file-btn input { display: none; }
+  .cert-file-name { font-size: 11px; color: #64748b; }
   .removable-row { position: relative; padding-right: 30px; margin-bottom: 8px; }
   .remove-row-btn {
     position: absolute;
@@ -389,8 +396,11 @@
               </div>
               <div class="fg">
                 <label>Documento (PDF o imagen)</label>
-                <input type="file" name="cert_file_{{ cert.filekey }}" accept=".pdf,image/*">
-                {% if cert.file_url %}<a href="{{ cert.file_url }}" target="_blank" style="font-size:11px;color:#2563eb;">Ver documento actual</a>{% endif %}
+                <div class="cert-file">
+                  {% if cert.file_url %}<a href="{{ cert.file_url }}" target="_blank" class="cert-file-link">📄 Ver documento</a>{% endif %}
+                  <label class="cert-file-btn">{% if cert.file_url %}Cambiar{% else %}Subir archivo{% endif %}<input type="file" name="cert_file_{{ cert.filekey }}" accept=".pdf,image/*" onchange="certFileName(this)"></label>
+                  <span class="cert-file-name"></span>
+                </div>
               </div>
             </div>
             {% endfor %}
@@ -403,7 +413,10 @@
               </div>
               <div class="fg">
                 <label>Documento (PDF o imagen)</label>
-                <input type="file" name="cert_file_new0" accept=".pdf,image/*">
+                <div class="cert-file">
+                  <label class="cert-file-btn">Subir archivo<input type="file" name="cert_file_new0" accept=".pdf,image/*" onchange="certFileName(this)"></label>
+                  <span class="cert-file-name"></span>
+                </div>
               </div>
             </div>
           </div>
@@ -638,6 +651,14 @@
   var JOB_POSITIONS_DATA = {% if job_positions_json %}{{ job_positions_json|safe }}{% else %}{}{% endif %};
 </script>
 <script>
+  // Muestra el nombre del archivo elegido en una certificación
+  function certFileName(input) {
+    var box = input.closest('.cert-file');
+    if (!box) return;
+    var el = box.querySelector('.cert-file-name');
+    if (el) el.textContent = input.files && input.files.length ? input.files[0].name : '';
+  }
+
   (function () {
     var stepButtons = document.querySelectorAll('.step-btn');
     var panels = document.querySelectorAll('.panel');
@@ -686,7 +707,7 @@
         '<input type="hidden" name="cert_id[]" value="">' +
         '<input type="hidden" name="cert_filekey[]" value="' + key + '">' +
         '<div class="fg"><label>Nombre de la Certificación</label><input type="text" name="cert_name[]"></div>' +
-        '<div class="fg"><label>Documento (PDF o imagen)</label><input type="file" name="cert_file_' + key + '" accept=".pdf,image/*"></div>';
+        '<div class="fg"><label>Documento (PDF o imagen)</label><div class="cert-file"><label class="cert-file-btn">Subir archivo<input type="file" name="cert_file_' + key + '" accept=".pdf,image/*" onchange="certFileName(this)"></label><span class="cert-file-name"></span></div></div>';
       var rm = document.createElement('button');
       rm.type = 'button';
       rm.className = 'remove-row-btn';
