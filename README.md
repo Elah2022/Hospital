@@ -4,6 +4,8 @@ Plataforma integral para la gestión de un hospital: **paneles web** para el per
 
 Proyecto full-stack desarrollado de principio a fin: backend, web, app móvil y hardware.
 
+> ✅ **Todo el sistema es 100% funcional** — no son maquetas: puedes entrar a la demo y usarlo.
+
 ---
 
 ## 🔗 Demo en vivo
@@ -12,8 +14,6 @@ Proyecto full-stack desarrollado de principio a fin: backend, web, app móvil y 
 |---|---|
 | 🌐 **Web (paneles)** | **https://hospital-lsuu.onrender.com** |
 | 👤 **Acceso de prueba** | Usuario: `mateo` · Contraseña: `12345678` |
-
-> ⏳ La demo está en un plan gratuito (Render): el primer acceso puede tardar ~30 s en "despertar".
 
 ---
 
@@ -50,6 +50,13 @@ Proyecto full-stack desarrollado de principio a fin: backend, web, app móvil y 
 | ![Panel de administración](docs/screenshots/web-admin.png) | ![Panel del médico](docs/screenshots/web-doctor.png) |
 | **Enfermería** | **Farmacia** |
 | ![Panel de enfermería](docs/screenshots/web-nurse.png) | ![Panel de farmacia](docs/screenshots/web-pharmacy.png) |
+
+### 📺 Turnos en tiempo real
+La recepción llama al paciente y la **pantalla de turnos lo muestra al instante**, en vivo.
+
+| Recepción (llamando al paciente) | Pantalla de turnos (en vivo) |
+|---|---|
+| ![Recepción](docs/screenshots/web-reception.png) | ![Pantalla de turnos](docs/screenshots/web-queue.png) |
 
 ### App móvil
 | | |
