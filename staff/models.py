@@ -225,6 +225,8 @@ class MedicalStaff(models.Model):
     rating = models.DecimalField(max_digits=3, decimal_places=1, default=0)
     clinic_location = models.CharField(max_length=200, blank=True)
     skills = models.CharField(max_length=200, blank=True)
+    # Información adicional: educación, experiencia, redes, membresías, premios
+    extra_info = models.JSONField(default=dict, blank=True)
 
     document_id = models.CharField(max_length=30, unique=True, null=True, blank=True)
     birth_date = models.DateField(null=True, blank=True)

@@ -260,7 +260,7 @@
         </div>
         <div class="info-row">
           <span class="info-label">Miembro Desde</span>
-          <span class="info-value accent">{% if object.hire_date %}{{ object.hire_date|date:"d M Y" }}{% else %}No especificado{% endif %}</span>
+          <span class="info-value accent">{% if object.hire_date %}{{ object.hire_date|date:"d M Y" }}{% elif object.created_at %}{{ object.created_at|date:"d M Y" }}{% else %}No especificado{% endif %}</span>
         </div>
         <div class="info-row">
           <span class="info-label">Fecha de Nacimiento</span>
@@ -353,7 +353,24 @@
           </svg>
         </div>
         <div class="accordion-content">
-          {% if object.degree %}
+          {% if object.extra_info.education %}
+            <div class="exp-list">
+              {% for edu in object.extra_info.education %}
+              <div class="exp-item">
+                <div class="exp-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+                    <path d="M6 12v5c0 2 2 3 6 3s6-1 6-3v-5"/>
+                  </svg>
+                </div>
+                <div>
+                  <div style="font-weight: 500;">{{ edu.qualification }}{% if edu.institute %} — {{ edu.institute }}{% endif %}</div>
+                  {% if edu.year %}<div style="font-size: 13px; color: var(--muted);">{{ edu.year }}</div>{% endif %}
+                </div>
+              </div>
+              {% endfor %}
+            </div>
+          {% elif object.degree %}
             <div class="exp-list">
               <div class="exp-item">
                 <div class="exp-icon">
@@ -382,7 +399,7 @@
           </svg>
         </div>
         <div class="accordion-content">
-          {% if object.years_experience or object.job_title %}
+          {% if object.years_experience or object.job_title or object.extra_info.experience %}
             <div class="exp-list">
               {% if object.job_title %}
               <div class="exp-item">
@@ -394,13 +411,26 @@
                 </div>
                 <div>
                   <div style="font-weight: 500;">{{ object.job_title }}</div>
-                  <div style="font-size: 13px; color: var(--muted);">
-                    {% if object.job_position and object.job_position.department %}{{ object.job_position.department.name }}{% endif %}
-                    {% if object.years_experience %} &bull; {{ object.years_experience }} anos de experiencia{% endif %}
-                  </div>
+                  {% if object.years_experience %}<div style="font-size: 13px; color: var(--muted);">{{ object.years_experience }} anos de experiencia</div>{% endif %}
                 </div>
               </div>
               {% endif %}
+              {% for exp in object.extra_info.experience %}
+              <div class="exp-item">
+                <div class="exp-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="2" y="7" width="20" height="14" rx="2" ry="2"/>
+                    <path d="M16 21V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v16"/>
+                  </svg>
+                </div>
+                <div>
+                  <div style="font-weight: 500;">{{ exp.hospital }}</div>
+                  <div style="font-size: 13px; color: var(--muted);">
+                    {% if exp.years %}{{ exp.years }} anos{% endif %}{% if exp.year %} &bull; {{ exp.year }}{% endif %}
+                  </div>
+                </div>
+              </div>
+              {% endfor %}
             </div>
           {% else %}
             <p class="accordion-empty">No hay informacion de experiencia disponible.</p>
@@ -511,6 +541,80 @@
             <p>{{ object.skills }}</p>
           {% else %}
             <p class="accordion-empty">No se han especificado habilidades.</p>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Memberships -->
+      <div class="accordion">
+        <div class="accordion-header" onclick="this.parentElement.classList.toggle('open')">
+          <span class="accordion-title">Membresias</span>
+          <svg class="accordion-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="6 9 12 15 18 9"/>
+          </svg>
+        </div>
+        <div class="accordion-content">
+          {% if object.extra_info.memberships %}
+            <div class="exp-list">
+              {% for m in object.extra_info.memberships %}
+              <div class="exp-item">
+                <div>
+                  <div style="font-weight: 500;">{{ m.title }}{% if m.year %} ({{ m.year }}){% endif %}</div>
+                  {% if m.desc %}<div style="font-size: 13px; color: var(--muted);">{{ m.desc }}</div>{% endif %}
+                </div>
+              </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p class="accordion-empty">No hay membresias registradas.</p>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Awards -->
+      <div class="accordion">
+        <div class="accordion-header" onclick="this.parentElement.classList.toggle('open')">
+          <span class="accordion-title">Premios y Reconocimientos</span>
+          <svg class="accordion-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="6 9 12 15 18 9"/>
+          </svg>
+        </div>
+        <div class="accordion-content">
+          {% if object.extra_info.awards %}
+            <div class="exp-list">
+              {% for a in object.extra_info.awards %}
+              <div class="exp-item">
+                <div>
+                  <div style="font-weight: 500;">{{ a.title }}{% if a.year %} ({{ a.year }}){% endif %}</div>
+                  {% if a.desc %}<div style="font-size: 13px; color: var(--muted);">{{ a.desc }}</div>{% endif %}
+                </div>
+              </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p class="accordion-empty">No hay premios registrados.</p>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Social -->
+      <div class="accordion">
+        <div class="accordion-header" onclick="this.parentElement.classList.toggle('open')">
+          <span class="accordion-title">Redes Sociales</span>
+          <svg class="accordion-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="6 9 12 15 18 9"/>
+          </svg>
+        </div>
+        <div class="accordion-content">
+          {% if object.extra_info.social.facebook or object.extra_info.social.twitter or object.extra_info.social.linkedin or object.extra_info.social.instagram %}
+            <div class="info-table">
+              {% if object.extra_info.social.facebook %}<div class="info-row"><span class="info-label">Facebook</span><span class="info-value">{{ object.extra_info.social.facebook }}</span></div>{% endif %}
+              {% if object.extra_info.social.twitter %}<div class="info-row"><span class="info-label">Twitter</span><span class="info-value">{{ object.extra_info.social.twitter }}</span></div>{% endif %}
+              {% if object.extra_info.social.linkedin %}<div class="info-row"><span class="info-label">LinkedIn</span><span class="info-value">{{ object.extra_info.social.linkedin }}</span></div>{% endif %}
+              {% if object.extra_info.social.instagram %}<div class="info-row"><span class="info-label">Instagram</span><span class="info-value">{{ object.extra_info.social.instagram }}</span></div>{% endif %}
+            </div>
+          {% else %}
+            <p class="accordion-empty">No hay redes sociales registradas.</p>
           {% endif %}
         </div>
       </div>

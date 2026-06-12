@@ -714,6 +714,44 @@ class MedicalStaffAdmin(admin.ModelAdmin):
                     setattr(widget, attr, False)
         return form
 
+    def _parse_extra_info(self, post):
+        """Construye el dict de Información Adicional a partir del POST."""
+        def rows(fields):
+            lists = [(key, post.getlist(name + "[]")) for name, key in fields]
+            n = max((len(vals) for _, vals in lists), default=0)
+            out = []
+            for i in range(n):
+                item = {}
+                filled = False
+                for key, vals in lists:
+                    val = vals[i].strip() if i < len(vals) else ""
+                    item[key] = val
+                    if val:
+                        filled = True
+                if filled:
+                    out.append(item)
+            return out
+
+        return {
+            "education": rows([("edu_institute", "institute"), ("edu_qualification", "qualification"), ("edu_year", "year")]),
+            "experience": rows([("exp_hospital", "hospital"), ("exp_years", "years"), ("exp_year", "year")]),
+            "memberships": rows([("member_title", "title"), ("member_year", "year"), ("member_desc", "desc")]),
+            "awards": rows([("award_title", "title"), ("award_year", "year"), ("award_desc", "desc")]),
+            "social": {
+                "facebook": (post.get("social_facebook") or "").strip(),
+                "twitter": (post.get("social_twitter") or "").strip(),
+                "linkedin": (post.get("social_linkedin") or "").strip(),
+                "instagram": (post.get("social_instagram") or "").strip(),
+            },
+        }
+
+    def save_model(self, request, obj, form, change):
+        skills_text = (request.POST.get("skills_text") or "").strip()
+        if skills_text:
+            obj.skills = skills_text
+        obj.extra_info = self._parse_extra_info(request.POST)
+        super().save_model(request, obj, form, change)
+
     def render_change_form(self, request, context, add=False, change=False, form_url="", obj=None):
         context.setdefault("entity_label", "Empleado")
         context.setdefault("entity_label_plural", "Empleados")
@@ -728,6 +766,13 @@ class MedicalStaffAdmin(admin.ModelAdmin):
             }
         import json
         context["job_positions_json"] = json.dumps(job_positions_data)
+        # Datos de "Información Adicional" para recargar el formulario (al editar o si hay error)
+        if request.method == "POST":
+            context["extra_info_data"] = self._parse_extra_info(request.POST)
+            context["skills_value"] = (request.POST.get("skills_text") or "").strip()
+        else:
+            context["extra_info_data"] = getattr(obj, "extra_info", None) or {}
+            context["skills_value"] = getattr(obj, "skills", "") or ""
         return super().render_change_form(request, context, add, change, form_url, obj)
 
     def delete_model(self, request, obj):

@@ -252,7 +252,7 @@
             </div>
             <div class="fg">
               <label for="id_birth_date">Fecha de Nacimiento*</label>
-              <input type="text" name="birth_date" id="id_birth_date" placeholder="DD/MM/AAAA" maxlength="10" autocomplete="off" value="{% if adminform.form.birth_date.value and adminform.form.birth_date.value != 'None' %}{{ adminform.form.birth_date.value }}{% endif %}">
+              <input type="text" name="birth_date" id="id_birth_date" placeholder="DD/MM/AAAA" maxlength="10" autocomplete="off" value="{% if adminform.form.birth_date.value and adminform.form.birth_date.value != 'None' %}{{ adminform.form.birth_date.value|date:'Y-m-d'|default:adminform.form.birth_date.value }}{% endif %}">
               {{ adminform.form.birth_date.errors }}
             </div>
             <div class="fg">
@@ -268,13 +268,18 @@
             </div>
             {% endif %}
             <div class="fg">
+              <label for="{{ adminform.form.fees_usd.id_for_label }}">Honorarios (USD)</label>
+              {{ adminform.form.fees_usd }}
+              {{ adminform.form.fees_usd.errors }}
+            </div>
+            <div class="fg">
               <label for="{{ adminform.form.known_languages.id_for_label }}">Idiomas*</label>
               {{ adminform.form.known_languages }}
               {{ adminform.form.known_languages.errors }}
             </div>
             <div class="fg">
               <label>Habilidades</label>
-              <input type="text" name="skills_text" id="id_skills_text" placeholder="Ej: Cirugía, Pediatría, Urgencias..." value="{% if original and original.skills %}{{ original.skills }}{% endif %}">
+              <textarea name="skills_text" id="id_skills_text" rows="2" maxlength="200" placeholder="Ej: Cirugía, Pediatría, Urgencias...">{{ skills_value|default:'' }}</textarea>
               <span style="font-size:11px;color:#64748b;">Separar con comas si hay varias</span>
             </div>
             <div class="fg full">
@@ -335,6 +340,23 @@
         <div class="card">
           <div class="card-title">Información Académica</div>
           <div class="edu-list">
+            {% for edu in extra_info_data.education %}
+            <div class="form-grid three-row">
+              <div class="fg">
+                <label>Nombre de la Institución</label>
+                <input type="text" name="edu_institute[]" value="{{ edu.institute }}">
+              </div>
+              <div class="fg">
+                <label>Título/Grado*</label>
+                <input type="text" name="edu_qualification[]" value="{{ edu.qualification }}">
+              </div>
+              <div class="fg">
+                <label>Año*</label>
+                <input type="text" name="edu_year[]" value="{{ edu.year }}">
+              </div>
+            </div>
+            {% endfor %}
+            {% if not extra_info_data.education %}
             <div class="form-grid three-row">
               <div class="fg">
                 <label>Nombre de la Institución</label>
@@ -349,20 +371,7 @@
                 <input type="text" name="edu_year[]">
               </div>
             </div>
-            <div class="form-grid three-row">
-              <div class="fg">
-                <label>Nombre de la Institución</label>
-                <input type="text" name="edu_institute[]">
-              </div>
-              <div class="fg">
-                <label>Título/Grado*</label>
-                <input type="text" name="edu_qualification[]">
-              </div>
-              <div class="fg">
-                <label>Año*</label>
-                <input type="text" name="edu_year[]">
-              </div>
-            </div>
+            {% endif %}
           </div>
           <button type="button" class="btn add-row" data-add="edu">Agregar Más</button>
         </div>
@@ -370,6 +379,23 @@
         <div class="card">
           <div class="card-title">Experiencia Laboral</div>
           <div class="exp-list">
+            {% for exp in extra_info_data.experience %}
+            <div class="form-grid three-row">
+              <div class="fg">
+                <label>Nombre del Hospital</label>
+                <input type="text" name="exp_hospital[]" value="{{ exp.hospital }}">
+              </div>
+              <div class="fg">
+                <label>Número de Años*</label>
+                <input type="text" name="exp_years[]" value="{{ exp.years }}">
+              </div>
+              <div class="fg">
+                <label>Año*</label>
+                <input type="text" name="exp_year[]" value="{{ exp.year }}">
+              </div>
+            </div>
+            {% endfor %}
+            {% if not extra_info_data.experience %}
             <div class="form-grid three-row">
               <div class="fg">
                 <label>Nombre del Hospital</label>
@@ -384,6 +410,7 @@
                 <input type="text" name="exp_year[]">
               </div>
             </div>
+            {% endif %}
           </div>
           <button type="button" class="btn add-row" data-add="exp">Agregar Más</button>
         </div>
@@ -393,19 +420,19 @@
           <div class="form-grid two">
             <div class="fg">
               <label>Facebook</label>
-              <input type="text" name="social_facebook">
+              <input type="text" name="social_facebook" value="{{ extra_info_data.social.facebook }}">
             </div>
             <div class="fg">
               <label>Twitter</label>
-              <input type="text" name="social_twitter">
+              <input type="text" name="social_twitter" value="{{ extra_info_data.social.twitter }}">
             </div>
             <div class="fg">
               <label>LinkedIn</label>
-              <input type="text" name="social_linkedin">
+              <input type="text" name="social_linkedin" value="{{ extra_info_data.social.linkedin }}">
             </div>
             <div class="fg">
               <label>Instagram</label>
-              <input type="text" name="social_instagram">
+              <input type="text" name="social_instagram" value="{{ extra_info_data.social.instagram }}">
             </div>
           </div>
         </div>
@@ -413,6 +440,23 @@
         <div class="card">
           <div class="card-title">Membresías</div>
           <div class="member-list">
+            {% for mem in extra_info_data.memberships %}
+            <div class="form-grid three-row">
+              <div class="fg">
+                <label>Título</label>
+                <input type="text" name="member_title[]" value="{{ mem.title }}">
+              </div>
+              <div class="fg">
+                <label>Año</label>
+                <input type="text" name="member_year[]" value="{{ mem.year }}">
+              </div>
+              <div class="fg">
+                <label>Descripción</label>
+                <input type="text" name="member_desc[]" value="{{ mem.desc }}">
+              </div>
+            </div>
+            {% endfor %}
+            {% if not extra_info_data.memberships %}
             <div class="form-grid three-row">
               <div class="fg">
                 <label>Título</label>
@@ -427,6 +471,7 @@
                 <input type="text" name="member_desc[]">
               </div>
             </div>
+            {% endif %}
           </div>
           <button type="button" class="btn add-row" data-add="member">Agregar Más</button>
         </div>
@@ -434,6 +479,23 @@
         <div class="card">
           <div class="card-title">Premios y Reconocimientos</div>
           <div class="award-list">
+            {% for awd in extra_info_data.awards %}
+            <div class="form-grid three-row">
+              <div class="fg">
+                <label>Título</label>
+                <input type="text" name="award_title[]" value="{{ awd.title }}">
+              </div>
+              <div class="fg">
+                <label>Año</label>
+                <input type="text" name="award_year[]" value="{{ awd.year }}">
+              </div>
+              <div class="fg">
+                <label>Descripción</label>
+                <input type="text" name="award_desc[]" value="{{ awd.desc }}">
+              </div>
+            </div>
+            {% endfor %}
+            {% if not extra_info_data.awards %}
             <div class="form-grid three-row">
               <div class="fg">
                 <label>Título</label>
@@ -448,6 +510,7 @@
                 <input type="text" name="award_desc[]">
               </div>
             </div>
+            {% endif %}
           </div>
           <button type="button" class="btn add-row" data-add="award">Agregar Más</button>
         </div>
@@ -769,6 +832,16 @@
     // Inicializar si ya hay un país seleccionado
     if (countrySelect.value) {
       populateStates(countrySelect.value);
+    }
+
+    // Los <select> deshabilitados NO se envían en el formulario.
+    // Habilitarlos al enviar para que Departamento/Ciudad sí se guarden.
+    var locForm = countrySelect.form;
+    if (locForm) {
+      locForm.addEventListener('submit', function() {
+        stateSelect.disabled = false;
+        citySelect.disabled = false;
+      });
     }
   })();
 
