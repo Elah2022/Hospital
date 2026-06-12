@@ -11,7 +11,7 @@ Proyecto full-stack desarrollado de principio a fin: backend, web, app móvil y 
 | | |
 |---|---|
 | 🌐 **Web (paneles)** | **https://hospital-lsuu.onrender.com** |
-| 👤 **Acceso de prueba** | Usuario: `demo` · Contraseña: `demo1234` |
+| 👤 **Acceso de prueba** | Usuario: `mateo` · Contraseña: `12345678` |
 
 > ⏳ La demo está en un plan gratuito (Render): el primer acceso puede tardar ~30 s en "despertar".
 

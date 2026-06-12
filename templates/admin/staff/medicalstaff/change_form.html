@@ -70,9 +70,10 @@
   .cert-file-btn:hover { background: #e2e8f0; }
   .cert-file-btn input { display: none; }
   .cert-file-name { font-size: 11px; color: #64748b; }
-  ul#id_known_languages { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px 18px; }
-  ul#id_known_languages li label { display: flex; align-items: center; gap: 6px; font-weight: 400; cursor: pointer; margin: 0; }
-  ul#id_known_languages input[type="checkbox"] { width: auto; margin: 0; }
+  #id_known_languages { display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 4px 0; }
+  #id_known_languages > div { display: flex; }
+  #id_known_languages label { display: inline-flex; align-items: center; gap: 7px; font-weight: 400; cursor: pointer; margin: 0; font-size: 14px; }
+  #id_known_languages input[type="checkbox"] { width: auto; margin: 0; flex: none; }
   .removable-row { position: relative; padding-right: 30px; margin-bottom: 8px; }
   .remove-row-btn {
     position: absolute;
