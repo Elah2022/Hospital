@@ -161,7 +161,8 @@ class JobPosition(models.Model):
         allowed = DepartmentRolePolicy.objects.filter(
             department=self.department, is_active=True
         ).values_list("role_code", flat=True)
-        if allowed and self.role_code not in set(allowed):
+        # Los roles de administracion no se restringen por departamento.
+        if allowed and self.role_code not in set(allowed) and self.role_code not in ("ADMIN", "SUPERUSER"):
             raise ValidationError({"role_code": "El rol no esta permitido en este departamento."})
         if self.unit and self.unit.department_id != self.department_id:
             raise ValidationError({"unit": "La unidad debe pertenecer al mismo departamento."})
