@@ -110,7 +110,7 @@ class Specialty(models.Model):
 
 
 class JobPosition(models.Model):
-    department = models.ForeignKey("departments.Department", on_delete=models.PROTECT, related_name="job_positions")
+    department = models.ForeignKey("departments.Department", on_delete=models.PROTECT, related_name="job_positions", null=True, blank=True)
     unit = models.ForeignKey(
         "departments.DepartmentUnit",
         on_delete=models.SET_NULL,
@@ -181,7 +181,9 @@ class JobPosition(models.Model):
         return super().save(*args, **kwargs)
 
     def __str__(self) -> str:
-        return f"{self.title} - {self.department.name}"
+        if self.department_id:
+            return f"{self.title} - {self.department.name}"
+        return self.title
 
     @property
     def occupied_by_name(self) -> str:
@@ -364,7 +366,7 @@ class MedicalStaff(models.Model):
         if self.user and self.job_position and self.user.role != self.job_position.role_code:
             self.user.role = self.job_position.role_code
             self.user.save(update_fields=["role"])
-        if self.job_position:
+        if self.job_position and self.job_position.department_id:
             from departments.models import DepartmentStaffAssignment
 
             now = timezone.now()

@@ -239,6 +239,13 @@ class JobPositionForm(forms.ModelForm):
                 counter += 1
                 candidate = f"{base} ({counter})"
             cleaned["title"] = candidate
+        # Cargos sin departamento (ej. Administrativo): titulo a partir del tipo de staff
+        if not cleaned.get("title") and staff_type:
+            staff_label = dict(StaffType.choices).get(staff_type, staff_type)
+            parts = [staff_label]
+            if specialty_name:
+                parts.append(specialty_name)
+            cleaned["title"] = " - ".join(parts)
         return cleaned
 
     def _post_clean(self):
@@ -687,7 +694,7 @@ class MedicalStaffAdmin(admin.ModelAdmin):
         return super().get_ordering(request) or ("-created_at",)
 
     def department_display(self, obj):
-        if obj and obj.job_position_id:
+        if obj and obj.job_position_id and obj.job_position.department_id:
             return obj.job_position.department
         return "Sin departamento"
 
