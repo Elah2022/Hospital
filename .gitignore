@@ -17,8 +17,8 @@ CLAUDE.md
 # Documentos markdown (notas/guias internas) — no subir
 *.md
 completo
-# Si luego quieres un README publico, descomenta la linea de abajo:
-# !README.md
+# El README publico SÍ se sube
+!README.md
 
 # Archivos basura de redirecciones (Windows)
 nul
