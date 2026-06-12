@@ -430,3 +430,21 @@ class Employee(MedicalStaff):
         proxy = True
         verbose_name = "Empleado"
         verbose_name_plural = "Empleados"
+
+
+class StaffCertification(models.Model):
+    """Una certificación del personal: nombre + documento adjunto (opcional)."""
+    staff = models.ForeignKey(
+        MedicalStaff,
+        on_delete=models.CASCADE,
+        related_name="certification_files",
+    )
+    name = models.CharField(max_length=200)
+    file = models.FileField(upload_to="staff/certifications/", null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("created_at",)
+
+    def __str__(self):
+        return self.name

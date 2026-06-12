@@ -479,7 +479,22 @@
           </svg>
         </div>
         <div class="accordion-content">
-          {% if object.certifications %}
+          {% if object.certification_files.all %}
+            <div class="cert-list">
+              {% for cert in object.certification_files.all %}
+                <div class="cert-item">
+                  <div class="cert-icon">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <circle cx="12" cy="8" r="7"/>
+                      <polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/>
+                    </svg>
+                  </div>
+                  <span>{{ cert.name }}</span>
+                  {% if cert.file %}<a href="{{ cert.file.url }}" target="_blank" style="margin-left:auto;font-size:12px;color:#2563eb;">Ver documento</a>{% endif %}
+                </div>
+              {% endfor %}
+            </div>
+          {% elif object.certifications %}
             <div class="cert-list">
               {% for cert in object.certifications.splitlines %}
                 {% if cert.strip %}
@@ -493,16 +508,6 @@
                   <span>{{ cert }}</span>
                 </div>
                 {% endif %}
-              {% empty %}
-                <div class="cert-item">
-                  <div class="cert-icon">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <circle cx="12" cy="8" r="7"/>
-                      <polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/>
-                    </svg>
-                  </div>
-                  <span>{{ object.certifications }}</span>
-                </div>
               {% endfor %}
             </div>
           {% else %}

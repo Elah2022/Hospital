@@ -377,6 +377,41 @@
         </div>
 
         <div class="card">
+          <div class="card-title">Certificaciones</div>
+          <div class="cert-list">
+            {% for cert in certifications_rows %}
+            <div class="form-grid two cert-row">
+              <input type="hidden" name="cert_id[]" value="{{ cert.id }}">
+              <input type="hidden" name="cert_filekey[]" value="{{ cert.filekey }}">
+              <div class="fg">
+                <label>Nombre de la Certificación</label>
+                <input type="text" name="cert_name[]" value="{{ cert.name }}">
+              </div>
+              <div class="fg">
+                <label>Documento (PDF o imagen)</label>
+                <input type="file" name="cert_file_{{ cert.filekey }}" accept=".pdf,image/*">
+                {% if cert.file_url %}<a href="{{ cert.file_url }}" target="_blank" style="font-size:11px;color:#2563eb;">Ver documento actual</a>{% endif %}
+              </div>
+            </div>
+            {% endfor %}
+            <div class="form-grid two cert-row">
+              <input type="hidden" name="cert_id[]" value="">
+              <input type="hidden" name="cert_filekey[]" value="new0">
+              <div class="fg">
+                <label>Nombre de la Certificación</label>
+                <input type="text" name="cert_name[]">
+              </div>
+              <div class="fg">
+                <label>Documento (PDF o imagen)</label>
+                <input type="file" name="cert_file_new0" accept=".pdf,image/*">
+              </div>
+            </div>
+          </div>
+          <button type="button" class="btn add-cert">Agregar Más</button>
+          <span style="display:block;font-size:11px;color:#64748b;margin-top:6px;">Para borrar una certificación guardada, deja su nombre vacío.</span>
+        </div>
+
+        <div class="card">
           <div class="card-title">Experiencia Laboral</div>
           <div class="exp-list">
             {% for exp in extra_info_data.experience %}
@@ -635,6 +670,31 @@
         clone.appendChild(removeBtn);
         list.appendChild(clone);
       });
+    });
+  })();
+
+  // ============ AGREGAR CERTIFICACIONES (nombre + archivo) ============
+  (function () {
+    var btn = document.querySelector('.add-cert');
+    var list = document.querySelector('.cert-list');
+    if (!btn || !list) return;
+    btn.addEventListener('click', function () {
+      var key = 'new' + Date.now();
+      var row = document.createElement('div');
+      row.className = 'form-grid two cert-row removable-row';
+      row.innerHTML =
+        '<input type="hidden" name="cert_id[]" value="">' +
+        '<input type="hidden" name="cert_filekey[]" value="' + key + '">' +
+        '<div class="fg"><label>Nombre de la Certificación</label><input type="text" name="cert_name[]"></div>' +
+        '<div class="fg"><label>Documento (PDF o imagen)</label><input type="file" name="cert_file_' + key + '" accept=".pdf,image/*"></div>';
+      var rm = document.createElement('button');
+      rm.type = 'button';
+      rm.className = 'remove-row-btn';
+      rm.innerHTML = '&times;';
+      rm.title = 'Quitar';
+      rm.addEventListener('click', function () { row.remove(); });
+      row.appendChild(rm);
+      list.appendChild(row);
     });
   })();
 

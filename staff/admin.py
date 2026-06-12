@@ -9,7 +9,7 @@ from django.shortcuts import get_object_or_404
 from django.template.response import TemplateResponse
 from django.urls import path, reverse
 
-from staff.models import Doctor, Employee, EmploymentStatus, JobPosition, MedicalStaff, Specialty, StaffType, Weekday
+from staff.models import Doctor, Employee, EmploymentStatus, JobPosition, MedicalStaff, Specialty, StaffCertification, StaffType, Weekday
 
 User = get_user_model()
 
@@ -751,6 +751,53 @@ class MedicalStaffAdmin(admin.ModelAdmin):
             obj.skills = skills_text
         obj.extra_info = self._parse_extra_info(request.POST)
         super().save_model(request, obj, form, change)
+        self._save_certifications(request, obj)
+
+    def _save_certifications(self, request, obj):
+        """Crea/actualiza/borra certificaciones (nombre + archivo) desde el POST."""
+        ids = request.POST.getlist("cert_id[]")
+        names = request.POST.getlist("cert_name[]")
+        keys = request.POST.getlist("cert_filekey[]")
+        for i in range(len(names)):
+            name = (names[i] or "").strip()
+            cid = ids[i] if i < len(ids) else ""
+            fkey = keys[i] if i < len(keys) else ""
+            upload = request.FILES.get("cert_file_" + fkey) if fkey else None
+            if cid:
+                cert = StaffCertification.objects.filter(pk=cid, staff=obj).first()
+                if not cert:
+                    continue
+                if not name:
+                    cert.delete()
+                else:
+                    cert.name = name
+                    if upload:
+                        cert.file = upload
+                    cert.save()
+            elif name:
+                StaffCertification.objects.create(staff=obj, name=name, file=upload)
+
+    def _certifications_rows(self, request, obj):
+        """Filas de certificaciones para recargar el formulario (POST o edición)."""
+        rows = []
+        if request.method == "POST":
+            ids = request.POST.getlist("cert_id[]")
+            names = request.POST.getlist("cert_name[]")
+            keys = request.POST.getlist("cert_filekey[]")
+            for i in range(len(names)):
+                if not (names[i] or "").strip():
+                    continue
+                cid = ids[i] if i < len(ids) else ""
+                file_url = ""
+                if cid:
+                    cert = StaffCertification.objects.filter(pk=cid).first()
+                    if cert and cert.file:
+                        file_url = cert.file.url
+                rows.append({"id": cid, "name": names[i], "filekey": keys[i] if i < len(keys) else ("row%d" % i), "file_url": file_url})
+        elif obj:
+            for cert in obj.certification_files.all():
+                rows.append({"id": cert.pk, "name": cert.name, "filekey": "c%d" % cert.pk, "file_url": cert.file.url if cert.file else ""})
+        return rows
 
     def render_change_form(self, request, context, add=False, change=False, form_url="", obj=None):
         context.setdefault("entity_label", "Empleado")
@@ -773,6 +820,7 @@ class MedicalStaffAdmin(admin.ModelAdmin):
         else:
             context["extra_info_data"] = getattr(obj, "extra_info", None) or {}
             context["skills_value"] = getattr(obj, "skills", "") or ""
+        context["certifications_rows"] = self._certifications_rows(request, obj)
         return super().render_change_form(request, context, add, change, form_url, obj)
 
     def delete_model(self, request, obj):
