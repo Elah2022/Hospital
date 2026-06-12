@@ -87,10 +87,7 @@ class EmployeeOnboardingSerializer(serializers.Serializer):
     certifications = serializers.CharField(required=False, allow_blank=True)
     enabled_areas = serializers.CharField(required=False, allow_blank=True)
     fees_usd = serializers.DecimalField(required=False, max_digits=10, decimal_places=2)
-    known_languages = serializers.ChoiceField(
-        choices=MedicalStaff._meta.get_field("known_languages").choices,
-        required=False,
-    )
+    known_languages = serializers.CharField(required=False, allow_blank=True)
     about = serializers.CharField(required=False, allow_blank=True)
     country = serializers.CharField(required=False, allow_blank=True)
     state = serializers.CharField(required=False, allow_blank=True)
@@ -218,10 +215,7 @@ class EmployeePreOnboardingSerializer(serializers.Serializer):
     certifications = serializers.CharField(required=False, allow_blank=True)
     enabled_areas = serializers.CharField(required=False, allow_blank=True)
     fees_usd = serializers.DecimalField(required=False, max_digits=10, decimal_places=2)
-    known_languages = serializers.ChoiceField(
-        choices=MedicalStaff._meta.get_field("known_languages").choices,
-        required=False,
-    )
+    known_languages = serializers.CharField(required=False, allow_blank=True)
     about = serializers.CharField(required=False, allow_blank=True)
     country = serializers.CharField(required=False, allow_blank=True)
     state = serializers.CharField(required=False, allow_blank=True)

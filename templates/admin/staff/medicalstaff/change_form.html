@@ -70,6 +70,9 @@
   .cert-file-btn:hover { background: #e2e8f0; }
   .cert-file-btn input { display: none; }
   .cert-file-name { font-size: 11px; color: #64748b; }
+  ul#id_known_languages { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px 18px; }
+  ul#id_known_languages li label { display: flex; align-items: center; gap: 6px; font-weight: 400; cursor: pointer; margin: 0; }
+  ul#id_known_languages input[type="checkbox"] { width: auto; margin: 0; }
   .removable-row { position: relative; padding-right: 30px; margin-bottom: 8px; }
   .remove-row-btn {
     position: absolute;
@@ -1009,16 +1012,16 @@
       });
     }
 
-    // Nombre y Apellido - max 10 caracteres, solo letras
+    // Nombre y Apellido - solo letras (permite dos nombres/apellidos)
     var firstName = document.getElementById('id_first_name');
     var lastName = document.getElementById('id_last_name');
 
     if (firstName) {
-      firstName.setAttribute('maxlength', '10');
+      firstName.setAttribute('maxlength', '40');
       onlyLetters(firstName);
     }
     if (lastName) {
-      lastName.setAttribute('maxlength', '10');
+      lastName.setAttribute('maxlength', '40');
       onlyLetters(lastName);
     }
 

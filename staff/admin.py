@@ -9,7 +9,7 @@ from django.shortcuts import get_object_or_404
 from django.template.response import TemplateResponse
 from django.urls import path, reverse
 
-from staff.models import Doctor, Employee, EmploymentStatus, JobPosition, MedicalStaff, Specialty, StaffCertification, StaffType, Weekday
+from staff.models import Doctor, Employee, EmploymentStatus, JobPosition, KnownLanguage, MedicalStaff, Specialty, StaffCertification, StaffType, Weekday
 
 User = get_user_model()
 
@@ -186,6 +186,7 @@ class JobPositionForm(forms.ModelForm):
                 "NURSE": "NURSE",
                 "TECHNICIAN": "TECHNICIAN",
                 "CONCIERGE": "TECHNICIAN",
+                "ADMIN": "ADMIN",
             }
             mapped = mapping.get(staff_type)
 
@@ -276,10 +277,19 @@ class MedicalStaffForm(forms.ModelForm):
         label="Specialist",
     )
     skills_choice = forms.ChoiceField(required=False, label="Habilidades")
+    known_languages = forms.MultipleChoiceField(
+        choices=KnownLanguage.choices,
+        required=False,
+        widget=forms.CheckboxSelectMultiple,
+        label="Idiomas",
+    )
 
     class Meta:
         model = MedicalStaff
         fields = "__all__"
+
+    def clean_known_languages(self):
+        return ",".join(self.cleaned_data.get("known_languages") or [])
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -320,7 +330,9 @@ class MedicalStaffForm(forms.ModelForm):
             self.fields["license_number"].label = "Registration Number"
 
         if "known_languages" in self.fields:
-            self.fields["known_languages"].label = "Known Languages"
+            self.fields["known_languages"].label = "Idiomas"
+        if self.instance and self.instance.pk and self.instance.known_languages:
+            self.initial["known_languages"] = [c for c in self.instance.known_languages.split(",") if c]
 
         if "about" in self.fields:
             self.fields["about"].label = "About"

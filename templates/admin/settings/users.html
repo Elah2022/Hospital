@@ -124,6 +124,7 @@
     font-size: 11px; font-weight: 700; border: 2px solid #e2e8f0;
     background: #eff6ff; color: #2563eb; overflow: hidden;
   }
+  .t-av img { width: 100%; height: 100%; object-fit: cover; }
   .t-nm {
     font-weight: 600; font-size: 13.5px; color: #1e293b;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -352,7 +353,7 @@
           <td><input type="checkbox" class="row-select" value="{{ user.id }}" /></td>
           <td>
             <div class="t-name">
-              <div class="t-av">{{ user.first_name|slice:":1"|upper }}{{ user.last_name|slice:":1"|upper }}</div>
+              <div class="t-av">{% if user.staff_profile and user.staff_profile.photo %}<img src="{{ user.staff_profile.photo.url }}" alt="">{% else %}{{ user.first_name|slice:":1"|upper }}{{ user.last_name|slice:":1"|upper }}{% endif %}</div>
               <span class="t-nm">{{ user.first_name }} {{ user.last_name }}</span>
             </div>
           </td>

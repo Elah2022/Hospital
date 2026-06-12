@@ -220,7 +220,7 @@ class MedicalStaff(models.Model):
     enabled_areas = models.TextField(blank=True)
     license_number = models.CharField(max_length=50, unique=True, null=True, blank=True)
     fees_usd = models.DecimalField(max_digits=10, decimal_places=2, default=0)
-    known_languages = models.CharField(max_length=40, choices=KnownLanguage.choices, blank=True)
+    known_languages = models.CharField(max_length=120, blank=True)
     about = models.TextField(blank=True)
     rating = models.DecimalField(max_digits=3, decimal_places=1, default=0)
     clinic_location = models.CharField(max_length=200, blank=True)
@@ -416,6 +416,11 @@ class MedicalStaff(models.Model):
         if not name:
             name = self.document_id or f"Empleado {self.pk}"
         return f"{name} - {self.get_staff_type_display()}"
+
+    def known_languages_display(self):
+        """Devuelve los idiomas (uno o varios, separados por coma) como texto legible."""
+        mapping = dict(KnownLanguage.choices)
+        return ", ".join(mapping.get(c, c) for c in self.known_languages.split(",") if c)
 
 
 class Doctor(MedicalStaff):
