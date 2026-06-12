@@ -308,15 +308,15 @@
         </div>
         <div class="info-row">
           <span class="info-label">Ciudad</span>
-          <span class="info-value">{{ object.get_city_display|default:"No especificado" }}</span>
+          <span class="info-value">{{ object.city|default:"No especificado" }}</span>
         </div>
         <div class="info-row">
           <span class="info-label">Estado/Departamento</span>
-          <span class="info-value">{{ object.get_state_display|default:"No especificado" }}</span>
+          <span class="info-value">{{ object.state|default:"No especificado" }}</span>
         </div>
         <div class="info-row">
           <span class="info-label">Pais</span>
-          <span class="info-value">{{ object.get_country_display|default:"No especificado" }}</span>
+          <span class="info-value">{{ object.country|default:"No especificado" }}</span>
         </div>
         <div class="info-row">
           <span class="info-label">Codigo Postal</span>

@@ -182,7 +182,7 @@
     width: 16px; height: 16px; cursor: pointer;
   }
 
-  /* Column widths - 13 columns */
+  /* Column widths - 12 columns */
   thead th:nth-child(1), tbody td:nth-child(1) { width: 45px; min-width: 44px; }   /* Checkbox */
   thead th:nth-child(2), tbody td:nth-child(2) { width: 110px; min-width: 90px; }   /* ID */
   thead th:nth-child(3), tbody td:nth-child(3) { width: 150px; min-width: 130px; } /* Nombre */
@@ -191,11 +191,10 @@
   thead th:nth-child(6), tbody td:nth-child(6) { width: 90px; min-width: 90px; }   /* Estatus */
   thead th:nth-child(7), tbody td:nth-child(7) { width: 110px; min-width: 110px; } /* Movil */
   thead th:nth-child(8), tbody td:nth-child(8) { width: 110px; min-width: 100px; } /* Licencia */
-  thead th:nth-child(9), tbody td:nth-child(9) { width: 100px; min-width: 90px; }  /* Tarifa */
-  thead th:nth-child(10), tbody td:nth-child(10) { width: 140px; min-width: 140px; } /* Email */
-  thead th:nth-child(11), tbody td:nth-child(11) { width: 55px; min-width: 55px; text-align: center; } /* Rating */
-  thead th:nth-child(12), tbody td:nth-child(12) { width: 140px; min-width: 130px; } /* Ubicacion Clinica */
-  thead th:nth-child(13), tbody td:nth-child(13) { width: 80px; min-width: 80px; } /* Actions */
+  thead th:nth-child(9), tbody td:nth-child(9) { width: 140px; min-width: 140px; } /* Email */
+  thead th:nth-child(10), tbody td:nth-child(10) { width: 55px; min-width: 55px; text-align: center; } /* Rating */
+  thead th:nth-child(11), tbody td:nth-child(11) { width: 140px; min-width: 130px; } /* Ubicacion Clinica */
+  thead th:nth-child(12), tbody td:nth-child(12) { width: 80px; min-width: 80px; } /* Actions */
 
   .t-name { display: flex; align-items: center; gap: 10px; min-width: 0; }
   .t-av {
@@ -220,7 +219,7 @@
   .t-num { text-align: center; }
 
   /* Center specific columns */
-  tbody td:nth-child(11), tbody td:nth-child(13) {
+  tbody td:nth-child(10), tbody td:nth-child(12) {
     text-align: center;
   }
   .t-menu-wrap { position: relative; display: inline-flex; }
@@ -429,7 +428,6 @@
             <th>{% if hospital_settings.language == 'es' %}Estatus{% else %}Status{% endif %}</th>
             <th>{% if hospital_settings.language == 'es' %}Móvil{% else %}Mobile{% endif %}</th>
             <th>{% if hospital_settings.language == 'es' %}Licencia{% else %}License{% endif %}</th>
-            <th>{% if hospital_settings.language == 'es' %}Tarifa{% else %}Fee{% endif %}</th>
             <th>Email</th>
             <th>Rating</th>
             <th>{% if hospital_settings.language == 'es' %}Ubicación Clínica{% else %}Clinic Location{% endif %}</th>
@@ -477,7 +475,6 @@
                 {% endif %}
               </td>
               <td class="t-muted">{{ obj.license_number|default:"" }}</td>
-              <td class="t-num">${{ obj.fees_usd|default:"0" }}</td>
               <td>
                 {% if obj.institutional_email %}
                   <div class="t-email">
@@ -514,7 +511,7 @@
           {% endfor %}
         {% else %}
           <tr>
-            <td class="empty-row" colspan="13">{% if hospital_settings.language == 'es' %}No hay doctores para mostrar.{% else %}No doctors to display.{% endif %}</td>
+            <td class="empty-row" colspan="12">{% if hospital_settings.language == 'es' %}No hay doctores para mostrar.{% else %}No doctors to display.{% endif %}</td>
           </tr>
         {% endif %}
       </tbody>
@@ -666,8 +663,8 @@
           var nameEl = cells[2].querySelector('.t-nm');
           var statusEl = cells[5].querySelector('span');
           var phoneEl = cells[6].querySelector('.t-phone span');
-          var emailEl = cells[9].querySelector('.t-email span');
-          var ratingEl = cells[10].querySelector('.t-rating span');
+          var emailEl = cells[8].querySelector('.t-email span');
+          var ratingEl = cells[9].querySelector('.t-rating span');
           tableData.push([
             cells[1].textContent.trim(),
             nameEl ? nameEl.textContent.trim() : '',
@@ -676,17 +673,16 @@
             statusEl ? statusEl.textContent.trim() : '',
             phoneEl ? phoneEl.textContent.trim() : '',
             cells[7].textContent.trim(),
-            cells[8].textContent.trim(),
             emailEl ? emailEl.textContent.trim() : '',
             ratingEl ? ratingEl.textContent.trim() : '',
-            cells[11].textContent.trim()
+            cells[10].textContent.trim()
           ]);
         });
 
         // Generate table
         doc.autoTable({
           startY: 30,
-          head: [['ID', 'Nombre', 'Departamento', 'Especialidad', 'Estatus', 'Móvil', 'Licencia', 'Tarifa', 'Email', 'Rating', 'Ubicación']],
+          head: [['ID', 'Nombre', 'Departamento', 'Especialidad', 'Estatus', 'Móvil', 'Licencia', 'Email', 'Rating', 'Ubicación']],
           body: tableData,
           theme: 'grid',
           headStyles: { fillColor: [241, 245, 249], textColor: [30, 41, 59], fontStyle: 'bold', fontSize: 8 },
