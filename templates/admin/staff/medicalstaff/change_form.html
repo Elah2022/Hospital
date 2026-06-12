@@ -207,6 +207,16 @@
       <div class="panel active" data-step="basic">
         <div class="card">
           <div class="card-title">Información Básica</div>
+          <div class="fg full" style="margin-bottom:14px;">
+            <label>Foto de perfil</label>
+            <div style="display:flex;align-items:center;gap:14px;">
+              <div style="width:64px;height:64px;border-radius:50%;overflow:hidden;background:#eff6ff;border:2px solid #e2e8f0;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                <img id="photo-preview" src="{% if original and original.photo %}{{ original.photo.url }}{% endif %}" alt="" style="width:100%;height:100%;object-fit:cover;{% if not original or not original.photo %}display:none;{% endif %}">
+                <span id="photo-placeholder" style="color:#94a3b8;font-size:11px;{% if original and original.photo %}display:none;{% endif %}">Sin foto</span>
+              </div>
+              <label class="cert-file-btn">{% if original and original.photo %}Cambiar foto{% else %}Subir foto{% endif %}<input type="file" name="photo" accept="image/*" onchange="photoPreview(this)"></label>
+            </div>
+          </div>
           <div class="form-grid">
             <div class="fg">
               <label>ID</label>
@@ -657,6 +667,19 @@
     if (!box) return;
     var el = box.querySelector('.cert-file-name');
     if (el) el.textContent = input.files && input.files.length ? input.files[0].name : '';
+  }
+
+  // Vista previa de la foto de perfil al elegir un archivo
+  function photoPreview(input) {
+    if (!input.files || !input.files.length) return;
+    var img = document.getElementById('photo-preview');
+    var ph = document.getElementById('photo-placeholder');
+    var reader = new FileReader();
+    reader.onload = function (e) {
+      if (img) { img.src = e.target.result; img.style.display = 'block'; }
+      if (ph) { ph.style.display = 'none'; }
+    };
+    reader.readAsDataURL(input.files[0]);
   }
 
   (function () {
