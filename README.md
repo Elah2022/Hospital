@@ -14,6 +14,7 @@ Proyecto full-stack desarrollado de principio a fin: backend, web, app móvil y 
 |---|---|
 | 🌐 **Web (paneles)** | **https://hospital-lsuu.onrender.com** |
 | 👤 **Acceso de prueba** | Usuario: `mateo` · Contraseña: `12345678` |
+| 📱 **App móvil (APK)** | [Descargar para Android](https://expo.dev/accounts/manuela2026/projects/hospital-pacientes/builds/425063f6-f0b7-4167-9565-059b081499f5) |
 
 ---
 
